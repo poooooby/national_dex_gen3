@@ -206,6 +206,25 @@ for _, version in ipairs(H.versions()) do
   T.check(not api.patch("nonsense", "X", {}), version .. ": an unknown kind is refused")
   T.check(pokemon:get("LUCARIO") ~= nil, version .. ": records still there")
 
+  -- traitsOf: a Pokemon's nature, ability, gender (Red: held item, Sp. Def), as the summary shows them
+  T.check(type(api.traitsOf) == "function", version .. ": traitsOf")
+  local data = H.data(version)
+  local mon = { species = "PIDGEY", level = 10, dvs = { attack = 9, defense = 1, speed = 0, special = 0 },
+                statExp = {}, extra = { national_dex_gen3 = { item = "LEFTOVERS" } } }
+  local tr = api.traitsOf and api.traitsOf(mon, data) or nil
+  -- (index (9 * 4096 + 256) % 25 = 20: Calm, Sp. Def up, Attack down)
+  T.check(tr and tr.nature == "CALM" and tr.natureName == "Calm" and tr.raises == "spDef" and tr.lowers == "attack",
+    version .. ": traitsOf's nature (" .. tostring(tr and tr.nature) .. ")")
+  T.check(tr and tr.ability and tr.abilityName and tr.abilityName ~= "" and type(tr.abilityText) == "string",
+    version .. ": traitsOf's ability (" .. tostring(tr and tr.abilityName) .. ")")
+  T.check(tr and (tr.gender == "M" or tr.gender == "F"), version .. ": traitsOf's gender")
+  if gen == 1 then
+    T.check(tr and tr.item == "LEFTOVERS" and tonumber(tr.spDef), version .. ": Red: traitsOf's held item and Sp. Def")
+  else
+    T.check(tr and tr.item == nil and tr.spDef == nil, version .. ": Gold: no item or Sp. Def of ours")
+  end
+  T.eq(api.traitsOf and api.traitsOf({ species = "PIDGEY", isEgg = true }, data), nil, version .. ": an Egg: nil")
+
   -- every reply is a copy
   local a = api.moveById("THUNDERBOLT")
   a.power = 1

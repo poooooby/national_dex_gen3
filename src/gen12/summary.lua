@@ -14,23 +14,12 @@ function Summary.install(opts)
   local require, gen, core = opts.require, opts.generation, opts.core
   local Font = require("src.render.Font")
   local Strings = require("src.core.Strings")
-  local function natureOf(mon) return core.traits and core.traits.nature(mon.dvs or {}) or nil end
+  -- the traits as exports.traitsOf reads them (src/gen12/traits_api.lua)
+  local Tr = opts.traits
+  local natureOf, genderOf = Tr.nature, Tr.gender
   local function abilityOf(data, mon)
-    local id = core.abilityForMon and core.abilityForMon(data.pokemon[mon.species], mon.dvs or {})
+    local id = Tr.ability(data, mon)
     return id and core.abilityName(id) or nil
-  end
-  local function genderOf(data, mon)
-    if not core.traits then return nil end
-    local r = data.pokemon[mon.species]
-    local dex = r and (r.baseDex or r.dex)
-    local rates = core.facts and core.facts.genderRates
-    local rate = dex and rates and rates[dex]
-    if r and r.genderRatio then
-      return core.traits.gender(r.genderRatio, mon.dvs or {})
-    end
-    if rate == nil or rate < 0 then return nil end
-    local ratio = rate == 0 and 0 or rate == 8 and 254 or rate * 32 - 1
-    return core.traits.gender(ratio, mon.dvs or {})
   end
 
   if gen == 1 then

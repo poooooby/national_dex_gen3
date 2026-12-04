@@ -1547,7 +1547,15 @@ Instruct, Decorate), which keep stand-ins. Neither the engine nor any Gen 3 file
   half's averages. Once per species and shininess.
 - **Summary** (`src/gen12/summary.lua`): Red's third page (`SummaryMenu.update` / `draw`,
   `__ndxInfo`), Red's HUD gender sign (`BattleState.drawHUDs`, `__ndxGender`); Gold's page 3 via
-  `drawPanel`.
+  `drawPanel`. What it shows comes from `src/gen12/traits_api.lua` (`TraitsApi.new(core, gen)`:
+  `nature`, `ability`, `gender`, `of`), the same one `exports.traitsOf` answers from.
+- **`exports.traitsOf(mon [, data])`** (`src/gen12/main.lua`, after the read API; no apiVersion step:
+  nothing changed meaning): a Pokemon's traits for another mod's summary (WoobOS's), a new table each
+  call: `nature` ("ADAMANT"), `natureName` ("Adamant"), `raises` / `lowers` (`attack` / `defense` /
+  `speed` / `spAtk` / `spDef`; nil for the five neutral natures), `ability` (its id), `abilityName`
+  and `abilityText` (`abilityById`'s name and short effect), `gender` ("M" / "F" / nil), and on Red
+  `item` (the held item's id) and `spDef`. nil for an Egg; absent while the move mechanics didn't
+  load. `data` defaults to the running game's. Test: `tests/gen12_dex_api_test.lua`.
 - **Move Split** (`mech/split.lua`, option `move_split`, default off): `battle.lua` `split` by
   move id; Red's damage reads the move's `category`, Gold picks by type, so the stats are
   swapped for the call.

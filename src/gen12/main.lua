@@ -136,6 +136,10 @@ return function(mod, loadSibling)
       moveState.core, moveState.missingMechanics = core, fx.missing
       mod.exports._mech = { core = core, adapter = Adapter, deps = seams, missing = fx.missing,
         specs = fx.specs }
+      -- a Pokemon's nature, ability, gender (and Red's held item, Sp. Def): the summary's and
+      -- exports.traitsOf's (src/gen12/traits_api.lua)
+      local TraitsApi = loadSibling(mod, "src/gen12/traits_api.lua")
+      moveState.traits = TraitsApi and TraitsApi.new(core, generation) or nil
       -- the summary screens: nature, ability, held item (src/gen12/summary.lua)
       local Summary = loadSibling(mod, "src/gen12/summary.lua")
       if Summary then
@@ -145,6 +149,7 @@ return function(mod, loadSibling)
           if not okZ then mod.log:warn("the shiny sparkle is off: %s", tostring(errZ)) end
         end
         local okY, errY = pcall(Summary.install, { require = require, generation = generation, core = core,
+          traits = moveState.traits,
           shiny = ShinyRed and function(mon) return ShinyRed.isShiny(require, mon) end or nil })
         if not okY then mod.log:warn("summary additions are off: %s", tostring(errY)) end
       end
@@ -584,6 +589,18 @@ return function(mod, loadSibling)
         direct = directMove, evolutions = evoState,
         load = function(path) return loadSibling(mod, path) end })
       if not ok then mod.log:warn("read API: %s", tostring(err)) end
+    end
+    -- a Pokemon's traits for another mod's summary (src/gen12/traits_api.lua): traitsOf(mon [, data])
+    -- -> { nature, natureName, raises, lowers, ability, abilityName, abilityText, gender, item, spDef }
+    -- or nil (an Egg, or the move mechanics off); data defaults to the running game's
+    local traits = moveState and moveState.traits
+    if traits then
+      local exports = mod.exports
+      exports.traitsOf = function(mon, data)
+        if data == nil then data = mod.game and mod.game.data end
+        local ok, out = pcall(traits.of, mon, data, exports.abilityById)
+        return ok and out or nil
+      end
     end
     -- each sprite's measured height, for height charts (src/art_heights.lua, as on Gen 3)
     local ArtHeights = loadSibling(mod, "src/art_heights.lua")

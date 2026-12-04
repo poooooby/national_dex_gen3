@@ -3,6 +3,16 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [Unreleased]
+
+## [1.21.0] - 2026-12-03
+
+### Added
+
+- **`traitsOf` for other mods on Red to Crystal:** a Pokemon's nature (and the stats it raises and
+  lowers), ability (with its name and short effect), gender, and on Red / Blue / Yellow its held
+  item and Sp. Def, as WoobleDex's summary page shows them. WoobOS's summary reads it.
+
 ## [1.20.3] - 2026-11-25
 
 ### Fixed
