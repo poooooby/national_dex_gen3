@@ -5,6 +5,21 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [1.22.0] - 2026-12-05
+
+### Added
+
+- **Shedinja on Red to Crystal:** when Nincada evolves into Ninjask with a free party slot and a
+  Poké Ball in the Bag, a Shedinja joins the party and the ball is used up, as in the newer
+  games. Shedinja always has 1 HP there, however it was caught or raised.
+
+### Changed
+
+- **The player guides cover Red to Crystal:** where each item, TM and Exp. Candy is sold on Red,
+  Blue, Yellow, Gold, Silver and Crystal (and which items are FireRed to Emerald only), the
+  Linking Cord and "level up knowing a move" evolutions there, and which options apply to which
+  games.
+
 ## [1.21.0] - 2026-12-03
 
 ### Added

@@ -6,7 +6,7 @@ that work differently from the games you know. For every Pokémon's stats and mo
 
 *This page is written by hand; the two pages above are generated from the mod's data.*
 
-**How do I catch them?** None of the five games has a Gen 4-9 Pokémon (or any alternate form)
+**How do I catch them?** None of the original games has the added Pokémon (or any alternate form)
 in its own wild encounter tables, so this mod only adds them to the game. A mod that changes
 the spawn tables puts them in the wild: [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns)
 re-picks the species on every map and also places the wild forms, and any other mod that edits
@@ -27,9 +27,10 @@ the forms that appear in the wild, or to evolve them.
 - [Regional forms of the original Pokémon](#regional-forms-of-the-original-pokémon)
 - [Alternate forms](#alternate-forms)
 
-**National Pokédex.** The added Pokémon only show in the National Pokédex, which the story
-unlocks late. To skip the wait, open the mod's settings in the Mod Manager and turn on
-**National Dex**. It writes nothing to your save, so turning it off puts things back.
+**National Pokédex.** On FireRed to Emerald the added Pokémon only show in the National
+Pokédex, which the story unlocks late. To skip the wait, open the mod's settings in the Mod
+Manager and turn on **National Dex**. It writes nothing to your save, so turning it off puts
+things back. Red to Crystal list every Pokémon in their Pokédex from the start.
 
 ## Which clock the game reads
 
@@ -46,13 +47,18 @@ hour of the day, so anything that asks for "day" also works at dusk.
 
 ## Getting the evolution items
 
-Most of the newer evolutions need an item that none of the five games has. The mod adds
+Most of the newer evolutions need an item that none of the original games has. The mod adds
 39 of them and puts them on sale. All 39 are sold by the EVO EXPRESS vending machine:
 
 | Game | Where |
 |---|---|
 | FireRed / LeafGreen | Celadon Dept. Store 4F (the TM EXPRESS machine is on 2F) |
 | Ruby / Sapphire / Emerald | Lilycove Dept. Store 2F (the TM EXPRESS machine is on 4F) |
+| Red / Blue / Yellow | Celadon Dept. Store 4F (the TM EXPRESS machine is on 2F) |
+| Gold / Silver / Crystal | Goldenrod Dept. Store 4F (the TM EXPRESS machine is on 5F) |
+
+On Red to Crystal the machine also sells all the older evolution items (the stones, Metal Coat,
+King's Rock, Dragon Scale, Up-Grade, Deep Sea Tooth and Scale, Prism Scale).
 
 Each item unlocks with the Gym Badges it matches in the modern games: the Sachet, Whipped
 Dream and Cracked Pot after the first, Dusk Stone and the Sweets after 2, the stones, apples and
@@ -196,8 +202,8 @@ with a Dusk Stone, or Doublade → Aegislash). They are listed under each item i
   evolves. The white-striped form can turn up in the wild with WoobleSpawns, or come from the save editor.
 - **Friendship at day or night.** Budew → Roselia and Riolu → Lucario need friendship in the
   daytime, and Chingling → Chimecho and Snom → Frosmoth need it at night (friendship 220 or
-  more). They follow [the clock the game reads](#which-clock-the-game-reads), so they work in all
-  five games. The same goes for Eevee → Espeon or Umbreon where the game has that evolution.
+  more). They follow [the clock the game reads](#which-clock-the-game-reads), so they work in every
+  game. The same goes for Eevee → Espeon or Umbreon where the game has that evolution.
 
 ## Evolutions adapted for Gen 3
 
@@ -283,7 +289,20 @@ The same Pokémon and forms evolve on the Generation 1 and 2 games, in each game
   second Pokémon. An Egg hatches into the first stage of the mother's family (or of the
   non-Ditto parent): Pichu from Pikachu, Phione from Manaphy, with any egg moves either parent
   knows.
-- **Trade evolutions** need a real trade (there is no Linking Cord on these games).
+- **The Linking Cord** works here too, sold beside the other evolution items. Use it on a
+  Pokémon that evolves by trading (Kadabra, Machoke, Graveler, Haunter, Boldore...) and it
+  evolves at once. In Gold, Silver and Crystal it also stands in for a trade with a held item
+  while the Pokémon holds it (Onix holding a Metal Coat). In Red, Blue and Yellow those use
+  the item itself instead, as above. A real trade still works too.
+- **Level up knowing a move** asks for the real move on these games, not the stand-in from
+  [Evolutions adapted for Gen 3](#evolutions-adapted-for-gen-3): Rollout for Lickitung, Ancient
+  Power for Piloswine, Tangela and Yanma, Double Hit for Aipom, Twin Beam for Girafarig and
+  Hyper Drill for Dunsparce.
+- **Nincada → Ninjask and Shedinja.** At level 20 Nincada becomes Ninjask, and if your party
+  has a free slot and your Bag has a **Poké Ball**, a Shedinja joins the party too and the ball
+  is used up, as in the newer games (FireRed to Emerald need only the free slot). It has to be
+  a plain Poké Ball: Great, Ultra and Master Balls don't count and are never used, so with only
+  those, Nincada just becomes Ninjask. Shedinja always has 1 HP.
 - **Adapted:**
   - These games have no rain, so Sliggoo evolves at level 50.
   - They have no battle ground, so a female Burmy always becomes Plant Wormadam.

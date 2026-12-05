@@ -1131,6 +1131,15 @@ Registered at load, first, so every record after can name them.
     (White-Striped Basculin). A `knows` move the game lacks makes the step a plain level-up.
   - **On `pokemon.evolved`:** a held item that a level-up step asked for is used up (Gold), and
     Gimmighoul's 999 coins are spent.
+- **Shedinja** (`src/gen12/shedinja.lua`): a `pokemon.evolved` listener for Nincada -> Ninjask
+  (both games emit it from `Evolution.apply` with the same keys; Gold's party slot still holds
+  the old record then, so the count is right). With fewer than 6 in `save.party` and a
+  `POKE_BALL` in `save.inventory`, a deep copy of the evolved record becomes Shedinja (no
+  nickname, held item (Gold `item`, Red's in the mod bag) or status; stats rebuilt; Gold
+  `Mon.refreshStats`), is appended to the party and marked in the Pokédex, and one ball is
+  taken with `Bag.remove`. Shedinja's 1 HP: a wrap of Red `Stats.calc` / Gold `Mon.stats`
+  (hubs `__ndxShedinja`, per version) sets the HP of a base-HP-1 result to 1. Test
+  `tests/gen12_shedinja_test.lua [version]`.
 - **Red's friendship:** a hidden counter, `mon.extra.national_dex_gen3.friendship` (Red saves and
   trades keep `mon.extra`). It starts at the species' base friendship (data, 70 for the cart's).
   It rises by 5/3/2 per level-up below 100/200/after (`pokemon.level_up`, battle levels only:

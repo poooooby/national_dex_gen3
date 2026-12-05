@@ -3,10 +3,10 @@
 Abilities from later generations that work in battle here. The dozen that need a partner beside
 you (Battery, Power Spot, Friend Guard, Commander, Receiver, Hospitality, Curious Medicine) or
 act on nothing these games have (Ball Fetch, Illusion, RKS System, Power Construct, Tera Shift)
-are the closest Gen 3 ability instead (see each Pokémon's page). The summary screen has room for one short line,
-so **What it does** below is the full effect, with every number and anything that works
-differently from the newer games. Gen 3 decides physical or special by a move's type, unless the
-**Move Split** option is on.
+are a similar ability that works instead (on FireRed to Emerald, the one each Pokémon's page shows).
+The summary screen has room for one short line, so **What it does** below is the full effect, with
+every number and anything that works differently from the newer games. These games decide physical
+or special by a move's type, unless the **Move Split** option is on.
 
 | Ability | Summary screen | What it does |
 |---|---|---|

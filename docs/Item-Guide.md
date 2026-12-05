@@ -1,8 +1,10 @@
 # Added items
 
-WoobleDex adds 39 evolution items that no Gen 3 game has, so the Pokémon that
-need them can evolve. They are all sold by the EVO EXPRESS vending machine: Celadon Dept. Store
-4F in FireRed / LeafGreen, Lilycove Dept. Store 2F in Ruby / Sapphire / Emerald.
+WoobleDex adds 39 evolution items that the original games don't have, so the Pokémon
+that need them can evolve. They are all sold by the EVO EXPRESS vending machine: Celadon Dept.
+Store 4F in FireRed / LeafGreen and Red / Blue / Yellow, Lilycove Dept. Store 2F in Ruby /
+Sapphire / Emerald, Goldenrod Dept. Store 4F in Gold / Silver / Crystal. On Red to Crystal the
+machine also sells the 13 older evolution items (Deep Sea Scale, Deep Sea Tooth, Dragon Scale, Fire Stone, King's Rock, Leaf Stone, Metal Coat, Moon Stone, Prism Scale, Sun Stone, Thunder Stone, Up-Grade, Water Stone).
 
 Further down: [other items](#other-items), the Exp. Candies and the Dynamax items, and the
 [held items](#held-items).
@@ -12,47 +14,47 @@ Further down: [other items](#other-items), the Exp. Candies and the Dynamax item
 
 ## Summary
 
-| Item | Price | Badges | FireRed / LeafGreen | Ruby / Sapphire / Emerald |
-|---|---|---|---|---|
-| DAWN STONE | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| DUBIOUS DISC | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| DUSK STONE | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| ELECTIRIZER | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| ICE STONE | ₽3000 | 4 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| MAGMARIZER | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| PROTECTOR | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| REAPER CLOTH | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| SACHET | ₽2100 | 1 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| SHINY STONE | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| SWEET APPLE | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| TART APPLE | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| WHIPPED DREAM | ₽2100 | 1 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| AUSPIC. ARMOR | ₽2100 | 4 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| BLACK AUGURITE | ₽1000 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| MALIC. ARMOR | ₽2100 | 4 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| METAL ALLOY | ₽3000 | 8 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| PEAT BLOCK | ₽1000 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| SYRUPY APPLE | ₽2100 | 5 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| CRACKED POT | ₽3000 | 1 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| CHIPPED POT | ₽3000 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| UNREMARK. CUP | ₽2100 | 5 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| MASTERPC. CUP | ₽2100 | 7 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| STRAWBRY SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| BERRY SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| LOVE SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| STAR SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| CLOVER SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| FLOWER SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| RIBBON SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| RAZOR CLAW | ₽2100 | 4 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| RAZOR FANG | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| OVAL STONE | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| LEADER'S CREST | ₽2100 | 5 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| DARK SCROLL | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| WATER SCROLL | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| GALARICA CUFF | ₽2100 | 5 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| GALAR. WREATH | ₽2100 | 5 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
-| LINKING CORD | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) |
+| Item | Price | Badges | FireRed / LeafGreen | Ruby / Sapphire / Emerald | Red / Blue / Yellow | Gold / Silver / Crystal |
+|---|---|---|---|---|---|---|
+| DAWN STONE | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| DUBIOUS DISC | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| DUSK STONE | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| ELECTIRIZER | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| ICE STONE | ₽3000 | 4 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| MAGMARIZER | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| PROTECTOR | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| REAPER CLOTH | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| SACHET | ₽2100 | 1 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| SHINY STONE | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| SWEET APPLE | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| TART APPLE | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| WHIPPED DREAM | ₽2100 | 1 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| AUSPIC. ARMOR | ₽2100 | 4 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| BLACK AUGURITE | ₽1000 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| MALIC. ARMOR | ₽2100 | 4 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| METAL ALLOY | ₽3000 | 8 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| PEAT BLOCK | ₽1000 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| SYRUPY APPLE | ₽2100 | 5 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| CRACKED POT | ₽3000 | 1 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| CHIPPED POT | ₽3000 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| UNREMARK. CUP | ₽2100 | 5 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| MASTERPC. CUP | ₽2100 | 7 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| STRAWBRY SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| BERRY SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| LOVE SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| STAR SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| CLOVER SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| FLOWER SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| RIBBON SWEET | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| RAZOR CLAW | ₽2100 | 4 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| RAZOR FANG | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| OVAL STONE | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| LEADER'S CREST | ₽2100 | 5 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| DARK SCROLL | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| WATER SCROLL | ₽2100 | 3 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| GALARICA CUFF | ₽2100 | 5 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| GALAR. WREATH | ₽2100 | 5 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| LINKING CORD | ₽2100 | 2 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
 
 Prices are what a store charges; it buys the item back at half. They come from Bulbapedia
 (twice the sell price listed for the earliest game that has one), or ₽2100, the Gen 3
@@ -63,12 +65,18 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 
 ## What each item is for
 
+On Red, Blue and Yellow, an item a Pokémon would hold to evolve (through a trade or while it
+levels up) is used on it instead, like a stone; see the
+[evolution guide](Evolution-Guide.md#on-red-blue-yellow-gold-silver-and-crystal).
+
 ### DAWN STONE
 
 - Price: ₽2100
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Kirlia → Gallade (use it on, male only); Snorunt → Froslass (use it on, female only)
 
 ### DUBIOUS DISC
@@ -77,6 +85,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Porygon2 → Porygon-Z (trade holding it)
 
 ### DUSK STONE
@@ -85,6 +95,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 2 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Doublade → Aegislash (use it on); Lampent → Chandelure (use it on); Misdreavus → Mismagius (use it on); Murkrow → Honchkrow (use it on)
 
 ### ELECTIRIZER
@@ -93,6 +105,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Electabuzz → Electivire (trade holding it)
 
 ### ICE STONE
@@ -101,6 +115,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 4 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Cetoddle → Cetitan (use it on); Crabrawler → Crabominable (use it on); Darumaka (Galar) → Darmanitan (Galar Standard) (use it on); Eevee → Glaceon (use it on); Sandshrew (Alola) → Sandslash (Alola) (use it on); Vulpix (Alola) → Ninetales (Alola) (use it on)
 
 ### MAGMARIZER
@@ -109,6 +125,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Magmar → Magmortar (trade holding it)
 
 ### PROTECTOR
@@ -117,6 +135,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Rhydon → Rhyperior (trade holding it)
 
 ### REAPER CLOTH
@@ -125,6 +145,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Dusclops → Dusknoir (trade holding it)
 
 ### SACHET
@@ -133,6 +155,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 1 Gym Badge
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Spritzee → Aromatisse (trade holding it)
 
 ### SHINY STONE
@@ -141,6 +165,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Floette (Blue) → Florges (Blue) (use it on); Floette (Orange) → Florges (Orange) (use it on); Floette (White) → Florges (White) (use it on); Floette (Yellow) → Florges (Yellow) (use it on); Floette → Florges (use it on); Minccino → Cinccino (use it on); Roselia → Roserade (use it on); Togetic → Togekiss (use it on)
 
 ### SWEET APPLE
@@ -149,6 +175,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Applin → Appletun (use it on)
 
 ### TART APPLE
@@ -157,6 +185,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Applin → Flapple (use it on)
 
 ### WHIPPED DREAM
@@ -165,6 +195,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 1 Gym Badge
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Swirlix → Slurpuff (trade holding it)
 
 ### AUSPIC. ARMOR
@@ -173,6 +205,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 4 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Charcadet → Armarouge (use it on)
 
 ### BLACK AUGURITE
@@ -181,6 +215,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Scyther → Kleavor (use it on)
 
 ### MALIC. ARMOR
@@ -189,6 +225,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 4 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Charcadet → Ceruledge (use it on)
 
 ### METAL ALLOY
@@ -197,6 +235,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 8 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Duraludon → Archaludon (use it on)
 
 ### PEAT BLOCK
@@ -205,6 +245,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Ursaring → Ursaluna (use it on)
 
 ### SYRUPY APPLE
@@ -213,6 +255,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 5 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Applin → Dipplin (use it on)
 
 ### CRACKED POT
@@ -221,6 +265,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 1 Gym Badge
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Sinistea → Polteageist (use it on)
 
 ### CHIPPED POT
@@ -229,6 +275,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Sinistea (Antique) → Polteageist (Antique) (use it on)
 
 ### UNREMARK. CUP
@@ -237,6 +285,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 5 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Poltchageist → Sinistcha (use it on)
 
 ### MASTERPC. CUP
@@ -245,6 +295,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 7 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Poltchageist (Artisan) → Sinistcha (Masterpiece) (use it on)
 
 ### STRAWBRY SWEET
@@ -253,6 +305,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 2 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Milcery → Alcremie (hold it while it levels up, at night); Milcery → Alcremie (hold it while it levels up, by day)
 
 ### BERRY SWEET
@@ -261,6 +315,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 2 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Milcery → Alcremie (hold it while it levels up, at night); Milcery → Alcremie (hold it while it levels up, by day)
 
 ### LOVE SWEET
@@ -269,6 +325,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 2 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Milcery → Alcremie (hold it while it levels up, at night); Milcery → Alcremie (hold it while it levels up, by day)
 
 ### STAR SWEET
@@ -277,6 +335,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 2 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Milcery → Alcremie (hold it while it levels up, at night); Milcery → Alcremie (hold it while it levels up, by day)
 
 ### CLOVER SWEET
@@ -285,6 +345,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 2 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Milcery → Alcremie (hold it while it levels up, at night); Milcery → Alcremie (hold it while it levels up, by day)
 
 ### FLOWER SWEET
@@ -293,6 +355,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 2 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Milcery → Alcremie (hold it while it levels up, at night); Milcery → Alcremie (hold it while it levels up, by day)
 
 ### RIBBON SWEET
@@ -301,6 +365,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 2 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Milcery → Alcremie (hold it while it levels up, at night); Milcery → Alcremie (hold it while it levels up, by day)
 
 ### RAZOR CLAW
@@ -309,6 +375,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 4 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Sneasel (Hisui) → Sneasler (hold it while it levels up, by day); Sneasel → Weavile (hold it while it levels up, at night)
 
 ### RAZOR FANG
@@ -317,6 +385,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 2 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Gligar → Gliscor (hold it while it levels up, at night)
 
 ### OVAL STONE
@@ -325,6 +395,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Happiny → Chansey (hold it while it levels up, by day)
 
 ### LEADER'S CREST
@@ -333,6 +405,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 5 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Bisharp → Kingambit (hold it while it levels up)
 
 ### DARK SCROLL
@@ -341,6 +415,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Kubfu → Urshifu (use it on)
 
 ### WATER SCROLL
@@ -349,6 +425,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 3 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Kubfu → Urshifu (Rapid Strike) (use it on)
 
 ### GALARICA CUFF
@@ -357,6 +435,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 5 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Slowpoke (Galar) → Slowbro (Galar) (use it on)
 
 ### GALAR. WREATH
@@ -365,6 +445,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 5 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Slowpoke (Galar) → Slowking (Galar) (use it on)
 
 ### LINKING CORD
@@ -373,49 +455,51 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 - Needs 2 Gym Badges
 - FireRed / LeafGreen: Celadon Dept. Store 4F (evolution item machine)
 - Ruby / Sapphire / Emerald: Lilycove Dept. Store 2F (evolution item machine)
+- Red / Blue / Yellow: Celadon Dept. Store 4F (evolution item machine)
+- Gold / Silver / Crystal: Goldenrod Dept. Store 4F (evolution item machine)
 - Evolves: Boldore → Gigalith (use it on, in place of a trade); Clamperl → Gorebyss (use it on, in place of a trade, while it holds Deep Sea Scale); Clamperl → Huntail (use it on, in place of a trade, while it holds Deep Sea Tooth); Dusclops → Dusknoir (use it on, in place of a trade, while it holds Reaper Cloth); Electabuzz → Electivire (use it on, in place of a trade, while it holds Electirizer); Graveler (Alola) → Golem (Alola) (use it on, in place of a trade); Graveler → Golem (use it on, in place of a trade); Gurdurr → Conkeldurr (use it on, in place of a trade); Haunter → Gengar (use it on, in place of a trade); Kadabra → Alakazam (use it on, in place of a trade); Machoke → Machamp (use it on, in place of a trade); Magmar → Magmortar (use it on, in place of a trade, while it holds Magmarizer); Onix → Steelix (use it on, in place of a trade, while it holds Metal Coat); Phantump → Trevenant (use it on, in place of a trade); Poliwhirl → Politoed (use it on, in place of a trade, while it holds King's Rock); Porygon → Porygon2 (use it on, in place of a trade, while it holds Up-Grade); Porygon2 → Porygon-Z (use it on, in place of a trade, while it holds Dubious Disc); Pumpkaboo (Large) → Gourgeist (Large) (use it on, in place of a trade); Pumpkaboo (Small) → Gourgeist (Small) (use it on, in place of a trade); Pumpkaboo (Super) → Gourgeist (Super) (use it on, in place of a trade); Pumpkaboo → Gourgeist (use it on, in place of a trade); Rhydon → Rhyperior (use it on, in place of a trade, while it holds Protector); Scyther → Scizor (use it on, in place of a trade, while it holds Metal Coat); Seadra → Kingdra (use it on, in place of a trade, while it holds Dragon Scale); Slowpoke → Slowking (use it on, in place of a trade, while it holds King's Rock); Spritzee → Aromatisse (use it on, in place of a trade, while it holds Sachet); Swirlix → Slurpuff (use it on, in place of a trade, while it holds Whipped Dream)
 
 ## Other items
 
 Not for evolving: the Exp. Candies, and the Dynamax items for a Pokémon's Dynamax Level and
-Gigantamax Factor (shown on its summary and in the PC).
+Gigantamax Factor (shown on its summary and in the PC; FireRed to Emerald only).
 
-| Item | Price | FireRed / LeafGreen | Ruby / Sapphire / Emerald |
-|---|---|---|---|
-| EXP. CANDY XS | ₽20 | not sold | not sold |
-| EXP. CANDY S | ₽240 | not sold | not sold |
-| EXP. CANDY M | ₽1000 | not sold | not sold |
-| EXP. CANDY L | ₽3000 | not sold | not sold |
-| EXP. CANDY XL | ₽10000 | not sold | not sold |
-| DYNAMAX CANDY | ₽3000 | Celadon Dept. Store 5F (battle items) | Lilycove Dept. Store (battle items) |
-| MAX MUSHROOMS | ₽1500 | Celadon Dept. Store 5F (battle items) | Lilycove Dept. Store (battle items) |
-| MAX HONEY | ₽3000 | Celadon Dept. Store 5F (battle items) | Lilycove Dept. Store (battle items) |
-| DYNAMAX CRYSTL | ₽10000 | not sold | not sold |
+| Item | Price | FireRed / LeafGreen | Ruby / Sapphire / Emerald | Red / Blue / Yellow | Gold / Silver / Crystal |
+|---|---|---|---|---|---|
+| EXP. CANDY XS | ₽20 | not sold | not sold | Celadon Dept. Store 5F (vitamins) | Goldenrod Dept. Store 4F (vitamins) |
+| EXP. CANDY S | ₽240 | not sold | not sold | Celadon Dept. Store 5F (vitamins) | Goldenrod Dept. Store 4F (vitamins) |
+| EXP. CANDY M | ₽1000 | not sold | not sold | Celadon Dept. Store 5F (vitamins) | Goldenrod Dept. Store 4F (vitamins) |
+| EXP. CANDY L | ₽3000 | not sold | not sold | Celadon Dept. Store 5F (vitamins) | Goldenrod Dept. Store 4F (vitamins) |
+| EXP. CANDY XL | ₽10000 | not sold | not sold | Celadon Dept. Store 5F (vitamins) | Goldenrod Dept. Store 4F (vitamins) |
+| DYNAMAX CANDY | ₽3000 | Celadon Dept. Store 5F (battle items) | Lilycove Dept. Store (battle items) | not in these games | not in these games |
+| MAX MUSHROOMS | ₽1500 | Celadon Dept. Store 5F (battle items) | Lilycove Dept. Store (battle items) | not in these games | not in these games |
+| MAX HONEY | ₽3000 | Celadon Dept. Store 5F (battle items) | Lilycove Dept. Store (battle items) | not in these games | not in these games |
+| DYNAMAX CRYSTL | ₽10000 | not sold | not sold | not in these games | not in these games |
 
 ### EXP. CANDY XS
 
 - Price: ₽20
-- Use it on a Pokémon from the Bag: 100 Exp. Points, with any level-ups, new moves and evolution a Rare Candy would give. Not sold: Dynamax Raids gives them as rewards.
+- Use it on a Pokémon from the Bag: 100 Exp. Points, with any level-ups, new moves and evolution a Rare Candy would give. Not sold on FireRed to Emerald: Dynamax Raids gives them as rewards. On Red to Crystal they are sold with the vitamins.
 
 ### EXP. CANDY S
 
 - Price: ₽240
-- Use it on a Pokémon from the Bag: 800 Exp. Points, with any level-ups, new moves and evolution a Rare Candy would give. Not sold: Dynamax Raids gives them as rewards.
+- Use it on a Pokémon from the Bag: 800 Exp. Points, with any level-ups, new moves and evolution a Rare Candy would give. Not sold on FireRed to Emerald: Dynamax Raids gives them as rewards. On Red to Crystal they are sold with the vitamins.
 
 ### EXP. CANDY M
 
 - Price: ₽1000
-- Use it on a Pokémon from the Bag: 3,000 Exp. Points, with any level-ups, new moves and evolution a Rare Candy would give. Not sold: Dynamax Raids gives them as rewards.
+- Use it on a Pokémon from the Bag: 3,000 Exp. Points, with any level-ups, new moves and evolution a Rare Candy would give. Not sold on FireRed to Emerald: Dynamax Raids gives them as rewards. On Red to Crystal they are sold with the vitamins.
 
 ### EXP. CANDY L
 
 - Price: ₽3000
-- Use it on a Pokémon from the Bag: 10,000 Exp. Points, with any level-ups, new moves and evolution a Rare Candy would give. Not sold: Dynamax Raids gives them as rewards.
+- Use it on a Pokémon from the Bag: 10,000 Exp. Points, with any level-ups, new moves and evolution a Rare Candy would give. Not sold on FireRed to Emerald: Dynamax Raids gives them as rewards. On Red to Crystal they are sold with the vitamins.
 
 ### EXP. CANDY XL
 
 - Price: ₽10000
-- Use it on a Pokémon from the Bag: 30,000 Exp. Points, with any level-ups, new moves and evolution a Rare Candy would give. Not sold: Dynamax Raids gives them as rewards.
+- Use it on a Pokémon from the Bag: 30,000 Exp. Points, with any level-ups, new moves and evolution a Rare Candy would give. Not sold on FireRed to Emerald: Dynamax Raids gives them as rewards. On Red to Crystal they are sold with the vitamins.
 
 ### DYNAMAX CANDY
 
@@ -635,4 +719,14 @@ a game's own held items too.
 
 - **Lilycove Dept. Store (battle items)**: DYNAMAX CANDY (₽3000), MAX MUSHROOMS (₽1500), MAX HONEY (₽3000)
 - **Lilycove Dept. Store 2F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100)
+
+### Red / Blue / Yellow
+
+- **Celadon Dept. Store 4F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100), DEEP SEA SCALE (₽2100), DEEP SEA TOOTH (₽2100), DRAGON SCALE (₽2100), FIRE STONE (₽2100), KING'S ROCK (₽2100), LEAF STONE (₽2100), METAL COAT (₽2100), MOON STONE (₽2100), PRISM SCALE (₽2100), SUN STONE (₽2100), THUNDER STONE (₽2100), UP-GRADE (₽2100), WATER STONE (₽2100)
+- **Celadon Dept. Store 5F (vitamins)**: EXP. CANDY XS (₽20), EXP. CANDY S (₽240), EXP. CANDY M (₽1000), EXP. CANDY L (₽3000), EXP. CANDY XL (₽10000)
+
+### Gold / Silver / Crystal
+
+- **Goldenrod Dept. Store 4F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100), DEEP SEA SCALE (₽2100), DEEP SEA TOOTH (₽2100), DRAGON SCALE (₽2100), FIRE STONE (₽2100), KING'S ROCK (₽2100), LEAF STONE (₽2100), METAL COAT (₽2100), MOON STONE (₽2100), PRISM SCALE (₽2100), SUN STONE (₽2100), THUNDER STONE (₽2100), UP-GRADE (₽2100), WATER STONE (₽2100)
+- **Goldenrod Dept. Store 4F (vitamins)**: EXP. CANDY XS (₽20), EXP. CANDY S (₽240), EXP. CANDY M (₽1000), EXP. CANDY L (₽3000), EXP. CANDY XL (₽10000)
 

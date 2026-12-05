@@ -87,9 +87,9 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
-| **Clock Source** | In-game / Device | In-game | Which clock Day & Night and time-of-day evolutions use (FireRed and LeafGreen always use the device) |
-| **National Dex** | On / Off | Off | Unlocks the National Pokédex from the start |
-| **Day & Night** | On / Off | On | Tints the outdoors for morning, evening and night |
+| **Clock Source** | In-game / Device | In-game | Ruby, Sapphire and Emerald only: which clock Day & Night and time-of-day evolutions use (FireRed, LeafGreen, Red, Blue and Yellow always use the device; Gold, Silver and Crystal their own) |
+| **National Dex** | On / Off | Off | FireRed to Emerald only: unlocks the National Pokédex from the start (Red to Crystal list every Pokémon already) |
+| **Day & Night** | On / Off | On | Tints the outdoors for morning, evening and night (not in Gold, Silver and Crystal, which have their own) |
 | **Modern Moves** | On / Off | On | The original Pokémon learn moves as they do today; nothing they know is lost when off |
 | **Bigger PC** | On / Off | On | 40 PC boxes; turning it off hides the extra boxes without losing them |
 | **Bigger Bag** | On / Off | On | Room for 300 kinds of items; turning it off loses nothing |
@@ -122,7 +122,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 
 - **WoobleDex was once called National Dex Gen 3.** Saves and settings carry over.
 - **On Red to Crystal it replaces the original National Dex mod.** Turn that one off.
-- **Alternate forms aren't found in the wild yet,** and there are no Megas or Gigantamax forms.
+- **WoobleDex adds no wild encounters.** Pair it with WoobleSpawns to meet the new Pokémon and forms in the wild. There are no Megas or Gigantamax forms.
 - **A few evolutions are adapted** where the game can't check a condition ([details](docs/Evolution-Guide.md)).
 - **A move's type decides physical or special,** as in the original games, unless you turn on **Move Split** ([which moves change](docs/Move-Guide.md#physical-and-special)). Link battles on FireRed to Emerald always use the game's own rule, so both players' games agree.
 - **Keep the mod installed** on any save that uses its Pokémon or moves.

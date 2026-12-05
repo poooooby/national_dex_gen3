@@ -41,6 +41,10 @@ local shops = load("data/shops.lua")
 -- (one per place it stands); `gates` the Gym Badges a machine wants for an item (by slug, or a
 -- TM's move)
 local gates = {}
+-- Red to Crystal: the same machines in the Celadon / Goldenrod Dept. Stores (src/gen12/vending.lua),
+-- and the Exp. Candies sold with the vitamins (src/gen12/exp_candies.lua)
+local GEN12_GAMES = { { "red", "blue", "yellow" }, { "gold", "silver", "crystal" } }
+local gen12Places = load("src/gen12/vending.lua").PLACES
 for _, m in ipairs(load("data/vending.lua")) do
   for key, n in pairs(m.badges or {}) do gates[key] = n end
   local add = {}
@@ -50,6 +54,20 @@ for _, m in ipairs(load("data/vending.lua")) do
   for _, place in ipairs(m.places) do
     shops[#shops + 1] = { games = place.games, store = place.store, add = add }
   end
+  local kind = m.places[1] and m.places[1].store:match("%((.-)%)$")
+  for gen, games in ipairs(GEN12_GAMES) do
+    local place = gen12Places[m.id] and gen12Places[m.id][gen]
+    if place then
+      shops[#shops + 1] = { games = games, store = place.store .. (kind and (" (" .. kind .. ")") or ""),
+        add = add, machine = m.id }
+    end
+  end
+end
+do
+  local candies = {}
+  for _, c in ipairs(load("src/gen12/exp_candies.lua").LIST) do candies[#candies + 1] = (c.id:lower():gsub("_", "-")) end
+  shops[#shops + 1] = { games = GEN12_GAMES[1], store = "Celadon Dept. Store 5F (vitamins)", add = candies }
+  shops[#shops + 1] = { games = GEN12_GAMES[2], store = "Goldenrod Dept. Store 4F (vitamins)", add = candies }
 end
 local crossgen = load("data/species/crossgen.lua")
 local forms = load("data/species/forms.lua")
@@ -81,25 +99,50 @@ end
 
 -- ---- Item-Guide.md
 
-local GROUP = {
-  frlg = { "firered", "leafgreen" },
-  rse = { "ruby", "sapphire", "emerald" },
+-- the groups of games a store list covers, in the order the tables show them
+local GROUPS = {
+  { key = "frlg", first = "firered", label = "FireRed / LeafGreen" },
+  { key = "rse", first = "ruby", label = "Ruby / Sapphire / Emerald" },
+  { key = "rby", first = "red", label = "Red / Blue / Yellow", gen12 = true },
+  { key = "gsc", first = "gold", label = "Gold / Silver / Crystal", gen12 = true },
 }
 local function groupOf(rule)
   for _, g in ipairs(rule.games) do
-    if g == "firered" then return "frlg" end
-    if g == "ruby" then return "rse" end
+    for _, grp in ipairs(GROUPS) do
+      if g == grp.first then return grp.key end
+    end
   end
 end
 
--- slug -> { frlg = { store, ... }, rse = { ... } }
+-- slug -> { frlg = { store, ... }, rse = { ... }, rby = { ... }, gsc = { ... } }
 local sold = {}
+local function soldAt(slug)
+  return sold[slug] or { frlg = {}, rse = {}, rby = {}, gsc = {} }
+end
 for _, rule in ipairs(shops) do
   local g = groupOf(rule)
   for _, slug in ipairs(rule.add) do
-    sold[slug] = sold[slug] or { frlg = {}, rse = {} }
+    sold[slug] = soldAt(slug)
     table.insert(sold[slug][g], rule.store)
   end
+end
+-- "store; store" for one group of games, "not sold", or (an item only FireRed to Emerald have)
+-- "not in these games"
+local function where(slug, grp, gen3Only)
+  if gen3Only and grp.gen12 then return "not in these games" end
+  local list = soldAt(slug)[grp.key]
+  return #list > 0 and table.concat(list, "; ") or "not sold"
+end
+-- the table header cells and the row cells for the store columns
+local function groupHeads()
+  local h, d = {}, {}
+  for _, grp in ipairs(GROUPS) do h[#h + 1] = grp.label; d[#d + 1] = "---" end
+  return table.concat(h, " | "), table.concat(d, "|")
+end
+local function groupCells(slug, gen3Only)
+  local c = {}
+  for _, grp in ipairs(GROUPS) do c[#c + 1] = where(slug, grp, gen3Only) end
+  return table.concat(c, " | ")
 end
 
 -- slug -> list of "Source -> Target (how)"
@@ -232,7 +275,8 @@ local function slugOf(id) return (id:lower():gsub("_", "-")) end
 for _, c in ipairs(load("src/exp_candies.lua").LIST) do
   others[#others + 1] = { slug = slugOf(c.id), name = c.name, price = c.price,
     use = "Use it on a Pokémon from the Bag: " .. c.amount .. " Exp. Points, with any level-ups, new moves "
-      .. "and evolution a Rare Candy would give. Not sold: Dynamax Raids gives them as rewards." }
+      .. "and evolution a Rare Candy would give. Not sold on FireRed to Emerald: Dynamax Raids gives them "
+      .. "as rewards. On Red to Crystal they are sold with the vitamins." }
 end
 local DYNAMAX_USE = {
   DYNAMAX_CANDY = "Use it on a Pokémon from the Bag: its Dynamax Level rises by 1, up to 10 (not Zacian, "
@@ -247,18 +291,41 @@ do
   local okD, Dx = pcall(load("src/dynamax.lua"), { log = { info = function() end, warn = function() end } },
     { data = load("data/dynamax.lua") })
   for _, it in ipairs(okD and Dx.ITEMS or {}) do
-    others[#others + 1] = { slug = slugOf(it.id), name = it.name, price = it.price, use = DYNAMAX_USE[it.id] }
+    others[#others + 1] = { slug = slugOf(it.id), name = it.name, price = it.price, use = DYNAMAX_USE[it.id],
+      gen3Only = true }
   end
 end
 
 local function join(list, sep) return table.concat(list, sep) end
 
+-- the older evolution items the Red to Crystal machine sells as well (data/gen12/items.lua rows
+-- that are not this mod's own items): { name, price }
+local older = {}
+do
+  local ours = {}
+  for _, it in ipairs(items) do ours[it.slug] = true end
+  local NAME = { ["kings-rock"] = "King's Rock", ["up-grade"] = "Up-Grade", ["thunder-stone"] = "Thunder Stone" }
+  for _, r in ipairs(load("data/gen12/items.lua")) do
+    if not ours[r.slug] then
+      older[#older + 1] = { name = NAME[r.slug] or title((r.slug:gsub("-", " "))), price = r.price }
+    end
+  end
+  table.sort(older, function(a, b) return a.name < b.name end)
+end
+local function gen12Older()
+  local names = {}
+  for _, o in ipairs(older) do names[#names + 1] = o.name end
+  return "the " .. #older .. " older evolution items (" .. join(names, ", ") .. ")"
+end
+
 local L = {
   "# Added items",
   "",
-  "WoobleDex adds " .. #items .. " evolution items that no Gen 3 game has, so the Pokémon that",
-  "need them can evolve. They are all sold by the EVO EXPRESS vending machine: Celadon Dept. Store",
-  "4F in FireRed / LeafGreen, Lilycove Dept. Store 2F in Ruby / Sapphire / Emerald.",
+  "WoobleDex adds " .. #items .. " evolution items that the original games don't have, so the Pokémon",
+  "that need them can evolve. They are all sold by the EVO EXPRESS vending machine: Celadon Dept.",
+  "Store 4F in FireRed / LeafGreen and Red / Blue / Yellow, Lilycove Dept. Store 2F in Ruby /",
+  "Sapphire / Emerald, Goldenrod Dept. Store 4F in Gold / Silver / Crystal. On Red to Crystal the",
+  "machine also sells " .. gen12Older() .. ".",
   "",
   "Further down: [other items](#other-items), the Exp. Candies and the Dynamax items, and the",
   "[held items](#held-items).",
@@ -268,14 +335,14 @@ local L = {
   "",
   "## Summary",
   "",
-  "| Item | Price | Badges | FireRed / LeafGreen | Ruby / Sapphire / Emerald |",
-  "|---|---|---|---|---|",
 }
+do
+  local heads, dashes = groupHeads()
+  L[#L + 1] = "| Item | Price | Badges | " .. heads .. " |"
+  L[#L + 1] = "|---|---|---|" .. dashes .. "|"
+end
 for _, it in ipairs(items) do
-  local s = sold[it.slug] or { frlg = {}, rse = {} }
-  L[#L + 1] = string.format("| %s | ₽%d | %d | %s | %s |", it.name, it.price, gates[it.slug] or 0,
-    #s.frlg > 0 and join(s.frlg, "; ") or "not sold",
-    #s.rse > 0 and join(s.rse, "; ") or "not sold")
+  L[#L + 1] = string.format("| %s | ₽%d | %d | %s |", it.name, it.price, gates[it.slug] or 0, groupCells(it.slug))
 end
 
 L[#L + 1] = ""
@@ -288,14 +355,16 @@ L[#L + 1] = "item turns up in the newest game that has Gym Badges; post-game fin
 L[#L + 1] = ""
 L[#L + 1] = "## What each item is for"
 L[#L + 1] = ""
+L[#L + 1] = "On Red, Blue and Yellow, an item a Pokémon would hold to evolve (through a trade or while it"
+L[#L + 1] = "levels up) is used on it instead, like a stone; see the"
+L[#L + 1] = "[evolution guide](Evolution-Guide.md#on-red-blue-yellow-gold-silver-and-crystal)."
+L[#L + 1] = ""
 for _, it in ipairs(items) do
   L[#L + 1] = "### " .. it.name
   L[#L + 1] = ""
   L[#L + 1] = "- Price: ₽" .. it.price
   if (gates[it.slug] or 0) > 0 then L[#L + 1] = "- Needs " .. gates[it.slug] .. " Gym Badge" .. (gates[it.slug] == 1 and "" or "s") end
-  local s = sold[it.slug] or { frlg = {}, rse = {} }
-  L[#L + 1] = "- FireRed / LeafGreen: " .. (#s.frlg > 0 and join(s.frlg, "; ") or "not sold")
-  L[#L + 1] = "- Ruby / Sapphire / Emerald: " .. (#s.rse > 0 and join(s.rse, "; ") or "not sold")
+  for _, grp in ipairs(GROUPS) do L[#L + 1] = "- " .. grp.label .. ": " .. where(it.slug, grp) end
   local u = uses[it.slug]
   if u then
     table.sort(u)
@@ -308,14 +377,13 @@ if #others > 0 then
   L[#L + 1] = "## Other items"
   L[#L + 1] = ""
   L[#L + 1] = "Not for evolving: the Exp. Candies, and the Dynamax items for a Pokémon's Dynamax Level and"
-  L[#L + 1] = "Gigantamax Factor (shown on its summary and in the PC)."
+  L[#L + 1] = "Gigantamax Factor (shown on its summary and in the PC; FireRed to Emerald only)."
   L[#L + 1] = ""
-  L[#L + 1] = "| Item | Price | FireRed / LeafGreen | Ruby / Sapphire / Emerald |"
-  L[#L + 1] = "|---|---|---|---|"
+  local heads, dashes = groupHeads()
+  L[#L + 1] = "| Item | Price | " .. heads .. " |"
+  L[#L + 1] = "|---|---|" .. dashes .. "|"
   for _, it in ipairs(others) do
-    local s = sold[it.slug] or { frlg = {}, rse = {} }
-    L[#L + 1] = string.format("| %s | ₽%d | %s | %s |", it.name, it.price,
-      #s.frlg > 0 and join(s.frlg, "; ") or "not sold", #s.rse > 0 and join(s.rse, "; ") or "not sold")
+    L[#L + 1] = string.format("| %s | ₽%d | %s |", it.name, it.price, groupCells(it.slug, it.gen3Only))
   end
   L[#L + 1] = ""
   for _, it in ipairs(others) do
@@ -355,8 +423,9 @@ local stores = {}
 for _, rule in ipairs(shops) do stores[#stores + 1] = rule end
 L[#L + 1] = "## By store"
 L[#L + 1] = ""
-for _, g in ipairs({ "frlg", "rse" }) do
-  L[#L + 1] = g == "frlg" and "### FireRed / LeafGreen" or "### Ruby / Sapphire / Emerald"
+for _, grp in ipairs(GROUPS) do
+  local g = grp.key
+  L[#L + 1] = "### " .. grp.label
   L[#L + 1] = ""
   for _, rule in ipairs(stores) do
     if groupOf(rule) == g then
@@ -367,6 +436,9 @@ for _, g in ipairs({ "frlg", "rse" }) do
             if it.slug == slug then names[#names + 1] = string.format("%s (₽%d)", it.name, it.price) end
           end
         end
+      end
+      if rule.machine == "evo" then
+        for _, o in ipairs(older) do names[#names + 1] = string.format("%s (₽%d)", o.name:upper(), o.price) end
       end
       if #names > 0 then L[#L + 1] = "- **" .. rule.store .. "**: " .. join(names, ", ") end
     end
@@ -436,8 +508,9 @@ local I = {
   "# Added Pokémon",
   "",
   "WoobleDex adds " .. #species .. " species, National Dex #387–1025 (Generations 4–9), to",
-  "FireRed, LeafGreen, Ruby, Sapphire and Emerald. Each entry lists the typing, the abilities it",
-  "has in this game, and its level-up learnset (`level move`).",
+  "FireRed, LeafGreen, Ruby, Sapphire and Emerald. Red, Blue and Yellow also get #152–386, and Gold,",
+  "Silver and Crystal #252–386, so every game has all 1025. Each entry below lists the typing, the",
+  "abilities it has on FireRed to Emerald, and its level-up learnset (`level move`).",
   "",
   "**[Search the learnsets](https://poooooby.github.io/national_dex_gen3/learnsets/)** for every Pokémon,",
   "the originals and forms included: level-up, TM, tutor and egg moves, with a link to share.",
@@ -452,7 +525,7 @@ local I = {
   "- **Typing.** The modern typing, Fairy included (Gen 6's type chart).",
   "- **Learnset.** The same moves at the same levels as in the modern games. Newer moves work for",
   "  real ([the list](Move-Guide.md)); the few that can't are replaced, at the same level, by the closest",
-  "  Gen 3 move.",
+  "  older move.",
   "- TM, HM, tutor and egg moves are not listed here.",
   "",
   "## Generations",
@@ -728,10 +801,10 @@ local A = {
   "Abilities from later generations that work in battle here. The dozen that need a partner beside",
   "you (Battery, Power Spot, Friend Guard, Commander, Receiver, Hospitality, Curious Medicine) or",
   "act on nothing these games have (Ball Fetch, Illusion, RKS System, Power Construct, Tera Shift)",
-  "are the closest Gen 3 ability instead (see each Pokémon's page). The summary screen has room for one short line,",
-  "so **What it does** below is the full effect, with every number and anything that works",
-  "differently from the newer games. Gen 3 decides physical or special by a move's type, unless the",
-  "**Move Split** option is on.",
+  "are a similar ability that works instead (on FireRed to Emerald, the one each Pokémon's page shows).",
+  "The summary screen has room for one short line, so **What it does** below is the full effect, with",
+  "every number and anything that works differently from the newer games. These games decide physical",
+  "or special by a move's type, unless the **Move Split** option is on.",
   "",
   "| Ability | Summary screen | What it does |",
   "|---|---|---|",
@@ -752,23 +825,26 @@ for _, m in ipairs(newMoves) do moveById[m.id] = m end
 local TM = {
   "# Added TMs",
   "",
-  "TMs for the newer moves, numbered after Gen 3's 50: every move that is a TM in Scarlet / Violet",
-  "or Sword / Shield and works in battle here. They go in the TM Case (made bigger to hold them",
-  "all), are used up when taught like Gen 3's TMs, and a Pokémon can learn one if it learns that",
-  "move by TM in any of the main games. Badges is how many Gym Badges the TM machine wants before",
-  "it sells one, after where the TM turns up in its newest game; post-game finds need all 8.",
+  "TMs for the newer moves, numbered after the games' own 50, on every game from Red to Emerald:",
+  "every move that is a TM in Scarlet / Violet or Sword / Shield and works in battle here. They go",
+  "in the TM Case on FireRed to Emerald and in the Bag's TM pocket on Red to Crystal (both made",
+  "bigger to hold them all), are used up when taught like the games' own TMs, and a Pokémon can",
+  "learn one if it learns that move by TM in any of the main games. Badges is how many Gym Badges",
+  "the TM machine wants before it sells one, after where the TM turns up in its newest game;",
+  "post-game finds need all 8.",
   "",
   "*Generated from `data/tms.lua`, `data/shops.lua` and `data/vending.lua` by `tools/build_docs.lua`.*",
   "",
-  "| TM | Move | Type | Price | Badges | FireRed / LeafGreen | Ruby / Sapphire / Emerald | Pokémon |",
-  "|---|---|---|---|---|---|---|---|",
 }
+do
+  local heads, dashes = groupHeads()
+  TM[#TM + 1] = "| TM | Move | Type | Price | Badges | " .. heads .. " | Pokémon |"
+  TM[#TM + 1] = "|---|---|---|---|---|" .. dashes .. "|---|"
+end
 for _, t in ipairs(tms) do
   local m = moveById[t.move] or {}
-  local s = sold[t.id:lower()] or { frlg = {}, rse = {} }
-  TM[#TM + 1] = string.format("| TM%d | %s | %s | ₽%d | %d | %s | %s | %d |", t.number, m.full or title(t.move:gsub("_", " ")),
-    title(m.type or "?"), t.price, gates[t.move] or 0, #s.frlg > 0 and join(s.frlg, "; ") or "not sold",
-    #s.rse > 0 and join(s.rse, "; ") or "not sold", #t.dex + #t.forms)
+  TM[#TM + 1] = string.format("| TM%d | %s | %s | ₽%d | %d | %s | %d |", t.number, m.full or title(t.move:gsub("_", " ")),
+    title(m.type or "?"), t.price, gates[t.move] or 0, groupCells(t.id:lower()), #t.dex + #t.forms)
 end
 out("docs/TM-Guide.md", TM)
 

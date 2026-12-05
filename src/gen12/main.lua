@@ -303,6 +303,13 @@ return function(mod, loadSibling)
     mod.log:info("evolutions: %d rows (%d steps not possible here); %d items, sold at %s",
       evoState.added, evoState.dropped, #itemState.registered, tostring(shop))
   end
+  -- Nincada's Shedinja (a free party slot and a Poke Ball), and Shedinja's 1 HP
+  local Shedinja = speciesState and loadSibling(mod, "src/gen12/shedinja.lua")
+  if Shedinja then
+    local okS, errS = pcall(Shedinja.install, { mod = mod, generation = generation, require = require,
+      species = speciesState, log = mod.log })
+    if not okS then mod.log:warn("Shedinja is off: %s", tostring(errS)) end
+  end
 
   -- party icons and cries (each species' own, else its proxy's), sprite
   -- mods' pictures over the placeholder, and the Pokedex
