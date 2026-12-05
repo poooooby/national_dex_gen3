@@ -153,3 +153,6 @@ docs/images/vending/machines.png
 docs/images/vending/evo_express.png
 docs/images/vending/held_express.png
 docs/images/vending/tm_express.png
+docs/evolutions/index.html
+docs/evolutions/data.js
+tools/build_evolutions.lua

@@ -1720,3 +1720,18 @@ stops if a cart's tutor order ever differs from `EXPECT`). Links are
 unique and every listed move has a row. Pages serves `docs/` from `main` (`docs/.nojekyll`,
 `docs/index.html` redirects to the page): https://poooooby.github.io/national_dex_gen3/learnsets/.
 None of it ships in the mod (`.modkitignore`).
+
+## The evolutions page (GitHub Pages)
+
+`docs/evolutions/index.html` (hand-written) searches `docs/evolutions/data.js`, which
+`tools/build_evolutions.lua` writes (`build_docs.lua` runs it last): every Pokémon and form under the
+learnsets page's link keys, and every evolution step in words for three groups of games, which
+evolve differently: `g3` (the FireRed cart's own table for #1-386, `data/species`, forms,
+`crossgen.lua`, Gen 3's stand-in moves), `rby` and `gsc` (the cart's own rows up to #151 / #251,
+the rest from `data/gen12` the way `src/gen12/evolutions.lua` converts it: held items also used on
+Red, trade items used on Red, no rain, Plant cloak only, recoil -> level 36; Shedinja's Poké Ball).
+`describe()` is the one place a step becomes words; a new `when` key needs a line there. Searching
+matches a Pokémon's name, or the words its name doesn't cover against one of its own steps
+("eevee stone"). `?game=rby|gsc` picks the game in a link (the choice is also remembered). Check
+the words with a quick dump of `data.js` after a data change; the generator asserts every target
+resolves and every key is unique. https://poooooby.github.io/national_dex_gen3/evolutions/

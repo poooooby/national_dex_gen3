@@ -9,6 +9,8 @@
 --   docs/Pokemon-Guide.md          index of the added Pokemon
 --   docs/pokemon/genN.md     every added species of one generation: types, its
 --                            Gen 3 ability, and its level-up learnset
+--   docs/learnsets/data.js   the learnsets search page's data
+--   docs/evolutions/data.js  the evolutions search page's data (tools/build_evolutions.lua)
 --
 -- Run from the mod root (names come from an imported cart):
 --   luajit tools/build_docs.lua [<cart>/data/generated/gba/pokemon]
@@ -1168,6 +1170,9 @@ do
   f:close()
   learnsetCount = #mons
 end
+
+-- the evolutions search page (docs/evolutions/data.js)
+assert(loadfile("tools/build_evolutions.lua"))(cart)
 
 print(string.format("docs: %d items, %d TMs, %d moves, %d abilities, %d species, %d forms", #items, #tms, #newMoves,
   #(realAbilities.defs or {}), #species, #forms))

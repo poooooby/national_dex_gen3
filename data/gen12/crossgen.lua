@@ -15,6 +15,8 @@ return {
   { method = "EVO_ITEM", item = "black-augurite", target = 900, source = 123 },
   { method = "EVO_TRADE_ITEM", item = "electirizer", target = 466, source = 125 },
   { method = "EVO_TRADE_ITEM", item = "magmarizer", target = 467, source = 126 },
+  { method = "EVO_FRIENDSHIP_DAY", target = 196, source = 133 },
+  { method = "EVO_FRIENDSHIP_NIGHT", target = 197, source = 133 },
   { method = "EVO_ITEM", item = "leaf-stone", target = 470, source = 133 },
   { method = "EVO_ITEM", item = "ice-stone", target = 471, source = 133 },
   { method = "EVO_TRADE_ITEM", item = "up-grade", target = 233, source = 137 },

@@ -350,6 +350,10 @@ def evolution_steps(chain: dict[str, Any]) -> dict[int, list[dict[str, Any]]]:
                 # item step names exactly what it needs, so the form tags are
                 # ignored there (Sinistea's phony/antique pots, Poltchageist's teacups)
                 ignored = ("required_pokemon_form", "evolved_pokemon_form")                     if trigger == "use-item" else ()
+                # a step "from the normal Eevee" names no condition at all: the species'
+                # own name is its normal form (Eevee -> Espeon / Umbreon on Red)
+                if (detail.get("required_pokemon_form") or {}).get("name") == node["species"]["name"]:
+                    ignored = ignored + ("required_pokemon_form",)
                 others = {k: v for k, v in detail.items()
                           if v not in (None, False, "", 0) and k not in (
                               "trigger", "min_level", "item", "min_happiness",

@@ -118,6 +118,15 @@ local function gen1(version)
     Evolution.apply(game, holder, "GLISCOR", "ITEM")
     T.eq(holder.extra.national_dex_gen3.item, "RAZOR_FANG", version .. ": a used Razor Fang leaves the held one")
   end)
+  -- Eevee -> Espeon by day, Umbreon at night, with high friendship (Red has neither of its own)
+  for _, case in ipairs({ { 12, "ESPEON" }, { 23, "UMBREON" } }) do
+    atHour(case[1], function()
+      local eevee = mon("EEVEE", 20)
+      T.eq(levelUp(eevee), nil, version .. ": Eevee at base friendship, " .. case[1] .. ":00")
+      eevee.extra = { national_dex_gen3 = { friendship = 220 } }
+      T.eq(levelUp(eevee), case[2], version .. ": a happy Eevee at " .. case[1] .. ":00 -> " .. case[2])
+    end)
+  end
   atHour(12, function()
     local gligar = mon("GLIGAR", 30)
     gligar.extra = { national_dex_gen3 = { item = "RAZOR_FANG" } }

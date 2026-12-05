@@ -5,6 +5,20 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [1.22.3] - 2026-12-05
+
+### Added
+
+- **[Evolutions search page](https://poooooby.github.io/national_dex_gen3/evolutions/):** search a
+  Pokémon, item, move or method ("Razor Fang", "trade", "night") and see each evolution family and
+  how every step happens, on FireRed to Emerald, Red to Yellow or Gold to Crystal. The learnsets
+  page links to it.
+
+### Fixed
+
+- **Eevee on Red, Blue and Yellow** evolves into Espeon (by day) and Umbreon (at night) with high
+  friendship, as on the other games. It couldn't before.
+
 ## [1.22.2] - 2026-12-05
 
 ### Fixed

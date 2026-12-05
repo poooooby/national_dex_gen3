@@ -31,6 +31,7 @@ header.top {
 }
 header.top h1 { font-size: 17px; margin: 0; white-space: nowrap; }
 header.top h1 span { color: var(--muted); font-weight: 500; }
+header.top nav { font-size: 14px; white-space: nowrap; }
 .search { position: relative; flex: 1 1 260px; max-width: 520px; }
 .search input {
   width: 100%; font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line);
@@ -59,6 +60,7 @@ main { min-width: 0; }
 .title h2 small { color: var(--muted); font-weight: 500; font-size: 18px; margin-right: 6px; }
 .copy { font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
 .copy:hover { background: var(--hover); }
+a.copy { text-decoration: none; display: inline-block; }
 .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; margin-top: 14px; align-items: center; }
 .facts dt { color: var(--muted); font-size: 14px; }
 .facts dd { margin: 0; }
@@ -109,6 +111,7 @@ footer { color: var(--muted); font-size: 13px; padding: 0 16px 24px; max-width: 
     <label title="The Modern Moves option (on by default): the original 386 learn today's level-up moves too"><input type="checkbox" id="modern"> Modern Moves</label>
     <label title="The Move Split option (off by default): physical or special by the move itself, as in today's games"><input type="checkbox" id="split"> Move Split</label>
   </div>
+  <nav><a href="../evolutions/">Evolutions →</a></nav>
 </header>
 <div class="layout">
   <nav class="list" id="list" aria-label="Pokémon"></nav>
@@ -117,7 +120,7 @@ footer { color: var(--muted); font-size: 13px; padding: 0 16px 24px; max-width: 
 <footer>
   The moves in FireRed, LeafGreen, Ruby, Sapphire and Emerald with WoobleDex. Red to Crystal use the same
   modern level-up lists, but their TMs, tutors and the original Pokémon's own moves are those games' own.
-  Tap a move to read what it does.
+  Tap a move to read what it does. How each Pokémon evolves: <a href="../evolutions/">WoobleDex Evolutions</a>.
   More guides: <a href="https://github.com/poooooby/national_dex_gen3#-player-guides">WoobleDex player guides</a>.
 </footer>
 <script src="data.js"></script>
@@ -269,7 +272,10 @@ footer { color: var(--muted); font-size: 13px; padding: 0 16px 24px; max-width: 
       if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt("Copy this link:", url); });
       else prompt("Copy this link:", url);
     });
+    var evo = el("a", "copy", "Evolutions");
+    evo.href = "../evolutions/#" + m.k;
     btns.appendChild(back); btns.appendChild(document.createTextNode(" ")); btns.appendChild(copy);
+    btns.appendChild(document.createTextNode(" ")); btns.appendChild(evo);
     top.appendChild(btns);
     card.appendChild(top);
     var dl = el("dl", "facts");

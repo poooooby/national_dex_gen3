@@ -1,0 +1,394 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WoobleDex Evolutions</title>
+<meta name="description" content="How every Pokémon evolves in WoobleDex, on Red to Crystal and FireRed to Emerald: search by Pokémon, item, move or method.">
+<style>
+:root {
+  --bg: #f6f7f9; --panel: #ffffff; --ink: #1c1f24; --muted: #5d6673; --line: #e1e4e9;
+  --accent: #3b6fd8; --accent-ink: #ffffff; --hover: #eef2f8; --chip: #eef0f3; --mark: #fff1b8;
+  --shadow: 0 1px 2px rgba(0,0,0,.06), 0 2px 8px rgba(0,0,0,.04);
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #14161a; --panel: #1c1f25; --ink: #e8eaee; --muted: #9aa3b0; --line: #2c313a;
+    --accent: #6d9bff; --accent-ink: #0d1117; --hover: #252a33; --chip: #262b34; --mark: #4a3f12;
+    --shadow: none;
+  }
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+a { color: var(--accent); }
+header.top {
+  position: sticky; top: 0; z-index: 5; background: var(--panel); border-bottom: 1px solid var(--line);
+  padding: 10px 16px; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+}
+header.top h1 { font-size: 17px; margin: 0; white-space: nowrap; }
+header.top h1 span { color: var(--muted); font-weight: 500; }
+header.top nav { font-size: 14px; white-space: nowrap; }
+.search { position: relative; flex: 1 1 260px; max-width: 520px; }
+.search input, select {
+  width: 100%; font: inherit; padding: 8px 12px; border-radius: 8px; border: 1px solid var(--line);
+  background: var(--bg); color: var(--ink);
+}
+select { width: auto; padding: 7px 10px; }
+.search input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: -1px; }
+.layout { display: grid; grid-template-columns: 300px minmax(0, 1fr); gap: 16px; padding: 16px; max-width: 1200px; margin: 0 auto; }
+nav.list {
+  background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow);
+  height: calc(100vh - 100px); position: sticky; top: 76px; overflow-y: auto;
+}
+nav.list .count { padding: 8px 12px; font-size: 13px; color: var(--muted); border-bottom: 1px solid var(--line); position: sticky; top: 0; background: var(--panel); }
+nav.list button {
+  display: block; width: 100%; text-align: left; font: inherit; color: inherit;
+  background: none; border: 0; padding: 6px 12px; cursor: pointer;
+}
+nav.list button:hover, nav.list button.sel { background: var(--hover); }
+nav.list button.sel { box-shadow: inset 3px 0 0 var(--accent); }
+nav.list .row { display: flex; gap: 8px; align-items: baseline; }
+nav.list .num { color: var(--muted); font-variant-numeric: tabular-nums; min-width: 42px; font-size: 13px; }
+nav.list .via { display: block; color: var(--muted); font-size: 12px; margin: 1px 0 0 50px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+main { min-width: 0; }
+.card { background: var(--panel); border: 1px solid var(--line); border-radius: 10px; box-shadow: var(--shadow); padding: 18px 20px; margin-bottom: 16px; }
+.title { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; }
+.title h2 { margin: 0; font-size: 26px; line-height: 1.2; }
+.title h2 small { color: var(--muted); font-weight: 500; font-size: 18px; margin-right: 6px; }
+.btn { font: inherit; font-size: 14px; padding: 6px 12px; border-radius: 8px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; text-decoration: none; display: inline-block; }
+.btn:hover { background: var(--hover); }
+h3 { font-size: 16px; margin: 0 0 10px; display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; }
+h3 .note { font-weight: 400; font-size: 13px; color: var(--muted); }
+.summary { margin: 14px 0 0; display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; }
+.summary dt { color: var(--muted); font-size: 14px; }
+.summary dd { margin: 0; }
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { margin-left: 10px; padding-left: 16px; border-left: 2px solid var(--line); }
+.tree li { margin: 0; }
+.tree .step { padding: 8px 0 0; }
+.tree .how { display: inline-block; max-width: 100%; font-size: 13px; color: var(--muted); background: var(--chip); border-radius: 6px; padding: 2px 8px; }
+.tree .how.hit { background: var(--mark); color: var(--ink); }
+.tree .how::before { content: "↳ "; }
+.mon { display: inline-flex; gap: 6px; align-items: baseline; font: inherit; color: var(--accent); background: none; border: 0; padding: 4px 0; cursor: pointer; text-align: left; }
+.mon:hover { text-decoration: underline; }
+.mon.cur { color: var(--ink); font-weight: 700; cursor: default; text-decoration: none; }
+.mon .num { color: var(--muted); font-size: 13px; font-weight: 400; font-variant-numeric: tabular-nums; }
+.empty { color: var(--muted); font-size: 14px; margin: 0; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; margin: 6px 0 2px; }
+.chips button { font: inherit; font-size: 13px; padding: 3px 10px; border-radius: 999px; border: 1px solid var(--line); background: var(--bg); color: var(--ink); cursor: pointer; }
+.chips button:hover { background: var(--hover); }
+footer { color: var(--muted); font-size: 13px; padding: 0 16px 24px; max-width: 1200px; margin: 0 auto; }
+footer p { margin: 0 0 6px; }
+.welcome p { margin: 0 0 8px; }
+.backlist { display: none; }
+@media (max-width: 760px) {
+  .layout { grid-template-columns: minmax(0, 1fr); padding: 12px 16px; }
+  header.top h1 { flex: 1 0 auto; }
+  select { order: 4; flex: 1 1 100%; min-width: 0; }
+  .search { flex: 1 1 100%; max-width: none; order: 3; }
+  nav.list { position: static; height: auto; max-height: 60vh; }
+  body.viewing nav.list { display: none; }
+  body:not(.viewing) main { display: none; }
+  .backlist { display: inline-block; }
+  .card { padding: 14px 14px; }
+  .title h2 { font-size: 22px; }
+  .tree ul { margin-left: 4px; padding-left: 12px; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <h1>WoobleDex <span>Evolutions</span></h1>
+  <div class="search"><input id="q" type="search" placeholder="Search a Pokémon, item, move or method" autocomplete="off" aria-label="Search a Pokémon, item, move or method"></div>
+  <select id="game" aria-label="Game">
+    <option value="g3" title="FireRed, LeafGreen, Ruby, Sapphire, Emerald">FireRed to Emerald</option>
+    <option value="rby">Red, Blue, Yellow</option>
+    <option value="gsc">Gold, Silver, Crystal</option>
+  </select>
+  <nav><a href="../learnsets/">Learnsets →</a></nav>
+</header>
+<div class="layout">
+  <nav class="list" id="list" aria-label="Pokémon"></nav>
+  <main id="main"></main>
+</div>
+<footer>
+  <p><strong>Night</strong> is 8 pm to 4 am and <strong>dusk</strong> 7 to 8 pm. FireRed, LeafGreen, Red, Blue and Yellow read your device's clock; Ruby, Sapphire and Emerald their own (or the device's, with the Clock Source option); Gold, Silver and Crystal their own clock for night.</p>
+  <p>A held item that a level-up asks for is kept on FireRed to Emerald and used up on Red to Crystal. Red, Blue and Yellow keep friendship behind the scenes.</p>
+  <p>More: the <a href="https://github.com/poooooby/national_dex_gen3/blob/main/docs/Evolution-Guide.md">evolution and forms guide</a>, where to buy every item in the <a href="https://github.com/poooooby/national_dex_gen3/blob/main/docs/Item-Guide.md">item guide</a>, and the other <a href="https://github.com/poooooby/national_dex_gen3#-player-guides">WoobleDex player guides</a>.</p>
+</footer>
+<script src="data.js"></script>
+<script>
+(function () {
+  "use strict";
+  var E = window.EVOLUTIONS;
+  var GAMES = { g3: "FireRed to Emerald", rby: "Red, Blue and Yellow", gsc: "Gold, Silver and Crystal" };
+  var $ = function (id) { return document.getElementById(id); };
+  var q = $("q"), list = $("list"), main = $("main"), gameSel = $("game");
+
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function norm(s) { return s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/♀/g, " f").replace(/♂/g, " m").replace(/[^a-z0-9 ]+/g, " "); }
+
+  // mons: [key, name, dex, form?]
+  var REGION = { alola: "alolan", galar: "galarian", hisui: "hisuian", paldea: "paldean" };
+  var mons = E.mons.map(function (r, i) {
+    var m = { i: i, k: r[0], n: r[1], d: r[2], f: !!r[3] };
+    var s = norm(m.n) + " " + m.k.replace(/-/g, " ") + " " + m.d;
+    Object.keys(REGION).forEach(function (x) { if (s.indexOf(x) >= 0) s += " " + REGION[x]; });
+    m._s = " " + s + " ";
+    return m;
+  });
+  var byKey = {};
+  mons.forEach(function (m) { byKey[m.k] = m; });
+
+  // steps of each game: out / in by Pokemon
+  var graphs = {};
+  function graph(g) {
+    if (graphs[g]) return graphs[g];
+    var out = {}, inn = {};
+    E[g].forEach(function (r) {
+      var step = { from: r[0], to: r[1], text: r[2], _s: " " + norm(r[2]) + " " };
+      (out[r[0]] = out[r[0]] || []).push(step);
+      (inn[r[1]] = inn[r[1]] || []).push(step);
+    });
+    return (graphs[g] = { out: out, inn: inn });
+  }
+
+  var params = new URLSearchParams(location.search);
+  var game = GAMES[params.get("game")] ? params.get("game") : (GAMES[store("ndx.evogame")] ? store("ndx.evogame") : "g3");
+  gameSel.value = game;
+
+  function words(query) { return norm(query).split(" ").filter(Boolean); }
+  function hasAll(s, ws) {
+    return ws.every(function (w) { return /^\d+$/.test(w) ? s.indexOf(" " + w + " ") >= 0 : s.indexOf(" " + w) >= 0; });
+  }
+  function nameHas(m, w) { return /^\d+$/.test(w) ? String(m.d) === String(parseInt(w, 10)) : m._s.indexOf(" " + w) >= 0; }
+  // the words of a search its Pokemon's name doesn't cover, which one of its steps must ("eevee
+  // stone": Eevee's stone steps); null when the name covers them all or only numbers are left
+  function leftover(m, ws) {
+    var rest = ws.filter(function (w) { return !nameHas(m, w); });
+    if (!rest.length || rest.every(function (w) { return /^\d+$/.test(w); })) return null;
+    return rest;
+  }
+  function stepHit(st, m, ws) {
+    var rest = ws.length ? leftover(m, ws) : null;
+    return !!rest && hasAll(st._s, rest);
+  }
+  // a Pokemon matches by its name, or by one of its own evolutions
+  function match(m, ws) {
+    if (ws.every(function (w) { return nameHas(m, w); })) return { m: m };
+    var steps = graph(game).out[m.i] || [];
+    for (var i = 0; i < steps.length; i++) if (stepHit(steps[i], m, ws)) return { m: m, via: steps[i] };
+    return null;
+  }
+
+  var shown = [], current = null, query = [];
+  function renderList() {
+    query = words(q.value.trim());
+    shown = [];
+    if (!query.length) mons.forEach(function (m) { shown.push({ m: m }); });
+    else mons.forEach(function (m) { var r = match(m, query); if (r) shown.push(r); });
+    var frag = document.createDocumentFragment();
+    var head = document.createElement("div");
+    head.className = "count";
+    head.textContent = !query.length ? mons.length + " Pokémon and forms" : shown.length + " found";
+    frag.appendChild(head);
+    shown.forEach(function (r) {
+      var m = r.m;
+      var b = document.createElement("button");
+      b.type = "button";
+      b.dataset.k = m.k;
+      if (current === m) b.className = "sel";
+      var row = el("span", "row");
+      row.appendChild(el("span", "num", "#" + m.d));
+      row.appendChild(el("span", null, m.n));
+      b.appendChild(row);
+      if (r.via) b.appendChild(el("span", "via", "→ " + mons[r.via.to].n + ": " + r.via.text));
+      frag.appendChild(b);
+    });
+    list.replaceChildren(frag);
+  }
+  list.addEventListener("click", function (e) {
+    var b = e.target.closest("button[data-k]");
+    if (b) go(b.dataset.k);
+  });
+
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function monButton(m) {
+    var b = el("button", "mon" + (m === current ? " cur" : ""));
+    b.type = "button";
+    b.appendChild(el("span", "num", "#" + m.d));
+    b.appendChild(document.createTextNode(m.n));
+    if (m !== current) b.addEventListener("click", function () { go(m.k); });
+    else b.setAttribute("aria-current", "true");
+    return b;
+  }
+
+  // the family: every Pokemon joined to m by a step, from its first stages down
+  function family(m) {
+    var g = graph(game), seen = {}, todo = [m.i], members = [];
+    while (todo.length) {
+      var i = todo.pop();
+      if (seen[i]) continue;
+      seen[i] = true; members.push(i);
+      (g.out[i] || []).forEach(function (s) { todo.push(s.to); });
+      (g.inn[i] || []).forEach(function (s) { todo.push(s.from); });
+    }
+    var roots = members.filter(function (i) { return !(g.inn[i] || []).length; });
+    if (!roots.length) roots = [m.i];
+    roots.sort(function (a, b) { return a - b; });
+    return { members: members, roots: roots };
+  }
+  function tree(rootIdx) {
+    var g = graph(game), drawn = {};
+    function node(i) {
+      var li = el("li");
+      li.appendChild(monButton(mons[i]));
+      if (drawn[i]) return li;
+      drawn[i] = true;
+      var steps = g.out[i] || [];
+      if (steps.length) {
+        var ul = el("ul");
+        steps.forEach(function (s) {
+          var item = el("li", "step");
+          var how = el("div", "how" + (stepHit(s, mons[i], query) ? " hit" : ""), s.text);
+          item.appendChild(how);
+          var child = node(s.to);
+          while (child.firstChild) item.appendChild(child.firstChild);
+          ul.appendChild(item);
+        });
+        li.appendChild(ul);
+      }
+      return li;
+    }
+    var top = el("ul", "tree");
+    top.appendChild(node(rootIdx));
+    return top;
+  }
+
+  function render(m) {
+    current = m;
+    document.body.classList.add("viewing");
+    document.title = m.n + " — WoobleDex Evolutions";
+    var g = graph(game);
+    var frag = document.createDocumentFragment();
+    var card = el("section", "card");
+    var top = el("div", "title");
+    var h = el("h2");
+    h.appendChild(el("small", null, "#" + m.d));
+    h.appendChild(document.createTextNode(m.n));
+    top.appendChild(h);
+    var btns = el("div");
+    var back = el("button", "btn backlist", "← All Pokémon");
+    back.type = "button";
+    back.addEventListener("click", function () { document.body.classList.remove("viewing"); history.replaceState(null, "", location.pathname + location.search); });
+    var copy = el("button", "btn", "Copy link");
+    copy.type = "button";
+    copy.addEventListener("click", function () {
+      var url = location.origin + location.pathname + (game !== "g3" ? "?game=" + game : "") + "#" + m.k;
+      var done = function () { copy.textContent = "Link copied"; setTimeout(function () { copy.textContent = "Copy link"; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { prompt("Copy this link:", url); });
+      else prompt("Copy this link:", url);
+    });
+    var moves = el("a", "btn", "Moves");
+    moves.href = "../learnsets/#" + m.k;
+    btns.appendChild(back); btns.appendChild(document.createTextNode(" "));
+    btns.appendChild(copy); btns.appendChild(document.createTextNode(" ")); btns.appendChild(moves);
+    top.appendChild(btns);
+    card.appendChild(top);
+
+    var dl = el("dl", "summary");
+    var from = g.inn[m.i] || [], into = g.out[m.i] || [];
+    dl.appendChild(el("dt", null, "Evolves from"));
+    dl.appendChild(el("dd", null, from.length ? from.map(function (s) { return mons[s.from].n; }).join(", ") : "—"));
+    dl.appendChild(el("dt", null, "Evolves into"));
+    dl.appendChild(el("dd", null, into.length ? into.map(function (s) { return mons[s.to].n; }).join(", ") : "—"));
+    card.appendChild(dl);
+    frag.appendChild(card);
+
+    var fam = el("section", "card");
+    var fh = el("h3", null, "Evolution family");
+    fh.appendChild(el("span", "note", "in " + GAMES[game]));
+    fam.appendChild(fh);
+    var f = family(m);
+    if (f.members.length === 1) fam.appendChild(el("p", "empty", m.n + " doesn't evolve, and nothing evolves into it, in " + GAMES[game] + "."));
+    else f.roots.forEach(function (r) { fam.appendChild(tree(r)); });
+    frag.appendChild(fam);
+    main.replaceChildren(frag);
+    Array.prototype.forEach.call(list.querySelectorAll("button.sel"), function (b) { b.classList.remove("sel"); });
+    var sel = list.querySelector('button[data-k="' + m.k + '"]');
+    if (sel) sel.classList.add("sel");
+  }
+
+  var EXAMPLES = ["Eevee", "Razor Fang", "Linking Cord", "trade", "friendship", "night", "knowing", "Dawn Stone", "party", "Alola"];
+  function welcome() {
+    current = null;
+    document.body.classList.remove("viewing");
+    document.title = "WoobleDex Evolutions";
+    var c = el("section", "card welcome");
+    c.appendChild(el("h3", null, "How does it evolve?"));
+    c.appendChild(el("p", null, "Search a Pokémon by name or Pokédex number to see its whole evolution family and how each step happens. Or search an item, a move or a method to find every Pokémon that evolves that way."));
+    c.appendChild(el("p", null, "Pick your game at the top: some evolutions work differently on Red to Crystal than on FireRed to Emerald. Use Copy link to share a Pokémon's page."));
+    c.appendChild(el("p", null, "Try:"));
+    var chips = el("div", "chips");
+    EXAMPLES.forEach(function (x) {
+      var b = el("button", null, x);
+      b.type = "button";
+      b.addEventListener("click", function () { q.value = x; renderList(); q.focus(); });
+      chips.appendChild(b);
+    });
+    c.appendChild(chips);
+    main.replaceChildren(c);
+  }
+
+  function find(hash) {
+    var k = decodeURIComponent(hash.replace(/^#/, "")).toLowerCase();
+    if (!k) return null;
+    if (byKey[k]) return byKey[k];
+    if (/^\d+$/.test(k)) {
+      var d = parseInt(k, 10);
+      for (var i = 0; i < mons.length; i++) if (mons[i].d === d && !mons[i].f) return mons[i];
+    }
+    return null;
+  }
+  function go(k) {
+    if (location.hash !== "#" + k) history.pushState(null, "", location.pathname + location.search + "#" + k);
+    route();
+    window.scrollTo(0, 0);
+  }
+  function route() {
+    var m = find(location.hash);
+    if (m) render(m); else welcome();
+  }
+
+  q.addEventListener("input", function () { renderList(); if (current) render(current); });
+  q.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && shown.length) { go(shown[0].m.k); q.blur(); }
+  });
+  gameSel.addEventListener("change", function () {
+    game = gameSel.value;
+    store("ndx.evogame", game);
+    var p = new URLSearchParams(location.search);
+    if (game === "g3") p.delete("game"); else p.set("game", game);
+    var s = p.toString();
+    history.replaceState(null, "", location.pathname + (s ? "?" + s : "") + location.hash);
+    renderList();
+    if (current) render(current);
+  });
+  window.addEventListener("popstate", route);
+  window.addEventListener("hashchange", route);
+
+  renderList();
+  route();
+})();
+</script>
+</body>
+</html>

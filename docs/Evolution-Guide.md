@@ -6,6 +6,9 @@ that work differently from the games you know. For every Pokémon's stats and mo
 
 *This page is written by hand; the two pages above are generated from the mod's data.*
 
+🧬 **[Search the evolutions](https://poooooby.github.io/national_dex_gen3/evolutions/)**: every Pokémon's
+evolution family and how each step happens, on FireRed to Emerald, Red to Yellow or Gold to Crystal.
+
 **How do I catch them?** None of the original games has the added Pokémon (or any alternate form)
 in its own wild encounter tables, so this mod only adds them to the game. A mod that changes
 the spawn tables puts them in the wild: [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns)
