@@ -417,12 +417,16 @@ def build(api: bs.API, workers: int, engine: Path) -> dict[str, Any]:
             for source, rows in bs.evolution_steps(item["chain"]).items():
                 steps.setdefault(source, rows)
 
+    # REAL_KNOWS is National; national_knows reads Gen 3 indices (Gen 3's 458 is Bolt Strike,
+    # National 458 is Double Hit), so a National move with a Gen 3 index goes in as that index
+    api_to_index = {api: index for index, api in index_to_api.items()}
+
     def conditional_crossgen() -> list[dict[str, Any]]:
         out = []
         for step in form_list.CONDITIONAL_CROSSGEN:
             step = dict(step)
             if step["target"] in REAL_KNOWS and "when" in step and "knows" in step["when"]:
-                step["when"] = dict(step["when"], knows=REAL_KNOWS[step["target"]])
+                step["when"] = dict(step["when"], knows=[api_to_index.get(n, n) for n in REAL_KNOWS[step["target"]]])
             out.append(step)
         return out
 

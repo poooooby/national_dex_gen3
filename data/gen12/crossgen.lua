@@ -57,7 +57,7 @@ return {
   { method = "EVO_LEVEL", level = 34, target = 473, when = { knows = { 246 } }, source = 221 },
   { method = "EVO_LEVEL", level = 34, target = 465, when = { knows = { 246 } }, source = 114 },
   { method = "EVO_LEVEL", level = 33, target = 469, when = { knows = { 246 } }, source = 193 },
-  { method = "EVO_LEVEL", level = 32, target = 424, when = { knows = { 550 } }, source = 190 },
+  { method = "EVO_LEVEL", level = 32, target = 424, when = { knows = { 458 } }, source = 190 },
   { method = "EVO_LEVEL", level = 32, target = 981, when = { knows = { 888 } }, source = 203 },
   { method = "EVO_LEVEL", level = 32, target = 982, when = { knows = { 887 } }, source = 206 },
   { method = "EVO_LEVEL", level = 35, target = 979, when = { uses = { move = { 889 }, count = 20 } }, source = 57 },

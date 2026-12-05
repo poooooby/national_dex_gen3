@@ -5,6 +5,13 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [1.22.2] - 2026-12-05
+
+### Fixed
+
+- **Aipom on Red to Crystal** evolves into Ambipom when it levels up knowing Double Hit, as the
+  Evolution Guide says. It wanted Bolt Strike instead.
+
 ## [1.22.1] - 2026-12-05
 
 ### Fixed

@@ -148,6 +148,11 @@ local function gen1(version)
   T.eq(levelUp(bonsly), nil, version .. ": Bonsly without Mimic")
   bonsly.moves[2] = { id = "MIMIC", pp = 10 }
   T.eq(levelUp(bonsly), "SUDOWOODO", version .. ": Bonsly knowing Mimic")
+  local aipom = mon("AIPOM", 32)
+  aipom.moves = { { id = "BOLT_STRIKE", pp = 5 } }
+  T.eq(levelUp(aipom), nil, version .. ": Aipom knowing Bolt Strike")
+  aipom.moves = { { id = "DOUBLE_HIT", pp = 10 } }
+  T.eq(levelUp(aipom), "AMBIPOM", version .. ": Aipom knowing Double Hit -> Ambipom")
   local mantyke = mon("MANTYKE", 10)
   game.save.party = { mantyke }
   T.eq(levelUp(mantyke), nil, version .. ": Mantyke alone")
@@ -262,6 +267,11 @@ local function gen2(version)
     version .. ": by day -> Midday")
   T.eq(check(mon("COMBEE", 21, lowDvs(0, 0))), "VESPIQUEN", version .. ": a female Combee")
   T.eq(check(mon("COMBEE", 21, lowDvs(15, 15))), nil, version .. ": a male one never")
+  local aipom = mon("AIPOM", 32)
+  aipom.moves = { { id = "BOLT_STRIKE", pp = 5 } }
+  T.eq(check(aipom), nil, version .. ": Aipom knowing Bolt Strike")
+  aipom.moves = { { id = "DOUBLE_HIT", pp = 10 } }
+  T.eq(check(aipom), "AMBIPOM", version .. ": Aipom knowing Double Hit -> Ambipom")
   local tyrogue = mon("TYROGUE", 20)
   tyrogue.stats.attack, tyrogue.stats.defense = 30, 40
   T.eq(check(tyrogue), "HITMONCHAN", version .. ": Gold's own Tyrogue")
