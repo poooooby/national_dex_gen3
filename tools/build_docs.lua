@@ -355,8 +355,8 @@ L[#L + 1] = "item turns up in the newest game that has Gym Badges; post-game fin
 L[#L + 1] = ""
 L[#L + 1] = "## What each item is for"
 L[#L + 1] = ""
-L[#L + 1] = "On Red, Blue and Yellow, an item a Pokémon would hold to evolve (through a trade or while it"
-L[#L + 1] = "levels up) is used on it instead, like a stone; see the"
+L[#L + 1] = "On Red, Blue and Yellow, an item a Pokémon would hold to evolve can also be used on it, like a"
+L[#L + 1] = "stone (the only way for a trade item there); see the"
 L[#L + 1] = "[evolution guide](Evolution-Guide.md#on-red-blue-yellow-gold-silver-and-crystal)."
 L[#L + 1] = ""
 for _, it in ipairs(items) do

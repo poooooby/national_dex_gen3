@@ -6,7 +6,9 @@
 --   Gold   EVOLVE_LEVEL / _ITEM / _TRADE (+ held item) / _HAPPINESS (+ MORNDAY / NITE) / _STAT
 --   Red    LEVEL / ITEM / TRADE, plus FRIENDSHIP, a method this mod registers (Red has no
 --          friendship: a hidden counter on the Pokemon stands in, see below)
--- Red has no held items, so a trade item or a held item is used on the Pokemon like a stone.
+-- Red has no held items of its own, so a trade item or a held item is used on the Pokemon like a
+-- stone; a held-item level-up also works as it does on the newer games, holding the item (Red's
+-- held item lives in the mod bag, src/gen12/held_red.lua), which the evolution uses up.
 --
 -- Rows are strict records, so a step's other conditions (`when`, the same keys as
 -- src/conditional_evos.lua, whose `qualifies` decides them) live in a side table keyed by
@@ -58,13 +60,15 @@ end
 -- One data step -> the game's row and its conditions (or nil), or nil when the step cannot
 -- exist here (its target or item is missing, or it needs what the game cannot know).
 -- ctx: { generation, targetOf(step) -> id, itemId(slug) -> id, direct(n) -> move id }
+-- Red's held-item level-up also returns a second row and its conditions: the level-up while
+-- holding it.
 function Evolutions.convert(step, ctx)
   local target = ctx.targetOf(step)
   if not target then return nil end
   local gen = ctx.generation
   local method = (gen == 1 and GEN1 or GEN2)[step.method]
   if not method then return nil end
-  local row, cond = { method = method }, {}
+  local row, cond, held = { method = method }, {}, nil
   if gen == 1 then row.species = target else row.into = target end
 
   if step.method == "EVO_LEVEL" or step.method == "EVO_STAT" then
@@ -103,6 +107,7 @@ function Evolutions.convert(step, ctx)
       if gen == 1 then
         -- no held items: use it instead, at the step's level or later
         if (row.level or 1) > 1 then cond.minLevel = row.level end
+        if row.method == "LEVEL" then held = { method = "LEVEL", species = target, level = row.level or 1 } end
         row.method, row.item, row.level = "ITEM", ids[1], nil
       end
     elseif k == "uses" then
@@ -122,6 +127,11 @@ function Evolutions.convert(step, ctx)
     end
   end
   if next(cond) == nil then cond = nil end
+  if held then
+    local heldCond = {}
+    for k, v in pairs(cond) do if k ~= "minLevel" then heldCond[k] = v end end
+    return row, cond, held, heldCond
+  end
   return row, cond
 end
 
@@ -213,9 +223,10 @@ function Evolutions.install(opts)
   local function build(source, steps)
     local entries = {}
     for _, step in ipairs(steps) do
-      local row, cond = Evolutions.convert(step, ctx)
+      local row, cond, heldRow, heldCond = Evolutions.convert(step, ctx)
       if row then entries[#entries + 1] = { row = row, cond = cond }
       else state.dropped = state.dropped + 1 end
+      if heldRow then entries[#entries + 1] = { row = heldRow, cond = heldCond } end
     end
     Evolutions.order(entries)
     local rows = {}
@@ -339,7 +350,7 @@ function Evolutions.install(opts)
     local bag = Evolutions.bag(mon, false) or {}
     local stats = mon.stats or {}
     return {
-      held = opt.held or (gen == 2 and mon.item) or 0,
+      held = opt.held or (gen == 2 and mon.item) or (gen == 1 and bag.item) or 0,
       night = night, dusk = Clock.isDusk(nil, "device"),
       friendship = gen == 1 and Evolutions.friendship(mon, state.baseFriendship[mon.species])
         or (mon.happiness or 0),
@@ -458,6 +469,13 @@ function Evolutions.install(opts)
     local cond = ev and state.byPair[tostring(ev.fromSpecies) .. ">" .. tostring(ev.toSpecies)]
     if not cond then return end
     if gen == 2 and cond.hold and ev.mon then ev.mon.item = nil end
+    -- Red: a level-up while holding the item uses it up (a used item is gone already)
+    if gen == 1 and cond.hold and ev.mon and ev.via == "LEVEL" then
+      local bag = Evolutions.bag(ev.mon, false)
+      for _, id in ipairs(cond.hold) do
+        if bag and bag.item == id then bag.item = nil break end
+      end
+    end
     if cond.coins then
       local g = game()
       local save = g and g.save

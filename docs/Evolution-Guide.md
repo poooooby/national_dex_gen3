@@ -272,13 +272,14 @@ The same Pokémon and forms evolve on the Generation 1 and 2 games, in each game
   on your device in all six.
 - **The items** each game lacks are sold at the **Celadon Dept. Store 4F** (Red, Blue, Yellow)
   and the **Goldenrod Dept. Store 4F** (Gold, Silver, Crystal).
-- **Evolution items are used in Red, Blue and Yellow.** Those games' Pokémon can hold Gold's
-  battle items, but an evolution that needs a Pokémon to hold an item (traded holding it, or
-  levelling up holding it) works by **using** the item on it instead,
-  like a stone: a Metal Coat on Onix makes Steelix, a Razor Claw on Sneasel at night makes
-  Weavile, an Oval Stone on Happiny by day makes Chansey. Where the held item needs a level
-  (Milcery's sweets, from level 25), it waits for that level. In Gold, Silver and Crystal they
-  are held, as usual, and used up by the evolution.
+- **Held evolution items in Red, Blue and Yellow.** A Pokémon that levels up holding an item
+  evolves as usual (give it the item from the party menu's ITEM): Gligar holding a Razor Fang at
+  night becomes Gliscor, Happiny holding an Oval Stone by day becomes Chansey, and the item is
+  used up. You can also just **use** the item on it, like a stone, when the time is right: a
+  Razor Claw on Sneasel at night makes Weavile. Where the held item needs a level (Milcery's
+  sweets, from level 25), it waits for that level. An item for a **trade** (a Metal Coat for
+  Onix) is used on the Pokémon in Red, Blue and Yellow, since a trade there can't carry a held
+  item. In Gold, Silver and Crystal they are held, as usual, and used up by the evolution.
 - **Friendship in Red, Blue and Yellow** is kept for every Pokémon behind the scenes. It
   starts where the species' does (70 for most), grows by 5, 3 or 2 with each level-up in battle
   (less as it gets higher) and by 1 for the whole party every 256 steps, and evolves a Pokémon
@@ -293,7 +294,7 @@ The same Pokémon and forms evolve on the Generation 1 and 2 games, in each game
   Pokémon that evolves by trading (Kadabra, Machoke, Graveler, Haunter, Boldore...) and it
   evolves at once. In Gold, Silver and Crystal it also stands in for a trade with a held item
   while the Pokémon holds it (Onix holding a Metal Coat). In Red, Blue and Yellow those use
-  the item itself instead, as above. A real trade still works too.
+  the trade item itself instead, as above. A real trade still works too.
 - **Level up knowing a move** asks for the real move on these games, not the stand-in from
   [Evolutions adapted for Gen 3](#evolutions-adapted-for-gen-3): Rollout for Lickitung, Ancient
   Power for Piloswine, Tangela and Yanma, Double Hit for Aipom, Twin Beam for Girafarig and

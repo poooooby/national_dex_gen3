@@ -5,6 +5,15 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [1.22.1] - 2026-12-05
+
+### Fixed
+
+- **Held evolution items on Red, Blue and Yellow:** a Pokémon that levels up holding the item
+  now evolves, as on the other games: Gligar holding a Razor Fang at night becomes Gliscor,
+  Sneasel holding a Razor Claw at night becomes Weavile, Happiny holding an Oval Stone by day
+  becomes Chansey, and the item is used up. Using the item on it still works too.
+
 ## [1.22.0] - 2026-12-05
 
 ### Added

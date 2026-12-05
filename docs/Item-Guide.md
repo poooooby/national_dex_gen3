@@ -65,8 +65,8 @@ item turns up in the newest game that has Gym Badges; post-game finds need all 8
 
 ## What each item is for
 
-On Red, Blue and Yellow, an item a Pokémon would hold to evolve (through a trade or while it
-levels up) is used on it instead, like a stone; see the
+On Red, Blue and Yellow, an item a Pokémon would hold to evolve can also be used on it, like a
+stone (the only way for a trade item there); see the
 [evolution guide](Evolution-Guide.md#on-red-blue-yellow-gold-silver-and-crystal).
 
 ### DAWN STONE

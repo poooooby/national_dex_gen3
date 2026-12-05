@@ -21,6 +21,18 @@ end
 
 local machineStock
 
+-- the device clock (src/clock.lua falls back to os.date on Gen 1/2; the mod's sandbox takes
+-- its os.date when it loads, so the stand-in goes in first)
+local fakeHour
+do
+  local realDate = os.date
+  os.date = function(fmt, ...)
+    local t = realDate(fmt, ...)
+    if fakeHour and type(t) == "table" then t.hour, t.min = fakeHour, 0 end
+    return t
+  end
+end
+
 local function gen1(version)
   local run = H.load(version)
   for i = 1, math.min(5, #run.errors) do print("load error: " .. tostring(run.errors[i])) end
@@ -79,6 +91,41 @@ local function gen1(version)
   local night = Clock.isNight(nil, "device")
   T.eq(use("RAZOR_CLAW", mon("SNEASEL", 20)), night and "WEAVILE" or nil,
     version .. ": Razor Claw, used " .. (night and "at night -> Weavile" or "by day: nothing"))
+  -- a held-item level-up also works holding the item (the mod bag), which it uses up
+  local function atHour(h, f)
+    fakeHour = h
+    local ok, err = pcall(f)
+    fakeHour = nil
+    if not ok then error(err, 0) end
+  end
+  atHour(23, function()
+    T.check(Clock.isNight(nil, "device"), version .. ": (the clock says 23:00)")
+    local gligar = mon("GLIGAR", 30)
+    T.eq(levelUp(gligar), nil, version .. ": Gligar holding nothing, at night")
+    gligar.extra = { national_dex_gen3 = { item = "SITRUS_BERRY" } }
+    T.eq(levelUp(gligar), nil, version .. ": holding something else")
+    gligar.extra.national_dex_gen3.item = "RAZOR_FANG"
+    T.eq(levelUp(gligar), "GLISCOR", version .. ": holding a Razor Fang at night -> Gliscor")
+    Evolution.apply(game, gligar, "GLISCOR", "LEVEL")
+    T.eq(gligar.extra.national_dex_gen3.item, nil, version .. ": the Razor Fang is used up")
+    local sneasel = mon("SNEASEL", 30)
+    sneasel.extra = { national_dex_gen3 = { item = "RAZOR_CLAW" } }
+    T.eq(levelUp(sneasel), "WEAVILE", version .. ": Sneasel holding a Razor Claw at night -> Weavile")
+    T.eq(use("RAZOR_FANG", mon("GLIGAR", 30)), "GLISCOR", version .. ": a Razor Fang used at night still works")
+    -- used on a Gligar that holds a second one: the held one stays
+    local holder = mon("GLIGAR", 30)
+    holder.extra = { national_dex_gen3 = { item = "RAZOR_FANG" } }
+    Evolution.apply(game, holder, "GLISCOR", "ITEM")
+    T.eq(holder.extra.national_dex_gen3.item, "RAZOR_FANG", version .. ": a used Razor Fang leaves the held one")
+  end)
+  atHour(12, function()
+    local gligar = mon("GLIGAR", 30)
+    gligar.extra = { national_dex_gen3 = { item = "RAZOR_FANG" } }
+    T.eq(levelUp(gligar), nil, version .. ": holding a Razor Fang by day: nothing")
+    local happiny = mon("HAPPINY", 10)
+    happiny.extra = { national_dex_gen3 = { item = "OVAL_STONE" } }
+    T.eq(levelUp(happiny), "CHANSEY", version .. ": Happiny holding an Oval Stone by day -> Chansey")
+  end)
   local milcery = mon("MILCERY", 24)
   T.eq(use("STAR_SWEET", milcery), nil, version .. ": a sweet before Lv 25: nothing")
   milcery.level = 25

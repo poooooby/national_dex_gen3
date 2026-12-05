@@ -1108,7 +1108,11 @@ Registered at load, first, so every record after can name them.
     and `_STAT` (+ `comparison`).
   - **Red:** `LEVEL`, `ITEM`, `TRADE`, plus `FRIENDSHIP`, which this mod registers in
     `evolution_methods` (Red's registry takes mod methods; `describe` says "Friendship"). Red has
-    no held items, so trade and held items become `ITEM` rows: the item is used on the Pokémon.
+    no held items of its own, so trade and held items become `ITEM` rows: the item is used on the
+    Pokémon. A held-item level-up also gets a `LEVEL` row with the same `hold` condition, read
+    from Red's held item (`mon.extra.national_dex_gen3.item`, src/gen12/held_red.lua); the
+    `pokemon.evolved` listener takes that item off when `via == "LEVEL"` (a used item is gone
+    already).
 - **Conditions:** rows are strict records, so a step's `when` (the keys of
   `src/conditional_evos.lua`, whose pure `qualifies` decides them) lives in a side table keyed by
   `source>target#method`.
