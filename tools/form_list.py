@@ -193,6 +193,9 @@ FORM_EVOLUTIONS = [
     ("GROWLITHE_HISUI", "ARCANINE_HISUI", "EVO_ITEM", "fire-stone"),
     ("VOLTORB_HISUI", "ELECTRODE_HISUI", "EVO_ITEM", "leaf-stone"),
 ] + [
+    # a Deerling evolves into the Sawsbuck of the season it is in
+    (f"DEERLING_{s}", f"SAWSBUCK_{s}", "EVO_LEVEL", 34) for s in ("SUMMER", "AUTUMN", "WINTER")
+] + [
     (f"FLABEBE_{c}", f"FLOETTE_{c}", "EVO_LEVEL", 19) for c in ("YELLOW", "ORANGE", "BLUE", "WHITE")
 ] + [
     (f"FLOETTE_{c}", f"FLORGES_{c}", "EVO_ITEM", "shiny-stone") for c in ("YELLOW", "ORANGE", "BLUE", "WHITE")
@@ -322,6 +325,9 @@ CONDITIONAL_EVOLUTIONS = {
 # Basculin (white-striped) -> Basculegion after 294 recoil damage, by gender. The engine
 # needs a level to evolve at, so it is level 1: the recoil total is the real condition.
 FORM_CONDITIONAL_EVOLUTIONS = {
+    # a Burmy in a cloak evolves into the Wormadam of that cloak (female) or Mothim (male)
+    "BURMY_SANDY": [_plain(20, "WORMADAM_SANDY", "F"), _plain(20, 414, "M")],
+    "BURMY_TRASH": [_plain(20, "WORMADAM_TRASH", "F"), _plain(20, 414, "M")],
     "QWILFISH_HISUI": [{"method": "EVO_LEVEL", "level": 28, "target": 904}],     # -> Overqwil
     # regional forms into a new species, or with a condition Gen 3 cannot check
     "RATTATA_ALOLA": [{"method": "EVO_LEVEL", "level": 20, "targetForm": "RATICATE_ALOLA",
@@ -400,6 +406,18 @@ FORMS += [
     ("CHERRIM_SUNSHINE", "CHERRIM", "SUNSHINE", "cherrim"),
     ("MELOETTA_PIROUETTE", "MELOETTA", "PIROUETTE", "meloetta-pirouette"),
 ]
+# Forms that follow the world (2026-12-08): Burmy's cloak (the ground of its last battle),
+# Deerling's and Sawsbuck's season, Furfrou's trims. PokeAPI has no variety for them: the base's
+# data. data/form_changes.lua has the rules.
+SEASONS = ["SUMMER", "AUTUMN", "WINTER"]                      # (the base is Spring)
+TRIMS = ["HEART", "STAR", "DIAMOND", "DEBUTANTE", "MATRON", "DANDY", "LA_REINE", "KABUKI", "PHARAOH"]
+FORMS += [("BURMY_SANDY", "BURMY", "SANDY", "burmy"), ("BURMY_TRASH", "BURMY", "TRASH", "burmy")]
+FORMS += [(f"DEERLING_{s}", "DEERLING", s, "deerling") for s in SEASONS]
+FORMS += [(f"SAWSBUCK_{s}", "SAWSBUCK", s, "sawsbuck") for s in SEASONS]
+FORMS += [(f"FURFROU_{s}", "FURFROU", s, "furfrou") for s in TRIMS]
+# Ash-Greninja: a Greninja with Battle Bond after it knocks a foe out (BATTLE_ONLY). Battle Bond
+# is no species' ability: Ash's Hat (data/form_changes.lua) puts it on one Greninja.
+FORMS += [("GRENINJA_ASH", "GRENINJA", "ASH", "greninja-ash")]
 
 # A form's one type when PokeAPI has no variety for it (lower case, PokeAPI's spelling).
 FORM_TYPES = {f"{base}_{t}": [t.lower()] for base in ("ARCEUS", "SILVALLY") for t in TYPE_FORMS}
@@ -407,8 +425,9 @@ FORM_TYPES = {f"{base}_{t}": [t.lower()] for base in ("ARCEUS", "SILVALLY") for 
 # "every form" counts and the Pokedex's FORMS page.
 BATTLE_ONLY = {"AEGISLASH_BLADE", "WISHIWASHI_SCHOOL", "MINIOR_RED", "PALAFIN_HERO", "EISCUE_NOICE",
                "MIMIKYU_BUSTED", "DARMANITAN_ZEN", "DARMANITAN_GALAR_ZEN", "MORPEKO_HANGRY",
-               "CRAMORANT_GULPING", "CRAMORANT_GORGING", "CHERRIM_SUNSHINE", "MELOETTA_PIROUETTE"}
+               "CRAMORANT_GULPING", "CRAMORANT_GORGING", "CHERRIM_SUNSHINE", "MELOETTA_PIROUETTE",
+               "GRENINJA_ASH"}
 
-assert len(FORMS) == 128 + 34 + 5 + 13, len(FORMS)
+assert len(FORMS) == 128 + 34 + 5 + 13 + 2 + 6 + 9 + 1, len(FORMS)
 assert len({f[0] for f in FORMS}) == len(FORMS), "duplicate form id"
 assert FIRST_FORM_SLOT + len(FORMS) - 1 < SLOT_CAP

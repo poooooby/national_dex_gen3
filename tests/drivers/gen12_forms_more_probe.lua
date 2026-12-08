@@ -25,6 +25,8 @@ local function body(game, log, dir)
   check(forms ~= nil, "form changes are loaded")
   if not forms then return end
   forms.isNight = function() return false end
+  -- (the Catalog's list and the scenes are gen12_forms_fx_probe.lua's: here the rules, stepped)
+  if nd._formsFx then nd._formsFx.choose, nd._formsFx.scene = nil, function() return false end end
 
   local Mon = gen == 1 and require("src.pokemon.Pokemon") or require("src.battle.gen2.Mon")
   local function make(id, lv) return Mon.new(data, id, lv or 50) end

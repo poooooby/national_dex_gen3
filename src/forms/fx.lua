@@ -40,19 +40,33 @@ Fx.TYPE = {
 local WHITE = { 1, 1, 1 }
 
 -- frames (60 a second), where the picture changes (0..1), the sparks it has unless the rule says
+-- `sound`: the cue played as the effect starts; each game has its own sound for a cue (Fx.SOUNDS)
 Fx.KINDS = {
-  glow    = { frames = 64, swap = 0.50, sparks = "in" },
-  bloom   = { frames = 52, swap = 0.45, sparks = "out" },
-  fuse    = { frames = 84, swap = 0.55, sparks = "both" },
-  swipe   = { frames = 22, swap = 0.50 },
-  spin    = { frames = 44, swap = 0.50 },
-  zap     = { frames = 40, swap = 0.50 },
-  pulse   = { frames = 44, swap = 0.50, sparks = "out" },
-  shatter = { frames = 44, swap = 0.50, sparks = "out" },
-  snap    = { frames = 30, swap = 0.40 },
-  rage    = { frames = 44, swap = 0.50 },
-  gulp    = { frames = 30, swap = 0.50 },
-  sink    = { frames = 64, swap = 0.50 },
+  glow    = { frames = 64, swap = 0.50, sparks = "in", sound = "shimmer" },
+  bloom   = { frames = 52, swap = 0.45, sparks = "out", sound = "bloom" },
+  fuse    = { frames = 84, swap = 0.55, sparks = "both", sound = "charge" },
+  swipe   = { frames = 22, swap = 0.50, sound = "whoosh" },
+  spin    = { frames = 44, swap = 0.50, sound = "whoosh" },
+  zap     = { frames = 40, swap = 0.50, sound = "zap" },
+  pulse   = { frames = 44, swap = 0.50, sparks = "out", sound = "pulse" },
+  shatter = { frames = 44, swap = 0.50, sparks = "out", sound = "crack" },
+  snap    = { frames = 30, swap = 0.40, sound = "snap" },
+  rage    = { frames = 44, swap = 0.50, sound = "rumble" },
+  gulp    = { frames = 30, swap = 0.50, sound = "gulp" },
+  sink    = { frames = 64, swap = 0.50, sound = "dark" },
+}
+-- A cue's sound on each engine, by the engine's own names: FireRed to Emerald's sound effects
+-- (a name a game lacks plays nothing), Red to Yellow's and Gold to Crystal's.
+Fx.SOUNDS = {
+  gen3 = { shimmer = "SE_M_MORNING_SUN", bloom = "SE_M_SWEET_SCENT", charge = "SE_M_CHARGE", whoosh = "SE_M_RAZOR_WIND",
+    zap = "SE_M_THUNDER_WAVE", pulse = "SE_M_REFLECT", crack = "SE_ICE_BREAK", snap = "SE_M_DOUBLE_SLAP",
+    rumble = "SE_M_STRENGTH", gulp = "SE_M_BUBBLE", dark = "SE_M_NIGHTMARE" },
+  gen1 = { shimmer = "Shooting_Star", bloom = "Heal_HP", charge = "Intro_Crash", whoosh = "Intro_Whoosh",
+    zap = "Tink", pulse = "Shooting_Star", crack = "Tink", snap = "Tink", rumble = "Collision", gulp = "Shrink",
+    dark = "Shrink" },
+  gen2 = { shimmer = "Sfx_Kinesis", bloom = "Sfx_Potion", charge = "Sfx_MegaKick", whoosh = "Sfx_IntroWhoosh",
+    zap = "Sfx_Kinesis", pulse = "Sfx_Kinesis", crack = "Sfx_BallPoof", snap = "Sfx_Pound", rumble = "Sfx_Strength",
+    gulp = "Sfx_Surf", dark = "Sfx_WarpTo" },
 }
 Fx.DEFAULT = { "glow", colour = WHITE }
 Fx.SPARKS = 10
@@ -74,6 +88,7 @@ function Fx.spec(rule, toForm, typeName)
   if toForm == false then grow = -grow end
   return { kind = kind, frames = k.frames, swap = k.swap, colour = colour, grow = grow,
     turns = max(1, floor(tonumber(fx.turns) or 1)), sparks = fx.sparks or k.sparks or false,
+    sound = fx.sound or k.sound,
     swapFrame = floor(k.frames * k.swap + 0.5) }
 end
 
@@ -194,12 +209,13 @@ function POSE.rage(s, u, v, new, p, frame)
 end
 function POSE.gulp(s, u, v, new, p)
   local d = sin(pi * u)
-  p.oy, p.sy, p.sx = 9 * d, 1 - 0.22 * d, 1 + 0.10 * d
+  -- (mostly a squash: an offset in game pixels is lost on a picture a sprite mod draws big)
+  p.oy, p.sy, p.sx = 6 * d, 1 - 0.40 * d, 1 + 0.16 * d
 end
 function POSE.sink(s, u, v, new, p)
   local d = new and (1 - smooth(v / 0.8)) or smooth(u / s.swap)
   p.tint, p.alpha, p.oy = min(1, d * 1.6), 1 - d, 18 * d
-  p.sy = 1 - 0.25 * d
+  p.sy = 1 - 0.60 * d
 end
 
 function Fx.pose(spec, frame, out)

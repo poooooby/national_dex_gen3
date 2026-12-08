@@ -32,11 +32,42 @@ local function built(battle, b, id, stats)
   return ok and made or nil
 end
 
--- in turn order while the battle is playing its rows; at once when it is waiting on the player
-local function queue(battle, fn, text)
+-- a row right after the one running (as actNext / sayNext place theirs)
+local function insert(battle, row)
+  battle.nextInsert = (battle.nextInsert or 0) + 1
+  table.insert(battle.queue, battle.nextInsert, row)
+end
+
+-- the change's effect (src/forms/fx.lua) for a battler going to form `id` (rule: the form's own,
+-- else `back`, the rule of the form it leaves)
+local function effect(id, back)
+  local X, F = state.fx, state.forms and state.forms()
+  if not (X and F and X.inBattle()) then return nil end
+  local rule = id and F.byId[id]
+  if rule and not rule.toBase then return X.spec(rule, true) end
+  return back and X.spec(back, false) or nil
+end
+
+-- in turn order while the battle is playing its rows; at once when it is waiting on the player.
+-- With an effect (spec): it starts, the change is made at its swap frame with the new form's
+-- cry, it ends, then the line.
+local function queue(battle, fn, text, b, spec)
   local playing = battle.phase == "messages" or battle.phase == "intro" or battle.phase == nil
   if playing and type(battle.actNext) == "function" and type(battle.queue) == "table" then
-    battle:actNext(fn)
+    local X = state.fx
+    if spec and b and X then
+      insert(battle, { fn = function() X.start(b, spec) end })
+      insert(battle, { wait = spec.swapFrame })
+      insert(battle, { fn = function()
+        fn()
+        local Sound = req("src.core.Sound")
+        if Sound and Sound.playCry and b.mon then pcall(Sound.playCry, battle.data, b.mon.species) end
+      end })
+      insert(battle, { wait = spec.frames - spec.swapFrame })
+      insert(battle, { fn = function() X.stop(b) end })
+    else
+      battle:actNext(fn)
+    end
     if text and battle.sayNext then battle:sayNext(text) end
   else
     fn()
@@ -83,13 +114,15 @@ function B.show(battle, b, id, text, opts)
     b.name = mon.nickname or def.name
     b.critBaseSpeed = def.baseStats and def.baseStats.speed or b.critBaseSpeed
     if made and made.sprite then b.sprite = made.sprite end
-  end, text)
+  end, text, b, text and effect(id, opts.back) or nil)
   return true
 end
 
 function B.restore(battle, b, text)
   local home = b and b.__ndxFormHome
   if not home then return false end
+  local F = state.forms and state.forms()
+  local back = F and b.__ndxFormId and F.byId[b.__ndxFormId] or nil
   b.__ndxFormHome, b.__ndxFormId = nil, nil
   if battle.__ndxForms then battle.__ndxForms[b.mon] = nil end
   -- (its own picture built afresh: the one it came in with may be a sprite mod's frame by now)
@@ -97,7 +130,7 @@ function B.restore(battle, b, text)
   queue(battle, function()
     b.def, b.curStats, b.curTypes, b.name = home.def, home.curStats, home.curTypes, home.name
     b.sprite, b.critBaseSpeed = own and own.sprite or home.sprite, home.critBaseSpeed
-  end, text)
+  end, text, b, text and effect(nil, back) or nil)
   return true
 end
 
@@ -110,10 +143,10 @@ function B.tick(battle)
     local mon = type(b) == "table" and b.mon
     if mon and (mon.hp or 0) > 0 and F.ends(mon, "status") then
       local own = b.curStats == mon.stats            -- (not while it is Transformed)
-      local done, text, rule = F.revert(mon, "status")
+      local done, text, rule = F.mute(F.revert, mon, "status")
       if done then
         n = n + 1
-        if own then B.show(battle, b, rule.baseKey, text, { scope = "kept" }) end
+        if own then B.show(battle, b, rule.baseKey, text, { scope = "kept", back = rule }) end
       end
     end
   end
@@ -188,9 +221,9 @@ local function installReaders()
   end
 end
 
--- opts: { mod, require, forms = function() -> core, log }
+-- opts: { mod, require, forms = function() -> core, log, fx = src/forms/fx_gb.lua (installed) }
 function B.install(opts)
-  state.require, state.forms, state.log = opts.require, opts.forms, opts.log
+  state.require, state.forms, state.log, state.fx = opts.require, opts.forms, opts.log, opts.fx
   local mod = opts.mod
   pcall(installReaders)
   mod.events:on("battle.turn_ended", function(ev)

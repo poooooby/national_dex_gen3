@@ -46,6 +46,9 @@ function G.setSpecies(require, mon, slot)
   local ability = num and pair[num + 1]
   if not ability or ability == 0 then ability = Pokemon.abilityId(slot, mon.personality) end
   mon.ability, mon.abilityId = ability, ability
+  -- (a Pokemon an Ability Patch was used on keeps a hidden ability: the new species' own)
+  local Hd = state.opts and state.opts.hidden
+  if Hd and Hd.apply then pcall(Hd.apply, mon) end
   Pokemon.applyStats(mon)
   local newMax = tonumber(mon.maxHp) or oldMax
   mon.hp = oldHp > 0 and math.min(newMax, oldHp + math.max(0, newMax - oldMax)) or 0
@@ -65,6 +68,15 @@ function G.day(require)
       + math.floor((153 * (m - 3) + 2) / 5) + d
   end
   return 0
+end
+
+-- the season: a season a month, as the games that have them count (January is spring)
+local SEASONS = { "spring", "summer", "autumn", "winter" }
+function G.season(require)
+  local Rtc = req(require, "src.core.game3.rtc")
+  local ok, info = pcall(function() return Rtc and Rtc.hostInfo and Rtc.hostInfo(nil) end)
+  local month = ok and type(info) == "table" and tonumber(info.month) or 1
+  return SEASONS[(month - 1) % 4 + 1]
 end
 
 local STATUS_BITS = { { 0x20, "FRZ" }, { 0x10, "BRN" }, { 0x40, "PAR" }, { 0x08, "PSN" }, { 0x80, "PSN" } }
@@ -178,6 +190,7 @@ function G.forms()
       return type(bag) == "table" and bag or nil
     end,
     day = function() return G.day(require) end,
+    season = function() return G.season(require) end,
     partyMax = 6,
     isNight = function() return opts.isNight(session(require)) == true end,
     name = function(mon)
@@ -211,12 +224,45 @@ function G.playScene(was, now, mon, cry, text)
     local okS, s = pcall(Pokemon.isShiny, mon)
     shiny = okS and s and true or false
   end
-  if not text then
+  -- (text false: no line of the scene's own)
+  if text == nil then
     local okT, line = pcall(F.line, rule, toForm, mon)
     text = okT and line or nil
   end
-  local ok, played = pcall(X.scene, was, now, rule, toForm, { shiny = shiny, cry = cry, text = text })
+  local ok, played = pcall(X.scene, was, now, rule, toForm, { shiny = shiny, cry = cry, text = text or nil })
   return ok and played == true
+end
+
+-- The list an item with `choose` shows for this Pokemon (the Rotom Catalog's appliances, the Trim
+-- Kit's trims), where the game can show one. The pick is made when the player chooses, with its
+-- scene. -> opened, the line the item's own message shows meanwhile
+function G.chooseForm(mon, slug)
+  local X, F = state.opts and state.opts.fx, G.forms()
+  local it = F and F.items[slug]
+  local spec = it and it.choose
+  local choices = spec and X and X.choose and F.choices(mon, slug)
+  if not choices then return false end
+  local require = state.opts.require
+  local options = {}
+  for _, c in ipairs(choices) do
+    options[#options + 1] = { label = c.rule and (c.rule.label or c.rule.form) or spec.base or "Its own form",
+      note = c.rule and c.rule.note or spec.baseNote, current = c.current, rule = c.rule }
+  end
+  local ok, opened = pcall(X.choose, { title = spec.title, options = options, onPick = function(o)
+    if not o or o.current then return end
+    local Pokemon = req(require, "src.core.game3.pokemon")
+    local was = Pokemon and Pokemon.speciesOf(mon)
+    local done, text, rule, toForm = F.choose(mon, slug, o.rule)
+    if not done then return end
+    state.watch = true
+    G.refreshParty(require)
+    local now = Pokemon and Pokemon.speciesOf(mon)
+    if not G.playScene(was, now, mon, now, text) then
+      local Audio = req(require, "src.core.game3.audio")
+      if Audio and Audio.playCry then pcall(Audio.playCry, toForm and rule.formKey or rule.baseKey) end
+    end
+  end })
+  return ok and opened == true, spec.prompt or (it.name .. "...")
 end
 
 local function useOf(item, require)
@@ -227,14 +273,21 @@ local function useOf(item, require)
     local s = session(require)
     local Pokemon = req(require, "src.core.game3.pokemon")
     local was = Pokemon and Pokemon.speciesOf(mon)
+    -- an item that steps through forms (the Rotom Catalog, the Trim Kit): a list to choose from
+    local opened, prompt = G.chooseForm(mon, item.slug)
+    if opened then return "kept", { prompt } end
     local ok, text, rule, toForm = F.use(mon, item.slug, { party = s and s.party })
     if not ok then return "failed", { text } end
     state.watch = true
     -- the party's icons (a fusion changes who is in it) and the cry are the new form's
     G.refreshParty(require)
     local now = Pokemon and Pokemon.speciesOf(mon)
-    -- (the change's effect over the screen plays the cry itself, as the picture changes)
-    if not G.playScene(was, now, mon, now, text) then
+    -- (the change's effect over the screen plays the cry itself, as the picture changes. With the
+    -- party screen up, the screen's own message carries the line once the effect is over: the
+    -- scene shows none of its own, so it is not there twice)
+    local PM = req(require, "src.ui.game3.party_menu")
+    local okO, partyUp = pcall(function() return PM and PM.isOpen and PM.isOpen() end)
+    if not G.playScene(was, now, mon, now, not (okO and partyUp) and text or false) then
       local Audio = req(require, "src.core.game3.audio")
       if Audio and Audio.playCry then pcall(Audio.playCry, toForm and rule.formKey or rule.baseKey) end
     end
@@ -250,9 +303,30 @@ function G.register(opts)
   local items, effects = mod.content and mod.content.items, mod.content and mod.content.item_effects
   if not items then return 0 end
   local n = 0
+  -- the Ability Patch (registered with the form items): the hidden ability, or its own back
+  local function patchUse(ctx)
+    local Hd = opts.hidden
+    local mon = ctx and ctx.target
+    local done, line
+    if Hd and type(mon) == "table" then done, line = Hd.toggle(mon) end
+    if not done then return "failed", { opts.core.NO_EFFECT } end
+    return "consumed", { line }
+  end
+  -- an item that puts an ability no species has on a Pokemon (Ash's Hat: Battle Bond)
+  local function specialUse(it)
+    return function(ctx)
+      local Hd = opts.hidden
+      local mon = ctx and ctx.target
+      local done, line
+      if Hd and Hd.giveSpecial and type(mon) == "table" then done, line = Hd.giveSpecial(mon, it.special.ability) end
+      if not done then return "failed", { opts.core.NO_EFFECT } end
+      return "consumed", { line }
+    end
+  end
   for _, it in ipairs(opts.data.items or {}) do
+    local use = it.patch and patchUse or (it.special and specialUse(it)) or useOf(it, opts.require)
     local okE = effects and pcall(function()
-      effects:register(it.id, { use = useOf(it, opts.require), needsTarget = true, field = true, battle = false })
+      effects:register(it.id, { use = use, needsTarget = true, field = true, battle = false })
     end)
     local ok, err = pcall(function()
       items:register(it.id, { id = it.id, name = it.name, index = it.index, price = it.price or 0,
@@ -341,6 +415,46 @@ local function installStorage(require)
       end
     end
   end
+  -- an item taken from a Pokemon in a box changes the form that follows it, at once
+  hub.sync = function(mon)
+    local F = G.forms()
+    return F and F.sync(mon)
+  end
+  local detach = Storage.detachHeldItem
+  if type(detach) == "function" then
+    Storage.detachHeldItem = function(s, mon, ...)
+      local out = { detach(s, mon, ...) }
+      if out[1] and hub.sync and type(mon) == "table" then pcall(hub.sync, mon) end
+      return unpack(out, 1, table.maxn(out))
+    end
+  end
+  -- one taken out of a box is checked as the party is (what it holds, the hour)
+  hub.withdrawn = function() return G.tickParty() end
+  local withdraw = Storage.withdraw
+  if type(withdraw) == "function" then
+    Storage.withdraw = function(...)
+      local out = { withdraw(...) }
+      if hub.withdrawn then pcall(hub.withdrawn) end
+      return unpack(out, 1, table.maxn(out))
+    end
+  end
+  -- a fused Pokemon released all the same (another mod's screen, a script): its partner is not
+  -- lost with it, it goes to the PC
+  hub.released = function(s, mon)
+    local F = G.forms()
+    local partner = F and F.fused(mon)
+    if not partner then return end
+    mon.extra.national_dex_gen3.fused = nil
+    pcall(Storage.sendMonToPC, s, partner)
+  end
+  local release = Storage.releaseMon
+  if type(release) == "function" then
+    Storage.releaseMon = function(s, ...)
+      local mon, why = release(s, ...)
+      if type(mon) == "table" and hub.released then pcall(hub.released, s, mon) end
+      return mon, why
+    end
+  end
   local heal = Storage.fullHealMon
   Storage.fullHealMon = function(mon, s, ...)
     -- (another caller with no game session, the launcher's box records, stores too)
@@ -369,6 +483,51 @@ local function installDaycare(require)
   return true
 end
 
+-- A fused Pokemon does not leave the save without its partner: the PC refuses to release it and
+-- a trade refuses it (a cable trade keeps none of what a mod stores with a Pokemon).
+local function installFused(require)
+  local function fused(mon)
+    local F = G.forms()
+    return F and F.fused(mon) ~= nil
+  end
+  local ReleaseSeq = req(require, "src.ui.game3.release_seq")
+  if ReleaseSeq and type(ReleaseSeq.start) == "function" then
+    local hub = hubOf(ReleaseSeq)
+    hub.fused = fused
+    if not hub.wrapped then
+      hub.wrapped = true
+      local start = ReleaseSeq.start
+      ReleaseSeq.start = function(o, ...)
+        if type(o) == "table" and hub.fused and hub.fused(o.mon) then
+          -- (the PC's own message box, as when it refuses anything else)
+          local UI = req(require, "src.ui.game3.box_storage_ui")
+          if UI then
+            UI._status = state.opts.core.FUSED_STAYS
+            UI.mode = "message"
+          end
+          return false
+        end
+        return start(o, ...)
+      end
+    end
+  end
+  local Family = req(require, "src.core.game3.link.family")
+  if Family and type(Family.canTradeSelectedMon) == "function" then
+    local hub = hubOf(Family)
+    hub.fused = fused
+    if not hub.wrapped then
+      hub.wrapped = true
+      local can = Family.canTradeSelectedMon
+      Family.canTradeSelectedMon = function(version, party, monIdx, ...)
+        local mon = type(party) == "table" and party[(tonumber(monIdx) or -1) + 1]
+        if mon and hub.fused and hub.fused(mon) then return Family.CANT_TRADE_INVALID_MON or 4 end
+        return can(version, party, monIdx, ...)
+      end
+    end
+  end
+  return true
+end
+
 -- Giving or taking a held item changes a form that follows it (Giratina's Orb, a Plate) at once
 local function installHeld(require)
   local ItemUse = req(require, "src.core.game3.item_use")
@@ -384,7 +543,9 @@ local function installHeld(require)
     return out
   end
   hub.sync = function(snap)
-    G.tickParty()
+    -- (shown here, at once: not a change to tell the player about later)
+    local F = G.forms()
+    if F then pcall(F.mute, G.tickParty) else G.tickParty() end
     local Pokemon = req(require, "src.core.game3.pokemon")
     for _, row in ipairs(Pokemon and snap or {}) do
       local now = Pokemon.speciesOf(row[1])
@@ -457,7 +618,8 @@ function G.tickParty()
   return n
 end
 
--- the boxes hold no form the PC ends (the safety net behind the wraps)
+-- the boxes hold no form the PC ends, none only a battle makes, and the form each Pokemon's
+-- held item decides (the safety net behind the wraps)
 function G.sweepBoxes()
   local F = G.forms()
   local s = F and session(state.opts.require)
@@ -465,8 +627,65 @@ function G.sweepBoxes()
   if type(boxes) ~= "table" then return 0 end
   local n = 0
   for _, box in pairs(boxes) do
-    if type(box) == "table" then n = n + F.sweep(box.mons, "pc") end
+    if type(box) == "table" then n = n + F.keep(box.mons) end
   end
+  return n
+end
+
+-- A form that changed with nobody showing it (night fell, three days passed, it went into the PC
+-- or the Day Care, what it holds at a save's load): the player is told, with the change's effect
+-- and line, at their next step in the open (no battle, no menu, no message up). One after
+-- another when there are several.
+function G.tellChanges()
+  local F = G.forms()
+  if not F or #F.notices == 0 then return 0 end
+  local require = state.opts.require
+  local Battle, Hud = req(require, "src.core.game3.battle"), req(require, "src.ui.game3.hud")
+  local Pokemon = req(require, "src.core.game3.pokemon")
+  if not Pokemon or (Battle and Battle.isActive and Battle.isActive()) then return 0 end
+  if Hud and Hud.isMenuOpen then
+    local ok, open = pcall(Hud.isMenuOpen)
+    if ok and open then return 0 end
+  end
+  local n = 0
+  for _, note in ipairs(F.takeNotices()) do
+    -- (still what it turned into: a second change since then is the one that is told)
+    if Pokemon.speciesOf(note.mon) == note.now then
+      local okT, line = pcall(F.line, note.rule, note.toForm, note.mon)
+      if G.playScene(note.was, note.now, note.mon, note.now, okT and line or nil) then n = n + 1 end
+    end
+  end
+  return n
+end
+
+-- After a battle, the Burmy that took part in it wear the ground it was fought on, as in the
+-- games it comes from: one that stayed in the party keeps its cloak. Who was out is noted as
+-- each battler is made (src/forms/battle_gen3.lua hub.sent, by party slot).
+function G.cloakParty()
+  local F = G.forms()
+  local s = F and session(state.opts.require)
+  local terrain = state.opts.terrain and state.opts.terrain()
+  local Engine = req(state.opts.require, "src.core.game3.battle.engine")
+  local hub = Engine and rawget(Engine, "__ndxFormsBattle")
+  local sent = hub and hub.sent
+  if hub then hub.sent = nil end
+  if not (s and type(s.party) == "table" and terrain and sent) then return 0 end
+  local n = 0
+  for i, mon in ipairs(s.party) do
+    if type(mon) == "table" and sent[i] and F.cloak(mon, terrain) then n = n + 1 end
+  end
+  if n > 0 then refreshParty(state.opts.require) end
+  return n
+end
+
+-- A saved Pokemon in a form only a battle makes goes back to its base: the party and the Day
+-- Care. Only where no battle can be running (a save loaded, a map entered).
+function G.settleParty()
+  local F = G.forms()
+  local s = F and session(state.opts.require)
+  if not (s and type(s.party) == "table") then return 0 end
+  local n = F.settleAll(s.party)
+  if n > 0 then refreshParty(state.opts.require) end
   return n
 end
 
@@ -479,25 +698,33 @@ function G.install(opts)
   if not installStorage(require) and log then log:warn("form changes: the PC does not end a form") end
   if not installDaycare(require) and log then log:warn("form changes: the Day Care does not end a form") end
   installReminder(require)
+  pcall(installFused, require)
   if not installHeld(require) and log then log:warn("form changes: a held item changes a form only on the next check") end
   if not state.listening then
     state.listening = true
     local steps = 0
     local function tick() pcall(G.tickParty) end
-    mod.events:on("map.entered", tick)
-    mod.events:on("save.loaded", tick)
-    mod.events:on("battle.ended", tick)
+    local function settled() pcall(G.settleParty); tick() end
+    mod.events:on("map.entered", settled)
+    mod.events:on("save.loaded", settled)
+    -- (the ground the battle was fought on makes Burmy's cloak; told at the next step)
+    mod.events:on("battle.ended", function()
+      pcall(G.cloakParty)
+      tick()
+    end)
     mod.events:on("pokemon.move_learned", tick)
     mod.events:on("mod.options_changed", function(ev)
       if type(ev) == "table" and ev.mod == mod.id and ev.key == "clock_source" then tick() end
     end)
     mod.events:on("world.stepped", function()
+      pcall(G.tellChanges)
       if not state.watch then return end
       steps = steps + 1
       if steps >= STEP_EVERY then steps = 0; tick() end
     end)
     mod.events:on("save.writing", function() pcall(G.sweepBoxes) end)
   end
+  pcall(G.settleParty)
   pcall(G.tickParty)
   return true
 end

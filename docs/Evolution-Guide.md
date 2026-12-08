@@ -384,12 +384,21 @@ Forme, the FORMS page counts it as caught.
 | Zygarde | **Zygarde Cube** (kept) | 50% Forme ⇄ 10% Forme | the Cube again |
 | Hoopa | **Prison Bottle** (kept) | Hoopa Unbound | three days later, or when it is put in the PC |
 | Oricorio | **Red / Yellow / Pink / Purple Nectar** (used up) | Baile / Pom-Pom / Pa'u / Sensu Style, from any other style | another Nectar |
-| Rotom | **Rotom Catalog** (kept) | each use moves on to the next appliance: Heat, Wash, Frost, Fan, Mow, then plain Rotom | keep using the Catalog |
+| Rotom | **Rotom Catalog** (kept) | opens a list: plain Rotom or the Heat, Wash, Frost, Fan or Mow appliance, each with its type and move | choose Rotom in the list |
+| Furfrou | **Trim Kit** (kept) | opens a list: its natural coat or the Heart, Star, Diamond, Debutante, Matron, Dandy, La Reine, Kabuki or Pharaoh Trim | five days later, when it is put in the PC, or the natural coat in the list |
 
 **Rotom's moves.** Each appliance has its move: Overheat, Hydro Pump, Blizzard, Air Slash, Leaf
 Storm. Rotom learns it on entering the appliance if it has a free move slot (the move of the
 appliance it just left makes room), and forgets it on leaving. If that would leave Rotom with no
-move at all, it learns Thunder Shock.
+move at all, it learns Thunder Shock. With four moves already, the game asks which move to forget
+(on FireRed, LeafGreen, Ruby, Sapphire and Emerald, ask the Move Reminder).
+
+The Trim Kit is this mod's own item: in the newer games a stylist trims Furfrou.
+
+**When an item does nothing, it says why:** "It won't change at night.", "It can't change the way
+it is now." (frozen), "It needs RESHIRAM or ZEKROM in the party.", "The party is full!", "One
+that can battle must stay in the party." Using the Prison Bottle on Hoopa Unbound tells you how
+many days it has left.
 
 ### Fusions
 
@@ -407,7 +416,9 @@ them: the partner comes back as it was, so you need a free party slot.
 | Calyrex | **Reins of Unity** | Spectrier | Shadow Rider Calyrex | learns Astral Barrage the same way |
 
 With both partners in the party, Kyurem and Calyrex fuse with the one listed first above.
-Do not trade a fused Pokémon over a link cable: the trade does not carry its partner.
+A fusion needs another Pokémon that can battle left in your party. A fused Pokémon cannot be
+released. On Ruby, Sapphire, Emerald, FireRed and LeafGreen it cannot be traded either; on Red to
+Crystal its partner comes back to you if you trade it away. Split it first to trade either one.
 
 ### Held items
 
@@ -428,6 +439,41 @@ to Crystal.
 | Zamazenta | Rusted Shield | Crowned Shield, **in battle only** |
 
 **Keldeo** is in its Resolute Form while it knows Secret Sword.
+
+### Forms that follow the world
+
+| Pokémon | What decides its form |
+|---|---|
+| Deerling, Sawsbuck | the season: one a month by your device's date. January, May and September are Spring (the usual look), then Summer, Autumn and Winter. A Deerling evolves into the Sawsbuck of its season |
+| Burmy | the ground of the last battle it took part in: grass gives the Plant Cloak, sand or a cave the Sandy Cloak, a building the Trash Cloak. A Burmy that stayed in the party keeps its cloak. A female evolves into the Wormadam of her cloak. On Red to Crystal the ground is the map the battle starts on: a cave, a building, or outdoors |
+
+### Hidden abilities: the Ability Patch
+
+Use an **Ability Patch** (EVO EXPRESS machine, FORMS tab) on a Pokémon and its ability becomes its
+species' hidden ability. Use another to get its own ability back. The hidden ability stays with
+the Pokémon when it evolves or changes form. Every species has its hidden ability from the newer
+games; one this game cannot run is the closest ability it can, as with the regular ones.
+
+**Darmanitan** with its hidden ability, **Zen Mode**, takes Zen Mode at the end of a turn with
+half its HP or less, for as long as it stays in battle, and goes back above half.
+
+### Ash-Greninja: Ash's Hat
+
+Battle Bond is not an ability any Greninja has by itself, hidden or not. Use **Ash's Hat** (EVO
+EXPRESS machine, FORMS tab) on a Greninja and **Battle Bond** becomes that Greninja's hidden
+ability for good, in place of Protean, and is switched on. When it knocks a foe out and the
+battle goes on (the other Trainer has another Pokémon; never against a wild Pokémon), it becomes
+**Ash-Greninja** for the rest of that battle, with Ash-Greninja's stats, and its Water Shuriken
+has 20 power (and always hits three times on FireRed, LeafGreen, Ruby, Sapphire and Emerald).
+
+An Ability Patch switches that Greninja back to its own ability, and to Battle Bond again. A
+second Hat on the same Greninja does nothing. Ash's Hat is this mod's own item.
+
+### When a form changes on its own
+
+Night falling, days passing, a season turning, a trip to the PC or the Day Care: when one of these
+changes a Pokémon's form, the game shows you at your next step, with the change's effect and a
+line saying what happened.
 
 ### Forms that only happen in battle
 

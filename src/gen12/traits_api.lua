@@ -21,7 +21,7 @@ function TraitsApi.new(core, gen)
   function T.ability(data, mon)
     if not core.abilityForMon then return nil end
     return core.abilityForMon(data and data.pokemon and data.pokemon[mon.species],
-      type(mon.dvs) == "table" and mon.dvs or {})
+      type(mon.dvs) == "table" and mon.dvs or {}, mon)
   end
   function T.gender(data, mon)
     if not core.traits then return nil end

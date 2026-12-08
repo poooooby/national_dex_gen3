@@ -1,6 +1,6 @@
 # Alternate forms
 
-WoobleDex adds 180 alternate forms. Each is a Pokémon of its own with its own
+WoobleDex adds 198 alternate forms. Each is a Pokémon of its own with its own
 stats, typing, ability and moves, and shows its base Pokémon's Pokédex number. Seeing or catching a
 form also counts the base Pokémon in your Pokédex.
 
@@ -1134,4 +1134,117 @@ form also counts the base Pokémon in your Pokédex.
 - Type: Normal / Fighting
 - Ability: Serene Grace
 - Learnset: 1 Sing · 1 Confusion · 1 Quick Attack · 1 Round · 21 Teeter Dance · 26 Acrobatics · 31 Psybeam · 36 Echoed Voice · 43 U-Turn · 50 Relic Song · 57 Psychic · 64 Hyper Voice · 71 Role Play · 78 Close Combat · 85 Perish Song
+
+### Burmy (Sandy) — #412
+
+- Type: Bug
+- Ability: Shed Skin
+- Learnset: 1 Protect · 10 Tackle · 15 Bug Bite · 20 String Shot
+- Evolves: into Wormadam (Sandy) (level 20, female); into Mothim (level 20, male)
+
+### Burmy (Trash) — #412
+
+- Type: Bug
+- Ability: Shed Skin
+- Learnset: 1 Protect · 10 Tackle · 15 Bug Bite · 20 String Shot
+- Evolves: into Wormadam (Trash) (level 20, female); into Mothim (level 20, male)
+
+### Deerling (Summer) — #585
+
+- Type: Normal / Grass
+- Ability: Chlorophyll / Sap Sipper
+- Learnset: 1 Tackle · 4 Growl · 7 Sand-Attack · 10 Double Kick · 13 Leech Seed · 16 Bullet Seed · 20 Take Down · 24 Zen Headbutt · 28 Energy Ball · 32 Charm · 37 Double-Edge · 42 Solarbeam
+- Evolves: into Sawsbuck (Summer) (level 34)
+
+### Deerling (Autumn) — #585
+
+- Type: Normal / Grass
+- Ability: Chlorophyll / Sap Sipper
+- Learnset: 1 Tackle · 4 Growl · 7 Sand-Attack · 10 Double Kick · 13 Leech Seed · 16 Bullet Seed · 20 Take Down · 24 Zen Headbutt · 28 Energy Ball · 32 Charm · 37 Double-Edge · 42 Solarbeam
+- Evolves: into Sawsbuck (Autumn) (level 34)
+
+### Deerling (Winter) — #585
+
+- Type: Normal / Grass
+- Ability: Chlorophyll / Sap Sipper
+- Learnset: 1 Tackle · 4 Growl · 7 Sand-Attack · 10 Double Kick · 13 Leech Seed · 16 Bullet Seed · 20 Take Down · 24 Zen Headbutt · 28 Energy Ball · 32 Charm · 37 Double-Edge · 42 Solarbeam
+- Evolves: into Sawsbuck (Winter) (level 34)
+
+### Sawsbuck (Summer) — #586
+
+- Type: Normal / Grass
+- Ability: Chlorophyll / Sap Sipper
+- Learnset: 1 Sand-Attack · 1 Tackle · 1 Growl · 1 Megahorn · 1 Horn Leech · 10 Double Kick · 13 Leech Seed · 16 Bullet Seed · 20 Take Down · 24 Zen Headbutt · 28 Energy Ball · 36 Charm · 44 Double-Edge · 52 Solarbeam
+
+### Sawsbuck (Autumn) — #586
+
+- Type: Normal / Grass
+- Ability: Chlorophyll / Sap Sipper
+- Learnset: 1 Sand-Attack · 1 Tackle · 1 Growl · 1 Megahorn · 1 Horn Leech · 10 Double Kick · 13 Leech Seed · 16 Bullet Seed · 20 Take Down · 24 Zen Headbutt · 28 Energy Ball · 36 Charm · 44 Double-Edge · 52 Solarbeam
+
+### Sawsbuck (Winter) — #586
+
+- Type: Normal / Grass
+- Ability: Chlorophyll / Sap Sipper
+- Learnset: 1 Sand-Attack · 1 Tackle · 1 Growl · 1 Megahorn · 1 Horn Leech · 10 Double Kick · 13 Leech Seed · 16 Bullet Seed · 20 Take Down · 24 Zen Headbutt · 28 Energy Ball · 36 Charm · 44 Double-Edge · 52 Solarbeam
+
+### Furfrou (Heart) — #676
+
+- Type: Normal
+- Ability: Fur Coat
+- Learnset: 1 Tackle · 1 Growl · 5 Sand-Attack · 9 Baby-Doll Eyes · 12 Headbutt · 15 Tail Whip · 22 Bite · 27 Odor Sleuth · 33 Retaliate · 35 Take Down · 38 Charm · 42 Sucker Punch · 48 Cotton Guard
+
+### Furfrou (Star) — #676
+
+- Type: Normal
+- Ability: Fur Coat
+- Learnset: 1 Tackle · 1 Growl · 5 Sand-Attack · 9 Baby-Doll Eyes · 12 Headbutt · 15 Tail Whip · 22 Bite · 27 Odor Sleuth · 33 Retaliate · 35 Take Down · 38 Charm · 42 Sucker Punch · 48 Cotton Guard
+
+### Furfrou (Diamond) — #676
+
+- Type: Normal
+- Ability: Fur Coat
+- Learnset: 1 Tackle · 1 Growl · 5 Sand-Attack · 9 Baby-Doll Eyes · 12 Headbutt · 15 Tail Whip · 22 Bite · 27 Odor Sleuth · 33 Retaliate · 35 Take Down · 38 Charm · 42 Sucker Punch · 48 Cotton Guard
+
+### Furfrou (Debutante) — #676
+
+- Type: Normal
+- Ability: Fur Coat
+- Learnset: 1 Tackle · 1 Growl · 5 Sand-Attack · 9 Baby-Doll Eyes · 12 Headbutt · 15 Tail Whip · 22 Bite · 27 Odor Sleuth · 33 Retaliate · 35 Take Down · 38 Charm · 42 Sucker Punch · 48 Cotton Guard
+
+### Furfrou (Matron) — #676
+
+- Type: Normal
+- Ability: Fur Coat
+- Learnset: 1 Tackle · 1 Growl · 5 Sand-Attack · 9 Baby-Doll Eyes · 12 Headbutt · 15 Tail Whip · 22 Bite · 27 Odor Sleuth · 33 Retaliate · 35 Take Down · 38 Charm · 42 Sucker Punch · 48 Cotton Guard
+
+### Furfrou (Dandy) — #676
+
+- Type: Normal
+- Ability: Fur Coat
+- Learnset: 1 Tackle · 1 Growl · 5 Sand-Attack · 9 Baby-Doll Eyes · 12 Headbutt · 15 Tail Whip · 22 Bite · 27 Odor Sleuth · 33 Retaliate · 35 Take Down · 38 Charm · 42 Sucker Punch · 48 Cotton Guard
+
+### Furfrou (La Reine) — #676
+
+- Type: Normal
+- Ability: Fur Coat
+- Learnset: 1 Tackle · 1 Growl · 5 Sand-Attack · 9 Baby-Doll Eyes · 12 Headbutt · 15 Tail Whip · 22 Bite · 27 Odor Sleuth · 33 Retaliate · 35 Take Down · 38 Charm · 42 Sucker Punch · 48 Cotton Guard
+
+### Furfrou (Kabuki) — #676
+
+- Type: Normal
+- Ability: Fur Coat
+- Learnset: 1 Tackle · 1 Growl · 5 Sand-Attack · 9 Baby-Doll Eyes · 12 Headbutt · 15 Tail Whip · 22 Bite · 27 Odor Sleuth · 33 Retaliate · 35 Take Down · 38 Charm · 42 Sucker Punch · 48 Cotton Guard
+
+### Furfrou (Pharaoh) — #676
+
+- Type: Normal
+- Ability: Fur Coat
+- Learnset: 1 Tackle · 1 Growl · 5 Sand-Attack · 9 Baby-Doll Eyes · 12 Headbutt · 15 Tail Whip · 22 Bite · 27 Odor Sleuth · 33 Retaliate · 35 Take Down · 38 Charm · 42 Sucker Punch · 48 Cotton Guard
+
+### Greninja (Ash) — #658
+
+- Type: Water / Dark
+- Ability: Battle Bond
+- Learnset: 1 Pound · 1 Growl · 1 Water Gun · 1 Quick Attack · 1 Haze · 1 Role Play · 1 Night Slash · 1 Water Shuriken · 10 Lick · 14 Water Pulse · 19 Smokescreen · 23 Shadow Sneak · 28 Spikes · 33 Aerial Ace · 42 Substitute · 49 Extrasensory · 56 Double Team · 68 Hydro Pump
 

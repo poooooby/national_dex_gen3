@@ -124,6 +124,8 @@ return function(mod)
   local Tms = loadSibling(mod, "src/tms.lua")
   -- optional: without it every newer ability stays the closest Gen 3 one
   local RealAbilities = loadSibling(mod, "src/abilities.lua")
+  -- hidden abilities, the Ability Patch's (src/hidden_ability.lua)
+  local HiddenAbility = loadSibling(mod, "src/hidden_ability.lua")
   -- optional: without it the moves with new mechanics are plain hits or do nothing
   local MoveEffects = loadSibling(mod, "src/move_effects.lua")
   local MoveRules = loadSibling(mod, "src/move_rules.lua")
@@ -187,6 +189,7 @@ return function(mod)
   -- how a change looks (src/forms/fx.lua), in a battle and over the screen outside one
   local FormFxCore = FormChanges and loadSibling(mod, "src/forms/fx.lua") or nil
   local FormFx = FormFxCore and loadSibling(mod, "src/forms/fx_gen3.lua") or nil
+  local FormScene = FormFx and loadSibling(mod, "src/forms/scene.lua") or nil
   local formSlots = {}
   -- a National move number as this game's move: the cart's own to 354, ours after
   local formMoves
@@ -204,7 +207,9 @@ return function(mod)
   end
   if FormChanges then
     local okF, nF = pcall(FormChanges.register, { mod = mod, require = require, log = mod.log, core = FormCore,
-      data = read("data/form_changes.lua") or {}, slots = formSlots, fx = FormFx,
+      data = read("data/form_changes.lua") or {}, slots = formSlots, fx = FormFx, hidden = HiddenAbility,
+      -- the ground of the last battle: "plant" | "sandy" | "trash" (src/conditional_evos.lua)
+      terrain = function() return ConditionalEvos and ConditionalEvos.terrain and ConditionalEvos.terrain() or nil end,
       itemIndex = function(slug) return Species.itemIndex(mod)(slug) end,
       moveIndex = function(n) return formMoveIndex(n) end,
       isNight = function(session)
@@ -437,6 +442,17 @@ return function(mod)
       local okAb, abErr = pcall(RealAbilities.install, { data = read("data/abilities.lua") or {}, require = require,
         log = mod.log, formSlots = formSlots })
       if not okAb then mod.log:warn("real abilities are off: %s", tostring(abErr)) end
+      if HiddenAbility then
+        local specials = {}
+        for _, it in ipairs((read("data/form_changes.lua") or {}).items or {}) do
+          if type(it.special) == "table" then specials[it.special.ability] = it.special end
+        end
+        local okH, errH = pcall(HiddenAbility.install, { mod = mod, require = require, log = mod.log,
+          data = read("data/abilities.lua") or {}, formIds = formIdBySlot, specials = specials,
+          slotOf = function(id) return formSlots[id] end })
+        if okH then RealAbilities.hiddenKeyFor = HiddenAbility.keyFor
+        else mod.log:warn("the Ability Patch is off: %s", tostring(errH)) end
+      end
     end
     if MoveField then
       local okFi, fiErr = pcall(MoveField.install, { moves = registeredMoves, require = require, log = mod.log,
@@ -584,7 +600,7 @@ return function(mod)
           if not (okX and doneX) then
             mod.log:warn("form changes play no effect in battle: %s", tostring(okX and whyX or doneX))
           end
-          if HookSlot then pcall(FormFx.installScene, { mod = mod, Slot = HookSlot }) end
+          if HookSlot and FormScene then pcall(FormFx.installScene, { mod = mod, Slot = HookSlot, Scene = FormScene }) end
         end
         local okB, doneB, whyB = pcall(FormBattle.install, { require = require, forms = FormChanges.forms, log = mod.log,
           fx = FormFx })
@@ -886,6 +902,28 @@ return function(mod)
   mod.exports._forms = FormChanges
   mod.exports._formsBattle = FormBattle
   mod.exports._formsFx = FormFx
+  mod.exports._hiddenAbility = HiddenAbility
+  -- For another mod that hands out a Pokemon (a prize): its hidden ability, or Battle Bond on a
+  -- Greninja, set on the Pokemon's own table before or after it is given.
+  --   exports.abilities.patch(mon) -> done, line        the Ability Patch's toggle
+  --   exports.abilities.giveBattleBond(mon) -> done     Battle Bond ON (a Greninja; idempotent)
+  --   exports.abilities.hasBattleBond(mon) / hasHidden(mon)
+  if HiddenAbility then
+    mod.exports.abilities = {
+      patch = function(mon) return HiddenAbility.toggle(mon) end,
+      hasHidden = function(mon) return HiddenAbility.has(mon) end,
+      -- (Battle Bond is its ability now: its hidden ability is Battle Bond, and is switched on)
+      hasBattleBond = function(mon) return HiddenAbility.hasSpecial(mon, "battle-bond") and HiddenAbility.has(mon) end,
+      -- (its hidden ability becomes Battle Bond, switched on)
+      giveBattleBond = function(mon)
+        if not HiddenAbility.hasSpecial(mon, "battle-bond") then
+          return (HiddenAbility.giveSpecial(mon, "battle-bond")) == true
+        end
+        if not HiddenAbility.has(mon) then HiddenAbility.toggle(mon) end
+        return true
+      end,
+    }
+  end
   -- the Exp. Candies' item indexes, for a mod that gives them (Dynamax Raids): { EXP_CANDY_XS = 950, ... }
   if ExpCandies then mod.exports.expCandies = ExpCandies.ids end
   -- the CLOCK SOURCE option, "game" | "device", for a mod whose days follow the same clock (Galar

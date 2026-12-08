@@ -86,7 +86,10 @@ function Editor.addToCatalog(data, species, forms, registry)
   end
   for _, r in ipairs(species or {}) do add(r, r.id, r.name, r.dex) end
   for _, f in ipairs(forms or {}) do
-    add(f, f.id, tostring(f.name) .. " (" .. formLabel(f.form) .. ")", f.baseDex or f.dex)
+    -- (a form only a battle makes is not a Pokemon to put in a save: Blade Aegislash, a school)
+    if not f.battleOnly then
+      add(f, f.id, tostring(f.name) .. " (" .. formLabel(f.form) .. ")", f.baseDex or f.dex)
+    end
   end
   return added
 end

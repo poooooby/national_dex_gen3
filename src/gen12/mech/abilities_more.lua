@@ -394,7 +394,13 @@ return function(core, opts)
         if A:hp(u) > 0 then
           if uid == "BEASTBOOST" then say(A, "%s's %s!", A:name(u), nameOf(uid)); A:stages(u, { [bestStat(A, u)] = 1 })
           elseif NEIGH[uid] then say(A, "%s's %s!", A:name(u), nameOf(uid)); A:stages(u, { [NEIGH[uid]] = 1 })
-          elseif uid == "MOXIE" then say(A, "%s's %s!", A:name(u), nameOf(uid)); A:stages(u, { attack = 1 }) end
+          elseif uid == "MOXIE" then say(A, "%s's %s!", A:name(u), nameOf(uid)); A:stages(u, { attack = 1 })
+          elseif uid == "BATTLEBOND" and not A:vol(u).bonded and A:replacement(t) then
+            -- Ash-Greninja for the rest of the battle. As in the games it comes from, not when
+            -- the knock-out ends the battle: only while the other side has a Pokemon to send in.
+            A:vol(u).bonded = true
+            form(A, u, "GRENINJA_ASH", A:text("%s became Ash-Greninja!", A:name(u)), "battle")
+          end
         end
         if tid == "INNARDSOUT" and A:hp(u) > 0 and not core:ask("noIndirect", A, u) then
           A:damage(u, before, { text = A:text("%s was hurt by %s's %s!", A:name(u), A:name(t), nameOf(tid)) })
@@ -822,7 +828,8 @@ return function(core, opts)
     NEUTRALIZINGGAS = "Neutralizing gas filled the area!", UNNERVE = "%s's team is too nervous to eat Berries!",
     ASONEGLASTRIER = "%s's team is too nervous to eat Berries!", ASONESPECTRIER = "%s's team is too nervous to eat Berries!" }
   local UNNERVING = { UNNERVE = true, ASONEGLASTRIER = true, ASONESPECTRIER = true }
-  core:on("switchedIn", function(A, ev)
+  -- a Pokemon comes in: by a switch, or as one of the two a battle starts with (below)
+  local function cameIn(A, ev)
     local prev = ev.previous
     local f = A:field()
     if prev then
@@ -840,7 +847,8 @@ return function(core, opts)
       local host = ex and ex._forms
       local F = host and host.forms and host.forms()
       local rule = F and b and F.enterRule(A:mon(b))
-      if rule then form(A, b, rule.form, nil, "battle") end
+      -- (shown as it comes in, with its line: "ZACIAN became the Crowned Sword!")
+      if rule then form(A, b, rule.form, F.line(rule, true, A:mon(b)), "battle") end
     end)
     if not b or A:hp(b) <= 0 then return end
     local id = ab(A, b)
@@ -894,7 +902,28 @@ return function(core, opts)
       form(A, b, "PALAFIN_HERO", A:text("%s underwent a heroic transformation!", A:name(b)), "battle")
     end
     retype(A, b)
+  end
+  core:on("switchedIn", function(A, ev)
+    local v = ev.battler and A:vol(ev.battler)
+    if v then v.moreEntered = true end
+    cameIn(A, ev)
   end)
+  -- The two Pokemon a battle starts with come in too: its event, else the first turn's (a battle
+  -- that began without one), once each. Without this a form taken on entering (a school, a
+  -- Crowned Zacian) and an entry line only came at the end of the first turn.
+  local function firstIn(A)
+    for _, b in ipairs({ A:battlers() }) do
+      if b and A:hp(b) > 0 then
+        local v = A:vol(b)
+        if not v.moreEntered then
+          v.moreEntered = true
+          cameIn(A, { battler = b })
+        end
+      end
+    end
+  end
+  core:on("battleStarted", firstIn)
+  core:on("turnStarted", firstIn)
 
   -- ------------------------------------------------------------------ the end of the turn
   core:on("endTurn", function(A)
@@ -952,7 +981,7 @@ return function(core, opts)
     for _, mon in ipairs(A:party(p) or {}) do
       if type(mon) == "table" and (mon.hp or 0) > 0 and not mon.isEgg then
         local r = A.battle.data and A.battle.data.pokemon and A.battle.data.pokemon[mon.species]
-        local id = core.abilityForMon and core.abilityForMon(r, mon.dvs)
+        local id = core.abilityForMon and core.abilityForMon(r, mon.dvs, mon)
         local held = A.gen == 1 and (mon.extra and mon.extra.national_dex_gen3 and mon.extra.national_dex_gen3.item) or mon.item
         if id == "PICKUP" and not held and A:rng(10) == 0 then
           local pick = PICKUP[A:rng(#PICKUP) + 1]

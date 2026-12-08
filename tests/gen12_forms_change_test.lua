@@ -311,6 +311,8 @@ local function run(version)
   -- ================= the other forms (data/form_changes.lua) =================
   setHour(12)
   local Gf = sim.api._forms
+  -- (the Catalog's and the Trim Kit's list is switched off: the checks below step through)
+  if sim.api._formsFx then sim.api._formsFx.choose = nil end
   local today = 1000
   Gf.day = function() return today end
   local rulesData = H.module("data/form_changes.lua")
@@ -455,6 +457,161 @@ local function run(version)
   T.eq(kyu.species, "KYUREM", version .. ": Kyurem")
   T.eq(save.party[2], resh, version .. ": Reshiram is back")
   T.check(knows(kyu, "SCARY_FACE") and knows(kyu, "GLACIATE"), version .. ": with its own moves")
+  -- forms that follow the world: the season (Deerling, Sawsbuck) and the Trim Kit (Furfrou)
+  do
+    local deer, buck, able = make("DEERLING"), make("SAWSBUCK"), make("PIDGEY")
+    save.party = { deer, buck, able }
+    local season = Gf.season
+    for _, row in ipairs({ { "summer", "_SUMMER" }, { "autumn", "_AUTUMN" }, { "winter", "_WINTER" }, { "spring", "" } }) do
+      Gf.season = function() return row[1] end
+      Gf.tick()
+      T.eq(deer.species, "DEERLING" .. row[2], version .. ": Deerling in " .. row[1])
+      T.eq(buck.species, "SAWSBUCK" .. row[2], version .. ": Sawsbuck in " .. row[1])
+    end
+    Gf.season = season
+    -- Burmy: the map a battle starts on, for the one that was sent out
+    do
+      local out, bench = make("BURMY"), make("BURMY")
+      save.party = { out, bench, able }
+      local ground = Gf.ground
+      Gf.ground = function() return "sandy" end
+      local fake = { player = gen == 1 and { mon = out, isPlayer = true } or out }
+      r.loader.events:emit("battle.started", { battle = fake })
+      r.loader.events:emit("battle.ended", { battle = fake })
+      T.eq(out.species, "BURMY_SANDY", version .. ": the Burmy that fought in a cave wears the Sandy Cloak")
+      T.eq(bench.species, "BURMY", version .. ": the one on the bench keeps its cloak")
+      Gf.ground = function() return "trash" end
+      r.loader.events:emit("battle.started", { battle = { player = gen == 1 and { mon = able, isPlayer = true } or able } })
+      r.loader.events:emit("battle.battler_switched", { battler = gen == 1 and { mon = bench, isPlayer = true } or bench })
+      r.loader.events:emit("battle.ended", {})
+      T.eq(bench.species, "BURMY_TRASH", version .. ": switched in indoors, it wears the Trash Cloak")
+      T.eq(out.species, "BURMY_SANDY", version .. ": (the other, not in this battle, is unchanged)")
+      Gf.ground = ground
+    end
+    -- the Ability Patch: Darmanitan's Zen Mode, and its own ability back
+    do
+      local mech = sim.api._mech
+      local core = mech and mech.core
+      local darm = make("DARMANITAN")
+      save.party = { darm, able }
+      local record = data.pokemon.DARMANITAN
+      local own = core.abilityForMon(record, darm.dvs, darm)
+      T.eq(core.hiddenFor(record), "ZENMODE", version .. ": Darmanitan's hidden ability is Zen Mode")
+      T.check(useItem("ability-patch", darm), version .. ": the Ability Patch works on it")
+      T.eq(core.abilityForMon(record, darm.dvs, darm), "ZENMODE", version .. ": its ability is Zen Mode")
+      T.check(useItem("ability-patch", darm), version .. ": a second Patch works too")
+      T.eq(core.abilityForMon(record, darm.dvs, darm), own, version .. ": its own ability is back")
+    end
+    -- Ash's Hat: Battle Bond on one Greninja
+    do
+      local core = sim.api._mech.core
+      local api = sim.api.abilities
+      local gren = make("GRENINJA")
+      save.party = { gren, able }
+      local record = data.pokemon.GRENINJA
+      local own = core.abilityForMon(record, gren.dvs, gren)
+      T.check(not useItem("ashs-hat", able), version .. ": Ash's Hat does nothing on another Pokemon")
+      T.check(useItem("ashs-hat", gren), version .. ": Ash's Hat works on a Greninja")
+      T.eq(core.abilityForMon(record, gren.dvs, gren), "BATTLEBOND", version .. ": its ability is Battle Bond")
+      T.eq(core.abilityName("BATTLEBOND"), "BATTLE BOND", version .. ": named")
+      T.check(api and api.hasBattleBond(gren), version .. ": the API says so")
+      T.check(not useItem("ashs-hat", gren), version .. ": a second Hat does nothing")
+      T.check(useItem("ability-patch", gren), version .. ": an Ability Patch switches to its own ability")
+      T.eq(core.abilityForMon(record, gren.dvs, gren), own, version .. ": its own ability")
+      T.check(useItem("ability-patch", gren), version .. ": and another back to its hidden one")
+      T.eq(core.abilityForMon(record, gren.dvs, gren), "BATTLEBOND", version .. ": which is Battle Bond, not Protean")
+      local prize = make("GRENINJA")
+      T.check(api.giveBattleBond(prize) and api.hasBattleBond(prize), version .. ": the API gives a Greninja Battle Bond")
+      T.check(not api.giveBattleBond(make("PIDGEY")), version .. ": and no other species")
+    end
+    local fur = make("FURFROU")
+    save.party = { fur, able }
+    T.check(useItem("trim-kit", fur), version .. ": the Trim Kit works on Furfrou")
+    T.eq(fur.species, "FURFROU_HEART", version .. ": the Heart Trim")
+    T.check(useItem("trim-kit", fur), version .. ": and again")
+    T.eq(fur.species, "FURFROU_STAR", version .. ": the Star Trim")
+    local day = Gf.day
+    local today = Gf.day()
+    Gf.day = function() return today + 5 end
+    Gf.tick()
+    T.eq(fur.species, "FURFROU", version .. ": five days later its fur has grown back")
+    Gf.day = day
+    Gf.forms().takeNotices()
+  end
+
+  -- a fusion leaves a Pokemon that can battle; a fused one is not released; a trade loses none
+  do
+    local Core = H.module("src/forms/core.lua")
+    local k2, r2, able = make("KYUREM"), make("RESHIRAM"), make("PIDGEY")
+    k2.hp = 0
+    save.party = { k2, r2 }
+    T.check(not useItem("dna-splicers", k2), version .. ": a fainted Kyurem does not take the only healthy Pokemon")
+    T.check(#save.party == 2 and k2.species == "KYUREM", version .. ": (nothing changed)")
+    save.party = { k2, r2, able }
+    T.check(useItem("dna-splicers", k2), version .. ": with another healthy one it fuses")
+    T.eq(Gf.forms().fused(k2), r2, version .. ": the partner is kept")
+    if gen == 2 then
+      local Boxes = require("src.core.gen2.Boxes")
+      local ok, why = Boxes.releaseFromParty(save, 1)
+      T.check(ok == false and why == Core.FUSED_STAYS, version .. ": the PC refuses to release a fused Pokemon")
+      T.eq(save.party[1], k2, version .. ": (it is still in the party)")
+      local ok2 = Boxes.releaseFromParty(save, 2)
+      T.check(ok2 == true and #save.party == 1, version .. ": (another Pokemon is released as ever)")
+      save.party[2] = able
+    else
+      local ListMenu = require("src.ui.ListMenu")
+      local Boxes = require("src.pokemon.Boxes")
+      local box = Boxes.active(save)
+      local keep = {}
+      for i, m in ipairs(box) do keep[i] = m end
+      for i = #box, 1, -1 do box[i] = nil end
+      box[1] = k2
+      local chose, pushed = 0, 0
+      local fake = { save = save, data = data, stack = { push = function() pushed = pushed + 1 end } }
+      local captured
+      local orig = rawget(ListMenu, "__ndxForms") and ListMenu.new
+      local realNew = ListMenu.new
+      -- (the wrap sits on ListMenu.new: hand it a list of the PC's release kind and take the
+      -- choice handler it would give the screen)
+      local opts2 = { kind = "pc_box_release", onChoose = function() chose = chose + 1 end }
+      pcall(realNew, fake, nil, {}, opts2)
+      opts2.onChoose({}, { index = 1 })
+      T.check(chose == 0 and pushed == 1, version .. ": the PC refuses to release a fused Pokemon (" .. chose .. "/" .. pushed .. ")")
+      box[1] = able
+      opts2.onChoose({}, { index = 1 })
+      T.eq(chose, 1, version .. ": (another Pokemon goes on to the release as ever)")
+      for i = #box, 1, -1 do box[i] = nil end
+      for i, m in ipairs(keep) do box[i] = m end
+    end
+    -- traded away: the partner comes back to the player; one received carries none
+    save.party = { k2, able }
+    local received = make("PIDGEY")
+    received.extra = { national_dex_gen3 = { fused = make("ZEKROM") } }
+    r.loader.events:emit("pokemon.received", { mon = received, from = "link" })
+    T.eq(received.extra.national_dex_gen3.fused, nil, version .. ": a received Pokemon carries no partner")
+    save.party = { received, able }
+    r.loader.events:emit("trade.completed", { sent = k2, received = received })
+    T.eq(save.party[3], r2, version .. ": the traded Kyurem's partner is back in the party")
+    T.eq(Gf.forms().fused(k2), nil, version .. ": (and did not go with it)")
+    -- a saved Pokemon in a form only a battle makes goes back to its base
+    local blade = make("AEGISLASH_BLADE")
+    save.party = { blade, able }
+    r.loader.events:emit("map.entered", {})
+    T.eq(blade.species, "AEGISLASH", version .. ": a Blade Aegislash in the party is Aegislash again")
+    local school = make("WISHIWASHI_SCHOOL")
+    save.boxes = save.boxes or {}
+    save.boxes[1] = save.boxes[1] or {}
+    table.insert(save.boxes[1], school)
+    -- a boxed Pokemon's held item decides its form too
+    local dia = make("DIALGA_ORIGIN")
+    table.insert(save.boxes[1], dia)
+    r.loader.events:emit("save.writing", { save = save })
+    T.eq(school.species, "WISHIWASHI", version .. ": a boxed School Wishiwashi is Wishiwashi when the game saves")
+    T.eq(dia.species, "DIALGA", version .. ": a boxed Origin Dialga holding nothing is Dialga")
+    for i = #save.boxes[1], 1, -1 do
+      if save.boxes[1][i] == school or save.boxes[1][i] == dia then table.remove(save.boxes[1], i) end
+    end
+  end
   local caly = make("CALYREX")
   caly.moves = { { id = "TACKLE", pp = 35 } }
   save.party = { caly, make("GLASTRIER") }

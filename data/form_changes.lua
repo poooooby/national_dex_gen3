@@ -26,6 +26,11 @@
 --                  held    while it holds this item (a held item's slug, or a list of them);
 --                          it turns back when the item is gone
 --                  knows   while it knows this move (a National move number)
+--                  season  while it is this season ("summer", "autumn", "winter"; the base is
+--                          spring): the month of the device's date, a season a month
+--                  terrain the ground of the last battle it took part in ("sandy", "trash"; the
+--                          base is "plant"). Gen 3 reads the battle's ground; Red to Crystal the
+--                          map the battle starts on (a cave, a building, outdoors).
 --                  ability the ability that changes it in a battle (the abilities' own code
 --                          decides when: src/abilities_more.lua, src/gen12/mech/)
 --   revert       what turns a kept form back:
@@ -40,6 +45,8 @@
 --   fallback     the move it learns if a change leaves it with none
 --   hp           a battle form whose HP is the form's too (Zygarde Complete)
 --   text         change / revert lines (%s = the Pokemon's name)
+--   label, note  what a rule's form is called in a list to choose from, and a line about it
+--                (an item with `choose` shows such a list where the game can; else it steps on)
 --   fx           how the change looks (src/forms/fx.lua): { kind, colour = { r, g, b } | "TYPE"
 --                (the form's type), grow = 1 | -1 (the form is the bigger / smaller one), turns,
 --                sparks }; the way back plays the same with `grow` turned round
@@ -64,7 +71,7 @@ local rules = {
 
   -- Zygarde: the Cube between 50% and 10%; Power Construct makes either Complete for a battle
   { base = "ZYGARDE", form = "ZYGARDE_10", scope = "kept", fx = { "glow", colour = { 0.40, 0.92, 0.45 }, grow = -1, sparks = "out" }, change = { item = "zygarde-cube", keep = true, toggle = true } },
-  { base = "ZYGARDE", form = "ZYGARDE_COMPLETE", scope = "battle", fx = { "glow", colour = { 0.40, 0.92, 0.45 }, grow = 1 }, change = { ability = "POWER_CONSTRUCT" }, hp = true },
+  { base = "ZYGARDE", form = "ZYGARDE_COMPLETE", scope = "battle", fx = { "glow", colour = { 0.40, 0.92, 0.45 } }, change = { ability = "POWER_CONSTRUCT" }, hp = true },
 
   -- Hoopa: the Prison Bottle; Confined again three days later, or in the PC
   { base = "HOOPA", form = "HOOPA_UNBOUND", scope = "kept", fx = { "glow", colour = { 1.00, 0.36, 0.76 }, grow = 1 }, change = { item = "prison-bottle", keep = true },
@@ -82,15 +89,15 @@ local rules = {
 
   -- Rotom: the Catalog steps through the appliances and back to the light bulb. Each has its
   -- move, given up on leaving it; Thunder Shock if that leaves it with none.
-  { base = "ROTOM", form = "ROTOM_HEAT", scope = "kept", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_HEAT", scope = "kept", label = "Heat Rotom", note = "Electric / Fire. Learns Overheat.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 315, fallback = 84, text = { change = "%s entered the microwave oven!", revert = "%s left the appliance!" } },
-  { base = "ROTOM", form = "ROTOM_WASH", scope = "kept", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_WASH", scope = "kept", label = "Wash Rotom", note = "Electric / Water. Learns Hydro Pump.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 56, fallback = 84, text = { change = "%s entered the washing machine!", revert = "%s left the appliance!" } },
-  { base = "ROTOM", form = "ROTOM_FROST", scope = "kept", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_FROST", scope = "kept", label = "Frost Rotom", note = "Electric / Ice. Learns Blizzard.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 59, fallback = 84, text = { change = "%s entered the refrigerator!", revert = "%s left the appliance!" } },
-  { base = "ROTOM", form = "ROTOM_FAN", scope = "kept", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_FAN", scope = "kept", label = "Fan Rotom", note = "Electric / Flying. Learns Air Slash.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 403, fallback = 84, text = { change = "%s entered the electric fan!", revert = "%s left the appliance!" } },
-  { base = "ROTOM", form = "ROTOM_MOW", scope = "kept", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_MOW", scope = "kept", label = "Mow Rotom", note = "Electric / Grass. Learns Leaf Storm.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 437, fallback = 84, text = { change = "%s entered the lawn mower!", revert = "%s left the appliance!" } },
 
   -- The creation trio: Origin Forme while holding its item
@@ -128,8 +135,10 @@ local rules = {
     learn = 825, text = { change = "%s fused with SPECTRIER!", revert = "%s split apart!" } },
 
   -- Zacian and Zamazenta: Crowned for a battle while holding the Rusted Sword / Shield
-  { base = "ZACIAN", form = "ZACIAN_CROWNED", scope = "battle", fx = { "glow", colour = { 1.00, 0.86, 0.36 } }, change = { held = "rusted-sword" } },
-  { base = "ZAMAZENTA", form = "ZAMAZENTA_CROWNED", scope = "battle", fx = { "glow", colour = { 1.00, 0.86, 0.36 } }, change = { held = "rusted-shield" } },
+  { base = "ZACIAN", form = "ZACIAN_CROWNED", scope = "battle", fx = { "glow", colour = { 1.00, 0.86, 0.36 } }, change = { held = "rusted-sword" },
+    text = { change = "%s became the Crowned Sword!" } },
+  { base = "ZAMAZENTA", form = "ZAMAZENTA_CROWNED", scope = "battle", fx = { "glow", colour = { 1.00, 0.86, 0.36 } }, change = { held = "rusted-shield" },
+    text = { change = "%s became the Crowned Shield!" } },
 
   -- Forms an ability makes during a battle
   { base = "AEGISLASH", form = "AEGISLASH_BLADE", scope = "active", fx = { "swipe", colour = { 1.00, 0.90, 0.50 } }, change = { ability = "STANCE_CHANGE" } },
@@ -142,10 +151,40 @@ local rules = {
   { base = "CRAMORANT", form = "CRAMORANT_GORGING", scope = "active", fx = { "gulp" }, change = { ability = "GULP_MISSILE" } },
   { base = "CHERRIM", form = "CHERRIM_SUNSHINE", scope = "active", fx = { "bloom", colour = { 1.00, 0.70, 0.78 } }, change = { ability = "FLOWER_GIFT" } },
   { base = "MELOETTA", form = "MELOETTA_PIROUETTE", scope = "active", fx = { "spin", colour = { 1.00, 0.62, 0.30 }, turns = 2 }, change = { move = 547 } },
+  -- Ash-Greninja: a Greninja with Battle Bond (Ash's Hat gives it) that knocks a foe out
+  -- (the same size as Greninja: it glows and changes where it stands, with no swell or shrink)
+  { base = "GRENINJA", form = "GRENINJA_ASH", scope = "battle", fx = { "glow", colour = { 0.30, 0.62, 1.00 } },
+    change = { ability = "BATTLE_BOND" }, text = { change = "%s became Ash-Greninja!" } },
   { base = "PALAFIN", form = "PALAFIN_HERO", scope = "battle", fx = { "glow", colour = { 0.32, 0.62, 1.00 }, grow = 1 }, change = { ability = "ZERO_TO_HERO" } },
   { base = "EISCUE", form = "EISCUE_NOICE", scope = "battle", fx = { "shatter", colour = { 0.78, 0.95, 1.00 } }, change = { ability = "ICE_FACE" } },
   { base = "MIMIKYU", form = "MIMIKYU_BUSTED", scope = "battle", fx = { "snap" }, change = { ability = "DISGUISE" } },
 }
+
+-- Burmy: its cloak is made of the ground it last battled on
+rules[#rules + 1] = { base = "BURMY", form = "BURMY_SANDY", scope = "kept", fx = { "spin", colour = { 0.84, 0.72, 0.48 } },
+  change = { terrain = "sandy" }, text = { change = "%s changed its cloak!", revert = "%s changed its cloak!" } }
+rules[#rules + 1] = { base = "BURMY", form = "BURMY_TRASH", scope = "kept", fx = { "spin", colour = { 0.96, 0.62, 0.78 } },
+  change = { terrain = "trash" }, text = { change = "%s changed its cloak!", revert = "%s changed its cloak!" } }
+
+-- Deerling and Sawsbuck: the season
+local SEASON_COLOUR = { SUMMER = { 0.42, 0.84, 0.36 }, AUTUMN = { 1.00, 0.56, 0.22 }, WINTER = { 0.78, 0.92, 1.00 } }
+for _, base in ipairs({ "DEERLING", "SAWSBUCK" }) do
+  for _, s in ipairs({ "SUMMER", "AUTUMN", "WINTER" }) do
+    rules[#rules + 1] = { base = base, form = base .. "_" .. s, scope = "kept",
+      fx = { "bloom", colour = SEASON_COLOUR[s] }, change = { season = s:lower() },
+      text = { change = "%s changed with the season!", revert = "%s changed with the season!" } }
+  end
+end
+
+-- Furfrou: the Trim Kit gives the next trim; its fur grows back five days later, or in the PC
+local TRIMS = { { "HEART", "Heart" }, { "STAR", "Star" }, { "DIAMOND", "Diamond" }, { "DEBUTANTE", "Debutante" },
+  { "MATRON", "Matron" }, { "DANDY", "Dandy" }, { "LA_REINE", "La Reine" }, { "KABUKI", "Kabuki" }, { "PHARAOH", "Pharaoh" } }
+for _, trim in ipairs(TRIMS) do
+  rules[#rules + 1] = { base = "FURFROU", form = "FURFROU_" .. trim[1], scope = "kept", label = trim[2] .. " Trim",
+    fx = { "spin", colour = { 1.00, 0.96, 0.90 }, turns = 2 },
+    change = { item = "trim-kit", keep = true, cycle = true }, revert = { days = 5, pc = true },
+    text = { change = "%s got the " .. trim[2] .. " Trim!", revert = "%s's fur grew back!" } }
+end
 
 -- Arceus's Plates and Silvally's Memories: the type of what it holds
 for _, t in ipairs(TYPES) do
@@ -185,6 +224,8 @@ return {
       gen2Description = "Makes ORICORIO<NEXT>Sensu Style." },
     { slug = "rotom-catalog", id = "ROTOM_CATALOG", name = "ROTOMCATALOG", index = 978, gen2Index = 948, price = 5000,
       icon = 8, description = "A catalog of\nappliances. ROTOM\nenters the next.",
+      choose = { title = "Which appliance?", prompt = "ROTOM looks through the catalog.", base = "Rotom",
+        baseNote = "Electric / Ghost. No appliance." },
       gen2Description = "ROTOM enters the<NEXT>next appliance." },
     { slug = "dna-splicers", id = "DNA_SPLICERS", name = "DNA SPLICERS", index = 979, gen2Index = 949, price = 8000,
       icon = 9, description = "Fuses KYUREM with\nRESHIRAM or ZEKROM,\nand splits them.",
@@ -198,6 +239,26 @@ return {
     { slug = "reins-of-unity", id = "REINS_OF_UNITY", name = "UNITY REINS", index = 982, gen2Index = 952, price = 8000,
       icon = 12, description = "Joins CALYREX with\nits steed, and\nparts them.",
       gen2Description = "Joins CALYREX and<NEXT>its steed." },
+    -- The Ability Patch: not a form item, but registered with them. Used on a Pokemon, it gives
+    -- its species' hidden ability; used again, its own ability back (src/hidden_ability.lua on
+    -- Gen 3, src/gen12/mech/abilities.lua on Red to Crystal). Used up.
+    { slug = "ability-patch", id = "ABILITY_PATCH", name = "ABILITYPATCH", index = 984, gen2Index = 954, price = 10000,
+      icon = 14, patch = true, description = "A patch that gives\na POKeMON its\nhidden ABILITY.",
+      gen2Description = "Gives a hidden<NEXT>ABILITY." },
+    -- Ash's Hat: this mod's own item. Battle Bond is no species' ability, hidden or not: only one
+    -- special Greninja has it. The Hat makes it the hidden ability of the Greninja it is used
+    -- on, for good (in place of Protean), and switches it on (`special`: the species and the
+    -- ability's PokeAPI slug). The Ability Patch then flips between it and the Greninja's own.
+    -- Used up; a second one on the same Greninja does nothing.
+    { slug = "ashs-hat", id = "ASHS_HAT", name = "ASH'S HAT", index = 985, gen2Index = 955, price = 10000,
+      icon = 15, special = { base = "GRENINJA", ability = "battle-bond" },
+      description = "A trainer's cap.\nGRENINJA's hidden\nABILITY: BATTLE BOND.",
+      gen2Description = "GRENINJA's hidden<NEXT>ABILITY: BATTLE BOND." },
+    -- (not an item of the newer games: there a stylist trims Furfrou)
+    { slug = "trim-kit", id = "TRIM_KIT", name = "TRIM KIT", index = 983, gen2Index = 953, price = 3000,
+      icon = 13, description = "Scissors and combs.\nGives FURFROU its\nnext trim.",
+      choose = { title = "Which trim?", prompt = "FURFROU waits for its trim.", base = "Natural coat" },
+      gen2Description = "Gives FURFROU its<NEXT>next trim." },
   },
   rules = rules,
 }

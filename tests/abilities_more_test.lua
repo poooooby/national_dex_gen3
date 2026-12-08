@@ -37,7 +37,7 @@ local named = 0
 for _, d in ipairs(dofile("mods/national_dex_gen3/data/abilities.lua").defs) do
   if d.id >= 130 and Adapter.ABILITY_BY_ID[d.id] == d.key and Pokemon.abilityName(d.id) == d.name then named = named + 1 end
 end
-T.eq(named, 126, "the 126 abilities have their numbers and names")
+T.eq(named, 128, "the 128 abilities have their numbers and names")
 T.eq(Ab.id("MOLD_BREAKER") >= 130, true, "the battle knows them by name")
 
 local function mon(species, extra)

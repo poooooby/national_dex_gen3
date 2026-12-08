@@ -176,6 +176,8 @@ IMPLEMENTED: dict[str, tuple[str, str]] = {
     "punk-rock": ("PUNK ROCK", "Loud moves up, taken down."),
     "ice-face": ("ICE FACE", "Blocks one physical hit."),
     "hunger-switch": ("HUNGER SWTCH", "Changes mode each turn."),
+    "zen-mode": ("ZEN MODE", "Changes form at half HP."),
+    "battle-bond": ("BATTLE BOND", "A KO makes it ASH-GRENINJA."),
     "light-metal": ("LIGHT METAL", "Halves its weight."),
     "heavy-metal": ("HEAVY METAL", "Doubles its weight."),
     "transistor": ("TRANSISTOR", "Powers up ELECTRIC moves."),
@@ -360,6 +362,8 @@ DETAILS: dict[str, str] = {
     "gulp-missile": "After Surf or Dive, Cramorant holds prey; the next time a move hits it, the attacker loses 1/4 of its max HP and its DEFENSE falls one stage. Its picture does not change.",
     "punk-rock": "Its sound moves get 1.3x power, and sound moves deal half damage to it.",
     "ice-face": "Eiscue's ice face takes the first physical hit for no damage, then breaks: DEFENSE 70, SP. DEF 50, SPEED 130 after. Hail rebuilds it. Its picture does not change.",
+    "battle-bond": "When this Greninja knocks a foe out it becomes Ash-Greninja for the rest of the battle, with Ash-Greninja's stats. No Greninja has it by itself: Ash's Hat gives it to one.",
+    "zen-mode": "At the end of a turn with half its HP or less, Darmanitan takes Zen Mode for as long as it stays in battle, and goes back above half. Its hidden ability: the Ability Patch gives it.",
     "hunger-switch": "Morpeko switches between Full Belly and Hangry Mode at the end of every turn; in Hangry Mode Aura Wheel is a Dark move.",
     "light-metal": "Its weight is halved for Low Kick, Grass Knot, Heavy Slam and Heat Crash.",
     "heavy-metal": "Its weight is doubled for Low Kick, Grass Knot, Heavy Slam and Heat Crash.",
@@ -416,6 +420,15 @@ def slots_of(pokemon: dict[str, Any]) -> list[tuple[str, int]]:
     return out[:2]
 
 
+def hidden_of(pokemon: dict[str, Any]) -> tuple[str, int] | None:
+    """The hidden ability (what the Ability Patch gives): (slug, Gen 3 fallback id or 0), or None."""
+    for a in pokemon["abilities"]:
+        if a.get("is_hidden"):
+            slug = a["ability"]["name"]
+            return (slug, ability_map.cart_id(url_id(a["ability"]["url"]), slug) or 0)
+    return None
+
+
 def existing_ids(path: Path) -> dict[str, int]:
     if not path.exists():
         return {}
@@ -436,17 +449,28 @@ def build(api: bs.API, out: Path) -> dict[str, Any]:
             aid, nxt = nxt, nxt + 1
         defs.append({"id": aid, "slug": slug, "key": bs.engine_id(slug), "name": name, "text": text,
                      "detail": DETAILS[slug]})
-    species = {}
-    for dex in range(bs.FIRST_DEX, bs.LAST_DEX + 1):
+    species, hidden = {}, {}
+    # (hidden abilities for every species, the cart's own too: the Ability Patch works on them all)
+    for dex in range(1, bs.LAST_DEX + 1):
         sp = api.get(f"/pokemon-species/{dex}")
-        species[dex] = slots_of(api.get(next(v for v in sp["varieties"] if v["is_default"])["pokemon"]["url"]))
-    forms = {}
+        pokemon = api.get(next(v for v in sp["varieties"] if v["is_default"])["pokemon"]["url"])
+        if dex >= bs.FIRST_DEX:
+            species[dex] = slots_of(pokemon)
+        h = hidden_of(pokemon)
+        if h:
+            hidden[dex] = h
+    forms, hidden_forms = {}, {}
     for fid, _base, _form, slug in form_list.FORMS:
         try:
-            forms[fid] = slots_of(api.get(f"/pokemon/{slug}"))
+            pokemon = api.get(f"/pokemon/{slug}")
         except Exception:
             continue
-    return {"defs": sorted(defs, key=lambda d: d["id"]), "species": species, "forms": forms}
+        forms[fid] = slots_of(pokemon)
+        h = hidden_of(pokemon)
+        if h:
+            hidden_forms[fid] = h
+    return {"defs": sorted(defs, key=lambda d: d["id"]), "species": species, "forms": forms,
+            "hidden": hidden, "hiddenForms": hidden_forms}
 
 
 def lua_slots(slots: list[tuple[str, int]]) -> str:
@@ -459,6 +483,8 @@ def write(data: dict[str, Any], path: Path) -> None:
         "-- defs: abilities newer than Gen 3 that src/abilities.lua gives a real effect (ids are",
         "-- append-only: saved in Pokemon). species/forms: regular ability slots in order, each",
         "-- { PokeAPI slug, Gen 3 fallback id (0 none) }. detail: the full effect (docs/Ability-Guide.md).",
+        "-- hidden / hiddenForms: the hidden ability of each species (every one, the cart's too) and form,",
+        "-- one { slug, fallback id }: what the Ability Patch gives (src/hidden_ability.lua).",
         "return {",
         "  defs = {",
     ]
@@ -474,6 +500,16 @@ def write(data: dict[str, Any], path: Path) -> None:
     lines.append("  forms = {")
     for fid in sorted(data["forms"]):
         lines.append(f"    {fid} = {lua_slots(data['forms'][fid])},")
+    lines.append("  },")
+    lines.append("  hidden = {")
+    for dex in sorted(data["hidden"]):
+        s, c = data["hidden"][dex]
+        lines.append(f'    [{dex}] = {{ "{s}", {c} }},')
+    lines.append("  },")
+    lines.append("  hiddenForms = {")
+    for fid in sorted(data["hiddenForms"]):
+        s, c = data["hiddenForms"][fid]
+        lines.append(f'    {fid} = {{ "{s}", {c} }},')
     lines.append("  },")
     lines.append("}")
     path.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")

@@ -29,7 +29,14 @@ local BY_ID_RULE = { FREEZE_DRY = "FREEZE_DRY", JUDGMENT = "JUDGMENT", RAGING_BU
   IVY_CUDGEL = "IVY_CUDGEL",
   BLOOD_MOON = "GIGATON_HAMMER",                  -- not twice in a row, as Gigaton Hammer
   PHOTON_GEYSER = "PHOTON_GEYSER", AVALANCHE = "AVALANCHE",
-  MULTI_ATTACK = "MULTI_ATTACK", TECHNO_BLAST = "TECHNO_BLAST" }
+  MULTI_ATTACK = "MULTI_ATTACK", TECHNO_BLAST = "TECHNO_BLAST",
+  -- only Hoopa Unbound can use it
+  HYPERSPACE_FURY = "HYPERSPACE_FURY",
+  -- a Crowned Zacian's / Zamazenta's Iron Head is Behemoth Blade / Behemoth Bash (the two moves
+  -- are not in the move list: Iron Head hits with their power, 100)
+  IRON_HEAD = "BEHEMOTH",
+  -- Ash-Greninja's Water Shuriken: power 20 (15), and always three hits
+  WATER_SHURIKEN = "WATER_SHURIKEN" }
 -- a signature move's type by its user's form (Raging Bull: the Paldean Tauros breeds; Ivy Cudgel:
 -- Ogerpon's masks); Judgment's by its Plate (MoveRules.plateTypeOf, src/abilities_more.lua)
 local FORM_TYPE = {
@@ -211,7 +218,12 @@ local function prepare(rule, A, D, move, o, set, num)
   end
   local base = tonumber(o.power) or tonumber(move.power) or 0
   local power
-  if rule == "HEX" then
+  if rule == "WATER_SHURIKEN" then
+    if MoveRules._formIds[tonumber(A.species) or -1] == "GRENINJA_ASH" then power = 20 end
+  elseif rule == "BEHEMOTH" then
+    local form = MoveRules._formIds[tonumber(A.species) or -1]
+    if form == "ZACIAN_CROWNED" or form == "ZAMAZENTA_CROWNED" then power = 100 end
+  elseif rule == "HEX" then
     if statusOf(D) then power = base * 2 end
   elseif rule == "VENOSHOCK" then
     local s = statusOf(D)
@@ -434,6 +446,10 @@ local function preFails(rule, M)
   if rule == "SUCKER_PUNCH" then return not aboutToAttack(M.st, M.target) end
   if rule == "FIRST_IMPRESSION" then return (tonumber(M.user.isFirstTurn) or 0) <= 0 end
   if rule == "LAST_RESORT" then return not usedAllOthers(M.user, tonumber(M.mnum)) end
+  if rule == "HYPERSPACE_FURY" then
+    local slot = tonumber(M.user.species)
+    return (slot and MoveRules._formIds[slot]) ~= "HOOPA_UNBOUND"
+  end
   if rule == "MIND_BLOWN" or rule == "CHLOROBLAST" then
     local ad = M.adapter
     for _, b in ipairs(ad:activeBattlers()) do
@@ -1108,6 +1124,10 @@ function MoveRules.install(opts)
       local num = tonumber(M.mnum) or -1
       local rule, nHits = MoveRules._rules[num], MoveRules._hits[num]
       if nHits and type(M.move) == "table" then M.move.hits = (nHits == true) and {} or tonumber(nHits) end
+      if rule == "WATER_SHURIKEN" and type(M.move) == "table" and type(M.user) == "table"
+          and MoveRules._formIds[tonumber(M.user.species) or -1] == "GRENINJA_ASH" then
+        M.move.hits = 3
+      end
       if not rule then
         local r = hitRun(M, ...)
         M.user.__ndxLastMoveFailed = (M.failed or M.missReason ~= nil) and true or false

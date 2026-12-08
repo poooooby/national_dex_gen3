@@ -29,14 +29,54 @@ All notable changes to this mod are documented here, in
     Mimikyu's Busted Form, Morpeko's Hangry Mode, Cramorant's catch, Cherrim's Sunshine Form,
     Meloetta's Pirouette Forme (Relic Song) and Zygarde's Complete Forme (at half HP).
 - 52 new form slots (1218-1269) for the forms above. They are not goals of the form achievements.
-- **Form-change effects** on Ruby, Sapphire, Emerald, FireRed and LeafGreen. Each change plays an
+- Form changes never lose or strand a Pokémon:
+  - A fusion is refused if it would leave no Pokémon that can battle in the party.
+  - A fused Pokémon cannot be released. On Ruby to LeafGreen a trade refuses it; on Red to
+    Crystal the partner of one traded away comes back to you.
+  - A Pokémon saved in a form only a battle makes (Blade Aegislash, a school) turns back to its
+    base, and the save editor no longer lists those forms on Ruby to LeafGreen.
+  - A Pokémon in a PC box follows its held item as one in the party does: take Giratina's
+    Griseous Orb in the box and it is Altered Forme at once.
+- **Forms that follow the world**, with 17 more form slots (1270-1286):
+  - **Deerling and Sawsbuck** change with the season, one a month by the device's date.
+  - **Burmy** wears the ground of its last battle (Plant, Sandy or Trash Cloak) and evolves into
+    that Wormadam.
+  - **Furfrou's nine trims**, from the new **Trim Kit** (EVO EXPRESS machine, FORMS tab; this
+    mod's own item). The fur grows back after five days, or in the PC.
+- **A form that changes on its own is shown**: when night, the days, the season, the PC or the
+  Day Care change a form, the game plays the change and its line at your next step.
+- Zacian and Zamazenta become the Crowned Sword / Shield as they come in, with their effect and
+  line. A Crowned one's Iron Head hits with Behemoth Blade's / Behemoth Bash's power (100).
+- Hyperspace Fury can only be used by Hoopa Unbound.
+- With both partners in the party, a fusion takes the one standing first.
+- A form's own move (Rotom's, Necrozma's, Calyrex's) that finds no free slot is offered through
+  the game's own "forget a move?" prompt on Red to Crystal.
+- A Pokémon on a battle's first turn now takes its entry form at once on Red to Crystal
+  (Wishiwashi schools as the battle starts, not at the end of the first turn).
+- **Hidden abilities**: the new **Ability Patch** (EVO EXPRESS machine, FORMS tab) gives a Pokémon
+  its species' hidden ability, and its own back when used again, on every game. It stays through
+  evolution and form changes.
+- **Ash-Greninja**: the new **Ash's Hat** (this mod's own item; EVO EXPRESS machine, FORMS tab)
+  makes Battle Bond one Greninja's hidden ability for good. When it knocks a foe out and the
+  battle goes on (not against a wild Pokémon), it becomes Ash-Greninja for the rest of the battle, and its Water Shuriken hits harder (20 power; always
+  three hits on Ruby to LeafGreen). On every game. One more form slot (1287).
+- **Zen Mode** is a real ability on Ruby to LeafGreen too: Darmanitan's hidden ability, it takes
+  Zen Mode at half HP.
+- **Burmy's cloak** changes only for a Burmy that took part in the battle, as in the newer games,
+  and on Red to Crystal too (a cave, a building or outdoors, by the map).
+- The **Rotom Catalog** and the **Trim Kit** open a list to choose from (each appliance with its
+  type and move), instead of stepping to the next form.
+- Each effect has a **sound**, from the game's own sound effects.
+- A form item that does nothing says **why** (night, frozen, a missing partner, a full party),
+  and the Prison Bottle on Hoopa Unbound says how many days are left.
+- **Form-change effects** on every game. Each change plays an
   effect of its own as the picture changes, in a battle and when an item changes a form outside
   one: Hoopa turns into a pink glowing silhouette that swells into Unbound, Aegislash swaps stance
   in one quick step, Wishiwashi's school gathers out of a blue glow, the fusions shake into white,
   Rotom flickers, Meloetta and Oricorio spin, Eiscue and Minior shatter, Giratina sinks into
   shadow, and a Plate, Memory, Drive or mask pulses in its colour. Outside a battle the game
-  holds still until the change is done, with its line shown under the picture. Red to Crystal
-  change the picture without an effect.
+  holds still until the change is done, with its line shown under the picture. On Red to Crystal
+  the glow is a ball of light over the picture.
 
 ## [1.22.3] - 2026-12-05
 

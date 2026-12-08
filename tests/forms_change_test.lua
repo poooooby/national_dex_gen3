@@ -290,6 +290,12 @@ T.eq(st2.player.species, LAND, "the next battle starts from the Pokemon's own fo
 -- ================= the other forms (data/form_changes.lua) =================
 hour = 12
 local G = run.loader.exports.national_dex_gen3._forms
+local Core0 = H.module("src/forms/core.lua")
+-- (the Rotom Catalog and the Trim Kit show a list where the game can; switched off here so the
+-- checks below step through the forms, and tested on its own further down)
+local FormFx = run.loader.exports.national_dex_gen3._formsFx
+local realChoose = FormFx and FormFx.choose
+if FormFx then FormFx.choose = nil end
 local F = G.forms()
 local held = {}
 for _, row in ipairs(H.module("data/held_items.lua")) do held[row.slug] = row.index end
@@ -680,11 +686,22 @@ do
 end
 do
   local zac2 = mon("ZACIAN", { item = held["rusted-sword"], heldItem = held["rusted-sword"] })
-  local st2 = fight(zac2)
+  local st2, ad2 = fight(zac2)
+  -- (the battle runs each Pokemon's entry as it comes in: the two it starts with, every switch)
+  T.eq(st2.player.species, slot("ZACIAN"), "Zacian is sent out as the Hero")
+  Ab.switchIn(ad2, st2.player)
   T.eq(st2.player.species, slot("ZACIAN_CROWNED"), "Zacian with the Rusted Sword enters a battle Crowned")
+  local line
+  for _, ev in ipairs(ad2._events) do
+    if ev.kind == "msg" and tostring(ev.text):find("Crowned Sword", 1, true) then line = ev.text end
+  end
+  T.check(line ~= nil, "with its line (" .. tostring(line) .. ")")
+  local again = State.makeBattler(zac2, "player", { st = st2, partyIndex = 1 })
+  T.eq(again.species, slot("ZACIAN_CROWNED"), "coming in again later, it is Crowned from the start")
   T.eq(st2.player.__ndxStat.attack, formStat("ZACIAN_CROWNED", zac2, "attack"), "(with the Crowned Sword's Attack)")
   T.eq(zac2.species, slot("ZACIAN"), "the party's Zacian is the Hero")
-  local plain = fight(mon("ZACIAN"))
+  local plain, plainAd = fight(mon("ZACIAN"))
+  Ab.switchIn(plainAd, plain.player)
   T.eq(plain.player.species, slot("ZACIAN"), "without the Sword it stays the Hero")
 end
 
@@ -701,6 +718,498 @@ do
     "a Fire Silvally's Multi-Attack is a Fire move")
   T.check(hit("GENESECT_DOUSE", 546, GEODUDE) > hit("GENESECT", 546, GEODUDE) * 1.5,
     "a Douse Drive Genesect's Techno Blast is a Water move")
+end
+
+-- ================= nothing is lost, nothing is stuck =================
+do
+  local Core = H.module("src/forms/core.lua")
+  local function where(m)
+    for b, box in pairs(session.storage and session.storage.boxes or {}) do
+      for s, x in pairs(type(box) == "table" and box.mons or {}) do if x == m then return b, s end end
+    end
+  end
+  -- a fusion leaves a Pokemon that can battle in the party
+  local k2, r2 = mon("KYUREM"), mon("RESHIRAM")
+  k2.hp = 0
+  session.party = { k2, r2 }
+  T.check(not useItem("dna-splicers", k2), "a fainted Kyurem does not take the party's only healthy Pokemon")
+  T.check(#session.party == 2 and k2.species == slot("KYUREM"), "(nothing changed)")
+  local egg = mon("PIDGEY", { isEgg = true })
+  session.party = { k2, r2, egg }
+  T.check(not useItem("dna-splicers", k2), "an Egg does not count as one that can battle")
+  local able = mon("PIDGEY")
+  session.party = { k2, r2, able }
+  T.check(useItem("dna-splicers", k2), "with another healthy Pokemon it fuses")
+  isA(k2, "KYUREM_WHITE", "White Kyurem")
+  T.eq(G.forms().fused(k2), r2, "its partner is kept with it")
+
+  -- a fused Pokemon is not released and not traded
+  local ReleaseSeq = require("src.ui.game3.release_seq")
+  local UI = require("src.ui.game3.box_storage_ui")
+  ReleaseSeq.active = false
+  local started = ReleaseSeq.start({ session = session, mon = k2, loc = "box", boxId = 1, slotIdx = 1 })
+  T.check(started == false and not ReleaseSeq.isActive(), "the PC refuses to release a fused Pokemon")
+  T.eq(UI._status, Core.FUSED_STAYS, "and says why")
+  local Family = require("src.core.game3.link.family")
+  T.eq(Family.canTradeSelectedMon(GAME, { k2, able }, 0, { partyCount = 2 }), Family.CANT_TRADE_INVALID_MON,
+    "a trade refuses a fused Pokemon")
+  T.check(Family.canTradeSelectedMon(GAME, { able, k2 }, 0, { partyCount = 2 }) ~= Family.CANT_TRADE_INVALID_MON
+    or not Family.CANT_TRADE_INVALID_MON, "(and not the Pokemon beside it)")
+  -- released all the same (not through the PC's screen): the partner goes to the PC
+  session.party = { k2, able }
+  T.check(Storage.deposit(session, 1), "the fused Kyurem is put in a box")
+  local b, s = where(k2)
+  T.check(b ~= nil, "(found in its box)")
+  if b then
+    local out = Storage.releaseMon(session, b, s)
+    T.eq(out, k2, "released by another way")
+    T.check(where(r2) ~= nil, "its partner is in the PC, not lost")
+    T.eq(G.forms().fused(k2), nil, "(and no longer with it)")
+  end
+
+  -- a saved Pokemon in a form only a battle makes goes back to its base
+  local blade = mon("AEGISLASH_BLADE")
+  session.party = { blade, able }
+  run.loader.events:emit("map.entered", { mapId = "X" })
+  isA(blade, "AEGISLASH", "a Blade Aegislash in the party is Aegislash again")
+  local school = mon("WISHIWASHI_SCHOOL")
+  session.party = { school, able }
+  T.check(Storage.deposit(session, 1), "a School Wishiwashi is put in a box")
+  run.loader.events:emit("save.writing", { save = session })
+  isA(school, "WISHIWASHI", "and is Wishiwashi again when the game saves")
+  local catalog = { pokemon = {} }
+  local Editor = H.module("src/editor.lua")
+  Editor.addToCatalog(catalog, {}, { { id = "AEGISLASH_BLADE", name = "AEGISLASH", form = "BLADE", slot = 1257, battleOnly = true },
+    { id = "ROTOM_HEAT", name = "ROTOM", form = "HEAT", slot = 1100 } }, nil)
+  T.check(catalog.pokemon.ROTOM_HEAT ~= nil or catalog.pokemon[1100] ~= nil, "the save editor lists a kept form")
+  T.check(catalog.pokemon.AEGISLASH_BLADE == nil and catalog.pokemon[1257] == nil, "and not a form only a battle makes")
+
+  -- what a boxed Pokemon holds decides its form too
+  local gira2 = mon("GIRATINA")
+  gira2.item, gira2.heldItem = held["griseous-orb"], held["griseous-orb"]
+  session.party = { gira2, able }
+  G.tickParty()
+  isA(gira2, "GIRATINA_ORIGIN", "Giratina with the Orb is Origin Forme")
+  T.check(Storage.deposit(session, 1), "it goes in a box")
+  isA(gira2, "GIRATINA_ORIGIN", "and stays Origin there")
+  session.bag = session.bag or bag
+  T.check((Storage.detachHeldItem(session, gira2)), "the Orb is taken from it in the box")
+  isA(gira2, "GIRATINA", "and it is Altered Forme at once")
+  local dia = mon("DIALGA_ORIGIN")
+  session.party = { dia, able }
+  T.check(Storage.deposit(session, 1), "an Origin Dialga holding nothing is in a box")
+  run.loader.events:emit("save.writing", { save = session })
+  isA(dia, "DIALGA", "it is Dialga when the game saves")
+  local b3, s3 = where(gira2)
+  session.party = { able }
+  if b3 then
+    gira2.item, gira2.heldItem = held["griseous-orb"], held["griseous-orb"]
+    T.check(Storage.withdraw(session, b3, s3), "Giratina, given the Orb in its box, is taken out")
+    isA(gira2, "GIRATINA_ORIGIN", "and is Origin Forme at once")
+  end
+end
+
+-- ================= a list to choose from =================
+do
+  local F = G.forms()
+  local able = mon("PIDGEY")
+  local rotom = mon("ROTOM", { moves = { 84 }, pp = { 30 }, maxPp = { 30 } })
+  local list = F.choices(rotom, "rotom-catalog")
+  T.eq(list and #list, 6, "the Rotom Catalog offers Rotom itself and five appliances")
+  T.check(list and list[1].rule == false and list[1].current == true, "(it is in its own form now)")
+  T.eq(F.choices(able, "rotom-catalog"), nil, "nothing to choose for another Pokemon")
+  T.eq(F.choices(rotom, "gracidea"), nil, "nor with an item that does not step through forms")
+  local frost
+  for _, o in ipairs(list or {}) do if o.rule and o.rule.form == "ROTOM_FROST" then frost = o.rule end end
+  T.check(F.choose(rotom, "rotom-catalog", frost), "Frost Rotom is chosen straight away")
+  isA(rotom, "ROTOM_FROST", "Frost Rotom")
+  T.check(Pokemon.knowsMove(rotom, 59), "with Blizzard")
+  T.check(not F.choose(rotom, "rotom-catalog", frost), "choosing the form it is in does nothing")
+  T.check(F.choose(rotom, "rotom-catalog", false), "its own form is chosen")
+  isA(rotom, "ROTOM", "plain Rotom")
+  T.check(not Pokemon.knowsMove(rotom, 59), "(Blizzard forgotten)")
+  -- through the item, with the game's list: nothing changes until the player picks
+  if FormFx and realChoose then
+    FormFx.choose = realChoose
+    session.party = { rotom, able }
+    local opened
+    local shown = FormFx.choose
+    FormFx.choose = function(o) opened = o return true end
+    T.check(useItem("rotom-catalog", rotom), "the Catalog is used")
+    isA(rotom, "ROTOM", "nothing changes while the list is up")
+    T.check(type(opened) == "table" and #opened.options == 6 and opened.title == "Which appliance?", "the list has the six choices")
+    T.check(opened and opened.options[2].label == "Heat Rotom" and tostring(opened.options[2].note):find("Overheat", 1, true) ~= nil,
+      "each with its name and a line about it")
+    if opened then
+      opened.onPick(nil)
+      isA(rotom, "ROTOM", "B leaves it as it is")
+      opened.onPick(opened.options[3])
+      isA(rotom, "ROTOM_WASH", "A on Wash Rotom makes it Wash Rotom")
+    end
+    local fur2 = mon("FURFROU")
+    session.party = { fur2, able }
+    opened = nil
+    T.check(useItem("trim-kit", fur2), "the Trim Kit is used")
+    T.check(type(opened) == "table" and #opened.options == 10, "its list has the natural coat and nine trims")
+    if opened then
+      opened.onPick(opened.options[10])
+      isA(fur2, "FURFROU_PHARAOH", "the Pharaoh Trim, chosen directly")
+    end
+    FormFx.choose = nil
+    F.takeNotices()
+  end
+end
+
+-- ================= the Ability Patch: hidden abilities =================
+do
+  local Hd = run.loader.exports.national_dex_gen3._hiddenAbility
+  T.check(type(Hd) == "table", "hidden abilities are loaded")
+  local able = mon("PIDGEY")
+  -- Darmanitan: Sheer Force by its personality, Zen Mode from the Patch
+  local darm = mon("DARMANITAN")
+  session.party = { darm, able }
+  local own = Pokemon.abilityId(darm.species, darm.personality)
+  local zenId = Hd.entry(slot("DARMANITAN"))
+  T.eq(Pokemon.abilityName(zenId), "ZEN MODE", "Darmanitan's hidden ability is Zen Mode")
+  T.check(not Hd.has(darm), "(not patched yet)")
+  T.check(useItem("ability-patch", darm), "the Ability Patch works on it")
+  T.check(Hd.has(darm) and darm.ability == zenId and darm.abilityId == zenId, "its ability is Zen Mode")
+  -- in a battle: Zen Mode at half HP, back above it
+  local stz, adz = fight(darm, shaymin({ species = 16, speciesId = 16, level = 5 }))
+  T.eq(adz:abilityOf(stz.player), "ZEN_MODE", "the battle reads Zen Mode")
+  Ab.endTurn(adz, stz.player)
+  T.eq(stz.player.species, slot("DARMANITAN"), "at full HP it stays as it is")
+  stz.player.mon.hp = math.floor(stz.player.mon.maxHp / 2)
+  if stz.player.hp ~= nil then stz.player.hp = stz.player.mon.hp end
+  Ab.endTurn(adz, stz.player)
+  T.eq(stz.player.species, slot("DARMANITAN_ZEN"), "at half HP it takes Zen Mode")
+  T.eq(adz:abilityOf(stz.player), "ZEN_MODE", "(still Zen Mode's own ability)")
+  stz.player.mon.hp = stz.player.mon.maxHp
+  if stz.player.hp ~= nil then stz.player.hp = stz.player.mon.hp end
+  Ab.endTurn(adz, stz.player)
+  T.eq(stz.player.species, slot("DARMANITAN"), "healed above half, it leaves Zen Mode")
+  -- used again: its own ability back
+  T.check(useItem("ability-patch", darm), "a second Patch works too")
+  T.check(not Hd.has(darm) and darm.ability == own, "its own ability is back")
+  -- it follows the Pokemon through an evolution
+  local daru = mon("DARUMAKA")
+  session.party = { daru, able }
+  T.check(useItem("ability-patch", daru), "the Patch on Darumaka")
+  local inner = Hd.entry(slot("DARUMAKA"))
+  T.eq(daru.ability, inner, "Darumaka's hidden ability (" .. tostring(Pokemon.abilityName(inner)) .. ")")
+  daru.species, daru.speciesId = slot("DARMANITAN"), slot("DARMANITAN")
+  daru.ability, daru.abilityId = own, own                       -- (as the engine's evolution writes it)
+  run.loader.events:emit("pokemon.evolved", { mon = daru })
+  T.eq(daru.ability, zenId, "evolved, it has Darmanitan's hidden ability")
+  -- a cart species: on the Pokemon only
+  local bulba = shaymin({ species = 1, speciesId = 1 })
+  session.party = { bulba, able }
+  local pairBefore = Pokemon.abilities(1)
+  T.check(useItem("ability-patch", bulba), "the Patch works on a cart species")
+  T.eq(Pokemon.abilityName(bulba.ability), "CHLOROPHYLL", "Bulbasaur's hidden ability is Chlorophyll")
+  local pairAfter = Pokemon.abilities(1)
+  T.check(pairBefore[1] == pairAfter[1] and pairBefore[2] == pairAfter[2], "the species' own abilities are untouched")
+  -- nothing to give: no effect, nothing used up
+  local egg = mon("DARMANITAN", { isEgg = true })
+  T.check(not useItem("ability-patch", egg), "not on an Egg")
+  G.forms().takeNotices()
+end
+
+-- ================= Ash's Hat: Battle Bond and Ash-Greninja =================
+do
+  local Hd = run.loader.exports.national_dex_gen3._hiddenAbility
+  local api = run.loader.exports.national_dex_gen3.abilities
+  local able = mon("PIDGEY")
+  local gren = mon("GRENINJA", { moves = { 33 }, pp = { 35 }, maxPp = { 35 } })
+  session.party = { gren, able }
+  local own = gren.ability or Pokemon.abilityId(gren.species, gren.personality)
+  T.check(not useItem("ashs-hat", able), "Ash's Hat does nothing on another Pokemon")
+  T.check(useItem("ashs-hat", gren), "Ash's Hat works on a Greninja")
+  T.eq(Pokemon.abilityName(gren.ability), "BATTLE BOND", "its ability is Battle Bond")
+  T.check(api and api.hasBattleBond(gren), "(and the mod's API says so)")
+  -- a knock-out that ends the battle changes nothing (a wild Pokemon: nobody is left to fight)
+  do
+    local stw, adw = fight(gren, shaymin({ species = 16, speciesId = 16, level = 2 }))
+    useMove(stw, adw, 33)
+    T.check(adw:hp(stw.enemy) <= 0, "(a wild foe is knocked out)")
+    T.eq(stw.player.species, slot("GRENINJA"), "a knock-out that ends the battle leaves it Greninja")
+  end
+  -- a knock-out with the battle going on makes it Ash-Greninja for the rest of it
+  local stg = State.new({ playerParty = { gren, shaymin({ species = 25, speciesId = 25 }) },
+    foeParty = { shaymin({ species = 16, speciesId = 16, level = 2 }), shaymin({ species = 16, speciesId = 16, level = 2 }) } })
+  stg.turn = 2
+  stg.rng = function(lo, hi) if lo == 85 or lo == 0 then return hi end return lo end
+  local adg = Adapter.new(stg, function() end)
+  adg.roll = function(_, lo) return lo end
+  Battle._adapter = adg
+  T.eq(adg:abilityOf(stg.player), "BATTLE_BOND", "the battle reads Battle Bond")
+  T.eq(stg.player.species, slot("GRENINJA"), "it starts as Greninja")
+  useMove(stg, adg, 33)
+  T.check(adg:hp(stg.enemy) <= 0, "(the first of two foes is knocked out)")
+  T.eq(stg.player.species, slot("GRENINJA_ASH"), "knocking a foe out with another to come, it becomes Ash-Greninja")
+  T.eq(stg.player.__ndxStat.spAtk, formStat("GRENINJA_ASH", gren, "spAtk"), "with Ash-Greninja's stats")
+  T.eq(adg:abilityOf(stg.player), "BATTLE_BOND", "(still Battle Bond)")
+  T.eq(gren.species, slot("GRENINJA"), "the party's Greninja is Greninja")
+  local again = State.makeBattler(gren, "player", { st = stg, partyIndex = 1 })
+  T.eq(again.species, slot("GRENINJA_ASH"), "coming back in the same battle, it is still Ash-Greninja")
+  -- for good: Battle Bond is this Greninja's hidden ability now, in place of Protean
+  T.check(Hd.has(gren) and Hd.hasSpecial(gren, "battle-bond"), "its hidden ability is Battle Bond, switched on")
+  T.check(not useItem("ashs-hat", gren), "a second Hat does nothing")
+  T.eq(Pokemon.abilityName(gren.ability), "BATTLE BOND", "(still Battle Bond)")
+  T.check(useItem("ability-patch", gren), "an Ability Patch switches it to its own ability")
+  T.eq(gren.ability, own, "its own ability")
+  T.check(not api.hasBattleBond(gren), "(the API: not Battle Bond for now)")
+  T.check(useItem("ability-patch", gren), "and another back to its hidden one")
+  T.eq(Pokemon.abilityName(gren.ability), "BATTLE BOND", "which is Battle Bond, not Protean")
+  -- Ash-Greninja's Water Shuriken: power 20 against 15, and always three hits
+  do
+    local SHURIKEN = apiMove(594)
+    local function shuriken(asAsh)
+      local g2 = mon("GRENINJA", { moves = { 33, SHURIKEN }, pp = { 35, 20 }, maxPp = { 35, 20 } })
+      api.giveBattleBond(g2)
+      local st2, ad2 = fight(g2, shaymin({ species = 143, speciesId = 143, level = 100 }))
+      if asAsh then
+        local FB = rawget(Engine, "__ndxFormsBattle")
+        FB.show(ad2, st2.player, (FB.fits(st2.player, "GRENINJA_ASH")), nil, { scope = "battle", keepAbility = true })
+      end
+      local hits = 0
+      local Hit = require("src.core.game3.battle.effects.hit")
+      local before = ad2:hp(st2.enemy)
+      local mark = #ad2._events
+      useMove(st2, ad2, SHURIKEN)
+      local kinds = {}
+      for i = mark + 1, #ad2._events do
+        local ev = ad2._events[i]
+        kinds[#kinds + 1] = tostring(ev.kind) .. (ev.text and (":" .. tostring(ev.text):sub(1, 18)) or "")
+        if ev.kind == "hit" then hits = hits + 1 end
+      end
+      if os.getenv("NDX_SHOW") then print(table.concat(kinds, " | ")) end
+      return before - ad2:hp(st2.enemy), hits, st2.player.species
+    end
+    local dmgAsh, hitsAsh, spAsh = shuriken(true)
+    T.eq(spAsh, slot("GRENINJA_ASH"), "(as Ash-Greninja)")
+    T.eq(hitsAsh, 3, "Ash-Greninja's Water Shuriken always hits three times")
+    T.check(dmgAsh > 0, "and deals damage (" .. dmgAsh .. ")")
+  end
+  -- another mod's prize: Battle Bond given by the API
+  local prize = mon("GRENINJA")
+  T.check(api.giveBattleBond(prize) and api.hasBattleBond(prize), "the API gives a Greninja Battle Bond")
+  T.check(api.giveBattleBond(prize) and api.hasBattleBond(prize), "(asked twice, it stays on)")
+  T.eq(Pokemon.abilityName(prize.ability), "BATTLE BOND", "(its ability reads Battle Bond)")
+  T.check(not api.giveBattleBond(mon("PIDGEY")), "and no other species")
+  G.forms().takeNotices()
+end
+
+-- ================= why not =================
+do
+  local F = G.forms()
+  local able = mon("PIDGEY")
+  local function why(m, slug, party)
+    local ok, text = F.use(m, slug, { party = party or { m, able } })
+    return ok, text
+  end
+  hour = 23
+  local okN, textN = why(mon("SHAYMIN"), "gracidea")
+  hour = 12
+  T.check(not okN and textN == Core0.AT_NIGHT, "the Gracidea at night says why (" .. tostring(textN) .. ")")
+  local okF, textF = why(mon("SHAYMIN", { status = 0x20 }), "gracidea")
+  T.check(not okF and textF == Core0.IN_ITS_STATE, "on a frozen Shaymin too (" .. tostring(textF) .. ")")
+  local okP, textP = why(mon("KYUREM"), "dna-splicers")
+  T.check(not okP and tostring(textP):find("RESHIRAM", 1, true) and tostring(textP):find("ZEKROM", 1, true),
+    "the DNA Splicers name the partners they need (" .. tostring(textP) .. ")")
+  local unb = mon("HOOPA")
+  T.check(why(unb, "prison-bottle"), "Hoopa is unbound")
+  local okD, textD = why(unb, "prison-bottle")
+  T.check(not okD and tostring(textD):find("3 days", 1, true) ~= nil, "the Bottle on Unbound says how long is left (" .. tostring(textD) .. ")")
+  today.day = today.day + 2
+  local _, textD1 = why(unb, "prison-bottle")
+  T.check(tostring(textD1):find("1 day.", 1, true) ~= nil, "(a day before the end: " .. tostring(textD1) .. ")")
+  today.day = today.day - 2
+  local okX, textX = why(able, "gracidea")
+  T.check(not okX and textX == Core0.NO_EFFECT, "anything else has no effect")
+  F.takeNotices()
+end
+
+-- ================= what an older save holds; which partner fuses =================
+do
+  local able = mon("PIDGEY")
+  -- a Hoopa that was Unbound before the rule was (no day on record): its three days start now
+  local old = mon("HOOPA_UNBOUND")
+  session.party = { old, able }
+  G.tickParty()
+  isA(old, "HOOPA_UNBOUND", "an Unbound Hoopa from before the rule stays Unbound")
+  T.check(type(old.extra) == "table" and tonumber(old.extra.national_dex_gen3.formDay) ~= nil, "its days are counted from now")
+  today.day = today.day + 2
+  G.tickParty()
+  isA(old, "HOOPA_UNBOUND", "two days later: still Unbound")
+  today.day = today.day + 1
+  G.tickParty()
+  isA(old, "HOOPA", "three days later it is Confined")
+  today.day = today.day - 3
+  -- with both partners in the party, the one standing first fuses
+  local k1, zek, resh = mon("KYUREM"), mon("ZEKROM"), mon("RESHIRAM")
+  session.party = { k1, zek, resh }
+  T.check(useItem("dna-splicers", k1), "Kyurem fuses with both partners in the party")
+  isA(k1, "KYUREM_BLACK", "with Zekrom, who stands first")
+  T.eq(session.party[2], resh, "(Reshiram stays)")
+  local k2 = mon("KYUREM")
+  session.party = { k2, mon("RESHIRAM"), mon("ZEKROM") }
+  T.check(useItem("dna-splicers", k2), "and the other way round")
+  isA(k2, "KYUREM_WHITE", "with Reshiram, who stands first")
+  G.forms().takeNotices()
+end
+
+-- ================= moves a form decides =================
+do
+  local function dealt(m2, move, prep)
+    local st2, ad2 = fight(m2, shaymin({ species = 16, speciesId = 16, level = 100 }))
+    if prep then prep(st2, ad2) end
+    local before = ad2:hp(st2.enemy)
+    useMove(st2, ad2, apiMove(move))
+    return before - ad2:hp(st2.enemy)
+  end
+  -- Hyperspace Fury: only Hoopa Unbound can use it
+  T.eq(dealt(mon("HOOPA"), 621), 0, "Hoopa Confined cannot use Hyperspace Fury")
+  T.check(dealt(mon("HOOPA_UNBOUND"), 621) > 0, "Hoopa Unbound can")
+  -- Iron Head from a Crowned Zacian is Behemoth Blade: power 100 against Iron Head's 80
+  local sword = held["rusted-sword"]
+  local crowned = dealt(mon("ZACIAN", { item = sword, heldItem = sword }), 442, function(st2, ad2) Ab.switchIn(ad2, st2.player) end)
+  local asCrownedNoRule = dealt(mon("ZACIAN_CROWNED"), 442)
+  T.check(crowned > 0 and asCrownedNoRule > 0, "a Crowned Zacian's Iron Head hits (" .. crowned .. ")")
+  local hero = dealt(mon("ZACIAN"), 442)
+  T.check(crowned > hero * 1.2, "harder than the Hero's (" .. crowned .. " against " .. hero .. ")")
+end
+
+-- ================= forms that follow the world =================
+do
+  local F = G.forms()
+  local able = mon("PIDGEY")
+  -- Deerling and Sawsbuck: a season a month (January is spring)
+  local deer, buck = mon("DEERLING"), mon("SAWSBUCK")
+  session.party = { deer, buck, able }
+  local month = today.month
+  for m, want in pairs({ [1] = "", [2] = "_SUMMER", [3] = "_AUTUMN", [4] = "_WINTER", [5] = "", [10] = "_SUMMER", [12] = "_WINTER" }) do
+    today.month = m
+    G.tickParty()
+    isA(deer, "DEERLING" .. want, "month " .. m .. ": Deerling")
+    isA(buck, "SAWSBUCK" .. want, "month " .. m .. ": Sawsbuck")
+  end
+  today.month = month
+  G.tickParty()
+  -- Burmy: the ground of its last battle
+  local burmy = mon("BURMY")
+  T.check(F.cloak(burmy, "sandy"), "a battle on sand changes Burmy's cloak")
+  isA(burmy, "BURMY_SANDY", "the Sandy Cloak")
+  T.check(not F.cloak(burmy, "sandy"), "(another battle there changes nothing)")
+  T.check(F.cloak(burmy, "trash"), "a battle indoors")
+  isA(burmy, "BURMY_TRASH", "the Trash Cloak")
+  T.check(not F.cloak(burmy, nil), "(no ground known: it keeps its cloak)")
+  isA(burmy, "BURMY_TRASH", "(still Trash)")
+  T.check(F.cloak(burmy, "plant"), "a battle in the grass")
+  isA(burmy, "BURMY", "the Plant Cloak")
+  T.check(not F.cloak(able, "sandy"), "no other Pokemon has a cloak")
+  G.tickParty()
+  session.party = { burmy, able }
+  G.tickParty()
+  isA(burmy, "BURMY", "nothing but a battle changes it")
+  -- after a battle: only a Burmy that was sent out wears its ground
+  do
+    local out, bench = mon("BURMY"), mon("BURMY")
+    session.party = { out, bench, able }
+    local stb = fight(out)                                   -- (the battle makes its battlers: `out` is in)
+    local terrain = G._state.opts.terrain
+    G._state.opts.terrain = function() return "sandy" end
+    T.eq(G.cloakParty(), 1, "one Burmy changes its cloak after the battle")
+    G._state.opts.terrain = terrain
+    isA(out, "BURMY_SANDY", "the one that fought wears the Sandy Cloak")
+    isA(bench, "BURMY", "the one that stayed in the party keeps its cloak")
+    T.eq(G.cloakParty(), 0, "and nothing more once the battle is over")
+  end
+  -- Furfrou: the Trim Kit, trim after trim; the fur grows back in five days, or in the PC
+  local fur = mon("FURFROU")
+  session.party = { fur, able }
+  local order = { "HEART", "STAR", "DIAMOND", "DEBUTANTE", "MATRON", "DANDY", "LA_REINE", "KABUKI", "PHARAOH" }
+  for _, trim in ipairs(order) do
+    T.check(useItem("trim-kit", fur), "the Trim Kit works on Furfrou")
+    isA(fur, "FURFROU_" .. trim, "the " .. trim .. " trim")
+  end
+  T.check(useItem("trim-kit", fur), "once more")
+  isA(fur, "FURFROU", "back to its natural coat")
+  T.check(not useItem("trim-kit", able), "the Trim Kit does nothing on another Pokemon")
+  useItem("trim-kit", fur)
+  isA(fur, "FURFROU_HEART", "(trimmed again)")
+  today.day = today.day + 4
+  G.tickParty()
+  isA(fur, "FURFROU_HEART", "four days later it still has its trim")
+  today.day = today.day + 1
+  G.tickParty()
+  isA(fur, "FURFROU", "five days later its fur has grown back")
+  today.day = today.day - 5
+  useItem("trim-kit", fur)
+  session.party = { fur, able }
+  T.check(Storage.deposit(session, 1), "a trimmed Furfrou goes in the PC")
+  isA(fur, "FURFROU", "and its fur grows back there")
+  F.takeNotices()
+end
+
+-- ================= a change nobody showed is told =================
+do
+  local F = G.forms()
+  F.takeNotices()
+  local able = mon("PIDGEY")
+  -- night ends Sky Forme: noted, for the player's next step
+  local s2 = sky()
+  session.party = { s2, able }
+  hour = 23
+  G.tickParty()
+  hour = 12
+  T.eq(s2.species, LAND, "night turned Shaymin back")
+  T.eq(#F.notices, 1, "and the change is noted")
+  local note = F.notices[1]
+  T.check(note and note.mon == s2 and note.was == SKY and note.now == LAND and note.toForm == false, "(Sky to Land, the way back)")
+  T.check(F.line(note.rule, note.toForm, s2):find("Forme", 1, true) ~= nil, "with a line for it")
+  -- an item's use is shown by the item: not noted
+  F.takeNotices()
+  T.check(useItem("gracidea", s2), "the Gracidea changes it by day")
+  T.eq(#F.notices, 0, "a change the player made is not told again")
+  -- the PC: noted
+  session.party = { s2, able }
+  T.check(Storage.deposit(session, 1), "Sky Shaymin goes in the PC")
+  T.eq(#F.notices, 1, "its turning back there is noted")
+  -- the save's upkeep of the boxes: not noted
+  F.takeNotices()
+  local d2 = mon("DIALGA_ORIGIN")
+  session.party = { d2, able }
+  Storage.deposit(session, 1)
+  F.takeNotices()
+  run.loader.events:emit("save.writing", { save = session })
+  T.eq(d2.species, slot("DIALGA"), "(the boxes are kept right when the game saves)")
+  T.eq(#F.notices, 0, "quietly")
+  -- told at the next step in the open, through the scene
+  local played = {}
+  local realScene = G.playScene
+  G.playScene = function(was, now, m, cry, text) played[#played + 1] = { was, now, m, text } return true end
+  local s3 = sky()
+  played = {}                      -- (the Gracidea's own scene, just asked for)
+  session.party = { s3, able }
+  hour = 23; G.tickParty(); hour = 12
+  -- (in the open: no battle running, no menu up)
+  local BattleMod, Hud = require("src.core.game3.battle"), require("src.ui.game3.hud")
+  local active, menuOpen = BattleMod.isActive, Hud.isMenuOpen
+  BattleMod.isActive = function() return true end
+  T.eq(G.tellChanges(), 0, "not during a battle")
+  BattleMod.isActive = function() return false end
+  Hud.isMenuOpen = function() return true end
+  T.eq(G.tellChanges(), 0, "nor with a menu open")
+  Hud.isMenuOpen = function() return false end
+  T.eq(G.tellChanges(), 1, "the change is told")
+  BattleMod.isActive, Hud.isMenuOpen = active, menuOpen
+  T.check(played[1] and played[1][1] == SKY and played[1][2] == LAND and played[1][3] == s3 and type(played[1][4]) == "string",
+    "as Sky to Land, with its line (" .. tostring(played[1] and played[1][1]) .. " " .. tostring(played[1] and played[1][2]) .. " "
+      .. tostring(played[1] and played[1][3] == s3) .. " " .. tostring(played[1] and played[1][4]) .. ")")
+  T.eq(#F.notices, 0, "once")
+  T.eq(G.tellChanges(), 0, "(nothing more to tell)")
+  G.playScene = realScene
 end
 
 -- ================= how a change looks (src/forms/fx.lua) =================

@@ -459,13 +459,43 @@ return function(mod, loadSibling)
   local formState
   if formData and speciesState and Clock then
     local okF, errF = pcall(function()
+      -- how a change looks (src/forms/fx.lua): in a battle and over the screen outside one
+      local FormFxCore = loadSibling(mod, "src/forms/fx.lua")
+      local FormFx = FormFxCore and loadSibling(mod, "src/forms/fx_gb.lua") or nil
+      local FormScene = FormFx and loadSibling(mod, "src/forms/scene.lua") or nil
       formState = FormHost.new({ mod = mod, generation = generation, require = require, core = FormCore,
-        data = formData, clock = Clock, log = mod.log, moveId = directMove })
+        data = formData, clock = Clock, log = mod.log, moveId = directMove, fx = FormFx })
       formState.register()
       formState.install()
+      if FormFx then
+        pcall(FormFx.install, { mod = mod, require = require, Fx = FormFxCore, generation = generation, log = mod.log,
+          game = formState.game })
+        if HookSlot and FormScene then
+          pcall(FormFx.installScene, { mod = mod, Slot = HookSlot, Scene = FormScene, game = formState.game })
+        end
+        mod.exports._formsFx = FormFx
+      end
       local FormBattle = loadSibling(mod, generation == 1 and "src/forms/battle_red.lua" or "src/forms/battle_gold.lua")
-      if FormBattle then FormBattle.install({ mod = mod, require = require, forms = formState.forms, log = mod.log }) end
+      if FormBattle then
+        FormBattle.install({ mod = mod, require = require, forms = formState.forms, log = mod.log, fx = FormFx })
+      end
       mod.exports._forms, mod.exports._formsBattle = formState, FormBattle
+      -- For another mod that hands out a Pokemon (a prize): the same calls as on Gen 3
+      mod.exports.abilities = {
+        patch = function(mon) return formState.patch(mon) end,
+        hasHidden = function(mon)
+          local bag = type(mon) == "table" and type(mon.extra) == "table" and mon.extra[mod.id]
+          return type(bag) == "table" and bag.hiddenAbility == true
+        end,
+        -- (Battle Bond is its ability now: its hidden ability is Battle Bond, and is switched on)
+        hasBattleBond = function(mon)
+          local bag = type(mon) == "table" and type(mon.extra) == "table" and mon.extra[mod.id]
+          return type(bag) == "table" and bag.specialAbility == "battle-bond" and bag.hiddenAbility == true
+        end,
+        giveBattleBond = function(mon)
+          return (formState.giveSpecial(mon, { base = "GRENINJA", ability = "battle-bond" }, true)) == true
+        end,
+      }
     end)
     if okF then mod.log:info("form changes: %d rule(s), %d item(s)", #(formData.rules or {}), #formState.items)
     else mod.log:warn("form changes are off: %s", tostring(errF)); formState = nil end

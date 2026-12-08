@@ -12,7 +12,7 @@ the originals and forms included: level-up, TM, tutor and egg moves, with a link
 
 ## How to read the entries
 
-- **Ability.** 178 newer abilities work for real ([the list](Ability-Guide.md));
+- **Ability.** 180 newer abilities work for real ([the list](Ability-Guide.md));
   any other is the closest Gen 3 ability (for example Simple becomes Own Tempo), which the
   Pokémon shows and acts like. A second name is its second ability slot.
 - **Typing.** The modern typing, Fairy included (Gen 6's type chart).

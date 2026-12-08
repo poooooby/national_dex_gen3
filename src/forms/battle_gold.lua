@@ -21,7 +21,24 @@ local function req(name)
   return ok and type(m) == "table" and m or nil
 end
 
-local function event(battle, mon, from, text)
+-- The change's event. With an effect (src/forms/fx_gb.lua), an event of ours goes in front of
+-- it carrying a move animation that is only a wait: the screen starts the effect with it, and
+-- changes the picture as it reads the `transform` event after.
+local function event(battle, mon, from, text, back)
+  local X, F = state.fx, state.forms and state.forms()
+  if text and X and F and X.inBattle() then
+    local rule = F.byId[mon.species]
+    local spec
+    if rule and not rule.toBase then spec = X.spec(rule, true)
+    else
+      back = back or F.byId[from]
+      spec = back and X.spec(back, false) or nil
+    end
+    local n, move = X.queue(mon, battle:sideOf(mon), spec)
+    if n then
+      battle:emit({ kind = "ndx_form_fx", side = battle:sideOf(mon), mon = mon, moveAnim = move, animParam = n })
+    end
+  end
   battle:emit({ kind = "transform", side = battle:sideOf(mon), mon = mon, species = mon.species,
     from = from, text = text })
 end
@@ -73,9 +90,9 @@ function B.restore(battle, mon, text)
   return true
 end
 
--- opts: { mod, require, forms = function() -> core, log }
+-- opts: { mod, require, forms = function() -> core, log, fx = src/forms/fx_gb.lua (installed) }
 function B.install(opts)
-  state.require, state.forms, state.log = opts.require, opts.forms, opts.log
+  state.require, state.forms, state.log, state.fx = opts.require, opts.forms, opts.log, opts.fx
   local Battle = req("src.battle.gen2.Battle")
   if not (Battle and type(Battle.applyStatus) == "function") then return false end
   local hub = rawget(Battle, "__ndxFormsBattle")
@@ -95,7 +112,7 @@ function B.install(opts)
     if not F or type(mon) ~= "table" or (mon.volatile and mon.volatile.preTransform) then return end
     if not F.ends(mon, "status") then return end
     local from = mon.species
-    local done, text = F.revert(mon, "status")
+    local done, text = F.mute(F.revert, mon, "status")
     if done then B.show(battle, mon, mon.species, text, { scope = "kept", from = from }) end
   end
   opts.mod.events:on("battle.battler_switched", function(ev)

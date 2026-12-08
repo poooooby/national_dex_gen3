@@ -322,4 +322,28 @@ return function(core)
     end
     A:callMove(u, t, called)
     return true end })
+
+  -- ------------------------------------------------------------------ moves a form decides
+  -- the species a battler is shown as: a form a battle put on it (Red keeps that on the battler,
+  -- Gold on the Pokemon itself)
+  local function shownAs(A, b)
+    return (type(b) == "table" and b.__ndxFormId) or A:species(b)
+  end
+  -- Hyperspace Fury: only Hoopa Unbound can use it
+  core:on("beforeMove", function(A, u, t, m)
+    if m and m.id == "HYPERSPACE_FURY" and shownAs(A, u) ~= "HOOPA_UNBOUND" then
+      return A:text("But %s can't use the move!", A:name(u))
+    end
+  end)
+  -- A Crowned Zacian's / Zamazenta's Iron Head is Behemoth Blade / Behemoth Bash: power 100
+  -- (the two moves are not in the move list)
+  core:on("damageMult", function(k, A, u, t, m)
+    if m and m.id == "IRON_HEAD" then
+      local id = shownAs(A, u)
+      if id == "ZACIAN_CROWNED" or id == "ZAMAZENTA_CROWNED" then k = k * 1.25 end
+    end
+    -- Ash-Greninja's Water Shuriken: power 20 against 15 (the hit count stays the game's own)
+    if m and m.id == "WATER_SHURIKEN" and shownAs(A, u) == "GRENINJA_ASH" then k = k * 4 / 3 end
+    return k
+  end)
 end

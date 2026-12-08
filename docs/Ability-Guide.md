@@ -17,10 +17,11 @@ or special by a move's type, unless the **Move Split** option is on.
 | Anticipation | Senses the foe's danger. | On entering battle it shudders if a foe knows a damaging move that is super effective against it. |
 | Armor Tail | Blocks priority moves. | Foes' moves with raised priority (Quick Attack, Extreme Speed, Prankster's moves...) fail against it. |
 | Aroma Veil | Blocks mental attacks. | Taunt, Torment, Encore, Disable, Heal Block and Attract have no effect on it or its partner. |
-| As One Spectrier | Unnerve plus Grim Neigh. | The foe can't eat its held berry, and its SP. ATK rises one stage when it knocks out a foe with a move. |
 | As One Glastrier | Unnerve plus Chilling Neigh | The foe can't eat its held berry, and its ATTACK rises one stage when it knocks out a foe with a move. |
+| As One Spectrier | Unnerve plus Grim Neigh. | The foe can't eat its held berry, and its SP. ATK rises one stage when it knocks out a foe with a move. |
 | Aura Break | Reverses the auras. | While it is in battle, Fairy Aura and Dark Aura weaken Fairy and Dark moves to 3/4 instead of boosting them. |
 | Bad Dreams | Hurts sleeping foes. | A sleeping foe loses 1/8 of its max HP at the end of each turn. |
+| Battle Bond | A KO makes it ASH-GRENINJA. | When this Greninja knocks a foe out it becomes Ash-Greninja for the rest of the battle, with Ash-Greninja's stats. No Greninja has it by itself: Ash's Hat gives it to one. |
 | Beast Boost | KOs raise its best stat. | When it knocks out a foe with a move, its highest stat (not counting HP) rises one stage. |
 | Berserk | Ups SP.ATK at half HP. | When a hit drops it to half HP or less, its SP. ATK rises one stage. |
 | Big Pecks | Prevents DEFENSE reduction. | Foes can't lower its DEFENSE. |
@@ -187,4 +188,5 @@ or special by a move's type, unless the **Move Split** option is on.
 | Wind Power | Wind moves charge it. | When a wind move hits it, its next Electric move deals double damage, as after Charge. |
 | Wind Rider | Wind moves up ATTACK. | Wind moves have no effect on it and raise its ATTACK one stage instead (Gust, Twister, Air Cutter, Hurricane, Bleakwind Storm...). |
 | Wonder Skin | Dodges status moves. | Status moves aimed at it are at most 50% accurate. |
+| Zen Mode | Changes form at half HP. | At the end of a turn with half its HP or less, Darmanitan takes Zen Mode for as long as it stays in battle, and goes back above half. Its hidden ability: the Ability Patch gives it. |
 | Zero To Hero | Becomes a hero on return. | After Palafin switches out once, it comes back in its Hero Form: ATTACK 160, DEFENSE 97, SP. ATK 106, SP. DEF 87. Its picture does not change. |

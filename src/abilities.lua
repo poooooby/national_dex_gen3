@@ -322,6 +322,7 @@ function RealAbilities.install(opts)
     MOTOR_DRIVE = "absorb", STORM_DRAIN = "absorb", BULLETPROOF = "absorb", IRON_BARBS = "onDamage",
     JUSTIFIED = "onDamage", RATTLED = "onDamage", STAMINA = "onDamage", WEAK_ARMOR = "onDamage",
     AFTERMATH = "onDamage", POISON_TOUCH = "onDamage", MOXIE = "onDamage", BEAST_BOOST = "onDamage",
+    BATTLE_BOND = "onDamage",
     BIG_PECKS = "stat", DEFIANT = "stat", COMPETITIVE = "stat", FLOWER_VEIL = "stat",
     LEAF_GUARD = "status", SWEET_VEIL = "status",
   }
@@ -402,6 +403,13 @@ function RealAbilities.install(opts)
   if P.onReload then P.onReload(function() names() applyPairs() end, "national_dex_gen3.abilities") end
 
   local function realFor(b)
+    -- (an Ability Patch was used on it: its hidden ability, src/hidden_ability.lua; a cart
+    -- ability has no key here and keeps the name the battle gave it)
+    local hiddenKeyFor = RealAbilities.hiddenKeyFor
+    if hiddenKeyFor then
+      local patched, key = hiddenKeyFor(b)
+      if patched then return key end
+    end
     local mon = b.mon or {}
     local species = tonumber(b.species) or tonumber(mon.species)
     local r = species and real[species]
@@ -733,6 +741,24 @@ function RealAbilities.install(opts)
         elseif (ua == "MOXIE" or ua == "BEAST_BOOST") and targetDown and ad:hp(user) > 0 then
           local stat = ua == "MOXIE" and "attack" or bestStat(user)
           did = raise(ad, user, stat, 1) == "worked" or did
+        elseif ua == "BATTLE_BOND" and targetDown and ad:hp(user) > 0 then
+          -- Ash-Greninja for the rest of the battle (src/forms/battle_gen3.lua, through its hub).
+          -- As in the games it comes from, not when the knock-out ends the battle: only while
+          -- the other side still has a Pokemon that can fight (never in a wild battle).
+          local stB = ad._st or ad.st
+          local theirs = type(stB) == "table" and (target.side == "enemy" and stB.foeParty or stB.playerParty) or nil
+          local goesOn = false
+          for i, m in ipairs(type(theirs) == "table" and theirs or {}) do
+            if i ~= target.partyIndex and type(m) == "table" and not m.isEgg and (tonumber(m.hp) or 0) > 0 then goesOn = true end
+          end
+          local okEng, Eng = pcall(require, "src.core.game3.battle.engine")
+          local FB = okEng and type(Eng) == "table" and rawget(Eng, "__ndxFormsBattle") or nil
+          local slot, rule = nil, nil
+          if goesOn and FB and FB.fits then slot, rule = FB.fits(user, "GRENINJA_ASH") end
+          if slot and FB.show then
+            local text = ("%s became Ash-Greninja!"):format(prefixed(ad, user))
+            did = FB.show(ad, user, slot, text, { scope = "battle", keepAbility = true }) == true or did
+          end
         end
         return did
       end)

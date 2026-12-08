@@ -1892,10 +1892,158 @@ whole), and none of this was run in a live game yet.
   the player does not walk and no wild or trainer battle starts under it; it is popped when the
   scene ends, and `Layer.update` ends it half a second late should the drawing ever stop. The
   scene runs on the clock, not on frames. Its `render.hud` wrap has priority 1000 (the highest
-  runs first and draws last): at 0, OmniUI's party screen, drawn from its own `render.hud` wrap,
+  runs first and draws last): at 0, WoobleSpritePack's party screen, drawn from its own `render.hud` wrap,
   covered the whole scene. Night, PC and Day Care reverts play nothing.
 - Not built: Red to Crystal (battle and field), and a form put on at the battle's start without a
   line (Crowned Zacian, a battle form coming back in).
 - Tests: the last section of `tests/forms_change_test.lua`; driver `tests/drivers/forms_fx_probe.lua`
   films Hoopa's bottle, Arceus's Plate, Aegislash's stances and Wishiwashi's school (Emerald, 0
   failures 2026-12-08, frames looked at).
+
+### Nothing lost, nothing stuck (2026-12-08)
+
+- Fusion: `F.use` refuses (`Forms.NEEDS_HEALTHY`) when no other party Pokemon than the partner
+  can battle (`able`: not an Egg, hp > 0; a host may give `host.able`).
+- A fused Pokemon (`F.fused(mon)` -> its partner) does not leave without it. Gen 3: a wrap of
+  `ReleaseSeq.start` puts `Forms.FUSED_STAYS` in the PC's message box and starts nothing; a wrap
+  of `Family.canTradeSelectedMon` answers `CANT_TRADE_INVALID_MON` (cable and online trades both
+  ask it); a wrap of `Storage.releaseMon` is the net (another screen, a script): the partner goes
+  to the PC. Gold: `Boxes.release` / `releaseFromParty` return `false, FUSED_STAYS` (the screen
+  shows the reason). Red: the release list is a `ListMenu` of kind `pc_box_release`; a wrap of
+  `ListMenu.new` wraps its `onChoose`. Red / Gold trades cannot be refused from a mod (the
+  screens are the engine's): on `trade.completed` the sent Pokemon's partner goes back to the
+  party, else a box with room; on `pokemon.received` a received Pokemon's partner is dropped. No
+  partner lost, none doubled.
+- `F.settle(mon)`: a saved Pokemon whose species is a form of scope `battle` / `active` goes back
+  to its base. Party and Day Care on save.loaded / map.entered / game.ready only (never where a
+  battle may run: Gold's battle forms are on the battling Pokemon itself); boxes in the
+  save.writing sweep. `Editor.addToCatalog` skips `battleOnly` forms (Gen 3 editor; the Gen 1/2
+  editor lists the registry's species and still shows them).
+- Boxes: the save.writing sweep is `F.keep(list)` = PC revert + settle + `F.sync`. Gen 3 also
+  wraps `Storage.detachHeldItem` (sync at once) and `Storage.withdraw` (the party's check).
+  Gen 1/2: `world.stepped` ticks at once when the party's size changed (a withdrawal).
+- Tests: "nothing is lost, nothing is stuck" in `tests/forms_change_test.lua`, the fusion block
+  of `tests/gen12_forms_change_test.lua`.
+
+### Left to cover, covered (2026-12-08)
+
+- **Red to Crystal effects** (`src/forms/fx_gb.lua`). The picture cannot be recoloured there, so
+  the motion is a transform round the game's own draw and `tint` is a ball of light over it.
+  Red: `battle_red.lua` inserts rows after the running one (start, `{ wait = swapFrame }`, the
+  swap + cry, wait, stop, the line); `BattleState.drawBattlerPic` wrapped (hub
+  `BS.__ndxFormFx`). Gold: `battle_gold.lua` emits `{ kind = "ndx_form_fx", moveAnim =
+  "NDX_FORM_<KIND>", animParam = n }` before the `transform` event; the move animation is a
+  battle_anims script that only waits to the swap frame (`ndx:form:<kind>`), `startAnim` wrapped
+  starts effect `n`, `drawPic` wrapped poses it; BATTLE SCENE off = no effect. Outside battle:
+  `src/forms/scene.lua` (now shared; hosts in fx_gen3 / fx_gb), pictures from a sprite mod's
+  `frontArt(mon)` export (the new species' file is a placeholder), a state on `game.stack` holds
+  the game. With no picture at all the scene plays as light. Drivers
+  `tests/drivers/gen12_forms_fx_probe.lua` (Red, Gold: 0 failures 2026-12-08).
+- **Entry on the first turn (Gen 1/2)**: `src/gen12/mech/abilities_more.lua` ran its entry
+  handler only on `switchedIn`; `battleStarted` / `turnStarted` now run it once for each of the
+  two a battle starts with (`v.moreEntered`).
+- **Notices** (`F.notices`, `F.mute`, `F.takeNotices`): every change is noted unless made inside
+  `F.mute` (an item's use, a battle's own status revert, the save's box upkeep, the give / take
+  wraps that show it at once). Hosts flush on `world.stepped` when nothing is in the way
+  (`G.tellChanges`: Gen 3 no battle + `Hud.isMenuOpen()` false; Gen 1/2 the overworld on top of
+  the stack) through the scene, which queues (`S.queue`).
+- **Crowned on entry (Gen 3)**: a wrap of `Abilities.switchIn` (hub.entered) shows the held
+  `enterRule` with `B.show(..., { scope = "battle" })`; coming in again it is put back on
+  silently by `State.makeBattler` as any battle form. Gen 1/2 passes the line to `form()`.
+- **World forms** (slots 1270-1286): `change.season` is part of `F.sync` (`host.season()`: a
+  season a month, January spring; Gen 3 from `Rtc.hostInfo`, Gen 1/2 `os.date`);
+  `change.terrain` is `F.cloak(mon, terrain)`, called for the party on `battle.ended` (Gen 3
+  only: `opts.terrain` = `ConditionalEvos.terrain`; every Burmy in the party, the battle does
+  not say who fought). Furfrou: `cycle` item `trim-kit` (983 / Gold 953; an item of ours, its
+  icon borrowed in `tools/build_form_items.py` ALIAS), `revert = { days = 5, pc = true }`.
+- **Moves a form decides**: `HYPERSPACE_FURY` and `IRON_HEAD` -> `BEHEMOTH` in
+  `src/move_rules.lua` `BY_ID_RULE`; Gen 1/2 a `beforeMove` and a `damageMult` hook at the end of
+  `src/gen12/mech/power.lua`. Behemoth Blade / Bash are not moves here: Iron Head's power.
+- **Blocked, not built**: Zen Mode and Battle Bond (Ash-Greninja) are hidden abilities, and no
+  game here ever gives a hidden ability (`tools/ability_map.py`: hidden only when no regular slot
+  maps; Gen 1/2 never picks it). They need a way to get one first.
+- Timer with no start day: `F.ends(mon, "timer")` stamps today. Fusion: the partner standing
+  first in the party. Gen 1/2 `offer()`: the form's move through `Screens.push(g,
+  "MoveLearnMenu", ...)` (Red) / `game:learnMoveOn` (Gold) once the scene ends (`opts.onDone`).
+
+### UX pass (2026-12-08)
+
+- **A list to choose from** (`S.choose` / `S.input` in `src/forms/scene.lua`; `F.choices`,
+  `F.choose` in the core): an item with `choose = { title, prompt, base, baseNote }` in
+  `data/form_changes.lua` (the Rotom Catalog, the Trim Kit) shows its `cycle` rules' `label` /
+  `note` and the base. The item's use returns "kept" with `prompt` as its message; the pick is
+  made in `onPick` (with its scene). Without a screen (headless, `X.choose` nil) the item steps
+  to the next form as before: the unit tests switch the list off to test stepping, and test the
+  list through `onPick`. Input: Gen 3 `Layer.handleInput`, Gen 1/2 the layer's `update` with
+  `game.input`. The list sizes itself to the window (ten trims on the Game Boy's 144 rows).
+- **One hold**: `hold()` / `release()` in the scene count nothing but are idempotent (`S.held`).
+  A pick's scene used to push Red / Gold's layer a second time and pop it once: the game stayed
+  frozen. Found by the Gold driver.
+- **The list was first drawn before it was defined** (a forward reference), which only a real
+  draw shows: the headless tests cannot. The hud wrap now pops only what its own draw pushed
+  (`getStackDepth`), never another mod's.
+- **Sounds**: `Fx.KINDS[kind].sound` is a cue, `Fx.SOUNDS.gen3 / gen1 / gen2` its sound by the
+  engine's own name (Gen 3 through `se_ids`: a name a game lacks plays nothing).
+- **Why not**: `F.use` returns `AT_NIGHT`, `IN_ITS_STATE`, `NEEDS_PARTNER` (the partners named),
+  `NEEDS_HEALTHY`, `NO_ROOM`, `DAYS_LEFT`; Gen 1/2 passes them on instead of its "no effect".
+- **One line**: with the party screen up (Gen 3 `PartyMenu.isOpen()`; Gen 1/2 always, an item is
+  used from it) the scene shows no line of its own (`text = false`): the game's message carries it.
+- **Not built**: "ABLE / NOT ABLE" on the party screen (the Bag decides eligibility inside the
+  engine); a Summary line for the days left or the partner; an in-game hint for the FORMS tab.
+- In-game, 2026-12-08: `forms_fx_probe.lua` on Emerald, FireRed, Ruby and
+  `gen12_forms_fx_probe.lua` on Red, Gold: 0 failures each; `forms_more_probe.lua` (Emerald) and
+  `gen12_forms_more_probe.lua` (Red, Gold): 0 failures.
+
+### Hidden abilities and Burmy, as the games do (2026-12-08)
+
+- **Ability Patch** (item 984 / Gold 954, registered with the form items, `patch = true`).
+  Data: `tools/build_abilities.py` writes `hidden` (every species, 1-1025) and `hiddenForms` to
+  `data/abilities.lua`. REBUILD ONTO A COPY OF THE SHIPPED FILE: `existing_ids` reads the `--out`
+  path, and a fresh path renumbers every ability (ids are saved in Pokemon).
+  - Gen 3 (`src/hidden_ability.lua`): a hidden ability is the Pokemon's, not the species':
+    `mon.extra.national_dex_gen3.hiddenAbility = true` plus an explicit `mon.ability` /
+    `mon.abilityId`, which the engine reads before the species' pair (`State.makeBattler`, the
+    summaries). `H.apply` puts it right on `pokemon.evolved` and in `G.setSpecies`.
+    `RealAbilities.hiddenKeyFor` lets `src/abilities.lua`'s species-and-slot naming answer the
+    hidden key. No species table is written (`cart_untouched_test`).
+  - Gen 1/2: `data/gen12/battle.lua` already had the hidden ability as each list's third entry;
+    `rawAbility` / `core.abilityForMon(record, dvs, mon)` return it for a patched Pokemon
+    (`core.patched`, the same flag). `G.patch(mon)` in `src/forms/gen12.lua`.
+- **Zen Mode** on Gen 3: def id 256 (`zen-mode`), `More.endOfTurn` (`b.__ndxAbZen`): half HP ->
+  `C.form(DARMANITAN_ZEN | DARMANITAN_GALAR_ZEN)`, above half back.
+- **Battle Bond** is not a hidden ability (Greninja's is Protean): see "Ash's Hat and Battle Bond".
+- **Burmy**: only a Burmy sent out changes. Gen 3 notes the party SLOT of every player battler
+  made (`hub.sent[b.partyIndex]` in `State.makeBattler`'s wrap: the battle works on copies, so
+  identity does not find the party Pokemon; found by the Emerald driver). Gen 1/2: the Pokemon
+  itself, from `battle.started` / `battle.battler_switched`; the ground is `G.ground()` at
+  `battle.started` (Gold `map.def.environment`, Red `map.def.tileset`).
+- In-game 2026-12-08: Emerald (Patch from the party screen, Zen Mode at half HP in a battle,
+  Burmy lead / bench), Red and Gold (Patch, ground): 0 failures.
+
+### Ash's Hat and Battle Bond (2026-12-08)
+
+- Battle Bond is no species' ability (Greninja's hidden one is Protean), so it is put on ONE
+  Pokemon: item `ashs-hat` (985 / Gold 955, `special = { base = "GRENINJA", ability =
+  "battle-bond" }`) sets `mon.extra.national_dex_gen3.specialAbility = "battle-bond"`. It
+  stands before a hidden ability and counts only while the Pokemon is that species or a form of
+  it. Gen 3: `H.special` / `H.giveSpecial` in `src/hidden_ability.lua` (def id 257,
+  `BATTLE_BOND`); Gen 1/2: `core.special` in `src/gen12/mech/abilities.lua` (`BATTLEBOND`).
+- The form: `GRENINJA_ASH`, slot 1287, battle-only, rule scope `battle`. Gen 3: the user's
+  knock-out branch in `src/abilities.lua` (`BATTLE_BOND = "onDamage"`) shows it through the
+  presenter's hub; Gen 1/2: the knock-out branch in `mech/abilities_more.lua`.
+- For other mods (a prize Greninja): `exports.abilities` on every game:
+  `giveBattleBond(mon) -> done` (idempotent; a Greninja only), `hasBattleBond(mon)`,
+  `patch(mon) -> done, line` (the Ability Patch's toggle), `hasHidden(mon)`. They act on the
+  Pokemon's own table, before or after it is given.
+- The Hat is for good (2026-12-08, later): `specialAbility` is the Pokemon's HIDDEN ability from
+  then on (`H.entry(slot, mon)`; Gen 1/2 `core.special` under `core.patched`), and the Hat also
+  sets `hiddenAbility`. The Ability Patch flips it as any hidden ability; a second Hat fails.
+  `exports.abilities.hasBattleBond` = changed AND switched on.
+- Battle Bond only when the battle goes on (2026-12-08, owner saw it after the last foe fainted):
+  Gen 3 another Pokemon with HP in the target's side's party (`st.foeParty` / `st.playerParty`,
+  not the target's own `partyIndex`); Gen 1/2 `A:replacement(t)`. Never in a wild battle. Its
+  effect has no `grow` (the two are the same size); what still jumps at the swap is the two
+  back pictures' own poses (the pack normalises Greninja's crouch 1.167, Ash's 1.029).
+- Water Shuriken as Ash-Greninja: Gen 3 rule `WATER_SHURIKEN` (power 20 in `prepare`, `M.move.hits
+  = 3` in the `Hit.run` wrap); Gen 1/2 a 4/3 `damageMult` only (its hit count is the cart effect's).
+- In-game 2026-12-08: Emerald, Red, Gold: the Hat, the knock-out, Greninja again after (0 failures).

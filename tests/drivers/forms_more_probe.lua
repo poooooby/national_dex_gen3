@@ -33,6 +33,9 @@ local function body(game, log)
   check(nd and nd._forms ~= nil, "form changes are loaded")
   if not (nd and nd._forms) then return end
   local function slot(id) return nd.slotOf(id) end
+  -- (the Catalog's list and the scenes are tests/drivers/forms_fx_probe.lua's: here the rules,
+  -- stepped through, with no scene in the way of the screens shot below)
+  if nd._formsFx then nd._formsFx.choose, nd._formsFx.scene = nil, function() return false end end
   local function is(mon, id) return Pokemon.speciesOf(mon) == slot(id) end
   local held = {}
   for _, row in ipairs(nd._held and nd._held.rows or {}) do held[row.slug] = row.index end

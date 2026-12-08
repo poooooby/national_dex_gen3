@@ -17,15 +17,24 @@
 --   moveCount(mon)       its moves, by National move number (learn only fills a free slot)
 --   bag(mon, create)     a table saved with the Pokemon (the timer's day, a fusion's partner)
 --   day()                today, as a day count
+--   season()             "spring" | "summer" | "autumn" | "winter"
 --   partyMax             how many a party holds (6)
 --
 --   local F = Forms.new(data, host)
 --   F.use(mon, slug, ctx) -> ok, text, rule, toForm   an item used on it from the Bag
 --                                                     (ctx.party: the party, for a fusion)
---   F.sync(mon) -> changed, text          what it holds / knows decides its form
+--   F.sync(mon) -> changed, text          what it holds / knows, or the season, decides its form
+--   F.cloak(mon, terrain) -> changed, text  the ground of a battle decides its form (Burmy)
 --   F.revert(mon, event) -> done, text    event: "night" | "status" | "pc" | "daycare" | "timer"
 --   F.tick(mon) -> done, text             night, status, timer and sync (outside a battle)
 --   F.sweep(list, event) / F.tickAll(list) -> how many changed
+--   F.settle(mon) -> done                 a SAVED Pokemon in a form only a battle makes (made in
+--                                         a save editor, handed out by slot) goes back to its base.
+--                                         Never during a battle: Gold's battle forms are on the
+--                                         battling Pokemon itself until it leaves.
+--   F.keep(list) -> how many changed      what a PC box holds: no form the PC ends, none a battle
+--                                         makes, and the form its held item / moves decide
+--   F.fused(mon) -> its partner           the Pokemon kept with a fused one, or nil
 --   F.watching(list) -> something in the list needs the periodic check
 --   F.formRule(mon) -> the rule of the kept form it is in, or nil
 --   F.baseKeyOf(mon) -> its base species, when a rule knows its family
@@ -35,6 +44,12 @@ local Forms = {}
 Forms.NO_EFFECT = "It won't have any effect."
 Forms.CHANGED = "%s changed Forme!"
 Forms.NO_ROOM = "The party is full!"
+Forms.AT_NIGHT = "It won't change at night."
+Forms.IN_ITS_STATE = "It can't change the way it is now."
+Forms.NEEDS_PARTNER = "It needs %s in the party."
+Forms.DAYS_LEFT = "%s will turn back in %d day%s."
+Forms.NEEDS_HEALTHY = "One that can battle must stay in the party."
+Forms.FUSED_STAYS = "It is fused. Split it apart first."
 
 local function listOf(v)
   if v == nil then return {} end
@@ -42,12 +57,12 @@ local function listOf(v)
 end
 
 function Forms.new(data, host)
-  local F = { host = host, rules = {}, byForm = {}, byBase = {}, items = {}, byId = {} }
+  local F = { host = host, rules = {}, byForm = {}, byBase = {}, items = {}, byId = {}, notices = {}, muted = 0 }
   for _, it in ipairs(type(data) == "table" and data.items or {}) do F.items[it.slug] = it end
   for _, r in ipairs(type(data) == "table" and data.rules or {}) do
     local baseKey, formKey = host.keyOf(r.base), host.keyOf(r.form)
     if baseKey ~= nil and formKey ~= nil then
-      local rule = { base = r.base, form = r.form, baseKey = baseKey, formKey = formKey,
+      local rule = { base = r.base, form = r.form, baseKey = baseKey, formKey = formKey, label = r.label, note = r.note,
         scope = r.scope or "kept", change = r.change or {}, revert = r.revert or {}, text = r.text or {},
         learn = r.learn, swap = r.swap, fallback = r.fallback, hp = r.hp, fx = r.fx, toBase = formKey == baseKey }
       F.rules[#F.rules + 1] = rule
@@ -127,7 +142,12 @@ function Forms.new(data, host)
       local bag = host.bag and host.bag(mon, false)
       if bag then bag.formDay = nil end
     end
+    local was = host.speciesOf(mon)
     host.setSpecies(mon, to and to.formKey or baseKey)
+    -- (a change nobody showed: the game's side tells the player when it next can)
+    if F.muted == 0 and was ~= host.speciesOf(mon) then
+      F.notices[#F.notices + 1] = { mon = mon, was = was, now = host.speciesOf(mon), rule = to or from, toForm = to ~= nil }
+    end
     if to then
       enterMoves(mon, to)
       if to.revert.days and host.bag and host.day then host.bag(mon, true).formDay = host.day() end
@@ -148,8 +168,44 @@ function Forms.new(data, host)
     return nil
   end
 
+  -- can it battle (not an Egg, not fainted)?
+  local function able(mon)
+    if host.able then return host.able(mon) == true end
+    return type(mon) == "table" and not mon.isEgg and (tonumber(mon.hp) or 1) > 0
+  end
+
+  function F.fused(mon)
+    local bag = type(mon) == "table" and host.bag and host.bag(mon, false)
+    local partner = bag and bag.fused
+    return type(partner) == "table" and partner or nil
+  end
+
+  function F.settle(mon)
+    if type(mon) ~= "table" or mon.isEgg then return false end
+    local rule = F.byForm[host.speciesOf(mon)]
+    if not rule or rule.scope == "kept" then return false end
+    host.setSpecies(mon, rule.baseKey)
+    return true
+  end
+
+  -- ---- changes nobody showed. Every change is noted (F.notices: { mon, was, now, rule,
+  -- toForm }) unless it is made inside F.mute: an item's use (its caller shows it), a change a
+  -- battle shows, the save's quiet upkeep. F.takeNotices() hands them over and empties the list.
+  function F.mute(fn, ...)
+    F.muted = F.muted + 1
+    local out = { pcall(fn, ...) }
+    F.muted = F.muted - 1
+    if not out[1] then error(out[2], 0) end
+    return unpack(out, 2, table.maxn(out))
+  end
+  function F.takeNotices()
+    local list = F.notices
+    F.notices = {}
+    return list
+  end
+
   -- an item used from the Bag -> true, the line, the rule, became a form | false, why not
-  function F.use(mon, slug, ctx)
+  local function use(mon, slug, ctx)
     if type(mon) ~= "table" or mon.isEgg then return false, Forms.NO_EFFECT end
     local baseKey = F.baseKeyOf(mon)
     if not baseKey then return false, Forms.NO_EFFECT end
@@ -186,7 +242,24 @@ function Forms.new(data, host)
       return true, say(to or cur, to and "change" or "revert", mon), to or cur, to ~= nil
     end
 
-    for _, rule in ipairs(list) do
+    -- (an item that fuses with one of several partners takes the one standing first in the
+    -- party: with Reshiram ahead of Zekrom, the DNA Splicers make White Kyurem)
+    local ordered = list
+    if type(party) == "table" then
+      local at, others = {}, {}
+      for _, rule in ipairs(list) do
+        local i = rule.change.item == slug and rule.change.fuse and partnerIn(party, rule, mon)
+        if i then at[#at + 1] = { i, rule } else others[#others + 1] = rule end
+      end
+      if #at > 1 then
+        table.sort(at, function(a, b) return a[1] < b[1] end)
+        ordered = {}
+        for _, row in ipairs(at) do ordered[#ordered + 1] = row[2] end
+        for _, rule in ipairs(others) do ordered[#ordered + 1] = rule end
+      end
+    end
+    local why, needs = nil, {}
+    for _, rule in ipairs(ordered) do
       local c = rule.change
       if c.item == slug and rule.scope == "kept" and rule ~= cur and (cur == nil or c.any) then
         if rule.toBase then
@@ -194,11 +267,25 @@ function Forms.new(data, host)
             set(mon, cur, nil, baseKey)
             return true, say(rule, "change", mon), rule, false
           end
-        elseif not F.refused(rule, mon) then
+        elseif F.refused(rule, mon) then
+          -- (why not, for the player: the first reason found is the one said)
+          why = why or (F.refused(rule, mon) == "night" and Forms.AT_NIGHT or Forms.IN_ITS_STATE)
+        else
           local at
           if c.fuse then
             at = partnerIn(party, rule, mon)
-            if not (at and host.bag) then at = false end
+            if not (at and host.bag) then
+              at = false
+              needs[#needs + 1] = tostring(c.fuse)
+            end
+            -- the partner leaves the party: one that can battle must be left in it
+            if at then
+              local left = false
+              for i, other in ipairs(party) do
+                if i ~= at and able(other) then left = true end
+              end
+              if not left then return false, Forms.NEEDS_HEALTHY end
+            end
           end
           if at ~= false then
             if at then host.bag(mon, true).fused = table.remove(party, at) end
@@ -208,7 +295,54 @@ function Forms.new(data, host)
         end
       end
     end
-    return false, Forms.NO_EFFECT
+    if not why and #needs > 0 then why = Forms.NEEDS_PARTNER:format(table.concat(needs, " or ")) end
+    -- its own item on a form that ends by itself: how long it has left
+    if not why and cur and cur.change.item == slug and cur.revert.days and host.bag and host.day then
+      local bag = host.bag(mon, false)
+      local since = bag and tonumber(bag.formDay)
+      local left = since and math.max(1, cur.revert.days - (host.day() - since)) or cur.revert.days
+      why = Forms.DAYS_LEFT:format(host.name(mon) or "It", left, left == 1 and "" or "s")
+    end
+    return false, why or Forms.NO_EFFECT
+  end
+
+  function F.use(mon, slug, ctx) return F.mute(use, mon, slug, ctx) end
+
+  -- An item that steps through a species' forms (`cycle`: the Rotom Catalog, the Trim Kit) lets
+  -- the player choose instead, where the game can show a list:
+  --   F.choices(mon, slug) -> { { rule = the form's rule | false (its own form), current = bool } },
+  --                           or nil when the item is not such an item for this Pokemon
+  --   F.choose(mon, slug, rule | false) -> ok, the line, the rule, became a form
+  function F.choices(mon, slug)
+    if type(mon) ~= "table" or mon.isEgg then return nil end
+    local baseKey = F.baseKeyOf(mon)
+    if not baseKey then return nil end
+    local cur = F.formRule(mon)
+    local out = {}
+    for _, rule in ipairs(F.byBase[baseKey] or {}) do
+      if rule.change.item == slug and rule.change.cycle and rule.scope == "kept" then
+        out[#out + 1] = { rule = rule, current = rule == cur }
+      end
+    end
+    if #out == 0 then return nil end
+    -- (in another form of the species that this item does not make: not this item's to change)
+    local mine = cur == nil
+    for _, o in ipairs(out) do if o.current then mine = true end end
+    if not mine then return nil end
+    table.insert(out, 1, { rule = false, current = cur == nil })
+    return out
+  end
+  function F.choose(mon, slug, rule)
+    local list = F.choices(mon, slug)
+    if not list then return false, Forms.NO_EFFECT end
+    local cur = F.formRule(mon)
+    local want = rule or nil
+    if want == cur then return false, Forms.NO_EFFECT end
+    local found = want == nil
+    for _, o in ipairs(list) do if o.rule == want then found = true end end
+    if not found then return false, Forms.NO_EFFECT end
+    F.mute(set, mon, cur, want, F.baseKeyOf(mon))
+    return true, say(want or cur, want and "change" or "revert", mon), want or cur, want ~= nil
   end
 
   -- ---- what it holds or knows decides its form
@@ -221,7 +355,7 @@ function Forms.new(data, host)
     return false
   end
   local function syncRule(rule)
-    return rule.scope == "kept" and (rule.change.held ~= nil or rule.change.knows ~= nil)
+    return rule.scope == "kept" and (rule.change.held ~= nil or rule.change.knows ~= nil or rule.change.season ~= nil)
   end
   -- -> the family has such rules, the rule it should be in (nil: the base)
   local function wanted(mon, baseKey)
@@ -232,6 +366,11 @@ function Forms.new(data, host)
         local c = rule.change
         if c.held ~= nil and holds(mon, c.held) then return true, rule end
         if c.knows ~= nil and host.knows and host.knows(mon, c.knows) then return true, rule end
+        if c.season ~= nil then
+          -- (a game that cannot tell the season leaves the Pokemon as it is)
+          if not host.season then return false, nil end
+          if host.season() == c.season then return true, rule end
+        end
       end
     end
     return has, nil
@@ -244,6 +383,28 @@ function Forms.new(data, host)
     if not has then return false end
     local cur = F.formRule(mon)
     if cur == want or (cur and not syncRule(cur)) then return false end
+    set(mon, cur, want, baseKey)
+    return true, say(want or cur, want and "change" or "revert", mon), want or cur
+  end
+
+  -- The ground a battle was fought on decides a form (Burmy's cloak): `terrain` is "plant",
+  -- "sandy" or "trash". -> changed, the line, the rule
+  function F.cloak(mon, terrain)
+    if type(mon) ~= "table" or mon.isEgg or not terrain then return false end
+    local baseKey = F.baseKeyOf(mon)
+    if not baseKey then return false end
+    local has, want = false, nil
+    for _, rule in ipairs(F.byBase[baseKey] or {}) do
+      if rule.scope == "kept" and rule.change.terrain ~= nil then
+        has = true
+        if rule.change.terrain == terrain then want = rule end
+      end
+    end
+    if not has then return false end
+    local cur = F.formRule(mon)
+    if cur == want or (cur and cur.change.terrain == nil) then return false end
+    -- (only the three grounds a cloak is made of: anywhere else it keeps the one it has)
+    if not want and terrain ~= "plant" then return false end
     set(mon, cur, want, baseKey)
     return true, say(want or cur, want and "change" or "revert", mon), want or cur
   end
@@ -275,7 +436,13 @@ function Forms.new(data, host)
       if not (revert.days and host.bag and host.day) then return nil end
       local bag = host.bag(mon, false)
       local since = bag and tonumber(bag.formDay)
-      return since and host.day() - since >= revert.days and rule or nil
+      if not since then
+        -- a form with no day on record (it was in this form before the rule was): its days
+        -- count from the first time it is looked at
+        host.bag(mon, true).formDay = host.day()
+        return nil
+      end
+      return host.day() - since >= revert.days and rule or nil
     end
     return revert[event] and rule or nil
   end
@@ -304,6 +471,15 @@ function Forms.new(data, host)
     return n
   end
   function F.sweep(list, event) return each(list, function(mon) return F.revert(mon, event) end) end
+  function F.settleAll(list) return each(list, F.settle) end
+  function F.keep(list)
+    return F.mute(each, list, function(mon)
+      local a = F.revert(mon, "pc")
+      local b = F.settle(mon)
+      local c = F.sync(mon)
+      return a or b or c
+    end)
+  end
   function F.tickAll(list) return each(list, F.tick) end
   function F.syncAll(list) return each(list, F.sync) end
 

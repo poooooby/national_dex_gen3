@@ -189,7 +189,7 @@ function B.tick(st, ad)
     local mon = b and not b.transformed and b.mon
     if mon and not b.fainted and F.ends(mon, "status") then
       local was = b.species
-      local done, text, rule = F.revert(mon, "status")
+      local done, text, rule = F.mute(F.revert, mon, "status")
       if done then
         n = n + 1
         if was == rule.formKey then
@@ -253,6 +253,12 @@ function B.install(opts)
   if Healthbox then rawset(Healthbox, "__ndxHeldTypes", B.heldTypes) end
   -- a form held for the battle is put back on when its Pokemon comes in again
   hub.enter = function(b, o)
+    -- (who has been out in this battle: Burmy's cloak only changes when it took part. By party
+    -- slot: the battle works on its own copies of the party's Pokemon)
+    if type(b) == "table" and b.side == "player" and tonumber(b.partyIndex) then
+      hub.sent = hub.sent or {}
+      hub.sent[tonumber(b.partyIndex)] = true
+    end
     local st = type(o) == "table" and o.st
     if not st then
       local Battle = req(state.require, "src.core.game3.battle")
@@ -261,16 +267,27 @@ function B.install(opts)
     end
     local kept = type(st) == "table" and st.__ndxForms
     local slot = kept and b and kept[partyMon(b)]
-    local keepAbility = slot ~= nil
-    if not slot and b and b.mon then
-      -- a form a held item gives for the battle (Zacian's Rusted Sword)
-      local F = state.forms and state.forms()
-      local rule = F and F.enterRule(b.mon)
-      slot = rule and rule.formKey
-    end
     if not slot or b.species == slot then return end
     b.__ndxFormHome = { species = b.species, type1 = b.type1, type2 = b.type2, ability = b.ability, stat = b.__ndxStat }
-    apply(state.require, b, slot, true, { keepAbility = keepAbility })
+    apply(state.require, b, slot, true, { keepAbility = true })
+  end
+  -- A form a held item gives for the battle (Zacian's Rusted Sword) is taken as the Pokemon comes
+  -- in, with its effect and line; held for the battle from then on (above, when it comes in
+  -- again). Abilities.switchIn runs for the two a battle starts with and for every switch.
+  hub.entered = function(ad, b)
+    local F = state.forms and state.forms()
+    local rule = F and type(b) == "table" and b.mon and not b.transformed and F.enterRule(b.mon)
+    if not rule or b.species == rule.formKey then return end
+    B.show(ad, b, rule.formKey, F.line(rule, true, b.mon), { scope = "battle" })
+  end
+  local Ab = req(require, "src.core.game3.battle.abilities")
+  if Ab and type(Ab.switchIn) == "function" and not hub.switchWrapped then
+    hub.switchWrapped = true
+    local switchIn = Ab.switchIn
+    Ab.switchIn = function(ad, b, ...)
+      if hub.entered and type(ad) == "table" and type(b) == "table" then pcall(hub.entered, ad, b) end
+      return switchIn(ad, b, ...)
+    end
   end
   return true
 end

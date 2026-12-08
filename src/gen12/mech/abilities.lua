@@ -44,14 +44,44 @@ return function(core, opts)
     ILLUSION = "COLORCHANGE", POWERCONSTRUCT = "PRESSURE", RKSSYSTEM = "PRESSURE", TERASHIFT = "PRESSURE",
     CORROSION = "POISONPOINT", IMPOSTER = "LIMBER" }
   core.ABILITY_SWAP = SWAP
+  -- Has an Ability Patch been used on this Pokemon? Its hidden ability then stands in for the one
+  -- its DVs pick (saved with it: mon.extra.national_dex_gen3.hiddenAbility).
+  local function patched(mon)
+    local bag = type(mon) == "table" and type(mon.extra) == "table" and mon.extra.national_dex_gen3
+    return type(bag) == "table" and bag.hiddenAbility == true
+  end
+  core.patched = patched
+  -- An ability no species has becomes ONE Pokemon's hidden ability, for good, by an item of its
+  -- own (Ash's Hat: Battle Bond on a Greninja, in place of Protean):
+  -- mon.extra.national_dex_gen3.specialAbility, the ability's PokeAPI slug. Switched on and
+  -- off like any hidden ability (`hiddenAbility`); it counts while the Pokemon is that species
+  -- or a form of it.
+  local SPECIAL = { ["battle-bond"] = { id = "BATTLEBOND", base = "GRENINJA" } }
+  core.SPECIAL = SPECIAL
+  local function special(mon, species)
+    local bag = type(mon) == "table" and type(mon.extra) == "table" and mon.extra.national_dex_gen3
+    local spec = type(bag) == "table" and bag.specialAbility and SPECIAL[bag.specialAbility]
+    if not spec then return nil end
+    species = tostring(species or mon.species or "")
+    if species ~= spec.base and species:sub(1, #spec.base + 1) ~= spec.base .. "_" then return nil end
+    return spec.id
+  end
+  core.special = special
   -- the Pokemon's own ability id, or nil (suppressed, or none known)
   local function rawAbility(A, b)
     if not b then return nil end
     local v = A:vol(b)
     if v.abilitySuppressed then return nil end
     if v.ability then return SWAP[v.ability] or v.ability end
+    -- (its hidden ability, switched on: the species', or the one an item made its own)
+    if patched(A:mon(b)) then
+      local sp = special(A:mon(b))
+      if sp then return sp end
+    end
     local list = speciesList(A, b)
     if not list then return nil end
+    local hidden = list[3]
+    if hidden and hidden ~= false and patched(A:mon(b)) then return SWAP[hidden] or hidden end
     local first, second = list[1], list[2]
     if second and second ~= false then
       local d = A:dvs(b)
@@ -80,14 +110,30 @@ return function(core, opts)
   end
   core.abilityOf = abilityOf
   -- outside battle (the summary): a party Pokemon's ability from its species record and DVs
-  function core.abilityForMon(record, dvs)
+  local function listFor(record)
     if not record then return nil end
     local list = record.form and facts.formAbilities and facts.formAbilities[record.id]
     if not list then
       local dex = record.baseDex or record.dex
       list = dex and facts.abilities and facts.abilities[dex]
     end
+    return list
+  end
+  -- a species' hidden ability (what the Ability Patch gives), or nil
+  function core.hiddenFor(record)
+    local list = listFor(record)
+    local hidden = list and list[3]
+    return hidden and hidden ~= false and (SWAP[hidden] or hidden) or nil
+  end
+  -- (`mon`: the Pokemon itself, for an Ability Patch used on it)
+  function core.abilityForMon(record, dvs, mon)
+    if patched(mon) then
+      local sp = special(mon, record and record.id)
+      if sp then return sp end
+    end
+    local list = listFor(record)
     if not list then return nil end
+    if patched(mon) and list[3] and list[3] ~= false then return SWAP[list[3]] or list[3] end
     if list[2] and list[2] ~= false and ((dvs and dvs.defense) or 0) % 2 == 1 then return SWAP[list[2]] or list[2] end
     return list[1] ~= false and (SWAP[list[1]] or list[1]) or nil
   end

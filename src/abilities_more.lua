@@ -1948,6 +1948,26 @@ function More.endOfTurn(C, ad, b)
     end
     return false
   end
+  -- Zen Mode (Darmanitan's hidden ability): at half HP or less it takes Zen Mode for as long as
+  -- it is out, and goes back above half
+  if k == "ZEN_MODE" and ad:hp(b) > 0 then
+    local low = ad:hp(b) * 2 <= ad:maxHp(b)
+    if low and not b.__ndxAbZen then
+      local FB = C.Engine and rawget(C.Engine, "__ndxFormsBattle")
+      for _, id in ipairs({ "DARMANITAN_ZEN", "DARMANITAN_GALAR_ZEN" }) do
+        if FB and FB.fits and FB.fits(b, id) then
+          b.__ndxAbZen = true
+          C.form(ad, b, id, nil, ("%s transformed into Zen Mode!"):format(who(ad, b)))
+          return true
+        end
+      end
+    elseif not low and b.__ndxAbZen then
+      b.__ndxAbZen = nil
+      C.form(ad, b, nil, nil, ("%s left Zen Mode!"):format(who(ad, b)))
+      return true
+    end
+    return false
+  end
   if k == "HUNGER_SWITCH" then
     b.__ndxAbHangry = not b.__ndxAbHangry or nil
     if b.__ndxAbHangry then C.form(ad, b, "MORPEKO_HANGRY") else C.form(ad, b, nil) end

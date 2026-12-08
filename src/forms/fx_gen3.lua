@@ -26,6 +26,16 @@ local function req(require, name)
   return ok and type(m) == "table" and m or nil
 end
 
+-- an effect's sound: the cue's sound effect on this game (a name the game lacks plays nothing)
+local function sound(cue)
+  local Fx = state.Fx
+  local name = Fx and Fx.SOUNDS and Fx.SOUNDS.gen3[cue]
+  local Ids, Audio = req(state.require, "src.core.game3.se_ids"), req(state.require, "src.core.game3.audio")
+  local id = name and Ids and Ids[name]
+  if id and Audio and Audio.playSe then pcall(Audio.playSe, id) end
+end
+X.sound = sound
+
 -- the type a rule's "TYPE" colour means: the form's own (ARCEUS_FIRE, SILVALLY_WATER)
 local function typeOf(rule, toForm)
   local id = tostring(rule and rule.form or "")
@@ -105,6 +115,7 @@ function X.install(opts)
       st.centre = okC and type(c) == "table" and c or nil
       t._ndxFx = st
       t.draw, t.z = draw, (Anim.Z and Anim.Z.FRONT) or 150
+      if st.spec.sound and not Anim._headless then pcall(sound, st.spec.sound) end
     end
     st.frame = st.frame + 1
     local spec, p = st.spec, st.p
@@ -166,206 +177,70 @@ end
 X.FEET = 24
 
 --------------------------------------------------------------------------------------------------
--- Outside a battle
-
-local SHADER = [[
-extern vec3 tintc;
-extern float amt;
-vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
-  vec4 p = Texel(tex, tc);
-  p.rgb = mix(p.rgb, tintc * p.a, amt);
-  return p * color;
-}
-]]
-local LEAD, TAIL, FADE = 14, 40, 8
+-- Outside a battle: src/forms/scene.lua, with this game's picture, cry and hold.
 local LAYER_ID = "national_dex_gen3_form_fx"
--- the outermost render.hud wrap (the highest priority runs first and so draws last, after its
--- next()): over another mod's screens too (OmniUI draws its party screen from render.hud at 0)
-local SCENE_PRIORITY = 1000
-local scene = { pose = {}, fonts = {} }
+local scene
 
--- the layer that holds the game still: nothing to draw, every button taken
+-- the layer that holds the game still: nothing to draw, every button taken. The stack updates its
+-- top layer each frame: the scene checks itself there too, should the screen's drawing ever stop
+-- calling it, so the game is never left held.
 local Layer = { isMenu = false }
-function Layer.handleInput() end
+function Layer.handleInput(input) if scene then scene.input(input) end end
 function Layer.draw() end
+function Layer.update() if scene then scene.watchdog() end end
 
-local function release()
-  local Stack = req(state.require, "src.ui.game3.stack")
-  if Stack and Stack.pop then pcall(Stack.pop, LAYER_ID) end
-  scene.held = false
+local function sceneHost()
+  return {
+    Fx = state.Fx,
+    picture = function(slot, shiny)
+      local Pokemon = req(state.require, "src.core.game3.pokemon")
+      if not (Pokemon and Pokemon.frontPic) then return nil end
+      local ok, pic = pcall(Pokemon.frontPic, slot, 0, shiny and true or false, 0, "dex")
+      return ok and type(pic) == "table" and pic.image or nil
+    end,
+    cry = function(slot)
+      local Audio = req(state.require, "src.core.game3.audio")
+      if Audio and Audio.playCry then pcall(Audio.playCry, slot) end
+    end,
+    sound = sound,
+    -- (over whatever is open, the party screen included, which stays drawn)
+    hold = function()
+      local Stack = req(state.require, "src.ui.game3.stack")
+      if not (Stack and Stack.push) then return false end
+      return (pcall(Stack.push, LAYER_ID, Layer, { hideBelow = false, drawUnder = true, isMenu = false }))
+    end,
+    release = function()
+      local Stack = req(state.require, "src.ui.game3.stack")
+      if Stack and Stack.pop then pcall(Stack.pop, LAYER_ID) end
+    end,
+    holds = function()
+      local Stack = req(state.require, "src.ui.game3.stack")
+      return Stack and Stack.has and Stack.has(LAYER_ID) and true or false
+    end,
+    unit = 160,
+  }
 end
 
-local function total(st) return LEAD + st.spec.frames + TAIL end
-
--- (the stack updates its top layer each frame: the scene ends here too, should the screen's
--- drawing ever stop calling it, so the game is never left held)
-function Layer.update()
-  local st = scene.now
-  if not st or (love.timer.getTime() - st.t0) * 60 >= total(st) + 30 then
-    scene.now = nil
-    release()
-  end
-end
-
-local function hold()
-  local Stack = req(state.require, "src.ui.game3.stack")
-  if not (Stack and Stack.push) then return false end
-  -- (over whatever is open, the party screen included, which stays drawn)
-  local ok = pcall(Stack.push, LAYER_ID, Layer, { hideBelow = false, drawUnder = true, isMenu = false })
-  scene.held = ok
-  return ok
-end
-
-local function fontOf(px)
-  px = math.max(8, math.floor(px))
-  local f = scene.fonts[px]
-  if f == nil then
-    local ok, made = pcall(love.graphics.newFont, px)
-    f = ok and made or false
-    scene.fonts[px] = f
-  end
-  return f or nil
-end
-
-local function picture(slot, shiny)
-  local Pokemon = req(state.require, "src.core.game3.pokemon")
-  if not (Pokemon and Pokemon.frontPic) then return nil end
-  local ok, pic = pcall(Pokemon.frontPic, slot, 0, shiny and true or false, 0, "dex")
-  return ok and type(pic) == "table" and pic.image or nil
-end
-
-local function drawScene()
-  local st = scene.now
-  if not st then return false end
-  local G, Fx = love.graphics, state.Fx
-  local frame = math.floor((love.timer.getTime() - st.t0) * 60)
-  local total = total(st)
-  if frame >= total then
-    scene.now = nil
-    release()
-    return false
-  end
-  local f = frame - LEAD
-  if not st.swapped and Fx.swapped(st.spec, f) then
-    st.swapped = true
-    local Audio = st.cry and req(state.require, "src.core.game3.audio")
-    if Audio and Audio.playCry then pcall(Audio.playCry, st.cry) end
-  end
-  local img = st.swapped and st.to or st.from
-  local w, h = G.getDimensions()
-  local K = math.max(1, math.floor(h / 160)) * 1.5
-  local env = math.min(1, frame / FADE, (total - frame) / FADE)
-  local q = Fx.pose(st.spec, f, scene.pose)
-  local col = st.spec.colour
-  -- (both pictures fill the same box: the bigger form stands bigger)
-  K = K * (st.swapped and st.restTo or st.restFrom)
-  G.push("all")
-  G.origin()
-  G.setScissor()
-  G.setShader()
-  G.setBlendMode("alpha")
-  -- (dark enough that a party screen underneath, which already shows the new form and its own
-  -- copy of the line, does not give the change away or read through the bar)
-  G.setColor(0, 0, 0, 0.80 * env)
-  G.rectangle("fill", 0, 0, w, h)
-  -- a soft ring of the effect's colour behind the picture, as strong as the silhouette
-  local cx, feet = math.floor(w / 2), math.floor(h / 2 + 30 * K)
-  local glow = q.tint * env
-  if glow > 0 then
-    for i = 3, 1, -1 do
-      G.setColor(col[1], col[2], col[3], 0.10 * glow)
-      G.circle("fill", cx, feet - 28 * K * q.sy, (26 + i * 9) * K * (0.9 + 0.1 * q.sx))
-    end
-  end
-  if img then
-    local iw, ih = img:getDimensions()
-    if scene.shader == nil then
-      local okS, sh = pcall(G.newShader, SHADER)
-      scene.shader = okS and sh or false
-    end
-    if scene.shader and q.tint > 0 then
-      scene.shader:send("tintc", col)
-      scene.shader:send("amt", q.tint)
-      G.setShader(scene.shader)
-    end
-    G.setColor(1, 1, 1, q.alpha * env)
-    G.draw(img, cx + q.ox * K, feet + q.oy * K, q.rot, K * q.sx * 64 / iw, K * q.sy * 64 / ih, iw / 2, ih)
-    G.setShader()
-  end
-  for i = 1, Fx.SPARKS do
-    local dx, dy, size, a = Fx.spark(st.spec, f, i)
-    if dx then
-      G.setColor(col[1], col[2], col[3], a * env)
-      G.rectangle("fill", cx + (dx - size / 2) * K, feet + (dy - 28 - size / 2) * K, size * K, size * K)
-    end
-  end
-  -- the change's line, in a bar under the picture, from the moment the picture changes
-  if st.text and st.swapped then
-    local unit = math.max(1, math.floor(h / 160))
-    local font = fontOf(9 * unit)
-    if font then
-      local shown = math.min(1, (f - st.spec.swapFrame) / 10) * env
-      local tw, th = font:getWidth(st.text), font:getHeight()
-      local padX, padY = 8 * unit, 4 * unit
-      local bw = math.min(w - 8 * unit, tw + padX * 2)
-      local bx, by = math.floor(w / 2 - bw / 2), math.floor(h / 2 + 52 * unit)
-      G.setColor(0.06, 0.07, 0.10, 0.88 * shown)
-      G.rectangle("fill", bx, by, bw, th + padY * 2, 3 * unit, 3 * unit)
-      G.setColor(col[1], col[2], col[3], 0.9 * shown)
-      G.rectangle("fill", bx, by, bw, unit)
-      G.setFont(font)
-      G.setColor(1, 1, 1, shown)
-      G.printf(st.text, bx + padX, by + padY, bw - padX * 2, "center")
-    end
-  end
-  G.pop()
-  return true
-end
-
--- Play a change from species slot `from` to `to` over the screen. opts: { shiny, cry = slot }.
--- -> true when it started (the cry is then the scene's to play, at the change)
+-- Play a change from species slot `from` to `to` over the screen. opts: { shiny, cry = slot,
+-- text }. -> true when it started (the cry is then the scene's to play, at the change)
 function X.scene(from, to, rule, toForm, opts)
-  local Fx, slot = state.Fx, scene.slot
-  if not (Fx and slot and type(love) == "table" and love.graphics and love.timer) then return false end
-  opts = opts or {}
-  local a, b = picture(from, opts.shiny), picture(to, opts.shiny)
-  if not (a or b) then return false end
-  local spec = Fx.spec(rule, toForm, typeOf(rule, toForm))
-  local restFrom, restTo = Fx.rest(spec)
-  -- (a glow's new picture comes out at the size the old one swelled to)
-  if spec.kind == "glow" and spec.grow ~= 0 then spec.newStart = (1 + 0.28 * spec.grow) * restFrom / restTo end
-  local text = type(opts.text) == "string" and opts.text:gsub("%s+", " ") or nil
-  scene.now = { from = a or b, to = b or a, spec = spec, restFrom = restFrom, restTo = restTo,
-    cry = opts.cry, text = text, t0 = love.timer.getTime() }
-  slot:on()
-  hold()
-  return true
+  if not scene then return false end
+  return scene.play(from, to, rule, toForm, typeOf(rule, toForm), opts)
 end
-
-function X.sceneActive() return scene.now ~= nil end
+function X.sceneActive() return scene ~= nil and scene.active() end
+-- a list to choose from over the screen (src/forms/scene.lua S.choose) -> opened
+function X.choose(opts) return scene ~= nil and scene.choose(opts) end
+function X.choosing() return scene ~= nil and scene.choosing() end
+function X._sceneInput(input) return scene ~= nil and scene.input(input) end
 -- is the game held still for it (the layer on the UI stack)?
-function X.sceneHolds()
-  local Stack = req(state.require, "src.ui.game3.stack")
-  return Stack and Stack.has and Stack.has(LAYER_ID) and true or false
-end
+function X.sceneHolds() return scene ~= nil and scene.holds() end
 
--- opts: { mod, Slot (src/hook_slot.lua) }
+-- opts: { mod, Slot (src/hook_slot.lua), Scene (src/forms/scene.lua) }
 function X.installScene(opts)
-  if not (opts and opts.Slot and opts.mod) then return false end
-  scene.slot = opts.Slot.new(opts.mod, "render.hud", function(nxt, ...)
-    local a, b, c = nxt(...)
-    local ok, live = pcall(drawScene)
-    if not ok then
-      scene.now = nil
-      release()
-      pcall(love.graphics.pop)
-    end
-    -- (let go once it is over, after next() has returned: src/hook_slot.lua)
-    if not (ok and live) then scene.slot:off() end
-    return a, b, c
-  end, SCENE_PRIORITY)
-  return true
+  if not (opts and opts.Slot and opts.mod and opts.Scene) then return false end
+  scene = opts.Scene.new(sceneHost())
+  return scene.install(opts.mod, opts.Slot)
 end
 
-X._state, X._scene, X.PREFIX = state, scene, PREFIX
+X._state, X.PREFIX = state, PREFIX
 return X
