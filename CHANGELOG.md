@@ -29,6 +29,14 @@ All notable changes to this mod are documented here, in
     Mimikyu's Busted Form, Morpeko's Hangry Mode, Cramorant's catch, Cherrim's Sunshine Form,
     Meloetta's Pirouette Forme (Relic Song) and Zygarde's Complete Forme (at half HP).
 - 52 new form slots (1218-1269) for the forms above. They are not goals of the form achievements.
+- **Form-change effects** on Ruby, Sapphire, Emerald, FireRed and LeafGreen. Each change plays an
+  effect of its own as the picture changes, in a battle and when an item changes a form outside
+  one: Hoopa turns into a pink glowing silhouette that swells into Unbound, Aegislash swaps stance
+  in one quick step, Wishiwashi's school gathers out of a blue glow, the fusions shake into white,
+  Rotom flickers, Meloetta and Oricorio spin, Eiscue and Minior shatter, Giratina sinks into
+  shadow, and a Plate, Memory, Drive or mask pulses in its colour. Outside a battle the game
+  holds still until the change is done, with its line shown under the picture. Red to Crystal
+  change the picture without an effect.
 
 ## [1.22.3] - 2026-12-05
 

@@ -18,7 +18,8 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 - 🔄 **[Every evolution](docs/Evolution-Guide.md)**, including newer ones for the originals
 - 🌸 **[Form changes](docs/Evolution-Guide.md#form-changes)**: Shaymin's Gracidea, the Therian Formes, Rotom's
   appliances, Hoopa Unbound, the Kyurem, Necrozma and Calyrex fusions, Arceus's Plates, Silvally's Memories,
-  Giratina's Origin Forme, and battle forms such as Aegislash's Blade Forme
+  Giratina's Origin Forme, and battle forms such as Aegislash's Blade Forme. On Ruby to LeafGreen each
+  change has its own effect ✨: Hoopa swells out of a pink glow, Aegislash swaps stance in one quick step
 - ⚔️ **[Every newer move](docs/Move-Guide.md)** works for real
 - 🧬 **[Every newer ability](docs/Ability-Guide.md)** works for real
 - 🧚 **[The Fairy type](docs/Fairy-Guide.md)** and today's type chart

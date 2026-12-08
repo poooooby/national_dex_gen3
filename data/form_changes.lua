@@ -40,6 +40,9 @@
 --   fallback     the move it learns if a change leaves it with none
 --   hp           a battle form whose HP is the form's too (Zygarde Complete)
 --   text         change / revert lines (%s = the Pokemon's name)
+--   fx           how the change looks (src/forms/fx.lua): { kind, colour = { r, g, b } | "TYPE"
+--                (the form's type), grow = 1 | -1 (the form is the bigger / smaller one), turns,
+--                sparks }; the way back plays the same with `grow` turned round
 local PLATES = { FIGHTING = "fist", FLYING = "sky", POISON = "toxic", GROUND = "earth", ROCK = "stone",
   BUG = "insect", GHOST = "spooky", STEEL = "iron", FIRE = "flame", WATER = "splash", GRASS = "meadow",
   ELECTRIC = "zap", PSYCHIC = "mind", ICE = "icicle", DRAGON = "draco", DARK = "dread", FAIRY = "pixie" }
@@ -49,108 +52,108 @@ local TYPES = { "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST"
 local rules = {
   -- Shaymin: the Gracidea, by day and not while frozen; back to Land Forme at night, when
   -- frozen, in the PC and at the Day Care
-  { base = "SHAYMIN", form = "SHAYMIN_SKY", scope = "kept",
+  { base = "SHAYMIN", form = "SHAYMIN_SKY", scope = "kept", fx = { "bloom", colour = { 1.00, 0.74, 0.84 } },
     change = { item = "gracidea", keep = true, unless = { night = true, status = "FRZ" } },
     revert = { night = true, status = "FRZ", pc = true, daycare = true } },
 
   -- The Forces of Nature: the Reveal Glass, either way; nothing turns them back
-  { base = "TORNADUS", form = "TORNADUS_THERIAN", scope = "kept", change = { item = "reveal-glass", keep = true, toggle = true } },
-  { base = "THUNDURUS", form = "THUNDURUS_THERIAN", scope = "kept", change = { item = "reveal-glass", keep = true, toggle = true } },
-  { base = "LANDORUS", form = "LANDORUS_THERIAN", scope = "kept", change = { item = "reveal-glass", keep = true, toggle = true } },
-  { base = "ENAMORUS", form = "ENAMORUS_THERIAN", scope = "kept", change = { item = "reveal-glass", keep = true, toggle = true } },
+  { base = "TORNADUS", form = "TORNADUS_THERIAN", scope = "kept", fx = { "spin", colour = { 0.80, 0.95, 1.00 } }, change = { item = "reveal-glass", keep = true, toggle = true } },
+  { base = "THUNDURUS", form = "THUNDURUS_THERIAN", scope = "kept", fx = { "spin", colour = { 0.80, 0.95, 1.00 } }, change = { item = "reveal-glass", keep = true, toggle = true } },
+  { base = "LANDORUS", form = "LANDORUS_THERIAN", scope = "kept", fx = { "spin", colour = { 0.80, 0.95, 1.00 } }, change = { item = "reveal-glass", keep = true, toggle = true } },
+  { base = "ENAMORUS", form = "ENAMORUS_THERIAN", scope = "kept", fx = { "spin", colour = { 0.80, 0.95, 1.00 } }, change = { item = "reveal-glass", keep = true, toggle = true } },
 
   -- Zygarde: the Cube between 50% and 10%; Power Construct makes either Complete for a battle
-  { base = "ZYGARDE", form = "ZYGARDE_10", scope = "kept", change = { item = "zygarde-cube", keep = true, toggle = true } },
-  { base = "ZYGARDE", form = "ZYGARDE_COMPLETE", scope = "battle", change = { ability = "POWER_CONSTRUCT" }, hp = true },
+  { base = "ZYGARDE", form = "ZYGARDE_10", scope = "kept", fx = { "glow", colour = { 0.40, 0.92, 0.45 }, grow = -1, sparks = "out" }, change = { item = "zygarde-cube", keep = true, toggle = true } },
+  { base = "ZYGARDE", form = "ZYGARDE_COMPLETE", scope = "battle", fx = { "glow", colour = { 0.40, 0.92, 0.45 }, grow = 1 }, change = { ability = "POWER_CONSTRUCT" }, hp = true },
 
   -- Hoopa: the Prison Bottle; Confined again three days later, or in the PC
-  { base = "HOOPA", form = "HOOPA_UNBOUND", scope = "kept", change = { item = "prison-bottle", keep = true },
+  { base = "HOOPA", form = "HOOPA_UNBOUND", scope = "kept", fx = { "glow", colour = { 1.00, 0.36, 0.76 }, grow = 1 }, change = { item = "prison-bottle", keep = true },
     revert = { days = 3, pc = true } },
 
   -- Oricorio: a Nectar for each style, used up
-  { base = "ORICORIO", form = "ORICORIO", scope = "kept", change = { item = "red-nectar", any = true },
+  { base = "ORICORIO", form = "ORICORIO", scope = "kept", fx = { "spin", colour = { 1.00, 0.36, 0.30 }, turns = 2 }, change = { item = "red-nectar", any = true },
     text = { change = "%s changed form!" } },
-  { base = "ORICORIO", form = "ORICORIO_POM_POM", scope = "kept", change = { item = "yellow-nectar", any = true },
+  { base = "ORICORIO", form = "ORICORIO_POM_POM", scope = "kept", fx = { "spin", colour = { 1.00, 0.88, 0.30 }, turns = 2 }, change = { item = "yellow-nectar", any = true },
     text = { change = "%s changed form!" } },
-  { base = "ORICORIO", form = "ORICORIO_PAU", scope = "kept", change = { item = "pink-nectar", any = true },
+  { base = "ORICORIO", form = "ORICORIO_PAU", scope = "kept", fx = { "spin", colour = { 1.00, 0.62, 0.82 }, turns = 2 }, change = { item = "pink-nectar", any = true },
     text = { change = "%s changed form!" } },
-  { base = "ORICORIO", form = "ORICORIO_SENSU", scope = "kept", change = { item = "purple-nectar", any = true },
+  { base = "ORICORIO", form = "ORICORIO_SENSU", scope = "kept", fx = { "spin", colour = { 0.66, 0.46, 0.90 }, turns = 2 }, change = { item = "purple-nectar", any = true },
     text = { change = "%s changed form!" } },
 
   -- Rotom: the Catalog steps through the appliances and back to the light bulb. Each has its
   -- move, given up on leaving it; Thunder Shock if that leaves it with none.
-  { base = "ROTOM", form = "ROTOM_HEAT", scope = "kept", change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_HEAT", scope = "kept", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 315, fallback = 84, text = { change = "%s entered the microwave oven!", revert = "%s left the appliance!" } },
-  { base = "ROTOM", form = "ROTOM_WASH", scope = "kept", change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_WASH", scope = "kept", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 56, fallback = 84, text = { change = "%s entered the washing machine!", revert = "%s left the appliance!" } },
-  { base = "ROTOM", form = "ROTOM_FROST", scope = "kept", change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_FROST", scope = "kept", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 59, fallback = 84, text = { change = "%s entered the refrigerator!", revert = "%s left the appliance!" } },
-  { base = "ROTOM", form = "ROTOM_FAN", scope = "kept", change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_FAN", scope = "kept", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 403, fallback = 84, text = { change = "%s entered the electric fan!", revert = "%s left the appliance!" } },
-  { base = "ROTOM", form = "ROTOM_MOW", scope = "kept", change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_MOW", scope = "kept", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 437, fallback = 84, text = { change = "%s entered the lawn mower!", revert = "%s left the appliance!" } },
 
   -- The creation trio: Origin Forme while holding its item
-  { base = "GIRATINA", form = "GIRATINA_ORIGIN", scope = "kept", change = { held = { "griseous-orb", "griseous-core" } } },
-  { base = "DIALGA", form = "DIALGA_ORIGIN", scope = "kept", change = { held = "adamant-crystal" } },
-  { base = "PALKIA", form = "PALKIA_ORIGIN", scope = "kept", change = { held = "lustrous-globe" } },
+  { base = "GIRATINA", form = "GIRATINA_ORIGIN", scope = "kept", fx = { "sink", colour = { 0.20, 0.10, 0.32 } }, change = { held = { "griseous-orb", "griseous-core" } } },
+  { base = "DIALGA", form = "DIALGA_ORIGIN", scope = "kept", fx = { "glow", colour = { 0.45, 0.66, 1.00 }, grow = 1 }, change = { held = "adamant-crystal" } },
+  { base = "PALKIA", form = "PALKIA_ORIGIN", scope = "kept", fx = { "glow", colour = { 1.00, 0.62, 0.88 }, grow = 1 }, change = { held = "lustrous-globe" } },
 
   -- Ogerpon: the mask it holds
-  { base = "OGERPON", form = "OGERPON_WELLSPRING_MASK", scope = "kept", change = { held = "wellspring-mask" } },
-  { base = "OGERPON", form = "OGERPON_HEARTHFLAME_MASK", scope = "kept", change = { held = "hearthflame-mask" } },
-  { base = "OGERPON", form = "OGERPON_CORNERSTONE_MASK", scope = "kept", change = { held = "cornerstone-mask" } },
+  { base = "OGERPON", form = "OGERPON_WELLSPRING_MASK", scope = "kept", fx = { "pulse", colour = { 0.36, 0.60, 1.00 } }, change = { held = "wellspring-mask" } },
+  { base = "OGERPON", form = "OGERPON_HEARTHFLAME_MASK", scope = "kept", fx = { "pulse", colour = { 1.00, 0.52, 0.20 } }, change = { held = "hearthflame-mask" } },
+  { base = "OGERPON", form = "OGERPON_CORNERSTONE_MASK", scope = "kept", fx = { "pulse", colour = { 0.74, 0.70, 0.62 } }, change = { held = "cornerstone-mask" } },
 
   -- Genesect: the Drive it holds
-  { base = "GENESECT", form = "GENESECT_SHOCK", scope = "kept", change = { held = "shock-drive" } },
-  { base = "GENESECT", form = "GENESECT_BURN", scope = "kept", change = { held = "burn-drive" } },
-  { base = "GENESECT", form = "GENESECT_CHILL", scope = "kept", change = { held = "chill-drive" } },
-  { base = "GENESECT", form = "GENESECT_DOUSE", scope = "kept", change = { held = "douse-drive" } },
+  { base = "GENESECT", form = "GENESECT_SHOCK", scope = "kept", fx = { "pulse", colour = { 1.00, 0.86, 0.22 } }, change = { held = "shock-drive" } },
+  { base = "GENESECT", form = "GENESECT_BURN", scope = "kept", fx = { "pulse", colour = { 1.00, 0.52, 0.20 } }, change = { held = "burn-drive" } },
+  { base = "GENESECT", form = "GENESECT_CHILL", scope = "kept", fx = { "pulse", colour = { 0.62, 0.90, 0.92 } }, change = { held = "chill-drive" } },
+  { base = "GENESECT", form = "GENESECT_DOUSE", scope = "kept", fx = { "pulse", colour = { 0.36, 0.60, 1.00 } }, change = { held = "douse-drive" } },
 
   -- Keldeo: Resolute while it knows Secret Sword
-  { base = "KELDEO", form = "KELDEO_RESOLUTE", scope = "kept", change = { knows = 548 } },
+  { base = "KELDEO", form = "KELDEO_RESOLUTE", scope = "kept", fx = { "glow", colour = { 0.45, 0.72, 1.00 } }, change = { knows = 548 } },
 
   -- Fusions. The partner leaves the party and stays with the fused Pokemon until the item is
   -- used on it again.
-  { base = "KYUREM", form = "KYUREM_WHITE", scope = "kept", change = { item = "dna-splicers", keep = true, fuse = "RESHIRAM" },
+  { base = "KYUREM", form = "KYUREM_WHITE", scope = "kept", fx = { "fuse", colour = { 1.00, 0.95, 0.86 } }, change = { item = "dna-splicers", keep = true, fuse = "RESHIRAM" },
     swap = { { 184, 558 }, { 549, 554 } }, text = { change = "%s fused with RESHIRAM!", revert = "%s split apart!" } },
-  { base = "KYUREM", form = "KYUREM_BLACK", scope = "kept", change = { item = "dna-splicers", keep = true, fuse = "ZEKROM" },
+  { base = "KYUREM", form = "KYUREM_BLACK", scope = "kept", fx = { "fuse", colour = { 0.40, 0.80, 1.00 } }, change = { item = "dna-splicers", keep = true, fuse = "ZEKROM" },
     swap = { { 184, 559 }, { 549, 553 } }, text = { change = "%s fused with ZEKROM!", revert = "%s split apart!" } },
-  { base = "NECROZMA", form = "NECROZMA_DUSK", scope = "kept", change = { item = "n-solarizer", keep = true, fuse = "SOLGALEO" },
+  { base = "NECROZMA", form = "NECROZMA_DUSK", scope = "kept", fx = { "fuse", colour = { 1.00, 0.78, 0.32 } }, change = { item = "n-solarizer", keep = true, fuse = "SOLGALEO" },
     learn = 713, text = { change = "%s fused with SOLGALEO!", revert = "%s split apart!" } },
-  { base = "NECROZMA", form = "NECROZMA_DAWN", scope = "kept", change = { item = "n-lunarizer", keep = true, fuse = "LUNALA" },
+  { base = "NECROZMA", form = "NECROZMA_DAWN", scope = "kept", fx = { "fuse", colour = { 0.66, 0.66, 1.00 } }, change = { item = "n-lunarizer", keep = true, fuse = "LUNALA" },
     learn = 714, text = { change = "%s fused with LUNALA!", revert = "%s split apart!" } },
-  { base = "CALYREX", form = "CALYREX_ICE", scope = "kept", change = { item = "reins-of-unity", keep = true, fuse = "GLASTRIER" },
+  { base = "CALYREX", form = "CALYREX_ICE", scope = "kept", fx = { "fuse", colour = { 0.74, 0.95, 1.00 } }, change = { item = "reins-of-unity", keep = true, fuse = "GLASTRIER" },
     learn = 824, text = { change = "%s fused with GLASTRIER!", revert = "%s split apart!" } },
-  { base = "CALYREX", form = "CALYREX_SHADOW", scope = "kept", change = { item = "reins-of-unity", keep = true, fuse = "SPECTRIER" },
+  { base = "CALYREX", form = "CALYREX_SHADOW", scope = "kept", fx = { "fuse", colour = { 0.52, 0.32, 0.72 } }, change = { item = "reins-of-unity", keep = true, fuse = "SPECTRIER" },
     learn = 825, text = { change = "%s fused with SPECTRIER!", revert = "%s split apart!" } },
 
   -- Zacian and Zamazenta: Crowned for a battle while holding the Rusted Sword / Shield
-  { base = "ZACIAN", form = "ZACIAN_CROWNED", scope = "battle", change = { held = "rusted-sword" } },
-  { base = "ZAMAZENTA", form = "ZAMAZENTA_CROWNED", scope = "battle", change = { held = "rusted-shield" } },
+  { base = "ZACIAN", form = "ZACIAN_CROWNED", scope = "battle", fx = { "glow", colour = { 1.00, 0.86, 0.36 } }, change = { held = "rusted-sword" } },
+  { base = "ZAMAZENTA", form = "ZAMAZENTA_CROWNED", scope = "battle", fx = { "glow", colour = { 1.00, 0.86, 0.36 } }, change = { held = "rusted-shield" } },
 
   -- Forms an ability makes during a battle
-  { base = "AEGISLASH", form = "AEGISLASH_BLADE", scope = "active", change = { ability = "STANCE_CHANGE" } },
-  { base = "WISHIWASHI", form = "WISHIWASHI_SCHOOL", scope = "active", change = { ability = "SCHOOLING" } },
-  { base = "MINIOR", form = "MINIOR_RED", scope = "active", change = { ability = "SHIELDS_DOWN" } },
-  { base = "DARMANITAN", form = "DARMANITAN_ZEN", scope = "active", change = { ability = "ZEN_MODE" } },
-  { base = "DARMANITAN_GALAR_STANDARD", form = "DARMANITAN_GALAR_ZEN", scope = "active", change = { ability = "ZEN_MODE" } },
-  { base = "MORPEKO", form = "MORPEKO_HANGRY", scope = "active", change = { ability = "HUNGER_SWITCH" } },
-  { base = "CRAMORANT", form = "CRAMORANT_GULPING", scope = "active", change = { ability = "GULP_MISSILE" } },
-  { base = "CRAMORANT", form = "CRAMORANT_GORGING", scope = "active", change = { ability = "GULP_MISSILE" } },
-  { base = "CHERRIM", form = "CHERRIM_SUNSHINE", scope = "active", change = { ability = "FLOWER_GIFT" } },
-  { base = "MELOETTA", form = "MELOETTA_PIROUETTE", scope = "active", change = { move = 547 } },
-  { base = "PALAFIN", form = "PALAFIN_HERO", scope = "battle", change = { ability = "ZERO_TO_HERO" } },
-  { base = "EISCUE", form = "EISCUE_NOICE", scope = "battle", change = { ability = "ICE_FACE" } },
-  { base = "MIMIKYU", form = "MIMIKYU_BUSTED", scope = "battle", change = { ability = "DISGUISE" } },
+  { base = "AEGISLASH", form = "AEGISLASH_BLADE", scope = "active", fx = { "swipe", colour = { 1.00, 0.90, 0.50 } }, change = { ability = "STANCE_CHANGE" } },
+  { base = "WISHIWASHI", form = "WISHIWASHI_SCHOOL", scope = "active", fx = { "glow", colour = { 0.32, 0.56, 1.00 }, grow = 1 }, change = { ability = "SCHOOLING" } },
+  { base = "MINIOR", form = "MINIOR_RED", scope = "active", fx = { "shatter", colour = { 0.80, 0.72, 0.60 } }, change = { ability = "SHIELDS_DOWN" } },
+  { base = "DARMANITAN", form = "DARMANITAN_ZEN", scope = "active", fx = { "rage", colour = { 0.50, 0.66, 0.90 } }, change = { ability = "ZEN_MODE" } },
+  { base = "DARMANITAN_GALAR_STANDARD", form = "DARMANITAN_GALAR_ZEN", scope = "active", fx = { "rage", colour = { 1.00, 0.50, 0.16 } }, change = { ability = "ZEN_MODE" } },
+  { base = "MORPEKO", form = "MORPEKO_HANGRY", scope = "active", fx = { "rage", colour = { 0.44, 0.12, 0.54 } }, change = { ability = "HUNGER_SWITCH" } },
+  { base = "CRAMORANT", form = "CRAMORANT_GULPING", scope = "active", fx = { "gulp" }, change = { ability = "GULP_MISSILE" } },
+  { base = "CRAMORANT", form = "CRAMORANT_GORGING", scope = "active", fx = { "gulp" }, change = { ability = "GULP_MISSILE" } },
+  { base = "CHERRIM", form = "CHERRIM_SUNSHINE", scope = "active", fx = { "bloom", colour = { 1.00, 0.70, 0.78 } }, change = { ability = "FLOWER_GIFT" } },
+  { base = "MELOETTA", form = "MELOETTA_PIROUETTE", scope = "active", fx = { "spin", colour = { 1.00, 0.62, 0.30 }, turns = 2 }, change = { move = 547 } },
+  { base = "PALAFIN", form = "PALAFIN_HERO", scope = "battle", fx = { "glow", colour = { 0.32, 0.62, 1.00 }, grow = 1 }, change = { ability = "ZERO_TO_HERO" } },
+  { base = "EISCUE", form = "EISCUE_NOICE", scope = "battle", fx = { "shatter", colour = { 0.78, 0.95, 1.00 } }, change = { ability = "ICE_FACE" } },
+  { base = "MIMIKYU", form = "MIMIKYU_BUSTED", scope = "battle", fx = { "snap" }, change = { ability = "DISGUISE" } },
 }
 
 -- Arceus's Plates and Silvally's Memories: the type of what it holds
 for _, t in ipairs(TYPES) do
-  rules[#rules + 1] = { base = "ARCEUS", form = "ARCEUS_" .. t, scope = "kept",
+  rules[#rules + 1] = { base = "ARCEUS", form = "ARCEUS_" .. t, scope = "kept", fx = { "pulse", colour = "TYPE" },
     change = { held = PLATES[t] .. "-plate" } }
 end
 for _, t in ipairs(TYPES) do
-  rules[#rules + 1] = { base = "SILVALLY", form = "SILVALLY_" .. t, scope = "kept",
+  rules[#rules + 1] = { base = "SILVALLY", form = "SILVALLY_" .. t, scope = "kept", fx = { "pulse", colour = "TYPE" },
     change = { held = t:lower() .. "-memory" } }
 end
 

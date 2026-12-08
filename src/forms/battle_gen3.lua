@@ -90,6 +90,21 @@ local function apply(require, b, slot, withStats, opts)
   return true
 end
 
+-- The change's effect (src/forms/fx.lua), put in front of its line: an animation of the turn that
+-- lets the new picture through part-way. -> the line's mark's tail (":<n>", or "" without one)
+local function effect(ad, b, old, new, cry)
+  local X, F = state.fx, state.forms and state.forms()
+  if not (X and F and ad and type(ad.playAnim) == "function") then return "" end
+  -- (the rule of the form it turns into, else of the one it leaves: the way back)
+  local rule, toForm = F.byForm[new], true
+  if not rule then rule, toForm = F.byForm[old], false end
+  if not rule then return "" end
+  local n = X.queue(b.id, rule, toForm, cry)
+  if not n then return "" end
+  local ok = pcall(ad.playAnim, ad, "general", X.name(n), b, b)
+  return ok and (":" .. n) or ""
+end
+
 -- opts: { scope = "active" | "battle" | "kept" (default "active"), cry = false }
 function B.show(ad, b, slot, text, opts)
   local require = state.require
@@ -109,7 +124,8 @@ function B.show(ad, b, slot, text, opts)
     st.__ndxForms[partyMon(b)] = slot
   end
   if ad and text then
-    ad:say(text, MARK .. tostring(b.id) .. (opts.cry == false and "" or ":" .. slot))
+    local cry = opts.cry ~= false and slot or nil
+    ad:say(text, MARK .. tostring(b.id) .. ":" .. tostring(cry or "") .. effect(ad, b, old, slot, cry))
   else
     B.reveal(b.id)
   end
@@ -121,6 +137,7 @@ function B.restore(ad, b, text)
   if not home then return false end
   local require = state.require
   holdPicture(require, b, b.species)
+  local was = b.species
   b.species, b.type1, b.type2, b.__ndxStat = home.species, home.type1, home.type2, home.stat
   if not b.transformed and rawget(b, "expTracedAbility") == nil then b.ability = home.ability end
   if home.maxHp and b.mon then
@@ -132,7 +149,7 @@ function B.restore(ad, b, text)
   b.__ndxFormHome = nil
   local st = ad and (ad._st or ad.st)
   if type(st) == "table" and st.__ndxForms then st.__ndxForms[partyMon(b)] = nil end
-  if ad and text then ad:say(text, MARK .. tostring(b.id)) else B.reveal(b.id) end
+  if ad and text then ad:say(text, MARK .. tostring(b.id) .. ":" .. effect(ad, b, was, b.species, nil)) else B.reveal(b.id) end
   return true
 end
 
@@ -184,9 +201,9 @@ function B.tick(st, ad)
   return n
 end
 
--- opts: { require, forms = function() -> core, log }
+-- opts: { require, forms = function() -> core, log, fx = src/forms/fx_gen3.lua (installed) }
 function B.install(opts)
-  state.require, state.forms, state.log = opts.require, opts.forms, opts.log
+  state.require, state.forms, state.log, state.fx = opts.require, opts.forms, opts.log, opts.fx
   local require = opts.require
   local AnimSeq = req(require, "src.core.game3.battle.anim_seq")
   local Engine = req(require, "src.core.game3.battle.engine")
@@ -202,7 +219,9 @@ function B.install(opts)
       if type(push) ~= "function" then return push end
       return function(text, wait, id, ...)
         if type(id) == "string" and id:sub(1, #MARK) == MARK then
-          local who, cry = id:sub(#MARK + 1):match("^(%d+):?(%d*)$")
+          local who, cry, fx = id:sub(#MARK + 1):match("^(%d+):?(%d*):?(%d*)$")
+          -- (its effect already let the picture through, with the cry)
+          if who and fx ~= "" and hub.played and hub.played(fx) then cry = "" end
           if who and hub.reveal then pcall(hub.reveal, who, cry ~= "" and cry or nil) end
           id = nil
         end
@@ -225,6 +244,7 @@ function B.install(opts)
     end
   end
   hub.reveal = B.reveal
+  hub.played = opts.fx and opts.fx.played or nil
   hub.tick = B.tick
   -- for the abilities' code (src/abilities_more.lua C.form)
   hub.show, hub.restore, hub.fits = B.show, B.restore, B.fits

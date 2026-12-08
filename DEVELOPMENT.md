@@ -1863,3 +1863,39 @@ Sawsbuck seasons, Furfrou trims, Behemoth Blade / Bash, Hyperspace Fury's Unboun
 Zen Mode on Gen 3 (hidden abilities are not there), Complete Forme's HP on Gen 1/2. Not verified:
 that a Gen 1/2 save keeps a fused partner inside the mod bag (Gen 3 saves keep Pokémon tables
 whole), and none of this was run in a live game yet.
+
+### How a change looks (2026-12-08)
+
+- `src/forms/fx.lua` is engine-free: twelve kinds (glow, bloom, fuse, swipe, spin, zap, pulse,
+  shatter, snap, rage, gulp, sink). `Fx.spec(rule, toForm, typeName)` reads the rule's `fx`
+  (`{ kind, colour = { r, g, b } | "TYPE", grow = 1 | -1, turns, sparks }`; the way back turns
+  `grow` round; no `fx` = a white glow), `Fx.pose(spec, frame, out)` gives the picture's offset,
+  scale, turn, opacity and `tint` (0 = its colours, 1 = a flat silhouette), `Fx.spark` the sparks.
+  The picture changes at `spec.swapFrame`, where the kind hides it best.
+- Gen 3 battle (`src/forms/fx_gen3.lua`): `B.show` / `B.restore` queue an effect (`X.queue`) and
+  put `anim general "NDX_FORM_FX:<n>"` in front of the line; a wrap of `Anim.tableScript` (hub
+  `Anim.__ndxFormFx`) answers that name with a script starting the visual task `NdxFormFx`. The
+  task poses the battler through its `present` (ox, oy, sx, sy, rotation, alpha, `palAffine`),
+  calls the presenter's reveal (with the cry) at the swap, draws the sparks (`t.draw`, z FRONT)
+  and puts the fields back. The line's mark is `NDX_FORM:<battler>:<cry>:<n>`: when the battle
+  skipped the animation (a Substitute, a semi-invulnerable battler, headless) the line reveals
+  the picture and plays the cry as before; `X.played(n)` stops a second cry.
+- Gen 3 outside a battle: `X.scene(from, to, rule, toForm, { shiny, cry })` draws the same effect
+  on the Pokedex picture (`Pokemon.frontPic(slot, 0, shiny, 0, "dex")`) in the middle of the window
+  from `render.hud`, held through `src/hook_slot.lua` only while it plays (14 frames lead, 22
+  tail). Both pictures fill one box, so `Fx.rest` stands the bigger form bigger and a glow's new
+  picture starts at the size the old one swelled to (`spec.newStart`). Started by the Bag items'
+  use (`G.playScene` in `useOf`) and by the held-item wraps (party species before / after). The
+  change's line (`F.line(rule, toForm, mon)`, or the item's own text) shows in a bar under the
+  picture from the swap on. While it plays, a layer `national_dex_gen3_form_fx` is on the Gen 3 UI
+  stack (`hideBelow = false`, nothing drawn, every button taken): `Hud.isMenuOpen()` is true, so
+  the player does not walk and no wild or trainer battle starts under it; it is popped when the
+  scene ends, and `Layer.update` ends it half a second late should the drawing ever stop. The
+  scene runs on the clock, not on frames. Its `render.hud` wrap has priority 1000 (the highest
+  runs first and draws last): at 0, OmniUI's party screen, drawn from its own `render.hud` wrap,
+  covered the whole scene. Night, PC and Day Care reverts play nothing.
+- Not built: Red to Crystal (battle and field), and a form put on at the battle's start without a
+  line (Crowned Zacian, a battle form coming back in).
+- Tests: the last section of `tests/forms_change_test.lua`; driver `tests/drivers/forms_fx_probe.lua`
+  films Hoopa's bottle, Arceus's Plate, Aegislash's stances and Wishiwashi's school (Emerald, 0
+  failures 2026-12-08, frames looked at).

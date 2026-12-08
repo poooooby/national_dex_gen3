@@ -703,5 +703,93 @@ do
     "a Douse Drive Genesect's Techno Blast is a Water move")
 end
 
+-- ================= how a change looks (src/forms/fx.lua) =================
+do
+  local Fx = H.module("src/forms/fx.lua")
+  local n, kinds = 0, {}
+  for _, r in ipairs(rules.rules) do
+    n = n + 1
+    local known = type(r.fx) == "table" and Fx.KINDS[r.fx[1]] ~= nil
+    if not known then T.check(false, r.form .. " has an effect of a known kind") end
+    kinds[r.fx and r.fx[1] or "?"] = true
+    for _, toForm in ipairs({ true, false }) do
+      local spec = Fx.spec(r, toForm, "FIRE")
+      local ok = spec.swapFrame > 0 and spec.swapFrame < spec.frames
+      for f = -1, spec.frames do
+        local p = Fx.pose(spec, f)
+        if not (p.sx > 0 and p.sy > 0 and p.tint >= 0 and p.tint <= 1 and p.alpha >= 0 and p.alpha <= 1) then ok = false end
+        for i = 1, Fx.SPARKS do Fx.spark(spec, f, i) end
+      end
+      local rest = Fx.pose(spec, spec.frames)
+      if not (rest.ox == 0 and rest.oy == 0 and rest.sx == 1 and rest.sy == 1 and rest.tint == 0 and rest.alpha == 1) then ok = false end
+      if not ok then T.check(false, r.form .. "'s effect plays through and ends at rest") end
+    end
+  end
+  T.check(n >= 83, "every rule's effect plays through (" .. n .. ")")
+  local count = 0
+  for _ in pairs(kinds) do count = count + 1 end
+  T.check(count >= 10, "the rules use " .. count .. " kinds of effect")
+  local hoopa, back
+  for _, r in ipairs(rules.rules) do if r.form == "HOOPA_UNBOUND" then hoopa = r end end
+  local grow, shrink = Fx.spec(hoopa, true), Fx.spec(hoopa, false)
+  T.eq(grow.kind, "glow", "Hoopa's is a glow")
+  T.check(grow.grow == 1 and shrink.grow == -1, "that grows into Unbound and shrinks back")
+  T.check(Fx.pose(grow, grow.swapFrame - 1).sx > 1 and Fx.pose(grow, grow.swapFrame).sx < 1,
+    "swelling to the change, the new form growing out of it")
+  T.eq(Fx.pose(grow, grow.swapFrame).tint, 1, "a full silhouette as the picture changes")
+  local arceus
+  for _, r in ipairs(rules.rules) do if r.form == "ARCEUS_FIRE" then arceus = r end end
+  local X = run.loader.exports.national_dex_gen3._formsFx
+  T.check(type(X) == "table", "the Gen 3 effects are loaded")
+  T.eq(Fx.spec(arceus, true, X.typeOf(arceus, true)).colour, Fx.TYPE.FIRE, "a Plate's pulse is its type's colour")
+
+  -- in a battle: the effect is an animation in front of the change's line
+  local Anim = require("src.core.game3.battle.anim")
+  local AnimTasks = require("src.core.game3.battle.anim_tasks")
+  -- (the presenter as the mod installs it, with its effects: this file put its own copy in above)
+  local nd = run.loader.exports.national_dex_gen3
+  nd._formsBattle.install({ require = require, forms = function() return nd._forms.forms() end, fx = X })
+  local aegis = mon("AEGISLASH", { ability = "STANCE_CHANGE" })
+  local st2, ad2 = fight(aegis)
+  local mark = #ad2._events
+  useMove(st2, ad2, 33)
+  local at, name
+  for i = mark + 1, #ad2._events do
+    local ev = ad2._events[i]
+    if ev.kind == "anim" and ev.anim == "general" and tostring(ev.name):sub(1, #X.PREFIX) == X.PREFIX then at, name = i, ev.name end
+  end
+  T.check(at ~= nil, "the Stance Change puts its effect into the turn")
+  local line = at and ad2._events[at + 1]
+  T.check(line and line.kind == "msg" and tostring(line.id):match("^NDX_FORM:%d+:%d+:%d+$") ~= nil,
+    "followed by its line, marked with the effect (" .. tostring(line and line.id) .. ")")
+  local script = name and Anim.tableScript("general", name)
+  T.check(type(script) == "table" and script[1].op == "createvisualtask" and script[1].task == "NdxFormFx",
+    "the animation's script starts our task")
+  -- the task: poses the battler, lets the picture through at the swap, puts everything back
+  local task = AnimTasks.REGISTRY.NdxFormFx
+  T.check(type(task) == "function", "the task is registered")
+  if task and name then
+    local p = Anim.present(st2.player.id)
+    Anim.setShown(st2.player.id, { species = slot("AEGISLASH") })
+    local gone, moved, shownAtSwap = false, false, nil
+    local destroy = AnimTasks.destroy
+    AnimTasks.destroy = function() gone = true end
+    local t = { data = { [0] = name } }
+    local num = tonumber(name:match(":(%d+)$"))
+    for _ = 1, 200 do
+      if gone then break end
+      task(t, {})
+      if p.ox ~= 0 or p.sx ~= 1 then moved = true end
+      if X.played(num) and shownAtSwap == nil then shownAtSwap = p.shown == nil end
+    end
+    AnimTasks.destroy = destroy
+    T.check(gone, "the effect ends")
+    T.check(moved, "it moved the battler's picture")
+    T.check(X.played(num) and shownAtSwap == true, "and let the new picture through part-way")
+    T.check(p.ox == 0 and p.oy == 0 and p.sx == 1 and p.sy == 1 and p.rotation == 0 and p.alpha == 1 and p.palAffine == nil,
+      "the picture is left as it was")
+  end
+end
+
 run.release()
 T.finish("national_dex_gen3 form changes (" .. GAME .. ")")

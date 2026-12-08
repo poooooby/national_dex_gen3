@@ -197,19 +197,47 @@ function G.forms()
   return state.F
 end
 
+-- The change's effect over the screen (src/forms/fx_gen3.lua X.scene), for a change the player
+-- made outside a battle. -> true when it plays
+function G.playScene(was, now, mon, cry, text)
+  local X, F = state.opts and state.opts.fx, G.forms()
+  if not (X and X.scene and F and was and now) or was == now then return false end
+  local rule, toForm = F.byForm[now], true
+  if not rule then rule, toForm = F.byForm[was], false end
+  if not rule then return false end
+  local Pokemon = req(state.opts.require, "src.core.game3.pokemon")
+  local shiny = false
+  if Pokemon and Pokemon.isShiny then
+    local okS, s = pcall(Pokemon.isShiny, mon)
+    shiny = okS and s and true or false
+  end
+  if not text then
+    local okT, line = pcall(F.line, rule, toForm, mon)
+    text = okT and line or nil
+  end
+  local ok, played = pcall(X.scene, was, now, rule, toForm, { shiny = shiny, cry = cry, text = text })
+  return ok and played == true
+end
+
 local function useOf(item, require)
   return function(ctx)
     local F = G.forms()
     local mon = ctx and ctx.target
     if not (F and type(mon) == "table") then return "failed", { state.opts.core.NO_EFFECT } end
     local s = session(require)
+    local Pokemon = req(require, "src.core.game3.pokemon")
+    local was = Pokemon and Pokemon.speciesOf(mon)
     local ok, text, rule, toForm = F.use(mon, item.slug, { party = s and s.party })
     if not ok then return "failed", { text } end
     state.watch = true
     -- the party's icons (a fusion changes who is in it) and the cry are the new form's
     G.refreshParty(require)
-    local Audio = req(require, "src.core.game3.audio")
-    if Audio and Audio.playCry then pcall(Audio.playCry, toForm and rule.formKey or rule.baseKey) end
+    local now = Pokemon and Pokemon.speciesOf(mon)
+    -- (the change's effect over the screen plays the cry itself, as the picture changes)
+    if not G.playScene(was, now, mon, now, text) then
+      local Audio = req(require, "src.core.game3.audio")
+      if Audio and Audio.playCry then pcall(Audio.playCry, toForm and rule.formKey or rule.baseKey) end
+    end
     return (rule.change.keep and "kept" or "consumed"), { text }
   end
 end
@@ -346,15 +374,35 @@ local function installHeld(require)
   local ItemUse = req(require, "src.core.game3.item_use")
   if not ItemUse then return false end
   local hub = hubOf(ItemUse)
-  hub.sync = function() return G.tickParty() end
+  -- (the party's species before the item moved, to show the change it made)
+  hub.snap = function()
+    local s, Pokemon = session(require), req(require, "src.core.game3.pokemon")
+    local out = {}
+    if s and Pokemon then
+      for i, mon in ipairs(s.party or {}) do out[i] = { mon, Pokemon.speciesOf(mon) } end
+    end
+    return out
+  end
+  hub.sync = function(snap)
+    G.tickParty()
+    local Pokemon = req(require, "src.core.game3.pokemon")
+    for _, row in ipairs(Pokemon and snap or {}) do
+      local now = Pokemon.speciesOf(row[1])
+      if now ~= row[2] then
+        G.playScene(row[2], now, row[1], now)
+        break
+      end
+    end
+  end
   if hub.wrapped then return true end
   hub.wrapped = true
   for _, name in ipairs({ "giveHeld", "switchHeld", "giveToMon", "takeFromMon" }) do
     local orig = ItemUse[name]
     if type(orig) == "function" then
       ItemUse[name] = function(...)
+        local okS, snap = pcall(hub.snap or function() end)
         local out = { orig(...) }
-        if hub.sync then pcall(hub.sync) end
+        if hub.sync then pcall(hub.sync, okS and snap or nil) end
         return unpack(out, 1, table.maxn(out))
       end
     end

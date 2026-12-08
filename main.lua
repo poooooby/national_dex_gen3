@@ -184,6 +184,9 @@ return function(mod)
   local FormCore = loadSibling(mod, "src/forms/core.lua")
   local FormChanges = FormCore and loadSibling(mod, "src/forms/gen3.lua") or nil
   local FormBattle = FormChanges and loadSibling(mod, "src/forms/battle_gen3.lua") or nil
+  -- how a change looks (src/forms/fx.lua), in a battle and over the screen outside one
+  local FormFxCore = FormChanges and loadSibling(mod, "src/forms/fx.lua") or nil
+  local FormFx = FormFxCore and loadSibling(mod, "src/forms/fx_gen3.lua") or nil
   local formSlots = {}
   -- a National move number as this game's move: the cart's own to 354, ours after
   local formMoves
@@ -201,7 +204,7 @@ return function(mod)
   end
   if FormChanges then
     local okF, nF = pcall(FormChanges.register, { mod = mod, require = require, log = mod.log, core = FormCore,
-      data = read("data/form_changes.lua") or {}, slots = formSlots,
+      data = read("data/form_changes.lua") or {}, slots = formSlots, fx = FormFx,
       itemIndex = function(slug) return Species.itemIndex(mod)(slug) end,
       moveIndex = function(n) return formMoveIndex(n) end,
       isNight = function(session)
@@ -576,7 +579,15 @@ return function(mod)
       local okF, doneF, whyF = pcall(FormChanges.install)
       if not (okF and doneF) then mod.log:warn("form changes never turn back: %s", tostring(okF and whyF or doneF)) end
       if FormBattle then
-        local okB, doneB, whyB = pcall(FormBattle.install, { require = require, forms = FormChanges.forms, log = mod.log })
+        if FormFx then
+          local okX, doneX, whyX = pcall(FormFx.install, { require = require, Fx = FormFxCore, reveal = FormBattle.reveal, log = mod.log })
+          if not (okX and doneX) then
+            mod.log:warn("form changes play no effect in battle: %s", tostring(okX and whyX or doneX))
+          end
+          if HookSlot then pcall(FormFx.installScene, { mod = mod, Slot = HookSlot }) end
+        end
+        local okB, doneB, whyB = pcall(FormBattle.install, { require = require, forms = FormChanges.forms, log = mod.log,
+          fx = FormFx })
         if not (okB and doneB) then mod.log:warn("form changes in battle are off: %s", tostring(okB and whyB or doneB)) end
       end
     end
@@ -874,6 +885,7 @@ return function(mod)
   -- (form changes, for this mod's own tests and drivers)
   mod.exports._forms = FormChanges
   mod.exports._formsBattle = FormBattle
+  mod.exports._formsFx = FormFx
   -- the Exp. Candies' item indexes, for a mod that gives them (Dynamax Raids): { EXP_CANDY_XS = 950, ... }
   if ExpCandies then mod.exports.expCandies = ExpCandies.ids end
   -- the CLOCK SOURCE option, "game" | "device", for a mod whose days follow the same clock (Galar

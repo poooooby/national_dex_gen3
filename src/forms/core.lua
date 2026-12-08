@@ -49,7 +49,7 @@ function Forms.new(data, host)
     if baseKey ~= nil and formKey ~= nil then
       local rule = { base = r.base, form = r.form, baseKey = baseKey, formKey = formKey,
         scope = r.scope or "kept", change = r.change or {}, revert = r.revert or {}, text = r.text or {},
-        learn = r.learn, swap = r.swap, fallback = r.fallback, hp = r.hp, toBase = formKey == baseKey }
+        learn = r.learn, swap = r.swap, fallback = r.fallback, hp = r.hp, fx = r.fx, toBase = formKey == baseKey }
       F.rules[#F.rules + 1] = rule
       F.byId[r.form] = rule
       if not rule.toBase then F.byForm[formKey] = rule end
@@ -61,6 +61,10 @@ function Forms.new(data, host)
 
   local function say(rule, which, mon)
     return (rule.text[which] or rule.text.change or Forms.CHANGED):format(host.name(mon) or "It")
+  end
+  -- a rule's line for this Pokemon: the change's, or (toForm false) the way back's
+  function F.line(rule, toForm, mon)
+    return say(rule, toForm == false and "revert" or "change", mon)
   end
 
   -- the base species of this Pokemon's family, when a rule knows it
