@@ -365,7 +365,7 @@ return {
     { id = 256, slug = "zen-mode", key = "ZEN_MODE", name = "ZEN MODE", text = "Changes form at half HP.",
       detail = "At the end of a turn with half its HP or less, Darmanitan takes Zen Mode for as long as it stays in battle, and goes back above half. Its hidden ability: the Ability Patch gives it." },
     { id = 257, slug = "battle-bond", key = "BATTLE_BOND", name = "BATTLE BOND", text = "A KO makes it ASH-GRENINJA.",
-      detail = "When this Greninja knocks a foe out it becomes Ash-Greninja for the rest of the battle, with Ash-Greninja's stats. No Greninja has it by itself: Ash's Hat gives it to one." },
+      detail = "When this Greninja knocks a foe out it becomes Ash-Greninja for the rest of the battle, with Ash-Greninja's stats. No Greninja has it by itself: Ash's Cap gives it to one." },
   },
   species = {
     [387] = { { "overgrow", 65 } },

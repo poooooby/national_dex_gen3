@@ -206,10 +206,25 @@ def write_items(path: Path, prices: dict) -> None:
     path.write_text("\n".join(lines), encoding="utf-8")
 
 
+def native(icon: Image.Image) -> Image.Image:
+    """Pixel art saved enlarged (the Gen 9 Pack's 48x48 files are 24x24 art with every pixel
+    doubled) back at its own size, exactly: without this a doubled 40 px picture was scaled by
+    24/40 instead of 1/2, which dropped and doubled pixels unevenly."""
+    icon = icon.convert("RGBA")
+    for k in (4, 3, 2):
+        if icon.width % k or icon.height % k:
+            continue
+        small = icon.resize((icon.width // k, icon.height // k), Image.NEAREST)
+        if small.resize(icon.size, Image.NEAREST).tobytes() == icon.tobytes():
+            return small
+    return icon
+
+
 def fit_cell(icon: Image.Image) -> Image.Image:
     """The icon in a 24x24 cell without blurring a pixel. The art has empty margin, so it is
     cropped to its content and centred 1:1 when that fits; only larger art is scaled, with
     nearest neighbour (no resampling filter: a smoothing one rings and bleeds at the edges)."""
+    icon = native(icon)
     box = icon.getchannel("A").getbbox()
     cell = Image.new("RGBA", (ICON_SIZE, ICON_SIZE), (0, 0, 0, 0))
     if box is None:

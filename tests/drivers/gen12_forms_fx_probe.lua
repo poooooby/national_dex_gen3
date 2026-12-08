@@ -58,7 +58,7 @@ local function body(game, log, dir)
     check(X.choosing(), "it opens its list")
     check(rotom.species == "ROTOM", "nothing changes while it is up")
     U.wait(30); shot("c_01")
-    U.tap(game, "down"); U.wait(12)
+    U.tap(game, "right"); U.wait(12)
     shot("c_02")
     U.tap(game, "a")
     check(waitFor(function() return rotom.species == "ROTOM_HEAT" end, 120), "choosing Heat Rotom makes Heat Rotom (" .. tostring(rotom.species) .. ")")
@@ -69,11 +69,11 @@ local function body(game, log, dir)
     check(not X.sceneHolds(), "the game is let go")
   end
 
-  -- the Trim Kit's list of ten (t_01): the whole list on the screen; B closes it
+  -- the Grooming Clippers' list of ten (t_01): the whole list on the screen; B closes it
   do
     local fur = make("FURFROU")
     save.party = { fur, make("PIDGEY") }
-    check(use("TRIM_KIT", fur) == "kept" and X.choosing(), "the Trim Kit opens its list")
+    check(use("GROOMING_CLIPPERS", fur) == "kept" and X.choosing(), "the Grooming Clippers open their list")
     U.wait(30); shot("t_01")
     U.tap(game, "b")
     check(waitFor(function() return not X.choosing() end, 120) and not X.sceneHolds(), "B closes it, the game let go")
@@ -217,13 +217,13 @@ local function body(game, log, dir)
     check(wishi.species == "WISHIWASHI_SCHOOL", "Wishiwashi is a school (" .. tostring(wishi.species) .. ")")
     leave()
   end
-  -- Ash's Hat on a Greninja, then a wild Pokemon knocked out: the battle ends, so it stays
+  -- Ash's Cap on a Greninja, then a wild Pokemon knocked out: the battle ends, so it stays
   -- Greninja (as in the games Battle Bond is from; g_NN)
   do
     local gren = make("GRENINJA")
     gren.moves = { { id = "TACKLE", pp = 35, maxPp = 35 } }
     save.party = { gren, make("PIDGEY") }
-    check(use("ASHS_HAT", gren) == "consumed", "Ash's Hat is used on Greninja")
+    check(use("ASHS_CAP", gren) == "consumed", "Ash's Cap is used on Greninja")
     check(nd.abilities and nd.abilities.hasBattleBond(gren), "it has Battle Bond")
     local seen = false
     if gen == 1 then

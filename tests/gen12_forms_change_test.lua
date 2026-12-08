@@ -311,7 +311,7 @@ local function run(version)
   -- ================= the other forms (data/form_changes.lua) =================
   setHour(12)
   local Gf = sim.api._forms
-  -- (the Catalog's and the Trim Kit's list is switched off: the checks below step through)
+  -- (the Catalog's and the Grooming Clippers' list is switched off: the checks below step through)
   if sim.api._formsFx then sim.api._formsFx.choose = nil end
   local today = 1000
   Gf.day = function() return today end
@@ -457,7 +457,7 @@ local function run(version)
   T.eq(kyu.species, "KYUREM", version .. ": Kyurem")
   T.eq(save.party[2], resh, version .. ": Reshiram is back")
   T.check(knows(kyu, "SCARY_FACE") and knows(kyu, "GLACIATE"), version .. ": with its own moves")
-  -- forms that follow the world: the season (Deerling, Sawsbuck) and the Trim Kit (Furfrou)
+  -- forms that follow the world: the season (Deerling, Sawsbuck) and the Grooming Clippers (Furfrou)
   do
     local deer, buck, able = make("DEERLING"), make("SAWSBUCK"), make("PIDGEY")
     save.party = { deer, buck, able }
@@ -502,7 +502,7 @@ local function run(version)
       T.check(useItem("ability-patch", darm), version .. ": a second Patch works too")
       T.eq(core.abilityForMon(record, darm.dvs, darm), own, version .. ": its own ability is back")
     end
-    -- Ash's Hat: Battle Bond on one Greninja
+    -- Ash's Cap: Battle Bond on one Greninja
     do
       local core = sim.api._mech.core
       local api = sim.api.abilities
@@ -510,12 +510,12 @@ local function run(version)
       save.party = { gren, able }
       local record = data.pokemon.GRENINJA
       local own = core.abilityForMon(record, gren.dvs, gren)
-      T.check(not useItem("ashs-hat", able), version .. ": Ash's Hat does nothing on another Pokemon")
-      T.check(useItem("ashs-hat", gren), version .. ": Ash's Hat works on a Greninja")
+      T.check(not useItem("ashs-cap", able), version .. ": Ash's Cap does nothing on another Pokemon")
+      T.check(useItem("ashs-cap", gren), version .. ": Ash's Cap works on a Greninja")
       T.eq(core.abilityForMon(record, gren.dvs, gren), "BATTLEBOND", version .. ": its ability is Battle Bond")
       T.eq(core.abilityName("BATTLEBOND"), "BATTLE BOND", version .. ": named")
       T.check(api and api.hasBattleBond(gren), version .. ": the API says so")
-      T.check(not useItem("ashs-hat", gren), version .. ": a second Hat does nothing")
+      T.check(not useItem("ashs-cap", gren), version .. ": a second Cap does nothing")
       T.check(useItem("ability-patch", gren), version .. ": an Ability Patch switches to its own ability")
       T.eq(core.abilityForMon(record, gren.dvs, gren), own, version .. ": its own ability")
       T.check(useItem("ability-patch", gren), version .. ": and another back to its hidden one")
@@ -526,9 +526,9 @@ local function run(version)
     end
     local fur = make("FURFROU")
     save.party = { fur, able }
-    T.check(useItem("trim-kit", fur), version .. ": the Trim Kit works on Furfrou")
+    T.check(useItem("grooming-clippers", fur), version .. ": the Grooming Clippers work on Furfrou")
     T.eq(fur.species, "FURFROU_HEART", version .. ": the Heart Trim")
-    T.check(useItem("trim-kit", fur), version .. ": and again")
+    T.check(useItem("grooming-clippers", fur), version .. ": and again")
     T.eq(fur.species, "FURFROU_STAR", version .. ": the Star Trim")
     local day = Gf.day
     local today = Gf.day()

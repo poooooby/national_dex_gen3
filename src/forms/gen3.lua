@@ -246,9 +246,19 @@ function G.chooseForm(mon, slug)
   local options = {}
   for _, c in ipairs(choices) do
     options[#options + 1] = { label = c.rule and (c.rule.label or c.rule.form) or spec.base or "Its own form",
-      note = c.rule and c.rule.note or spec.baseNote, current = c.current, rule = c.rule }
+      note = c.rule and c.rule.note or spec.baseNote, current = c.current, rule = c.rule, page = c.rule and c.rule.page or spec.basePage,
+      key = c.rule and c.rule.formKey or F.baseKeyOf(mon) }
   end
-  local ok, opened = pcall(X.choose, { title = spec.title, options = options, onPick = function(o)
+  local shiny = false
+  do
+    local Pokemon = req(require, "src.core.game3.pokemon")
+    if Pokemon and Pokemon.isShiny then
+      local okS, s = pcall(Pokemon.isShiny, mon)
+      shiny = okS and s and true or false
+    end
+  end
+  local ok, opened = pcall(X.choose, { title = spec.title, style = spec.style, heading = spec.heading,
+    kicker = spec.kicker, folio = spec.folio, shiny = shiny, mon = mon, options = options, onPick = function(o)
     if not o or o.current then return end
     local Pokemon = req(require, "src.core.game3.pokemon")
     local was = Pokemon and Pokemon.speciesOf(mon)
@@ -273,7 +283,7 @@ local function useOf(item, require)
     local s = session(require)
     local Pokemon = req(require, "src.core.game3.pokemon")
     local was = Pokemon and Pokemon.speciesOf(mon)
-    -- an item that steps through forms (the Rotom Catalog, the Trim Kit): a list to choose from
+    -- an item that steps through forms (the Rotom Catalog, the Grooming Clippers): a list to choose from
     local opened, prompt = G.chooseForm(mon, item.slug)
     if opened then return "kept", { prompt } end
     local ok, text, rule, toForm = F.use(mon, item.slug, { party = s and s.party })
@@ -312,7 +322,7 @@ function G.register(opts)
     if not done then return "failed", { opts.core.NO_EFFECT } end
     return "consumed", { line }
   end
-  -- an item that puts an ability no species has on a Pokemon (Ash's Hat: Battle Bond)
+  -- an item that puts an ability no species has on a Pokemon (Ash's Cap: Battle Bond)
   local function specialUse(it)
     return function(ctx)
       local Hd = opts.hidden

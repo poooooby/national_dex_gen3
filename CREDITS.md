@@ -37,6 +37,8 @@ ships are fan-made, and the credits below belong to their authors.
 - **Syrupy Apple:** Wooble
 - **Unremarkable Teacup:** Wooble
 - **Masterpiece Teacup:** Wooble
+- **Ash's Cap:** Wooble
+- **Grooming Clippers:** Wooble
 
 ## Battle animations
 

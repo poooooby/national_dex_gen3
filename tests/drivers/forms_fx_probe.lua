@@ -145,8 +145,8 @@ local function body(game, log)
     check(X.sceneHolds(), "the game is held for it")
     check(Pokemon.speciesOf(s.party[1]) == slot("ROTOM"), "nothing changes while it is up")
     U.wait(30); U.shot(game, dir .. "/c_01.png")
-    U.tap(game, "down"); U.wait(12)
-    U.tap(game, "down"); U.wait(12)
+    U.tap(game, "right"); U.wait(12)
+    U.tap(game, "right"); U.wait(12)
     U.shot(game, dir .. "/c_02.png")
     U.tap(game, "a")
     check(waitFor(function() return Pokemon.speciesOf(s.party[1]) == slot("ROTOM_WASH") end, 120), "choosing Wash Rotom makes Wash Rotom")
@@ -168,7 +168,7 @@ local function body(game, log)
     U.wait(30)
   end
 
-  -- the Trim Kit's list of ten (t_01): the whole list on the screen; B closes it
+  -- the Grooming Clippers' list of ten (t_01): the whole list on the screen; B closes it
   do
     local s = Runtime.getSession()
     s.party = {}
@@ -176,9 +176,9 @@ local function body(game, log)
     Party.giveMon(s, Pokemon.speciesFromNational(25), 50)
     Bag.add(s.bag, 983, 1)
     local okT = pcall(ItemUse.useField, s, s.bag, 983, 1)
-    check(okT and X.choosing(), "the Trim Kit opens its list")
+    check(okT and X.choosing(), "the Grooming Clippers open their list")
     U.wait(30); U.shot(game, dir .. "/t_01.png")
-    U.tap(game, "down"); U.wait(12); U.tap(game, "a")
+    U.tap(game, "right"); U.wait(12); U.tap(game, "a")
     check(waitFor(function() return Pokemon.speciesOf(s.party[1]) == slot("FURFROU_HEART") end, 120), "the Heart Trim is chosen")
     for i = 2, 9 do U.wait(8); U.shot(game, ("%s/t_%02d.png"):format(dir, i)) end
     check(waitFor(function() return not X.sceneActive() and not X.choosing() end, 1200) and not X.sceneHolds(), "and the game is let go")
@@ -367,7 +367,7 @@ local function body(game, log)
       waitFor(function() return not X.sceneActive() end, 1200)
     end
   end
-  -- Ash's Hat on a Greninja, then a knock-out: Ash-Greninja (g_NN)
+  -- Ash's Cap on a Greninja, then a knock-out: Ash-Greninja (g_NN)
   do
     local s = Runtime.getSession()
     s.party = {}
@@ -376,7 +376,7 @@ local function body(game, log)
     gren.moves, gren.pp = { 33, 0, 0, 0 }, { 35, 0, 0, 0 }
     Bag.add(s.bag, 985, 1)
     local okH = pcall(ItemUse.useField, s, s.bag, 985, 1)
-    check(okH and Pokemon.abilityName(gren.ability) == "BATTLE BOND", "Ash's Hat gives Greninja Battle Bond (" .. tostring(Pokemon.abilityName(gren.ability)) .. ")")
+    check(okH and Pokemon.abilityName(gren.ability) == "BATTLE BOND", "Ash's Cap gives Greninja Battle Bond (" .. tostring(Pokemon.abilityName(gren.ability)) .. ")")
     check(nd.abilities and nd.abilities.hasBattleBond(gren), "the API agrees")
     -- a wild Pokemon: the knock-out ends the battle, so nothing changes (as in the games it is from)
     local okW = BattleBridge.startWild(Runtime._mod, game, { species = Pokemon.speciesFromNational(129), level = 2 }, { fade = false })

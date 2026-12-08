@@ -21,7 +21,7 @@ or special by a move's type, unless the **Move Split** option is on.
 | As One Spectrier | Unnerve plus Grim Neigh. | The foe can't eat its held berry, and its SP. ATK rises one stage when it knocks out a foe with a move. |
 | Aura Break | Reverses the auras. | While it is in battle, Fairy Aura and Dark Aura weaken Fairy and Dark moves to 3/4 instead of boosting them. |
 | Bad Dreams | Hurts sleeping foes. | A sleeping foe loses 1/8 of its max HP at the end of each turn. |
-| Battle Bond | A KO makes it ASH-GRENINJA. | When this Greninja knocks a foe out it becomes Ash-Greninja for the rest of the battle, with Ash-Greninja's stats. No Greninja has it by itself: Ash's Hat gives it to one. |
+| Battle Bond | A KO makes it ASH-GRENINJA. | When this Greninja knocks a foe out it becomes Ash-Greninja for the rest of the battle, with Ash-Greninja's stats. No Greninja has it by itself: Ash's Cap gives it to one. |
 | Beast Boost | KOs raise its best stat. | When it knocks out a foe with a move, its highest stat (not counting HP) rises one stage. |
 | Berserk | Ups SP.ATK at half HP. | When a hit drops it to half HP or less, its SP. ATK rises one stage. |
 | Big Pecks | Prevents DEFENSE reduction. | Foes can't lower its DEFENSE. |

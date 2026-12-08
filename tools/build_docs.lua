@@ -324,10 +324,10 @@ local FORM_USE = {
     .. "Shadow Rider Calyrex. Use it again to part them. It is not used up.",
   ["ability-patch"] = "Use it on a Pokemon: its ability becomes its species' hidden ability. Use another on it to get "
     .. "its own ability back. It stays with the Pokemon through evolution and form changes. It is used up.",
-  ["ashs-hat"] = "Use it on a Greninja: Battle Bond becomes that Greninja's hidden ability for good (in place of "
+  ["ashs-cap"] = "Use it on a Greninja: Battle Bond becomes that Greninja's hidden ability for good (in place of "
     .. "Protean) and is switched on. After it knocks a foe out it is Ash-Greninja for the rest of the battle. An "
     .. "Ability Patch switches it back to its own ability, and to Battle Bond again. It is used up.",
-  ["trim-kit"] = "Use it on Furfrou: it gets the next trim (Heart, Star, Diamond, Debutante, Matron, Dandy, "
+  ["grooming-clippers"] = "Use it on Furfrou: it gets the next trim (Heart, Star, Diamond, Debutante, Matron, Dandy, "
     .. "La Reine, Kabuki, Pharaoh, then its natural coat). The fur grows back after five days, or in the PC. "
     .. "It is not used up.",
 }

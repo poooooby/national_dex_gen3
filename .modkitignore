@@ -161,7 +161,9 @@ tests/gen12_forms_change_test.lua
 tests/drivers/forms_probe.lua
 tests/drivers/forms_more_probe.lua
 tests/drivers/forms_fx_probe.lua
+tests/drivers/forms_pages_probe.lua
 tests/drivers/gen12_forms_fx_probe.lua
 tests/drivers/gen12_forms_more_probe.lua
 tests/drivers/gen12_forms_probe.lua
 tools/build_form_items.py
+tools/collect_item_icons.py

@@ -59,7 +59,7 @@ return {
       -- what changes a Pokemon's form without evolving it (data/form_changes.lua)
       { label = "FORMS", add = { "gracidea", "reveal-glass", "zygarde-cube", "prison-bottle", "rotom-catalog",
           "red-nectar", "yellow-nectar", "pink-nectar", "purple-nectar",
-          "dna-splicers", "n-solarizer", "n-lunarizer", "reins-of-unity", "trim-kit", "ability-patch", "ashs-hat" } },
+          "dna-splicers", "n-solarizer", "n-lunarizer", "reins-of-unity", "grooming-clippers", "ability-patch", "ashs-cap" } },
     },
     badges = byBadges({
       [1] = { "sachet", "whipped-dream", "cracked-pot" },

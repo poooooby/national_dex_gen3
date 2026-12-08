@@ -32,6 +32,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_species as bs  # noqa: E402
+from build_items import native  # noqa: E402
 from desc_width import LIMIT, width  # noqa: E402
 
 INDEX_BASE = 1300     # Gen 3 item numbers (cap 2047); TMs are 1100+, the evolution items 900+
@@ -437,6 +438,9 @@ def price(api: bs.API, slug: str) -> int:
 
 
 def find_icon(icons: Path | None, extra: Path | None, slug: str) -> Path | None:
+    # one folder holding every picture as <slug>.png (tools/collect_item_icons.py)
+    if icons and (icons / f"{slug}.png").exists():
+        return icons / f"{slug}.png"
     stems = [slug]
     if slug.endswith("-berry"):
         stems.append(slug[:-6])
@@ -463,7 +467,8 @@ def find_icon(icons: Path | None, extra: Path | None, slug: str) -> Path | None:
 
 
 def fit_cell(icon: Image.Image) -> Image.Image:
-    icon = icon.convert("RGBA")
+    # (doubled pixel art back at its own size first: build_items.native)
+    icon = native(icon)
     box = icon.getbbox()
     if box:
         icon = icon.crop(box)

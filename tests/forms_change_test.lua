@@ -291,7 +291,7 @@ T.eq(st2.player.species, LAND, "the next battle starts from the Pokemon's own fo
 hour = 12
 local G = run.loader.exports.national_dex_gen3._forms
 local Core0 = H.module("src/forms/core.lua")
--- (the Rotom Catalog and the Trim Kit show a list where the game can; switched off here so the
+-- (the Rotom Catalog and the Grooming Clippers show a list where the game can; switched off here so the
 -- checks below step through the forms, and tested on its own further down)
 local FormFx = run.loader.exports.national_dex_gen3._formsFx
 local realChoose = FormFx and FormFx.choose
@@ -849,7 +849,7 @@ do
     local fur2 = mon("FURFROU")
     session.party = { fur2, able }
     opened = nil
-    T.check(useItem("trim-kit", fur2), "the Trim Kit is used")
+    T.check(useItem("grooming-clippers", fur2), "the Grooming Clippers are used")
     T.check(type(opened) == "table" and #opened.options == 10, "its list has the natural coat and nine trims")
     if opened then
       opened.onPick(opened.options[10])
@@ -915,7 +915,7 @@ do
   G.forms().takeNotices()
 end
 
--- ================= Ash's Hat: Battle Bond and Ash-Greninja =================
+-- ================= Ash's Cap: Battle Bond and Ash-Greninja =================
 do
   local Hd = run.loader.exports.national_dex_gen3._hiddenAbility
   local api = run.loader.exports.national_dex_gen3.abilities
@@ -923,8 +923,8 @@ do
   local gren = mon("GRENINJA", { moves = { 33 }, pp = { 35 }, maxPp = { 35 } })
   session.party = { gren, able }
   local own = gren.ability or Pokemon.abilityId(gren.species, gren.personality)
-  T.check(not useItem("ashs-hat", able), "Ash's Hat does nothing on another Pokemon")
-  T.check(useItem("ashs-hat", gren), "Ash's Hat works on a Greninja")
+  T.check(not useItem("ashs-cap", able), "Ash's Cap does nothing on another Pokemon")
+  T.check(useItem("ashs-cap", gren), "Ash's Cap works on a Greninja")
   T.eq(Pokemon.abilityName(gren.ability), "BATTLE BOND", "its ability is Battle Bond")
   T.check(api and api.hasBattleBond(gren), "(and the mod's API says so)")
   -- a knock-out that ends the battle changes nothing (a wild Pokemon: nobody is left to fight)
@@ -954,7 +954,7 @@ do
   T.eq(again.species, slot("GRENINJA_ASH"), "coming back in the same battle, it is still Ash-Greninja")
   -- for good: Battle Bond is this Greninja's hidden ability now, in place of Protean
   T.check(Hd.has(gren) and Hd.hasSpecial(gren, "battle-bond"), "its hidden ability is Battle Bond, switched on")
-  T.check(not useItem("ashs-hat", gren), "a second Hat does nothing")
+  T.check(not useItem("ashs-cap", gren), "a second Cap does nothing")
   T.eq(Pokemon.abilityName(gren.ability), "BATTLE BOND", "(still Battle Bond)")
   T.check(useItem("ability-patch", gren), "an Ability Patch switches it to its own ability")
   T.eq(gren.ability, own, "its own ability")
@@ -1125,18 +1125,18 @@ do
     isA(bench, "BURMY", "the one that stayed in the party keeps its cloak")
     T.eq(G.cloakParty(), 0, "and nothing more once the battle is over")
   end
-  -- Furfrou: the Trim Kit, trim after trim; the fur grows back in five days, or in the PC
+  -- Furfrou: the Grooming Clippers, trim after trim; the fur grows back in five days, or in the PC
   local fur = mon("FURFROU")
   session.party = { fur, able }
   local order = { "HEART", "STAR", "DIAMOND", "DEBUTANTE", "MATRON", "DANDY", "LA_REINE", "KABUKI", "PHARAOH" }
   for _, trim in ipairs(order) do
-    T.check(useItem("trim-kit", fur), "the Trim Kit works on Furfrou")
+    T.check(useItem("grooming-clippers", fur), "the Grooming Clippers work on Furfrou")
     isA(fur, "FURFROU_" .. trim, "the " .. trim .. " trim")
   end
-  T.check(useItem("trim-kit", fur), "once more")
+  T.check(useItem("grooming-clippers", fur), "once more")
   isA(fur, "FURFROU", "back to its natural coat")
-  T.check(not useItem("trim-kit", able), "the Trim Kit does nothing on another Pokemon")
-  useItem("trim-kit", fur)
+  T.check(not useItem("grooming-clippers", able), "the Grooming Clippers do nothing on another Pokemon")
+  useItem("grooming-clippers", fur)
   isA(fur, "FURFROU_HEART", "(trimmed again)")
   today.day = today.day + 4
   G.tickParty()
@@ -1145,7 +1145,7 @@ do
   G.tickParty()
   isA(fur, "FURFROU", "five days later its fur has grown back")
   today.day = today.day - 5
-  useItem("trim-kit", fur)
+  useItem("grooming-clippers", fur)
   session.party = { fur, able }
   T.check(Storage.deposit(session, 1), "a trimmed Furfrou goes in the PC")
   isA(fur, "FURFROU", "and its fur grows back there")

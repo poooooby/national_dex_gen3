@@ -52,7 +52,7 @@ return function(core, opts)
   end
   core.patched = patched
   -- An ability no species has becomes ONE Pokemon's hidden ability, for good, by an item of its
-  -- own (Ash's Hat: Battle Bond on a Greninja, in place of Protean):
+  -- own (Ash's Cap: Battle Bond on a Greninja, in place of Protean):
   -- mon.extra.national_dex_gen3.specialAbility, the ability's PokeAPI slug. Switched on and
   -- off like any hidden ability (`hiddenAbility`); it counts while the Pokemon is that species
   -- or a form of it.

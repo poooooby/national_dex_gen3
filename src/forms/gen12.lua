@@ -265,7 +265,7 @@ function Gen12Forms.new(opts)
   end
   G.offer = offer
 
-  -- The list an item with `choose` shows for this Pokemon (the Rotom Catalog, the Trim Kit),
+  -- The list an item with `choose` shows for this Pokemon (the Rotom Catalog, the Grooming Clippers),
   -- where the game can show one. -> opened, the line the item's own message shows meanwhile
   local function chooseForm(mon, it)
     local X, forms = opts.fx, G.forms()
@@ -275,9 +275,11 @@ function Gen12Forms.new(opts)
     local options = {}
     for _, c in ipairs(choices) do
       options[#options + 1] = { label = c.rule and (c.rule.label or c.rule.form) or spec.base or "Its own form",
-        note = c.rule and c.rule.note or spec.baseNote, current = c.current, rule = c.rule }
+        note = c.rule and c.rule.note or spec.baseNote, current = c.current, rule = c.rule, page = c.rule and c.rule.page or spec.basePage,
+        key = c.rule and c.rule.formKey or forms.baseKeyOf(mon) }
     end
-    local ok, opened = pcall(X.choose, { title = spec.title, options = options, onPick = function(o)
+    local ok, opened = pcall(X.choose, { title = spec.title, style = spec.style, heading = spec.heading,
+      kicker = spec.kicker, folio = spec.folio, mon = mon, options = options, onPick = function(o)
       if not o or o.current then return end
       local was = mon.species
       local done, text, rule, toForm = forms.choose(mon, it.slug, o.rule)
@@ -313,7 +315,7 @@ function Gen12Forms.new(opts)
   end
   G.patch = patch
 
-  -- An item that puts an ability no species has on a Pokemon (Ash's Hat: Battle Bond on a
+  -- An item that puts an ability no species has on a Pokemon (Ash's Cap: Battle Bond on a
   -- Greninja), and takes it off again. -> done, the line
   local function giveSpecial(mon, spec, on)
     local mech = mod.exports and mod.exports._mech

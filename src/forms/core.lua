@@ -62,7 +62,7 @@ function Forms.new(data, host)
   for _, r in ipairs(type(data) == "table" and data.rules or {}) do
     local baseKey, formKey = host.keyOf(r.base), host.keyOf(r.form)
     if baseKey ~= nil and formKey ~= nil then
-      local rule = { base = r.base, form = r.form, baseKey = baseKey, formKey = formKey, label = r.label, note = r.note,
+      local rule = { base = r.base, form = r.form, baseKey = baseKey, formKey = formKey, label = r.label, note = r.note, page = r.page,
         scope = r.scope or "kept", change = r.change or {}, revert = r.revert or {}, text = r.text or {},
         learn = r.learn, swap = r.swap, fallback = r.fallback, hp = r.hp, fx = r.fx, toBase = formKey == baseKey }
       F.rules[#F.rules + 1] = rule
@@ -308,7 +308,7 @@ function Forms.new(data, host)
 
   function F.use(mon, slug, ctx) return F.mute(use, mon, slug, ctx) end
 
-  -- An item that steps through a species' forms (`cycle`: the Rotom Catalog, the Trim Kit) lets
+  -- An item that steps through a species' forms (`cycle`: the Rotom Catalog, the Grooming Clippers) lets
   -- the player choose instead, where the game can show a list:
   --   F.choices(mon, slug) -> { { rule = the form's rule | false (its own form), current = bool } },
   --                           or nil when the item is not such an item for this Pokemon

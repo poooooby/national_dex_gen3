@@ -385,7 +385,7 @@ Forme, the FORMS page counts it as caught.
 | Hoopa | **Prison Bottle** (kept) | Hoopa Unbound | three days later, or when it is put in the PC |
 | Oricorio | **Red / Yellow / Pink / Purple Nectar** (used up) | Baile / Pom-Pom / Pa'u / Sensu Style, from any other style | another Nectar |
 | Rotom | **Rotom Catalog** (kept) | opens a list: plain Rotom or the Heat, Wash, Frost, Fan or Mow appliance, each with its type and move | choose Rotom in the list |
-| Furfrou | **Trim Kit** (kept) | opens a list: its natural coat or the Heart, Star, Diamond, Debutante, Matron, Dandy, La Reine, Kabuki or Pharaoh Trim | five days later, when it is put in the PC, or the natural coat in the list |
+| Furfrou | **Grooming Clippers** (kept) | opens a list: its natural coat or the Heart, Star, Diamond, Debutante, Matron, Dandy, La Reine, Kabuki or Pharaoh Trim | five days later, when it is put in the PC, or the natural coat in the list |
 
 **Rotom's moves.** Each appliance has its move: Overheat, Hydro Pump, Blizzard, Air Slash, Leaf
 Storm. Rotom learns it on entering the appliance if it has a free move slot (the move of the
@@ -393,7 +393,7 @@ appliance it just left makes room), and forgets it on leaving. If that would lea
 move at all, it learns Thunder Shock. With four moves already, the game asks which move to forget
 (on FireRed, LeafGreen, Ruby, Sapphire and Emerald, ask the Move Reminder).
 
-The Trim Kit is this mod's own item: in the newer games a stylist trims Furfrou.
+The Grooming Clippers are this mod's own item: in the newer games a stylist trims Furfrou.
 
 **When an item does nothing, it says why:** "It won't change at night.", "It can't change the way
 it is now." (frozen), "It needs RESHIRAM or ZEKROM in the party.", "The party is full!", "One
@@ -457,9 +457,9 @@ games; one this game cannot run is the closest ability it can, as with the regul
 **Darmanitan** with its hidden ability, **Zen Mode**, takes Zen Mode at the end of a turn with
 half its HP or less, for as long as it stays in battle, and goes back above half.
 
-### Ash-Greninja: Ash's Hat
+### Ash-Greninja: Ash's Cap
 
-Battle Bond is not an ability any Greninja has by itself, hidden or not. Use **Ash's Hat** (EVO
+Battle Bond is not an ability any Greninja has by itself, hidden or not. Use **Ash's Cap** (EVO
 EXPRESS machine, FORMS tab) on a Greninja and **Battle Bond** becomes that Greninja's hidden
 ability for good, in place of Protean, and is switched on. When it knocks a foe out and the
 battle goes on (the other Trainer has another Pokémon; never against a wild Pokémon), it becomes
@@ -467,7 +467,7 @@ battle goes on (the other Trainer has another Pokémon; never against a wild Pok
 has 20 power (and always hits three times on FireRed, LeafGreen, Ruby, Sapphire and Emerald).
 
 An Ability Patch switches that Greninja back to its own ability, and to Battle Bond again. A
-second Hat on the same Greninja does nothing. Ash's Hat is this mod's own item.
+second Cap on the same Greninja does nothing. Ash's Cap is this mod's own item.
 
 ### When a form changes on its own
 

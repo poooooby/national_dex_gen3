@@ -416,7 +416,7 @@ FORMS += [(f"DEERLING_{s}", "DEERLING", s, "deerling") for s in SEASONS]
 FORMS += [(f"SAWSBUCK_{s}", "SAWSBUCK", s, "sawsbuck") for s in SEASONS]
 FORMS += [(f"FURFROU_{s}", "FURFROU", s, "furfrou") for s in TRIMS]
 # Ash-Greninja: a Greninja with Battle Bond after it knocks a foe out (BATTLE_ONLY). Battle Bond
-# is no species' ability: Ash's Hat (data/form_changes.lua) puts it on one Greninja.
+# is no species' ability: Ash's Cap (data/form_changes.lua) puts it on one Greninja.
 FORMS += [("GRENINJA_ASH", "GRENINJA", "ASH", "greninja-ash")]
 
 # A form's one type when PokeAPI has no variety for it (lower case, PokeAPI's spelling).

@@ -89,15 +89,15 @@ local rules = {
 
   -- Rotom: the Catalog steps through the appliances and back to the light bulb. Each has its
   -- move, given up on leaving it; Thunder Shock if that leaves it with none.
-  { base = "ROTOM", form = "ROTOM_HEAT", scope = "kept", label = "Heat Rotom", note = "Electric / Fire. Learns Overheat.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_HEAT", scope = "kept", page = { tagline = "Microwave oven", features = { "Fire-type power", "Learns Overheat", "Dinner hot in seconds" }, tint = { 0.97, 0.50, 0.24 } }, label = "Heat Rotom", note = "Electric / Fire. Learns Overheat.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 315, fallback = 84, text = { change = "%s entered the microwave oven!", revert = "%s left the appliance!" } },
-  { base = "ROTOM", form = "ROTOM_WASH", scope = "kept", label = "Wash Rotom", note = "Electric / Water. Learns Hydro Pump.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_WASH", scope = "kept", page = { tagline = "Washing machine", features = { "Water-type power", "Learns Hydro Pump", "Whiter whites, every cycle" }, tint = { 0.36, 0.62, 0.95 } }, label = "Wash Rotom", note = "Electric / Water. Learns Hydro Pump.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 56, fallback = 84, text = { change = "%s entered the washing machine!", revert = "%s left the appliance!" } },
-  { base = "ROTOM", form = "ROTOM_FROST", scope = "kept", label = "Frost Rotom", note = "Electric / Ice. Learns Blizzard.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_FROST", scope = "kept", page = { tagline = "Refrigerator", features = { "Ice-type power", "Learns Blizzard", "Keeps Berries crisp for weeks" }, tint = { 0.72, 0.62, 0.95 } }, label = "Frost Rotom", note = "Electric / Ice. Learns Blizzard.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 59, fallback = 84, text = { change = "%s entered the refrigerator!", revert = "%s left the appliance!" } },
-  { base = "ROTOM", form = "ROTOM_FAN", scope = "kept", label = "Fan Rotom", note = "Electric / Flying. Learns Air Slash.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_FAN", scope = "kept", page = { tagline = "Electric fan", features = { "Flying-type power", "Learns Air Slash", "Three breezy speeds" }, tint = { 0.99, 0.84, 0.30 } }, label = "Fan Rotom", note = "Electric / Flying. Learns Air Slash.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 403, fallback = 84, text = { change = "%s entered the electric fan!", revert = "%s left the appliance!" } },
-  { base = "ROTOM", form = "ROTOM_MOW", scope = "kept", label = "Mow Rotom", note = "Electric / Grass. Learns Leaf Storm.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
+  { base = "ROTOM", form = "ROTOM_MOW", scope = "kept", page = { tagline = "Lawn mower", features = { "Grass-type power", "Learns Leaf Storm", "A tidy lawn in no time" }, tint = { 0.45, 0.80, 0.36 } }, label = "Mow Rotom", note = "Electric / Grass. Learns Leaf Storm.", fx = { "zap", colour = { 1.00, 0.62, 0.22 } }, change = { item = "rotom-catalog", keep = true, cycle = true },
     learn = 437, fallback = 84, text = { change = "%s entered the lawn mower!", revert = "%s left the appliance!" } },
 
   -- The creation trio: Origin Forme while holding its item
@@ -151,7 +151,7 @@ local rules = {
   { base = "CRAMORANT", form = "CRAMORANT_GORGING", scope = "active", fx = { "gulp" }, change = { ability = "GULP_MISSILE" } },
   { base = "CHERRIM", form = "CHERRIM_SUNSHINE", scope = "active", fx = { "bloom", colour = { 1.00, 0.70, 0.78 } }, change = { ability = "FLOWER_GIFT" } },
   { base = "MELOETTA", form = "MELOETTA_PIROUETTE", scope = "active", fx = { "spin", colour = { 1.00, 0.62, 0.30 }, turns = 2 }, change = { move = 547 } },
-  -- Ash-Greninja: a Greninja with Battle Bond (Ash's Hat gives it) that knocks a foe out
+  -- Ash-Greninja: a Greninja with Battle Bond (Ash's Cap gives it) that knocks a foe out
   -- (the same size as Greninja: it glows and changes where it stands, with no swell or shrink)
   { base = "GRENINJA", form = "GRENINJA_ASH", scope = "battle", fx = { "glow", colour = { 0.30, 0.62, 1.00 } },
     change = { ability = "BATTLE_BOND" }, text = { change = "%s became Ash-Greninja!" } },
@@ -176,13 +176,18 @@ for _, base in ipairs({ "DEERLING", "SAWSBUCK" }) do
   end
 end
 
--- Furfrou: the Trim Kit gives the next trim; its fur grows back five days later, or in the PC
-local TRIMS = { { "HEART", "Heart" }, { "STAR", "Star" }, { "DIAMOND", "Diamond" }, { "DEBUTANTE", "Debutante" },
-  { "MATRON", "Matron" }, { "DANDY", "Dandy" }, { "LA_REINE", "La Reine" }, { "KABUKI", "Kabuki" }, { "PHARAOH", "Pharaoh" } }
+-- Furfrou: the Grooming Clippers give the next trim; its fur grows back five days later, or in the PC
+-- (then the magazine page's words for the look: its caption, its advertisement, its colour;
+-- src/forms/scene.lua)
+local TRIMS = { { "HEART", "Heart", "Sweet and playful.", "Pink puffs and a heart on the tail. For the romantic.", { 0.99, 0.80, 0.86 } }, { "STAR", "Star", "Born for the stage.", "Blue stars from ear to tail. Made for the spotlight.", { 0.80, 0.90, 0.99 } },
+  { "DIAMOND", "Diamond", "Sharp and precious.", "Clean lines, bold orange. A cut above the rest.", { 0.99, 0.88, 0.76 } }, { "DEBUTANTE", "Debutante", "Ready for the ball.", "A wide sun hat and soft yellow. First ball of the season.", { 0.99, 0.95, 0.78 } },
+  { "MATRON", "Matron", "Graceful and calm.", "Rose curls, set with care. Elegance that never hurries.", { 0.95, 0.82, 0.92 } }, { "DANDY", "Dandy", "Dapper and proper.", "Top hat, green cuffs. The best-dressed on the avenue.", { 0.84, 0.95, 0.82 } },
+  { "LA_REINE", "La Reine", "Fit for a queen.", "Teal ringlets, worn high. The court is watching.", { 0.80, 0.95, 0.95 } }, { "KABUKI", "Kabuki", "Bold and dramatic.", "Red crests, strong lines. Every entrance an event.", { 0.99, 0.82, 0.80 } },
+  { "PHARAOH", "Pharaoh", "Royal and ancient.", "Blue and white bands. A look three thousand years young.", { 0.82, 0.86, 0.99 } } }
 for _, trim in ipairs(TRIMS) do
-  rules[#rules + 1] = { base = "FURFROU", form = "FURFROU_" .. trim[1], scope = "kept", label = trim[2] .. " Trim",
+  rules[#rules + 1] = { base = "FURFROU", form = "FURFROU_" .. trim[1], scope = "kept", label = trim[2] .. " Trim", note = trim[3], page = { copy = trim[4], tint = trim[5] },
     fx = { "spin", colour = { 1.00, 0.96, 0.90 }, turns = 2 },
-    change = { item = "trim-kit", keep = true, cycle = true }, revert = { days = 5, pc = true },
+    change = { item = "grooming-clippers", keep = true, cycle = true }, revert = { days = 5, pc = true },
     text = { change = "%s got the " .. trim[2] .. " Trim!", revert = "%s's fur grew back!" } }
 end
 
@@ -225,6 +230,9 @@ return {
     { slug = "rotom-catalog", id = "ROTOM_CATALOG", name = "ROTOMCATALOG", index = 978, gen2Index = 948, price = 5000,
       icon = 8, description = "A catalog of\nappliances. ROTOM\nenters the next.",
       choose = { title = "Which appliance?", prompt = "ROTOM looks through the catalog.", base = "Rotom",
+        style = "catalog", heading = "ROTOM CATALOG", kicker = "5 NEW\nMODELS!", folio = 479,
+        basePage = { tagline = "No appliance", features = { "Electric / Ghost, as it came", "Returns the appliance's move", "Free to roam the wiring" },
+          tint = { 0.45, 0.85, 0.85 } },
         baseNote = "Electric / Ghost. No appliance." },
       gen2Description = "ROTOM enters the<NEXT>next appliance." },
     { slug = "dna-splicers", id = "DNA_SPLICERS", name = "DNA SPLICERS", index = 979, gen2Index = 949, price = 8000,
@@ -245,19 +253,22 @@ return {
     { slug = "ability-patch", id = "ABILITY_PATCH", name = "ABILITYPATCH", index = 984, gen2Index = 954, price = 10000,
       icon = 14, patch = true, description = "A patch that gives\na POKeMON its\nhidden ABILITY.",
       gen2Description = "Gives a hidden<NEXT>ABILITY." },
-    -- Ash's Hat: this mod's own item. Battle Bond is no species' ability, hidden or not: only one
-    -- special Greninja has it. The Hat makes it the hidden ability of the Greninja it is used
+    -- Ash's Cap: this mod's own item. Battle Bond is no species' ability, hidden or not: only one
+    -- special Greninja has it. The Cap makes it the hidden ability of the Greninja it is used
     -- on, for good (in place of Protean), and switches it on (`special`: the species and the
     -- ability's PokeAPI slug). The Ability Patch then flips between it and the Greninja's own.
     -- Used up; a second one on the same Greninja does nothing.
-    { slug = "ashs-hat", id = "ASHS_HAT", name = "ASH'S HAT", index = 985, gen2Index = 955, price = 10000,
+    { slug = "ashs-cap", id = "ASHS_CAP", name = "ASH'S CAP", index = 985, gen2Index = 955, price = 10000,
       icon = 15, special = { base = "GRENINJA", ability = "battle-bond" },
       description = "A trainer's cap.\nGRENINJA's hidden\nABILITY: BATTLE BOND.",
       gen2Description = "GRENINJA's hidden<NEXT>ABILITY: BATTLE BOND." },
     -- (not an item of the newer games: there a stylist trims Furfrou)
-    { slug = "trim-kit", id = "TRIM_KIT", name = "TRIM KIT", index = 983, gen2Index = 953, price = 3000,
-      icon = 13, description = "Scissors and combs.\nGives FURFROU its\nnext trim.",
-      choose = { title = "Which trim?", prompt = "FURFROU waits for its trim.", base = "Natural coat" },
+    { slug = "grooming-clippers", id = "GROOMING_CLIPPERS", name = "GROOMCLIPPER", index = 983, gen2Index = 953, price = 3000,
+      icon = 13, description = "Clippers and combs.\nGives FURFROU its\nnext trim.",
+      choose = { title = "Which trim?", prompt = "FURFROU waits for its trim.", base = "Natural coat",
+        baseNote = "Fluffy, as it grows.", style = "magazine", heading = "LaFurfrou", kicker = "The Trim Issue",
+        basePage = { copy = "No stylist, no fuss. The coat every look begins with.", tint = { 0.95, 0.93, 0.88 } },
+        folio = 676 },
       gen2Description = "Gives FURFROU its<NEXT>next trim." },
   },
   rules = rules,

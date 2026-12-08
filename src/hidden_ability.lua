@@ -51,7 +51,7 @@ function H.has(mon)
 end
 
 -- An ability no species has (Battle Bond) becomes ONE Pokemon's hidden ability, for good, by
--- an item of its own (data/form_changes.lua `special = { base, ability }`: Ash's Hat on a
+-- an item of its own (data/form_changes.lua `special = { base, ability }`: Ash's Cap on a
 -- Greninja, in place of Protean):
 --     mon.extra.national_dex_gen3.specialAbility = "battle-bond"
 -- The item also switches the hidden ability on; the Ability Patch flips between it and the

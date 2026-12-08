@@ -1700,6 +1700,27 @@ python tools/build_placeholder.py        # assets/gen12 (the Gen 1/2 placeholder
 `build_species.py` empties `data/species/` before it writes, which takes `modern.lua` with it
 (`tools/build_modern_learnsets.py` writes that one): rerun that tool afterwards, or restore the file.
 
+### Item icons: one folder
+
+Every item picture the three icon sheets are built from sits in one folder, each as `<slug>.png`
+(258 files: 39 evolution items, 16 form items, 205 held items, two shared). It is third-party art
+(pokesprite, the Gen 9 Pack), so it lives OUTSIDE the mod, beside the other references:
+`../1SpriteReferences/WoobleDex Item Icons`.
+
+```bash
+python tools/build_items.py      --icons "../1SpriteReferences/WoobleDex Item Icons"   # assets/items/icons.png
+python tools/build_form_items.py --icons "../1SpriteReferences/WoobleDex Item Icons"   # assets/items/forms.png
+python tools/build_held.py       --icons "../1SpriteReferences/WoobleDex Item Icons"   # assets/items/held_icons.png
+```
+
+Each builder takes `<folder>/<slug>.png` before anything else, so a new or better picture is one
+file dropped in under the item's slug. The Grooming Clippers' and Ash's Cap's pictures
+(`grooming-clippers.png`, `ashs-cap.png`) are Wooble's own and exist only in this folder: no pack
+has them, so the collector leaves them as they are. `tools/collect_item_icons.py --pokesprite <pokesprite>/icons --gen9
+"<Gen 9 Pack>/Graphics/Items" --to <folder>` refills the folder from the packs, finding each
+picture as its builder would (form items from pokesprite's `items` folder first: `icons` has no
+Reins of Unity or Ability Patch). It overwrites a pack picture replaced by hand. All three sheets built from the folder match the shipped ones pixel for pixel (2026-12-08).
+
 Learnsets come from `build_species.VERSION_GROUPS`, newest first, by PokéAPI's version-group names
 exactly (`brilliant-diamond-shining-pearl`, no "and": a misspelt group never matches, and its
 Pokémon fall back to an older game). `build_gen12.py` keeps every move `data/gen12/moves.lua`
@@ -1954,8 +1975,8 @@ whole), and none of this was run in a live game yet.
   season a month, January spring; Gen 3 from `Rtc.hostInfo`, Gen 1/2 `os.date`);
   `change.terrain` is `F.cloak(mon, terrain)`, called for the party on `battle.ended` (Gen 3
   only: `opts.terrain` = `ConditionalEvos.terrain`; every Burmy in the party, the battle does
-  not say who fought). Furfrou: `cycle` item `trim-kit` (983 / Gold 953; an item of ours, its
-  icon borrowed in `tools/build_form_items.py` ALIAS), `revert = { days = 5, pc = true }`.
+  not say who fought). Furfrou: `cycle` item `grooming-clippers` (983 / Gold 953; an item of ours, its
+  icon by Wooble), `revert = { days = 5, pc = true }`.
 - **Moves a form decides**: `HYPERSPACE_FURY` and `IRON_HEAD` -> `BEHEMOTH` in
   `src/move_rules.lua` `BY_ID_RULE`; Gen 1/2 a `beforeMove` and a `damageMult` hook at the end of
   `src/gen12/mech/power.lua`. Behemoth Blade / Bash are not moves here: Iron Head's power.
@@ -1970,7 +1991,7 @@ whole), and none of this was run in a live game yet.
 
 - **A list to choose from** (`S.choose` / `S.input` in `src/forms/scene.lua`; `F.choices`,
   `F.choose` in the core): an item with `choose = { title, prompt, base, baseNote }` in
-  `data/form_changes.lua` (the Rotom Catalog, the Trim Kit) shows its `cycle` rules' `label` /
+  `data/form_changes.lua` (the Rotom Catalog, the Grooming Clippers) shows its `cycle` rules' `label` /
   `note` and the base. The item's use returns "kept" with `prompt` as its message; the pick is
   made in `onPick` (with its scene). Without a screen (headless, `X.choose` nil) the item steps
   to the next form as before: the unit tests switch the list off to test stepping, and test the
@@ -2011,7 +2032,7 @@ whole), and none of this was run in a live game yet.
     (`core.patched`, the same flag). `G.patch(mon)` in `src/forms/gen12.lua`.
 - **Zen Mode** on Gen 3: def id 256 (`zen-mode`), `More.endOfTurn` (`b.__ndxAbZen`): half HP ->
   `C.form(DARMANITAN_ZEN | DARMANITAN_GALAR_ZEN)`, above half back.
-- **Battle Bond** is not a hidden ability (Greninja's is Protean): see "Ash's Hat and Battle Bond".
+- **Battle Bond** is not a hidden ability (Greninja's is Protean): see "Ash's Cap and Battle Bond".
 - **Burmy**: only a Burmy sent out changes. Gen 3 notes the party SLOT of every player battler
   made (`hub.sent[b.partyIndex]` in `State.makeBattler`'s wrap: the battle works on copies, so
   identity does not find the party Pokemon; found by the Emerald driver). Gen 1/2: the Pokemon
@@ -2020,10 +2041,10 @@ whole), and none of this was run in a live game yet.
 - In-game 2026-12-08: Emerald (Patch from the party screen, Zen Mode at half HP in a battle,
   Burmy lead / bench), Red and Gold (Patch, ground): 0 failures.
 
-### Ash's Hat and Battle Bond (2026-12-08)
+### Ash's Cap and Battle Bond (2026-12-08)
 
 - Battle Bond is no species' ability (Greninja's hidden one is Protean), so it is put on ONE
-  Pokemon: item `ashs-hat` (985 / Gold 955, `special = { base = "GRENINJA", ability =
+  Pokemon: item `ashs-cap` (985 / Gold 955, `special = { base = "GRENINJA", ability =
   "battle-bond" }`) sets `mon.extra.national_dex_gen3.specialAbility = "battle-bond"`. It
   stands before a hidden ability and counts only while the Pokemon is that species or a form of
   it. Gen 3: `H.special` / `H.giveSpecial` in `src/hidden_ability.lua` (def id 257,
@@ -2035,9 +2056,9 @@ whole), and none of this was run in a live game yet.
   `giveBattleBond(mon) -> done` (idempotent; a Greninja only), `hasBattleBond(mon)`,
   `patch(mon) -> done, line` (the Ability Patch's toggle), `hasHidden(mon)`. They act on the
   Pokemon's own table, before or after it is given.
-- The Hat is for good (2026-12-08, later): `specialAbility` is the Pokemon's HIDDEN ability from
-  then on (`H.entry(slot, mon)`; Gen 1/2 `core.special` under `core.patched`), and the Hat also
-  sets `hiddenAbility`. The Ability Patch flips it as any hidden ability; a second Hat fails.
+- The Cap is for good (2026-12-08, later): `specialAbility` is the Pokemon's HIDDEN ability from
+  then on (`H.entry(slot, mon)`; Gen 1/2 `core.special` under `core.patched`), and the Cap also
+  sets `hiddenAbility`. The Ability Patch flips it as any hidden ability; a second Cap fails.
   `exports.abilities.hasBattleBond` = changed AND switched on.
 - Battle Bond only when the battle goes on (2026-12-08, owner saw it after the last foe fainted):
   Gen 3 another Pokemon with HP in the target's side's party (`st.foeParty` / `st.playerParty`,
@@ -2046,4 +2067,4 @@ whole), and none of this was run in a live game yet.
   back pictures' own poses (the pack normalises Greninja's crouch 1.167, Ash's 1.029).
 - Water Shuriken as Ash-Greninja: Gen 3 rule `WATER_SHURIKEN` (power 20 in `prepare`, `M.move.hits
   = 3` in the `Hit.run` wrap); Gen 1/2 a 4/3 `damageMult` only (its hit count is the cart effect's).
-- In-game 2026-12-08: Emerald, Red, Gold: the Hat, the knock-out, Greninja again after (0 failures).
+- In-game 2026-12-08: Emerald, Red, Gold: the Cap, the knock-out, Greninja again after (0 failures).

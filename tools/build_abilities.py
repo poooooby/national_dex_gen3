@@ -362,7 +362,7 @@ DETAILS: dict[str, str] = {
     "gulp-missile": "After Surf or Dive, Cramorant holds prey; the next time a move hits it, the attacker loses 1/4 of its max HP and its DEFENSE falls one stage. Its picture does not change.",
     "punk-rock": "Its sound moves get 1.3x power, and sound moves deal half damage to it.",
     "ice-face": "Eiscue's ice face takes the first physical hit for no damage, then breaks: DEFENSE 70, SP. DEF 50, SPEED 130 after. Hail rebuilds it. Its picture does not change.",
-    "battle-bond": "When this Greninja knocks a foe out it becomes Ash-Greninja for the rest of the battle, with Ash-Greninja's stats. No Greninja has it by itself: Ash's Hat gives it to one.",
+    "battle-bond": "When this Greninja knocks a foe out it becomes Ash-Greninja for the rest of the battle, with Ash-Greninja's stats. No Greninja has it by itself: Ash's Cap gives it to one.",
     "zen-mode": "At the end of a turn with half its HP or less, Darmanitan takes Zen Mode for as long as it stays in battle, and goes back above half. Its hidden ability: the Ability Patch gives it.",
     "hunger-switch": "Morpeko switches between Full Belly and Hangry Mode at the end of every turn; in Hangry Mode Aura Wheel is a Dark move.",
     "light-metal": "Its weight is halved for Low Kick, Grass Knot, Heavy Slam and Heat Crash.",

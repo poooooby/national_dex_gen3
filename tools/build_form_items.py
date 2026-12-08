@@ -25,9 +25,11 @@ from build_items import ICON_SIZE, find_icon, fit_cell  # noqa: E402
 # Append-only (the slug's cell number is in data/form_changes.lua).
 CELLS = ["gracidea", "reveal-glass", "zygarde-cube", "prison-bottle", "red-nectar", "yellow-nectar",
          "pink-nectar", "purple-nectar", "rotom-catalog", "dna-splicers", "n-solarizer", "n-lunarizer",
-         "reins-of-unity", "trim-kit", "ability-patch", "ashs-hat"]
-# an item the icon pack has no picture of: the icon it borrows
-ALIAS = {"trim-kit": "silk-scarf", "ashs-hat": "choice-scarf"}
+         "reins-of-unity", "grooming-clippers", "ability-patch", "ashs-cap"]
+# an item the icon packs have no picture of: the pack icon it borrows. None today: the Grooming
+# Clippers and Ash's Cap have pictures of their own (by Wooble), kept in the icons folder as
+# grooming-clippers.png / ashs-cap.png.
+ALIAS: dict[str, str] = {}
 
 
 def main() -> None:
@@ -40,7 +42,9 @@ def main() -> None:
     sheet = Image.new("RGBA", (len(CELLS) * ICON_SIZE, ICON_SIZE), (0, 0, 0, 0))
     missing = []
     for i, slug in enumerate(CELLS):
-        hit = find_icon(args.icons, ALIAS.get(slug, slug))
+        # (a picture under the item's own name wins over the one it borrows)
+        own = args.icons / f"{slug}.png"
+        hit = own if own.exists() else find_icon(args.icons, ALIAS.get(slug, slug))
         if not hit:
             missing.append(slug)
             continue
