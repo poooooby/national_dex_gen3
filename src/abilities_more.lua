@@ -276,6 +276,31 @@ local function newContext(opts)
   function C.setForm(b, base)
     b.__ndxStat = base and C.formStats(b, base) or nil
   end
+  -- A form with its own picture, types and stats (src/forms/battle_gen3.lua, reached through the
+  -- engine's hub): the battler becomes form `id` from `text`'s line on; id nil puts it back.
+  -- scope "active" (gone when it switches out) or "battle" (put back on when it returns).
+  -- Without the presenter, or for a Pokemon that is not that form's base, only the stats change
+  -- (`base`, as before) and the line is said.
+  function C.form(ad, b, id, base, text, scope)
+    local FB = C.Engine and rawget(C.Engine, "__ndxFormsBattle")
+    local done = false
+    if FB and FB.show and FB.restore then
+      if id then
+        local slot, rule = nil, nil
+        if FB.fits then slot, rule = FB.fits(b, id) end
+        if slot then
+          done = FB.show(ad, b, slot, text, { scope = scope or "active", keepAbility = true, hp = rule and rule.hp }) == true
+        end
+      else
+        done = FB.restore(ad, b, text) == true
+      end
+    end
+    if not done then
+      C.setForm(b, base)
+      if text then C.say(ad, "%s", text) end
+    end
+    return done
+  end
   -- switching a Pokemon out (the player picks the next one; the foe takes its best)
   function C.switchOut(ad, b)
     local E, st = C.Engine, ad._st
@@ -792,12 +817,10 @@ function More.install(opts)
     local key = C.moveKey(move, num)
     if key == "KINGSSHIELD" and user.__ndxAbBlade then
       user.__ndxAbBlade = nil
-      C.setForm(user, FORM.SHIELD)
-      say(ad, "Changed to Shield Forme!")
+      C.form(ad, user, nil, FORM.SHIELD, "Changed to Shield Forme!")
     elseif not C.isStatusMove(move) and not user.__ndxAbBlade then
       user.__ndxAbBlade = true
-      C.setForm(user, FORM.BLADE)
-      say(ad, "Changed to Blade Forme!")
+      C.form(ad, user, "AEGISLASH_BLADE", FORM.BLADE, "Changed to Blade Forme!")
     end
   end
   -- Dancer: another Pokemon's dance, danced again
@@ -934,17 +957,28 @@ function More.install(opts)
             hub.allowLoss = true
             ad:applyHpLoss(target, math.max(1, math.floor(ad:maxHp(target) / 8)))
             hub.allowLoss = nil
-            say(ad, "%s's disguise was busted!", who(ad, target))
+            C.form(ad, target, "MIMIKYU_BUSTED", nil, ("%s's disguise was busted!"):format(who(ad, target)), "battle")
           end
         end
         if target and target.__ndxAbIceBreak then
           target.__ndxAbIceBreak = nil
-          C.setForm(target, FORM.NOICE)
-          say(ad, "%s's ICE FACE broke!", who(ad, target))
+          C.form(ad, target, "EISCUE_NOICE", FORM.NOICE, ("%s's ICE FACE broke!"):format(who(ad, target)), "battle")
         end
         local key = X.moveKey(M.move, num)
         if ua == "GULP_MISSILE" and (key == "SURF" or key == "DIVE") and ad:hp(user) > 0 then
           user.__ndxAbGulp = ad:hp(user) * 2 > ad:maxHp(user) and "arrokuda" or "pikachu"
+          C.form(ad, user, user.__ndxAbGulp == "arrokuda" and "CRAMORANT_GULPING" or "CRAMORANT_GORGING")
+        end
+        -- Relic Song: Meloetta's other Forme, once a move
+        if key == "RELICSONG" and not M.__ndxRelicDone and ad:hp(user) > 0 then
+          M.__ndxRelicDone = true
+          if user.__ndxPirouette then
+            user.__ndxPirouette = nil
+            C.form(ad, user, nil, nil, ("%s changed Forme!"):format(who(ad, user)))
+          elseif C.form(ad, user, "MELOETTA_PIROUETTE", nil, nil) then
+            user.__ndxPirouette = true
+            say(ad, "%s changed Forme!", who(ad, user))
+          end
         end
         if not M.failed and not M.noEffect then dance(ad, user, num, M) end
       end)
@@ -1129,7 +1163,7 @@ function More.install(opts)
       if type(b) == "table" and b.__ndxAbItemAtEntry == nil then b.__ndxAbItemAtEntry = tonumber(b.item) or 0 end
       -- Ice Face broken earlier in the battle: back in as Noice (hail on entry restores it)
       if type(b) == "table" and hub.C and hub.C.ab(ad, b) == "ICE_FACE" and monState(ad, b).noice then
-        pcall(hub.C.setForm, b, FORM.NOICE)
+        pcall(hub.C.form, ad, b, "EISCUE_NOICE", FORM.NOICE, nil, "battle")
       end
       local r = switchIn(ad, b, ...)
       local X = hub.C
@@ -1504,10 +1538,11 @@ function More.onEntry(C, ad, b)
   end
   -- a form that comes back changed
   if k == "ZERO_TO_HERO" and st.__ndxAbHero and st.__ndxAbHero[b.mon] then
-    C.setForm(b, FORM.HERO)
-    if once("hero") then say(ad, "%s underwent a heroic transformation!", who(ad, b)) end
+    C.form(ad, b, "PALAFIN_HERO", FORM.HERO,
+      once("hero") and ("%s underwent a heroic transformation!"):format(who(ad, b)) or nil, "battle")
   end
   if k == "SCHOOLING" or k == "SHIELDS_DOWN" then More.formCheck(C, ad, b) end
+  if k == "FLOWER_GIFT" then More.flowerForm(C, ad, b) end
   if k == "MULTITYPE" then More.plateType(C, ad, b) end
   if k == "MIMICRY" then More.mimicry(C, ad, b) end
   if k == "SLOW_START" then
@@ -1684,26 +1719,22 @@ function More.formCheck(C, ad, b)
     local school = (tonumber(b.mon and b.mon.level) or 1) >= 20 and ad:hp(b) * 4 > ad:maxHp(b)
     if school and not b.__ndxAbSchool then
       b.__ndxAbSchool = true
-      C.setForm(b, FORM.SCHOOL)
-      C.say(ad, "%s formed a school!", C.who(ad, b))
+      C.form(ad, b, "WISHIWASHI_SCHOOL", FORM.SCHOOL, ("%s formed a school!"):format(C.who(ad, b)))
       return true
     elseif not school and b.__ndxAbSchool then
       b.__ndxAbSchool = nil
-      C.setForm(b, nil)
-      C.say(ad, "%s stopped schooling!", C.who(ad, b))
+      C.form(ad, b, nil, nil, ("%s stopped schooling!"):format(C.who(ad, b)))
       return true
     end
   elseif k == "SHIELDS_DOWN" then
     local core = ad:hp(b) * 2 <= ad:maxHp(b)
     if core and not b.__ndxAbCore then
       b.__ndxAbCore = true
-      C.setForm(b, FORM.CORE)
-      C.say(ad, "Shields Down activated!")
+      C.form(ad, b, "MINIOR_RED", FORM.CORE, "Shields Down activated!")
       return true
     elseif not core and b.__ndxAbCore then
       b.__ndxAbCore = nil
-      C.setForm(b, nil)
-      C.say(ad, "Shields Down deactivated!")
+      C.form(ad, b, nil, nil, "Shields Down deactivated!")
       return true
     end
   end
@@ -1810,7 +1841,7 @@ function More.afterHit(C, M)
       local prey = target.__ndxAbGulp
       target.__ndxAbGulp = nil
       ad:applyHpLoss(user, math.max(1, math.floor(ad:maxHp(user) / 4)))
-      say(ad, "%s spat out its catch!", who(ad, target))
+      C.form(ad, target, nil, nil, ("%s spat out its catch!"):format(who(ad, target)))
       if prey == "pikachu" then
         if ad:canApplyStatus(user, "PAR", target, {}) then
           ad:applyStatus(user, "PAR", target, { force = true })
@@ -1873,9 +1904,31 @@ function More.afterHit(C, M)
 end
 
 -- the end of the turn, per battler
+-- Flower Gift: Cherrim's Sunshine Form while the sun is out
+function More.flowerForm(C, ad, b)
+  local sun = C.weather(ad) == "SUN"
+  if sun and not b.__ndxAbSunshine then
+    if C.form(ad, b, "CHERRIM_SUNSHINE", nil, nil) then b.__ndxAbSunshine = true end
+  elseif not sun and b.__ndxAbSunshine then
+    b.__ndxAbSunshine = nil
+    C.form(ad, b, nil, nil, nil)
+  end
+end
+
 function More.endOfTurn(C, ad, b)
   local k = C.ab(ad, b)
   local who, say = C.who, C.say
+  -- Zygarde at half HP or less: Complete Forme for the rest of the battle (Power Construct)
+  if not b.__ndxComplete and ad:hp(b) > 0 and ad:hp(b) * 2 <= ad:maxHp(b) then
+    local FB = C.Engine and rawget(C.Engine, "__ndxFormsBattle")
+    if FB and FB.fits and FB.fits(b, "ZYGARDE_COMPLETE") then
+      b.__ndxComplete = true
+      say(ad, "You sense the presence of many!")
+      C.form(ad, b, "ZYGARDE_COMPLETE", nil, ("%s transformed into its Complete Forme!"):format(who(ad, b)), "battle")
+      return true
+    end
+  end
+  if k == "FLOWER_GIFT" then More.flowerForm(C, ad, b) end
   if k == "BAD_DREAMS" then
     local any = false
     for _, x in ipairs(C.foes(ad, b)) do
@@ -1897,14 +1950,14 @@ function More.endOfTurn(C, ad, b)
   end
   if k == "HUNGER_SWITCH" then
     b.__ndxAbHangry = not b.__ndxAbHangry or nil
+    if b.__ndxAbHangry then C.form(ad, b, "MORPEKO_HANGRY") else C.form(ad, b, nil) end
     return false
   end
   if k == "SCHOOLING" or k == "SHIELDS_DOWN" then return More.formCheck(C, ad, b) end
   if k == "MIMICRY" then return More.mimicry(C, ad, b) end
   if k == "ICE_FACE" and monState(ad, b).noice and C.weather(ad) == "HAIL" then
     monState(ad, b).noice = nil
-    C.setForm(b, nil)
-    say(ad, "%s's ICE FACE was restored!", who(ad, b))
+    C.form(ad, b, nil, nil, ("%s's ICE FACE was restored!"):format(who(ad, b)))
     return true
   end
   if k == "CUD_CHEW" then

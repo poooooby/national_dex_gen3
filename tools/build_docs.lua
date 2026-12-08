@@ -298,6 +298,35 @@ do
   end
 end
 
+-- the form items (data/form_changes.lua): what changes a Pokemon's form without evolving it
+local FORM_USE = {
+  gracidea = "Use it on Shaymin from the Bag, by day: it becomes Sky Forme (Grass / Flying, much faster). "
+    .. "It is not used up. It does nothing at night or while Shaymin is frozen. Sky Forme turns back to "
+    .. "Land Forme at night, when it is frozen, when it is put in the PC and when it is left at the Day Care.",
+  ["reveal-glass"] = "Use it on Tornadus, Thundurus, Landorus or Enamorus: Incarnate Forme becomes Therian Forme, "
+    .. "and the other way round. It is not used up.",
+  ["zygarde-cube"] = "Use it on Zygarde: 50% Forme becomes 10% Forme, and the other way round. It is not used up.",
+  ["prison-bottle"] = "Use it on Hoopa: it becomes Hoopa Unbound for three days, or until it is put in the PC. "
+    .. "It is not used up.",
+  ["red-nectar"] = "Use it on Oricorio in any other style: it becomes Baile Style. Used up.",
+  ["yellow-nectar"] = "Use it on Oricorio in any other style: it becomes Pom-Pom Style. Used up.",
+  ["pink-nectar"] = "Use it on Oricorio in any other style: it becomes Pa'u Style. Used up.",
+  ["purple-nectar"] = "Use it on Oricorio in any other style: it becomes Sensu Style. Used up.",
+  ["rotom-catalog"] = "Use it on Rotom: it enters the next appliance (Heat, Wash, Frost, Fan, Mow, then plain "
+    .. "Rotom again), learning that appliance's move and forgetting the last one's. It is not used up.",
+  ["dna-splicers"] = "Use it on Kyurem with Reshiram or Zekrom in the party: they fuse into White or Black Kyurem. "
+    .. "Use it on the fused Kyurem to split them again. It is not used up.",
+  ["n-solarizer"] = "Use it on Necrozma with Solgaleo in the party: they fuse into Dusk Mane Necrozma. "
+    .. "Use it again to split them. It is not used up.",
+  ["n-lunarizer"] = "Use it on Necrozma with Lunala in the party: they fuse into Dawn Wings Necrozma. "
+    .. "Use it again to split them. It is not used up.",
+  ["reins-of-unity"] = "Use it on Calyrex with Glastrier or Spectrier in the party: they join into Ice Rider or "
+    .. "Shadow Rider Calyrex. Use it again to part them. It is not used up.",
+}
+for _, it in ipairs(load("data/form_changes.lua").items) do
+  others[#others + 1] = { slug = it.slug, name = it.name, price = it.price, use = FORM_USE[it.slug] }
+end
+
 local function join(list, sep) return table.concat(list, sep) end
 
 -- the older evolution items the Red to Crystal machine sells as well (data/gen12/items.lua rows

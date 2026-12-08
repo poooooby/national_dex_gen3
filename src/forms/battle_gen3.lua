@@ -1,0 +1,260 @@
+-- Form changes inside a Gen 3 battle (src/forms/core.lua's scopes):
+--
+--   B.show(ad, b, slot, text, opts)  the battler becomes that form from its line on: species (the
+--        picture, cry, weight and real ability follow it), types, ability and, for a form that is
+--        not the Pokemon's own (opts.scope "active" | "battle"), its stats on `__ndxStat`
+--        (src/move_rules.lua and RealAbilities read them). The picture changes when the line is
+--        shown, not when the engine works the turn out: the old one is held as the display's
+--        stand-in until then (the engine's own switch-out does the same).
+--   B.restore(ad, b, text)           back to the form the battler came in as
+--
+-- Where a form lives decides what it lasts through:
+--   "active"  on the battler only: every switch builds a new battler from the party Pokemon
+--   "battle"  on the battle state too (st.__ndxForms, by party Pokemon): put back on when it
+--             comes in again (State.makeBattler, the one seam every way in uses)
+--   "kept"    on the Pokemon itself; here only its END is handled: after each action a kept form
+--             whose status rule holds (Shaymin frozen) turns back, on the battle's copy of the
+--             Pokemon, which the engine writes back when the battle ends
+-- Nothing is put on the party Pokemon by the first two, so they never reach a save.
+local B = {}
+
+local MARK = "NDX_FORM:"
+local state = {}
+
+local function req(require, name)
+  local ok, m = pcall(require, name)
+  return ok and type(m) == "table" and m or nil
+end
+
+local function partyMon(b)
+  return b and (rawget(b, "_partyMon") or b.mon)
+end
+
+local function typesOf(Pokemon, slot)
+  local t = Pokemon.types(slot)
+  return t[1], (t[2] ~= t[1]) and t[2] or nil
+end
+
+local function abilityOf(Pokemon, slot, mon)
+  local pair = Pokemon.abilities(slot)
+  local num = tonumber(mon and mon.abilityNum)
+  local ability = num and pair[num + 1]
+  if not ability or ability == 0 then ability = Pokemon.abilityId(slot, mon and mon.personality or 0) end
+  return ability
+end
+
+-- hold the picture the battler has now until its line plays
+local function holdPicture(require, b, oldSlot)
+  local Anim = req(require, "src.core.game3.battle.anim")
+  if not (Anim and Anim.present and Anim.setShown) or Anim._headless then return end
+  local ok, p = pcall(Anim.present, b.id)
+  if not (ok and p) or p.shown then return end
+  -- (its types as they were, too: what is drawn beside the box changes with the picture)
+  Anim.setShown(b.id, setmetatable({ species = oldSlot, __ndxHeldTypes = { b.type1, b.type2 or false } },
+    { __index = b }))
+end
+
+-- The types to show for a battler while its old picture is held, or nil: { type1, type2 | false }.
+-- Read by the type badges and OmniUI's cards through Healthbox.__ndxHeldTypes.
+function B.heldTypes(b)
+  local Anim = state.Anim
+  local present = Anim and Anim._present
+  local p = type(present) == "table" and type(b) == "table" and rawget(present, b.id)
+  local shown = p and p.shown
+  return shown and rawget(shown, "__ndxHeldTypes") or nil
+end
+
+-- opts.keepAbility: the form is its ability's doing (Stance Change), so the ability stays;
+-- opts.hp: the form's HP too (Zygarde Complete): the max rises and its HP with it
+local function apply(require, b, slot, withStats, opts)
+  local Pokemon = req(require, "src.core.game3.pokemon")
+  if not Pokemon then return false end
+  b.species = slot
+  if not b.transformed then
+    b.type1, b.type2 = typesOf(Pokemon, slot)
+    if not (opts and opts.keepAbility) then b.ability = abilityOf(Pokemon, slot, b.mon) end
+  end
+  if withStats then
+    local mon = b.mon or {}
+    local st = Pokemon.calcStats(slot, mon.level, mon.ivs, mon.evs, mon.personality or 0)
+    b.__ndxStat = { attack = st.attack, defense = st.defense, speed = st.speed, spAtk = st.spAtk, spDef = st.spDef }
+    local newMax, oldMax = tonumber(st.maxHp), tonumber(mon.maxHp)
+    if opts and opts.hp and newMax and oldMax and newMax > oldMax and b.__ndxFormHome then
+      b.__ndxFormHome.maxHp = oldMax
+      mon.maxHp = newMax
+      mon.hp = (tonumber(mon.hp) or 0) + (newMax - oldMax)
+      if b.maxHp ~= nil then b.maxHp = newMax end
+      if b.hp ~= nil then b.hp = mon.hp end
+    end
+  end
+  return true
+end
+
+-- opts: { scope = "active" | "battle" | "kept" (default "active"), cry = false }
+function B.show(ad, b, slot, text, opts)
+  local require = state.require
+  slot = tonumber(slot)
+  if not (require and b and slot) or b.species == slot then return false end
+  opts = opts or {}
+  local scope = opts.scope or "active"
+  local old = b.species
+  if scope ~= "kept" and not b.__ndxFormHome then
+    b.__ndxFormHome = { species = old, type1 = b.type1, type2 = b.type2, ability = b.ability, stat = b.__ndxStat }
+  end
+  holdPicture(require, b, old)
+  if not apply(require, b, slot, scope ~= "kept", opts) then return false end
+  local st = ad and (ad._st or ad.st)
+  if scope == "battle" and type(st) == "table" then
+    st.__ndxForms = st.__ndxForms or setmetatable({}, { __mode = "k" })
+    st.__ndxForms[partyMon(b)] = slot
+  end
+  if ad and text then
+    ad:say(text, MARK .. tostring(b.id) .. (opts.cry == false and "" or ":" .. slot))
+  else
+    B.reveal(b.id)
+  end
+  return true
+end
+
+function B.restore(ad, b, text)
+  local home = b and b.__ndxFormHome
+  if not home then return false end
+  local require = state.require
+  holdPicture(require, b, b.species)
+  b.species, b.type1, b.type2, b.__ndxStat = home.species, home.type1, home.type2, home.stat
+  if not b.transformed and rawget(b, "expTracedAbility") == nil then b.ability = home.ability end
+  if home.maxHp and b.mon then
+    b.mon.maxHp = home.maxHp
+    b.mon.hp = math.min(tonumber(b.mon.hp) or 0, home.maxHp)
+    if b.maxHp ~= nil then b.maxHp = home.maxHp end
+    if b.hp ~= nil then b.hp = b.mon.hp end
+  end
+  b.__ndxFormHome = nil
+  local st = ad and (ad._st or ad.st)
+  if type(st) == "table" and st.__ndxForms then st.__ndxForms[partyMon(b)] = nil end
+  if ad and text then ad:say(text, MARK .. tostring(b.id)) else B.reveal(b.id) end
+  return true
+end
+
+-- Is this battler the base of form `id` (in a rule of data/form_changes.lua)? -> the form's slot
+function B.fits(b, id)
+  local F = state.forms and state.forms()
+  local rule = F and F.byId[id]
+  if not (rule and type(b) == "table") or b.transformed then return nil end
+  local home = b.__ndxFormHome
+  local own = home and home.species or b.species
+  if own == rule.formKey then return nil end
+  local kept = F.byForm[own]                       -- (a kept form of the same base: 10% Zygarde)
+  if own ~= rule.baseKey and not (kept and kept.baseKey == rule.baseKey) then return nil end
+  return rule.formKey, rule
+end
+
+-- the line is on screen: the picture is the battler's own again
+function B.reveal(id, crySlot)
+  local require = state.require
+  local Anim = req(require, "src.core.game3.battle.anim")
+  if Anim and Anim.setShown and not Anim._headless then pcall(Anim.setShown, tonumber(id), nil) end
+  if crySlot then
+    local Audio = req(require, "src.core.game3.audio")
+    if Audio and Audio.playCry then pcall(Audio.playCry, tonumber(crySlot)) end
+  end
+end
+
+-- a kept form its status ends, for every battler; -> how many turned back
+function B.tick(st, ad)
+  local F = state.forms and state.forms()
+  local State = req(state.require, "src.core.game3.battle.state")
+  if not (F and State and st and ad) then return 0 end
+  local n = 0
+  for _, id in ipairs(State.battlerOrder(st)) do
+    local b = State.battler(st, id)
+    -- (a transformed battler's Pokemon is a stand-in with the copied species: not a form of its own)
+    local mon = b and not b.transformed and b.mon
+    if mon and not b.fainted and F.ends(mon, "status") then
+      local was = b.species
+      local done, text, rule = F.revert(mon, "status")
+      if done then
+        n = n + 1
+        if was == rule.formKey then
+          B.show(ad, b, rule.baseKey, text, { scope = "kept" })
+        end
+      end
+    end
+  end
+  return n
+end
+
+-- opts: { require, forms = function() -> core, log }
+function B.install(opts)
+  state.require, state.forms, state.log = opts.require, opts.forms, opts.log
+  local require = opts.require
+  local AnimSeq = req(require, "src.core.game3.battle.anim_seq")
+  local Engine = req(require, "src.core.game3.battle.engine")
+  local State = req(require, "src.core.game3.battle.state")
+  if not (AnimSeq and Engine and State) then return false, "no battle engine" end
+
+  -- one set of wraps for the run; each asks the copy installed last
+  local hub = rawget(Engine, "__ndxFormsBattle")
+  if not hub then
+    hub = {}
+    rawset(Engine, "__ndxFormsBattle", hub)
+    local function marked(push)
+      if type(push) ~= "function" then return push end
+      return function(text, wait, id, ...)
+        if type(id) == "string" and id:sub(1, #MARK) == MARK then
+          local who, cry = id:sub(#MARK + 1):match("^(%d+):?(%d*)$")
+          if who and hub.reveal then pcall(hub.reveal, who, cry ~= "" and cry or nil) end
+          id = nil
+        end
+        return push(text, wait, id, ...)
+      end
+    end
+    local begin, beginEvents = AnimSeq.begin, AnimSeq.beginEvents
+    AnimSeq.begin = function(result, push, ...) return begin(result, marked(push), ...) end
+    AnimSeq.beginEvents = function(events, push, ...) return beginEvents(events, marked(push), ...) end
+    local after = Engine.afterAction
+    Engine.afterAction = function(st, ad, ...)
+      if hub.tick and st and not st.over then pcall(hub.tick, st, ad) end
+      return after(st, ad, ...)
+    end
+    local make = State.makeBattler
+    State.makeBattler = function(mon, side, o, ...)
+      local b = make(mon, side, o, ...)
+      if hub.enter then pcall(hub.enter, b, o) end
+      return b
+    end
+  end
+  hub.reveal = B.reveal
+  hub.tick = B.tick
+  -- for the abilities' code (src/abilities_more.lua C.form)
+  hub.show, hub.restore, hub.fits = B.show, B.restore, B.fits
+  state.Anim = req(require, "src.core.game3.battle.anim")
+  local Healthbox = req(require, "src.core.game3.battle.healthbox")
+  if Healthbox then rawset(Healthbox, "__ndxHeldTypes", B.heldTypes) end
+  -- a form held for the battle is put back on when its Pokemon comes in again
+  hub.enter = function(b, o)
+    local st = type(o) == "table" and o.st
+    if not st then
+      local Battle = req(state.require, "src.core.game3.battle")
+      local ok, live = pcall(function() return Battle and Battle.getState and Battle.getState() end)
+      st = ok and live or nil
+    end
+    local kept = type(st) == "table" and st.__ndxForms
+    local slot = kept and b and kept[partyMon(b)]
+    local keepAbility = slot ~= nil
+    if not slot and b and b.mon then
+      -- a form a held item gives for the battle (Zacian's Rusted Sword)
+      local F = state.forms and state.forms()
+      local rule = F and F.enterRule(b.mon)
+      slot = rule and rule.formKey
+    end
+    if not slot or b.species == slot then return end
+    b.__ndxFormHome = { species = b.species, type1 = b.type1, type2 = b.type2, ability = b.ability, stat = b.__ndxStat }
+    apply(state.require, b, slot, true, { keepAbility = keepAbility })
+  end
+  return true
+end
+
+B.MARK = MARK
+B._state = state
+return B

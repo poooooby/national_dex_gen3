@@ -189,7 +189,10 @@ function TypeBadges.install(opts)
     if not (boxX and type(battler) == "table") then return end
     local okOn, on = pcall(state.enabled)
     if okOn and on == false then return end
-    local t1, t2, t3 = typeId(battler.type1), typeId(battler.type2), typeId(battler.__ndxType3)
+    -- (a form change's types show with its picture: src/forms/battle_gen3.lua holds the old ones)
+    local held = Healthbox.__ndxHeldTypes and Healthbox.__ndxHeldTypes(battler)
+    local t1, t2, t3 = typeId(held and held[1] or battler.type1),
+      typeId((held and (held[2] or nil)) or (not held and battler.type2) or nil), typeId(battler.__ndxType3)
     if t2 == t1 then t2 = nil end
     if t3 == t1 or t3 == t2 then t3 = nil end
     -- the ??? type only when it is all there is

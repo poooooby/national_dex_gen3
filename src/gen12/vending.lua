@@ -84,6 +84,8 @@ function Vending.new(opts)
   end
   local gen3 = {}
   for _, row in ipairs(opts.gen3Items or {}) do gen3[row.slug] = row end
+  -- (the form items, data/form_changes.lua: their words, and their own strip of icons)
+  for _, row in ipairs(opts.formItems or {}) do gen3[row.slug] = gen3[row.slug] or row end
   local kindOf = {}
   for _, row in ipairs(opts.items or {}) do kindOf[row.slug] = row.kind end
 
@@ -234,6 +236,27 @@ function Vending.new(opts)
       atlas.held[id] = hq
     end
     if hq then return hq, atlas.heldImage end
+    -- the form items: assets/items/forms.png, a cell each, left to right
+    local fq = atlas.form and atlas.form[id]
+    if fq == nil and opts.formItems then
+      atlas.form = atlas.form or {}
+      fq = false
+      for _, row in ipairs(opts.formItems) do
+        if row.id == id and row.icon then
+          if atlas.formImage == nil then
+            local ok, img = pcall(love.graphics.newImage, mod.path .. "/assets/items/forms.png")
+            atlas.formImage = ok and img or false
+            if atlas.formImage then pcall(img.setFilter, img, "nearest", "nearest") end
+          end
+          if atlas.formImage then
+            fq = love.graphics.newQuad(row.icon * 24, 0, 24, 24, atlas.formImage:getDimensions())
+          end
+          break
+        end
+      end
+      atlas.form[id] = fq
+    end
+    if fq then return fq, atlas.formImage end
     local q = atlas.quads[id]
     if q == nil then
       q = false

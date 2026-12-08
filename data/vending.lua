@@ -56,6 +56,10 @@ return {
                                    "auspicious-armor", "malicious-armor", "metal-alloy",
                                    "scroll-of-darkness", "scroll-of-waters",
                                    "galarica-cuff", "galarica-wreath" } },
+      -- what changes a Pokemon's form without evolving it (data/form_changes.lua)
+      { label = "FORMS", add = { "gracidea", "reveal-glass", "zygarde-cube", "prison-bottle", "rotom-catalog",
+          "red-nectar", "yellow-nectar", "pink-nectar", "purple-nectar",
+          "dna-splicers", "n-solarizer", "n-lunarizer", "reins-of-unity" } },
     },
     badges = byBadges({
       [1] = { "sachet", "whipped-dream", "cracked-pot" },
@@ -120,6 +124,14 @@ return {
       { label = "GROWTH", add = { "macho-brace", "power-weight", "power-bracer", "power-belt", "power-lens",
           "power-band", "power-anklet", "exp-share", "lucky-egg", "soothe-bell", "amulet-coin", "luck-incense",
           "cleanse-tag", "pure-incense", "smoke-ball", "everstone", "destiny-knot" } },
+      -- what a Pokemon holds to change its form (data/form_changes.lua); the Plates are in POWER
+      { label = "FORMS", add = { "griseous-core", "adamant-crystal", "lustrous-globe",
+          "wellspring-mask", "hearthflame-mask", "cornerstone-mask", "rusted-sword", "rusted-shield",
+          "shock-drive", "burn-drive", "chill-drive", "douse-drive",
+          "fighting-memory", "flying-memory", "poison-memory", "ground-memory", "rock-memory",
+          "bug-memory", "ghost-memory", "steel-memory", "fire-memory", "water-memory", "grass-memory",
+          "electric-memory", "psychic-memory", "ice-memory", "dragon-memory", "dark-memory",
+          "fairy-memory" } },
     },
     -- the strongest ones once the player has shown they can battle
     badges = byBadges({

@@ -16,6 +16,9 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 
 - 🆕 **Every Pokémon, #1–1025**, plus [128 alternate forms](docs/Form-Guide.md)
 - 🔄 **[Every evolution](docs/Evolution-Guide.md)**, including newer ones for the originals
+- 🌸 **[Form changes](docs/Evolution-Guide.md#form-changes)**: Shaymin's Gracidea, the Therian Formes, Rotom's
+  appliances, Hoopa Unbound, the Kyurem, Necrozma and Calyrex fusions, Arceus's Plates, Silvally's Memories,
+  Giratina's Origin Forme, and battle forms such as Aegislash's Blade Forme
 - ⚔️ **[Every newer move](docs/Move-Guide.md)** works for real
 - 🧬 **[Every newer ability](docs/Ability-Guide.md)** works for real
 - 🧚 **[The Fairy type](docs/Fairy-Guide.md)** and today's type chart
@@ -36,7 +39,7 @@ method ("Razor Fang", "trade", "night") and see each evolution family and how ev
 ### Items and Shopping
 
 - 🏪 **Vending machines** in the department store sell [the new items](docs/Item-Guide.md) and [TMs](docs/TM-Guide.md)
-- 🎒 **Modern held items**, evolution items, Linking Cord and Exp. Candies
+- 🎒 **Modern held items**, evolution items, Linking Cord, Exp. Candies and the form-change items
 - 🍓 **EV-lowering berries** (Pomeg, Kelpsy, Qualot, Hondew, Grepa, Tamato) lower an EV and raise friendship in every Gen 3 game
 
 <p align="center">

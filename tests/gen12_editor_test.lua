@@ -40,7 +40,7 @@ for _, version in ipairs(H.versions()) do
     .. tostring(P.ROTOM_HEAT and P.ROTOM_HEAT.name) .. ")")
 
   local forms = run.loader.exports.national_dex_gen3.listForms()
-  T.eq(#forms, 128, version .. ": 128 forms")
+  T.eq(#forms, 180, version .. ": 180 forms")
   local listed = {}
   for _, id in ipairs(Catalog.build(data, nil, version).species) do listed[id] = true end
   local bad

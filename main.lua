@@ -179,6 +179,40 @@ return function(mod)
     local okB, nB = pcall(EvBerries.register, mod, require)
     if not okB then mod.log:warn("the EV-lowering berries keep the game's own use: %s", tostring(nB)) end
   end
+  -- form changes that are not evolutions (src/forms/): the form items now (the Gracidea), what
+  -- ends a form on game.ready. `formSlots` (species id -> slot) fills once the species register.
+  local FormCore = loadSibling(mod, "src/forms/core.lua")
+  local FormChanges = FormCore and loadSibling(mod, "src/forms/gen3.lua") or nil
+  local FormBattle = FormChanges and loadSibling(mod, "src/forms/battle_gen3.lua") or nil
+  local formSlots = {}
+  -- a National move number as this game's move: the cart's own to 354, ours after
+  local formMoves
+  local function formMoveIndex(n)
+    n = tonumber(n)
+    if not n then return nil end
+    if n <= 354 then return n end
+    if not formMoves then
+      formMoves = {}
+      for _, row in ipairs(read("data/moves.lua") or {}) do
+        if row.api and row.index then formMoves[row.api] = row.index end
+      end
+    end
+    return formMoves[n]
+  end
+  if FormChanges then
+    local okF, nF = pcall(FormChanges.register, { mod = mod, require = require, log = mod.log, core = FormCore,
+      data = read("data/form_changes.lua") or {}, slots = formSlots,
+      itemIndex = function(slug) return Species.itemIndex(mod)(slug) end,
+      moveIndex = function(n) return formMoveIndex(n) end,
+      isNight = function(session)
+        local okGet, value = pcall(function() return mod.options:get("clock_source") end)
+        return Clock.isNight(session, okGet and value or "game")
+      end })
+    if not okF then
+      mod.log:warn("form changes are off: %s", tostring(nF))
+      FormChanges = nil
+    end
+  end
   -- (a form's id by its slot, filled once the forms are registered below)
   local formIdBySlot = {}
   local Dynamax = nil
@@ -217,6 +251,8 @@ return function(mod)
   for _, f in ipairs(registeredForms or {}) do
     if f.slot and f.id then formIdBySlot[f.slot] = f.id end
   end
+  for _, r in ipairs(registered or {}) do if r.id and r.slot then formSlots[r.id] = r.slot end end
+  for _, f in ipairs(registeredForms or {}) do if f.id and f.slot then formSlots[f.id] = f.slot end end
   local fixups = Fixups.new(registered, Species.itemIndex(mod), bridges, mod.log, registeredForms)
   -- a bred Manaphy lays a Phione egg (src/breeding.lua)
   local manaphySlot, phioneSlot
@@ -523,8 +559,27 @@ return function(mod)
       local all = {}
       for k, v in pairs(ExpCandies and ExpCandies.icons() or {}) do all[k] = v end
       if Dynamax then for k, v in pairs(Dynamax.icons()) do all[k] = v end end
+      if FormChanges then for k, v in pairs(FormChanges.icons()) do all[k] = v end end
       return all
     end)
+    -- a form newer than the sprite packs shows its base's picture until a pack draws it
+    if Art and Art.installLateForms then
+      local baseOf = {}
+      for _, f in ipairs(registeredForms or {}) do
+        local base = f.baseSpecies and formSlots[f.baseSpecies]
+        if f.slot and f.slot >= Art.FIRST_LATE_FORM and base then baseOf[f.slot] = base end
+      end
+      pcall(Art.installLateForms, require, baseOf)
+    end
+    -- what ends a form (the PC, the Day Care, night, a freeze) and the battle's side of it
+    if FormChanges and not inEditor then
+      local okF, doneF, whyF = pcall(FormChanges.install)
+      if not (okF and doneF) then mod.log:warn("form changes never turn back: %s", tostring(okF and whyF or doneF)) end
+      if FormBattle then
+        local okB, doneB, whyB = pcall(FormBattle.install, { require = require, forms = FormChanges.forms, log = mod.log })
+        if not (okB and doneB) then mod.log:warn("form changes in battle are off: %s", tostring(okB and whyB or doneB)) end
+      end
+    end
     if ExpCandies then pcall(ExpCandies.installMenu) end
     -- after DexPatch, which replaces the RSE screen's functions (and its Host) with its copy's
     DexRepeat.install(require)
@@ -816,6 +871,9 @@ return function(mod)
       forms = registeredForms, reader = reader, log = mod.log })
     if not okA then mod.log:warn("achievements are off: %s", tostring(errA)) end
   end
+  -- (form changes, for this mod's own tests and drivers)
+  mod.exports._forms = FormChanges
+  mod.exports._formsBattle = FormBattle
   -- the Exp. Candies' item indexes, for a mod that gives them (Dynamax Raids): { EXP_CANDY_XS = 950, ... }
   if ExpCandies then mod.exports.expCandies = ExpCandies.ids end
   -- the CLOCK SOURCE option, "game" | "device", for a mod whose days follow the same clock (Galar

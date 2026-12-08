@@ -82,6 +82,7 @@ Poison and Steel moves hit it hard. [Back to the index](Pokemon-Guide.md).
 | 38 | [Ninetales (Alola)](Form-Guide.md#ninetales-alola--38) | Ice / Fairy |
 | 78 | [Rapidash (Galar)](Form-Guide.md#rapidash-galar--78) | Psychic / Fairy |
 | 110 | [Weezing (Galar)](Form-Guide.md#weezing-galar--110) | Poison / Fairy |
+| 493 | [Arceus (Fairy)](Form-Guide.md#arceus-fairy--493) | Fairy |
 | 669 | [Flabébé (Yellow)](Form-Guide.md#flabébé-yellow--669) | Fairy |
 | 669 | [Flabébé (Orange)](Form-Guide.md#flabébé-orange--669) | Fairy |
 | 669 | [Flabébé (Blue)](Form-Guide.md#flabébé-blue--669) | Fairy |
@@ -95,6 +96,8 @@ Poison and Steel moves hit it hard. [Back to the index](Pokemon-Guide.md).
 | 671 | [Florges (Orange)](Form-Guide.md#florges-orange--671) | Fairy |
 | 671 | [Florges (Blue)](Form-Guide.md#florges-blue--671) | Fairy |
 | 671 | [Florges (White)](Form-Guide.md#florges-white--671) | Fairy |
+| 773 | [Silvally (Fairy)](Form-Guide.md#silvally-fairy--773) | Fairy |
+| 778 | [Mimikyu (Busted)](Form-Guide.md#mimikyu-busted--778) | Ghost / Fairy |
 | 869 | [Alcremie (Ruby Cream)](Form-Guide.md#alcremie-ruby-cream--869) | Fairy |
 | 869 | [Alcremie (Matcha Cream)](Form-Guide.md#alcremie-matcha-cream--869) | Fairy |
 | 869 | [Alcremie (Mint Cream)](Form-Guide.md#alcremie-mint-cream--869) | Fairy |
@@ -106,4 +109,4 @@ Poison and Steel moves hit it hard. [Back to the index](Pokemon-Guide.md).
 | 888 | [Zacian (Crowned)](Form-Guide.md#zacian-crowned--888) | Fairy / Steel |
 | 905 | [Enamorus (Therian)](Form-Guide.md#enamorus-therian--905) | Fairy / Flying |
 
-64 Pokémon (18 of them originals from #1–386) and 26 forms.
+64 Pokémon (18 of them originals from #1–386) and 29 forms.

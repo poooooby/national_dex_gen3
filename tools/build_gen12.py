@@ -473,6 +473,8 @@ def build(api: bs.API, workers: int, engine: Path) -> dict[str, Any]:
                     "form": item["form"], "baseDex": item["dex"]})
         rec["weight"] = rec["dexEntry"]["weight"]
         del rec["dexEntry"]
+        if item.get("battleOnly"):
+            rec["battleOnly"] = True
         forms.append(rec)
 
     # Modern Moves: the carts' own species' newest level-up and egg lists (#1-251, National move

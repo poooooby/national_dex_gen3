@@ -20,9 +20,41 @@
 
 local Art = {}
 
+-- The forms from this slot on were added after the sprite packs were built (Arceus's types,
+-- Aegislash's Blade Forme...). Until a pack draws one, it shows its base's picture.
+Art.FIRST_LATE_FORM = 1218
+
+-- Sprite mods that draw through the engine's own picture functions (g9-battle-sprites-gen3 wraps
+-- Pokemon.frontPic / backPic / icon for the species its atlas has, and hands the rest on): this
+-- wrap sits INSIDE theirs (it goes in on the priority-1 game.ready, before they install), so it
+-- is only reached for a picture nobody drew. A late form then asks again as its base species,
+-- from the top, so the pack answers with the base's picture instead of the engine's blank one.
+-- baseOf: { [form slot] = base slot }.
+function Art.installLateForms(require, baseOf)
+  local ok, Pokemon = pcall(require, "src.core.game3.pokemon")
+  if not (ok and type(Pokemon) == "table") then return false end
+  local hub = rawget(Pokemon, "__ndxLateForms")
+  if not hub then
+    hub = {}
+    rawset(Pokemon, "__ndxLateForms", hub)
+    for _, name in ipairs({ "frontPic", "backPic", "icon" }) do
+      local orig = Pokemon[name]
+      if type(orig) == "function" then
+        Pokemon[name] = function(species, ...)
+          local base = hub.baseOf and hub.baseOf[tonumber(species)]
+          if base then return Pokemon[name](base, ...) end
+          return orig(species, ...)
+        end
+      end
+    end
+  end
+  hub.baseOf = baseOf
+  return true
+end
+
 function Art.install(mod, registered)
-  local bySlot = {}
-  for _, r in ipairs(registered) do bySlot[r.slot] = r end
+  local bySlot, byId = {}, {}
+  for _, r in ipairs(registered) do bySlot[r.slot] = r; if r.id then byId[r.id] = r end end
   local providers = {}
 
   mod.hooks:wrap("pokemon.sprite", function(nextFn, path, ctx)
@@ -35,6 +67,18 @@ function Art.install(mod, registered)
       if ok and type(result) == "string" and result ~= ""
         and not result:lower():find("%.rgba$") then
         return result
+      end
+    end
+    -- a form added after the sprite packs were built (Art.FIRST_LATE_FORM on) that none of them
+    -- draws yet: its base's picture
+    local base = slot >= Art.FIRST_LATE_FORM and record.baseSpecies and byId[record.baseSpecies]
+    if base then
+      for _, provider in ipairs(providers) do
+        local ok, result = pcall(provider, base.id, ctx.side, base.slot, ctx.shiny == true, ctx.kind)
+        if ok and type(result) == "string" and result ~= ""
+          and not result:lower():find("%.rgba$") then
+          return result
+        end
       end
     end
     return out

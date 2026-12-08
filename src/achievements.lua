@@ -14,6 +14,11 @@ local Achievements = {}
 Achievements.NATIONAL_MAX = 1025
 Achievements.UNIT = "POKEMON"
 
+-- "Every alternate form" is the 128 a Pokemon is caught or evolved as (slots to 1217). The ones
+-- after them (Arceus's Plates, Aegislash's Blade Forme...) are only ever changed into
+-- (src/forms/), so they are no goal.
+local LAST_GOAL_FORM = 1217
+
 local function regionOf(form)
   if type(form) ~= "string" then return nil end
   for _, region in ipairs({ "ALOLA", "GALAR", "HISUI", "PALDEA" }) do
@@ -71,7 +76,7 @@ function Achievements.build(data, species, forms)
         take = region ~= nil and (e.region == nil or e.region == region)
       end
       if e.family and f.baseSpecies == e.family then take = true end
-      if take and f.id then ids[#ids + 1] = f.id end
+      if take and f.id and (tonumber(f.slot) or 0) <= LAST_GOAL_FORM then ids[#ids + 1] = f.id end
     end
     local total = #nats + #ids
     if total > 0 then

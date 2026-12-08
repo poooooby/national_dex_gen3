@@ -490,9 +490,15 @@ def fetch_forms(api: API, fetched: list[dict[str, Any]], workers: int) -> list[d
             species = api.get(f"/pokemon-species/{base.lower().replace('_', '-')}")
             base_item = {"dex": species["id"], "species": species}
         variety = next(v for v in base_item["species"]["varieties"] if v["pokemon"]["name"] == slug)
+        pokemon = api.get(variety["pokemon"]["url"])
+        one_type = form_list.FORM_TYPES.get(fid)
+        if one_type:
+            # Arceus's Plates, Silvally's Memories: the base with this one type
+            pokemon = dict(pokemon, past_types=[], types=[
+                {"slot": n + 1, "type": {"name": t}} for n, t in enumerate(one_type)])
         return {"id": fid, "base": base, "form": form, "slot": form_list.FIRST_FORM_SLOT + index,
                 "dex": base_item["dex"], "species": base_item["species"],
-                "pokemon": api.get(variety["pokemon"]["url"])}
+                "pokemon": pokemon, "battleOnly": fid in form_list.BATTLE_ONLY}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
         return list(ex.map(fetch, enumerate(form_list.FORMS)))
@@ -520,7 +526,10 @@ def form_record(item: dict[str, Any], mapper: "move_map.MoveMapper") -> dict[str
         "form": item["form"], "baseDex": item["dex"],
     })
     rec["weight"] = rec["dexEntry"]["weight"]      # hectograms; Heavy Slam / Low Kick read it
+    rec["height"] = rec["dexEntry"]["height"]      # decimetres; the sprite pack's size scaling reads it
     del rec["dexEntry"]
+    if item.get("battleOnly"):
+        rec["battleOnly"] = True
     return rec
 
 

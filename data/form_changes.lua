@@ -1,0 +1,200 @@
+-- Form changes that are not evolutions (src/forms/): a Pokemon that turns into another form of
+-- itself and back. Hand-written; the same file for every game.
+--
+-- items  the Bag items this mod registers for them. `index` is the Gen 3 item number and
+--        `gen2Index` Gold's (both are in saves: never change one); Red keys its items by id.
+--        `icon` is the item's cell in assets/items/forms.png (tools/build_form_items.py).
+--        The HELD items a rule names (Plates, Memories, the Griseous Orb...) are held items like
+--        any other: data/held_items.lua.
+-- rules  one per form:
+--   base, form   the two species ids (data/species, data/species/forms.lua). A rule whose form
+--                IS its base is the way back to the base for an item (the Red Nectar).
+--   scope        where the form lives, which decides what it lasts through:
+--                  "kept"    on the Pokemon itself: saved, kept through battles, fainting,
+--                            switching and healing, until one of `revert` holds
+--                  "battle"  for one battle, the bench included; never on the saved Pokemon
+--                  "active"  while it stays in battle: gone when it switches out or faints
+--   change       what turns the base into the form:
+--                  item    used on it from the Bag (an `items` slug); `keep` = not used up
+--                    toggle  used on the form, the same item turns it back
+--                    any     works on any other form of the species too (Oricorio's Nectars)
+--                    cycle   each use moves on to the next `cycle` form of the species, then
+--                            back to the base (Rotom's appliances)
+--                    fuse    the species that must be in the party: it is taken out of the party
+--                            and kept with the Pokemon; the item on the form gives it back
+--                    unless  what refuses the change: night, status = "FRZ"
+--                  held    while it holds this item (a held item's slug, or a list of them);
+--                          it turns back when the item is gone
+--                  knows   while it knows this move (a National move number)
+--                  ability the ability that changes it in a battle (the abilities' own code
+--                          decides when: src/abilities_more.lua, src/gen12/mech/)
+--   revert       what turns a kept form back:
+--                  night   during the night (src/clock.lua: 20:00-04:00)
+--                  status  while it has this status ("FRZ")
+--                  pc      when it is put in a PC box
+--                  daycare when it is left at the Day Care
+--                  days    this many days after the change
+--   learn        a move (National number) the form learns on changing, where a move slot is
+--                free or the form it left gave one up; forgotten when it leaves the form
+--   swap         { { base's move, form's move }, ... } exchanged on changing, and back
+--   fallback     the move it learns if a change leaves it with none
+--   hp           a battle form whose HP is the form's too (Zygarde Complete)
+--   text         change / revert lines (%s = the Pokemon's name)
+local PLATES = { FIGHTING = "fist", FLYING = "sky", POISON = "toxic", GROUND = "earth", ROCK = "stone",
+  BUG = "insect", GHOST = "spooky", STEEL = "iron", FIRE = "flame", WATER = "splash", GRASS = "meadow",
+  ELECTRIC = "zap", PSYCHIC = "mind", ICE = "icicle", DRAGON = "draco", DARK = "dread", FAIRY = "pixie" }
+local TYPES = { "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST", "STEEL", "FIRE",
+  "WATER", "GRASS", "ELECTRIC", "PSYCHIC", "ICE", "DRAGON", "DARK", "FAIRY" }
+
+local rules = {
+  -- Shaymin: the Gracidea, by day and not while frozen; back to Land Forme at night, when
+  -- frozen, in the PC and at the Day Care
+  { base = "SHAYMIN", form = "SHAYMIN_SKY", scope = "kept",
+    change = { item = "gracidea", keep = true, unless = { night = true, status = "FRZ" } },
+    revert = { night = true, status = "FRZ", pc = true, daycare = true } },
+
+  -- The Forces of Nature: the Reveal Glass, either way; nothing turns them back
+  { base = "TORNADUS", form = "TORNADUS_THERIAN", scope = "kept", change = { item = "reveal-glass", keep = true, toggle = true } },
+  { base = "THUNDURUS", form = "THUNDURUS_THERIAN", scope = "kept", change = { item = "reveal-glass", keep = true, toggle = true } },
+  { base = "LANDORUS", form = "LANDORUS_THERIAN", scope = "kept", change = { item = "reveal-glass", keep = true, toggle = true } },
+  { base = "ENAMORUS", form = "ENAMORUS_THERIAN", scope = "kept", change = { item = "reveal-glass", keep = true, toggle = true } },
+
+  -- Zygarde: the Cube between 50% and 10%; Power Construct makes either Complete for a battle
+  { base = "ZYGARDE", form = "ZYGARDE_10", scope = "kept", change = { item = "zygarde-cube", keep = true, toggle = true } },
+  { base = "ZYGARDE", form = "ZYGARDE_COMPLETE", scope = "battle", change = { ability = "POWER_CONSTRUCT" }, hp = true },
+
+  -- Hoopa: the Prison Bottle; Confined again three days later, or in the PC
+  { base = "HOOPA", form = "HOOPA_UNBOUND", scope = "kept", change = { item = "prison-bottle", keep = true },
+    revert = { days = 3, pc = true } },
+
+  -- Oricorio: a Nectar for each style, used up
+  { base = "ORICORIO", form = "ORICORIO", scope = "kept", change = { item = "red-nectar", any = true },
+    text = { change = "%s changed form!" } },
+  { base = "ORICORIO", form = "ORICORIO_POM_POM", scope = "kept", change = { item = "yellow-nectar", any = true },
+    text = { change = "%s changed form!" } },
+  { base = "ORICORIO", form = "ORICORIO_PAU", scope = "kept", change = { item = "pink-nectar", any = true },
+    text = { change = "%s changed form!" } },
+  { base = "ORICORIO", form = "ORICORIO_SENSU", scope = "kept", change = { item = "purple-nectar", any = true },
+    text = { change = "%s changed form!" } },
+
+  -- Rotom: the Catalog steps through the appliances and back to the light bulb. Each has its
+  -- move, given up on leaving it; Thunder Shock if that leaves it with none.
+  { base = "ROTOM", form = "ROTOM_HEAT", scope = "kept", change = { item = "rotom-catalog", keep = true, cycle = true },
+    learn = 315, fallback = 84, text = { change = "%s entered the microwave oven!", revert = "%s left the appliance!" } },
+  { base = "ROTOM", form = "ROTOM_WASH", scope = "kept", change = { item = "rotom-catalog", keep = true, cycle = true },
+    learn = 56, fallback = 84, text = { change = "%s entered the washing machine!", revert = "%s left the appliance!" } },
+  { base = "ROTOM", form = "ROTOM_FROST", scope = "kept", change = { item = "rotom-catalog", keep = true, cycle = true },
+    learn = 59, fallback = 84, text = { change = "%s entered the refrigerator!", revert = "%s left the appliance!" } },
+  { base = "ROTOM", form = "ROTOM_FAN", scope = "kept", change = { item = "rotom-catalog", keep = true, cycle = true },
+    learn = 403, fallback = 84, text = { change = "%s entered the electric fan!", revert = "%s left the appliance!" } },
+  { base = "ROTOM", form = "ROTOM_MOW", scope = "kept", change = { item = "rotom-catalog", keep = true, cycle = true },
+    learn = 437, fallback = 84, text = { change = "%s entered the lawn mower!", revert = "%s left the appliance!" } },
+
+  -- The creation trio: Origin Forme while holding its item
+  { base = "GIRATINA", form = "GIRATINA_ORIGIN", scope = "kept", change = { held = { "griseous-orb", "griseous-core" } } },
+  { base = "DIALGA", form = "DIALGA_ORIGIN", scope = "kept", change = { held = "adamant-crystal" } },
+  { base = "PALKIA", form = "PALKIA_ORIGIN", scope = "kept", change = { held = "lustrous-globe" } },
+
+  -- Ogerpon: the mask it holds
+  { base = "OGERPON", form = "OGERPON_WELLSPRING_MASK", scope = "kept", change = { held = "wellspring-mask" } },
+  { base = "OGERPON", form = "OGERPON_HEARTHFLAME_MASK", scope = "kept", change = { held = "hearthflame-mask" } },
+  { base = "OGERPON", form = "OGERPON_CORNERSTONE_MASK", scope = "kept", change = { held = "cornerstone-mask" } },
+
+  -- Genesect: the Drive it holds
+  { base = "GENESECT", form = "GENESECT_SHOCK", scope = "kept", change = { held = "shock-drive" } },
+  { base = "GENESECT", form = "GENESECT_BURN", scope = "kept", change = { held = "burn-drive" } },
+  { base = "GENESECT", form = "GENESECT_CHILL", scope = "kept", change = { held = "chill-drive" } },
+  { base = "GENESECT", form = "GENESECT_DOUSE", scope = "kept", change = { held = "douse-drive" } },
+
+  -- Keldeo: Resolute while it knows Secret Sword
+  { base = "KELDEO", form = "KELDEO_RESOLUTE", scope = "kept", change = { knows = 548 } },
+
+  -- Fusions. The partner leaves the party and stays with the fused Pokemon until the item is
+  -- used on it again.
+  { base = "KYUREM", form = "KYUREM_WHITE", scope = "kept", change = { item = "dna-splicers", keep = true, fuse = "RESHIRAM" },
+    swap = { { 184, 558 }, { 549, 554 } }, text = { change = "%s fused with RESHIRAM!", revert = "%s split apart!" } },
+  { base = "KYUREM", form = "KYUREM_BLACK", scope = "kept", change = { item = "dna-splicers", keep = true, fuse = "ZEKROM" },
+    swap = { { 184, 559 }, { 549, 553 } }, text = { change = "%s fused with ZEKROM!", revert = "%s split apart!" } },
+  { base = "NECROZMA", form = "NECROZMA_DUSK", scope = "kept", change = { item = "n-solarizer", keep = true, fuse = "SOLGALEO" },
+    learn = 713, text = { change = "%s fused with SOLGALEO!", revert = "%s split apart!" } },
+  { base = "NECROZMA", form = "NECROZMA_DAWN", scope = "kept", change = { item = "n-lunarizer", keep = true, fuse = "LUNALA" },
+    learn = 714, text = { change = "%s fused with LUNALA!", revert = "%s split apart!" } },
+  { base = "CALYREX", form = "CALYREX_ICE", scope = "kept", change = { item = "reins-of-unity", keep = true, fuse = "GLASTRIER" },
+    learn = 824, text = { change = "%s fused with GLASTRIER!", revert = "%s split apart!" } },
+  { base = "CALYREX", form = "CALYREX_SHADOW", scope = "kept", change = { item = "reins-of-unity", keep = true, fuse = "SPECTRIER" },
+    learn = 825, text = { change = "%s fused with SPECTRIER!", revert = "%s split apart!" } },
+
+  -- Zacian and Zamazenta: Crowned for a battle while holding the Rusted Sword / Shield
+  { base = "ZACIAN", form = "ZACIAN_CROWNED", scope = "battle", change = { held = "rusted-sword" } },
+  { base = "ZAMAZENTA", form = "ZAMAZENTA_CROWNED", scope = "battle", change = { held = "rusted-shield" } },
+
+  -- Forms an ability makes during a battle
+  { base = "AEGISLASH", form = "AEGISLASH_BLADE", scope = "active", change = { ability = "STANCE_CHANGE" } },
+  { base = "WISHIWASHI", form = "WISHIWASHI_SCHOOL", scope = "active", change = { ability = "SCHOOLING" } },
+  { base = "MINIOR", form = "MINIOR_RED", scope = "active", change = { ability = "SHIELDS_DOWN" } },
+  { base = "DARMANITAN", form = "DARMANITAN_ZEN", scope = "active", change = { ability = "ZEN_MODE" } },
+  { base = "DARMANITAN_GALAR_STANDARD", form = "DARMANITAN_GALAR_ZEN", scope = "active", change = { ability = "ZEN_MODE" } },
+  { base = "MORPEKO", form = "MORPEKO_HANGRY", scope = "active", change = { ability = "HUNGER_SWITCH" } },
+  { base = "CRAMORANT", form = "CRAMORANT_GULPING", scope = "active", change = { ability = "GULP_MISSILE" } },
+  { base = "CRAMORANT", form = "CRAMORANT_GORGING", scope = "active", change = { ability = "GULP_MISSILE" } },
+  { base = "CHERRIM", form = "CHERRIM_SUNSHINE", scope = "active", change = { ability = "FLOWER_GIFT" } },
+  { base = "MELOETTA", form = "MELOETTA_PIROUETTE", scope = "active", change = { move = 547 } },
+  { base = "PALAFIN", form = "PALAFIN_HERO", scope = "battle", change = { ability = "ZERO_TO_HERO" } },
+  { base = "EISCUE", form = "EISCUE_NOICE", scope = "battle", change = { ability = "ICE_FACE" } },
+  { base = "MIMIKYU", form = "MIMIKYU_BUSTED", scope = "battle", change = { ability = "DISGUISE" } },
+}
+
+-- Arceus's Plates and Silvally's Memories: the type of what it holds
+for _, t in ipairs(TYPES) do
+  rules[#rules + 1] = { base = "ARCEUS", form = "ARCEUS_" .. t, scope = "kept",
+    change = { held = PLATES[t] .. "-plate" } }
+end
+for _, t in ipairs(TYPES) do
+  rules[#rules + 1] = { base = "SILVALLY", form = "SILVALLY_" .. t, scope = "kept",
+    change = { held = t:lower() .. "-memory" } }
+end
+
+return {
+  items = {
+    { slug = "gracidea", id = "GRACIDEA", name = "GRACIDEA", index = 970, gen2Index = 940, price = 3000,
+      icon = 0, description = "A flower sometimes\nbundled in bouquets\nto show gratitude.",
+      gen2Description = "A flower given to<NEXT>show gratitude." },
+    { slug = "reveal-glass", id = "REVEAL_GLASS", name = "REVEAL GLASS", index = 971, gen2Index = 941, price = 5000,
+      icon = 1, description = "A glass that shows\nthe truth. It turns a\nFORCE OF NATURE.",
+      gen2Description = "Changes a FORCE<NEXT>OF NATURE's form." },
+    { slug = "zygarde-cube", id = "ZYGARDE_CUBE", name = "ZYGARDE CUBE", index = 972, gen2Index = 942, price = 5000,
+      icon = 2, description = "Holds ZYGARDE's\nCells. It changes\nZYGARDE's Forme.",
+      gen2Description = "Changes ZYGARDE's<NEXT>Forme." },
+    { slug = "prison-bottle", id = "PRISON_BOTTLE", name = "PRISONBOTTLE", index = 973, gen2Index = 943, price = 5000,
+      icon = 3, description = "A bottle said to\nseal away HOOPA's\npower. Unbinds it.",
+      gen2Description = "Unbinds HOOPA for<NEXT>three days." },
+    { slug = "red-nectar", id = "RED_NECTAR", name = "RED NECTAR", index = 974, gen2Index = 944, price = 300,
+      icon = 4, description = "A flower nectar.\nIt makes ORICORIO\nBaile Style.",
+      gen2Description = "Makes ORICORIO<NEXT>Baile Style." },
+    { slug = "yellow-nectar", id = "YELLOW_NECTAR", name = "YELLO NECTAR", index = 975, gen2Index = 945, price = 300,
+      icon = 5, description = "A flower nectar.\nIt makes ORICORIO\nPom-Pom Style.",
+      gen2Description = "Makes ORICORIO<NEXT>Pom-Pom Style." },
+    { slug = "pink-nectar", id = "PINK_NECTAR", name = "PINK NECTAR", index = 976, gen2Index = 946, price = 300,
+      icon = 6, description = "A flower nectar.\nIt makes ORICORIO\nPa'u Style.",
+      gen2Description = "Makes ORICORIO<NEXT>Pa'u Style." },
+    { slug = "purple-nectar", id = "PURPLE_NECTAR", name = "PURPL NECTAR", index = 977, gen2Index = 947, price = 300,
+      icon = 7, description = "A flower nectar.\nIt makes ORICORIO\nSensu Style.",
+      gen2Description = "Makes ORICORIO<NEXT>Sensu Style." },
+    { slug = "rotom-catalog", id = "ROTOM_CATALOG", name = "ROTOMCATALOG", index = 978, gen2Index = 948, price = 5000,
+      icon = 8, description = "A catalog of\nappliances. ROTOM\nenters the next.",
+      gen2Description = "ROTOM enters the<NEXT>next appliance." },
+    { slug = "dna-splicers", id = "DNA_SPLICERS", name = "DNA SPLICERS", index = 979, gen2Index = 949, price = 8000,
+      icon = 9, description = "Fuses KYUREM with\nRESHIRAM or ZEKROM,\nand splits them.",
+      gen2Description = "Fuses KYUREM, or<NEXT>splits it again." },
+    { slug = "n-solarizer", id = "N_SOLARIZER", name = "N-SOLARIZER", index = 980, gen2Index = 950, price = 8000,
+      icon = 10, description = "Fuses NECROZMA with\nSOLGALEO, and\nsplits them.",
+      gen2Description = "Fuses NECROZMA and<NEXT>SOLGALEO." },
+    { slug = "n-lunarizer", id = "N_LUNARIZER", name = "N-LUNARIZER", index = 981, gen2Index = 951, price = 8000,
+      icon = 11, description = "Fuses NECROZMA with\nLUNALA, and\nsplits them.",
+      gen2Description = "Fuses NECROZMA and<NEXT>LUNALA." },
+    { slug = "reins-of-unity", id = "REINS_OF_UNITY", name = "UNITY REINS", index = 982, gen2Index = 952, price = 8000,
+      icon = 12, description = "Joins CALYREX with\nits steed, and\nparts them.",
+      gen2Description = "Joins CALYREX and<NEXT>its steed." },
+  },
+  rules = rules,
+}

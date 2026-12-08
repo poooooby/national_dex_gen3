@@ -369,6 +369,46 @@ CONDITIONAL_CROSSGEN = [
     {"method": "EVO_LEVEL", "level": 31, "target": 899, "source": 234},  # Stantler -> Wyrdeer
 ]
 
-assert len(FORMS) == 128, len(FORMS)
+# ---- forms a Pokemon changes into and out of (src/forms/, data/form_changes.lua), added
+# 2026-12-07 at the owner's call. The slots above are the first 128; these follow.
+#
+# Arceus's Plates and Silvally's Memories: the base's data with one type (the order is the
+# Plates' own, the sprite pack's _1.._18 less the ??? type).
+TYPE_FORMS = ["FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST", "STEEL", "FIRE",
+              "WATER", "GRASS", "ELECTRIC", "PSYCHIC", "ICE", "DRAGON", "DARK", "FAIRY"]
+FORMS += [(f"ARCEUS_{t}", "ARCEUS", t, "arceus") for t in TYPE_FORMS]
+FORMS += [(f"SILVALLY_{t}", "SILVALLY", t, "silvally") for t in TYPE_FORMS]
+FORMS += [
+    # held-item and known-move forms that last outside a battle
+    ("KELDEO_RESOLUTE", "KELDEO", "RESOLUTE", "keldeo-resolute"),
+    ("GENESECT_SHOCK", "GENESECT", "SHOCK", "genesect"),
+    ("GENESECT_BURN", "GENESECT", "BURN", "genesect"),
+    ("GENESECT_CHILL", "GENESECT", "CHILL", "genesect"),
+    ("GENESECT_DOUSE", "GENESECT", "DOUSE", "genesect"),
+    # forms that only exist during a battle (BATTLE_ONLY, below)
+    ("AEGISLASH_BLADE", "AEGISLASH", "BLADE", "aegislash-blade"),
+    ("WISHIWASHI_SCHOOL", "WISHIWASHI", "SCHOOL", "wishiwashi-school"),
+    ("MINIOR_RED", "MINIOR", "RED", "minior-red"),                    # the Core
+    ("PALAFIN_HERO", "PALAFIN", "HERO", "palafin-hero"),
+    ("EISCUE_NOICE", "EISCUE", "NOICE", "eiscue-noice"),
+    ("MIMIKYU_BUSTED", "MIMIKYU", "BUSTED", "mimikyu-busted"),
+    ("DARMANITAN_ZEN", "DARMANITAN", "ZEN", "darmanitan-zen"),
+    ("DARMANITAN_GALAR_ZEN", "DARMANITAN", "GALAR_ZEN", "darmanitan-galar-zen"),
+    ("MORPEKO_HANGRY", "MORPEKO", "HANGRY", "morpeko-hangry"),
+    ("CRAMORANT_GULPING", "CRAMORANT", "GULPING", "cramorant-gulping"),
+    ("CRAMORANT_GORGING", "CRAMORANT", "GORGING", "cramorant-gorging"),
+    ("CHERRIM_SUNSHINE", "CHERRIM", "SUNSHINE", "cherrim"),
+    ("MELOETTA_PIROUETTE", "MELOETTA", "PIROUETTE", "meloetta-pirouette"),
+]
+
+# A form's one type when PokeAPI has no variety for it (lower case, PokeAPI's spelling).
+FORM_TYPES = {f"{base}_{t}": [t.lower()] for base in ("ARCEUS", "SILVALLY") for t in TYPE_FORMS}
+# Forms no saved Pokemon is ever in: a battle shows them and ends them. Kept out of the
+# "every form" counts and the Pokedex's FORMS page.
+BATTLE_ONLY = {"AEGISLASH_BLADE", "WISHIWASHI_SCHOOL", "MINIOR_RED", "PALAFIN_HERO", "EISCUE_NOICE",
+               "MIMIKYU_BUSTED", "DARMANITAN_ZEN", "DARMANITAN_GALAR_ZEN", "MORPEKO_HANGRY",
+               "CRAMORANT_GULPING", "CRAMORANT_GORGING", "CHERRIM_SUNSHINE", "MELOETTA_PIROUETTE"}
+
+assert len(FORMS) == 128 + 34 + 5 + 13, len(FORMS)
 assert len({f[0] for f in FORMS}) == len(FORMS), "duplicate form id"
 assert FIRST_FORM_SLOT + len(FORMS) - 1 < SLOT_CAP

@@ -83,6 +83,38 @@ return function(core, opts)
     end
     return out
   end
+  -- A form with its own picture, types and stats (src/forms/battle_red.lua / battle_gold.lua,
+  -- which the mod exports once the forms are set up): the battler becomes form `id` with `text`;
+  -- id nil puts it back. scope "active" (gone when it switches out) or "battle" (back on when
+  -- it returns). Only for the form's own base species; otherwise, and without the presenter,
+  -- the line alone is said (the caller's stat block still applies). -> shown
+  local function form(A, b, id, text, scope)
+    local done = false
+    pcall(function()
+      local ex = opts.mod and opts.mod.exports
+      local P, host = ex and ex._formsBattle, ex and ex._forms
+      local F = host and host.forms and host.forms()
+      if not (P and F and A.battle and b) then return end
+      if id == nil then
+        done = P.restore(A.battle, b, text) == true
+        return
+      end
+      local rule = F.byId[id]
+      if not rule then return end
+      local own
+      if A.gen == 1 then
+        own = b.mon and b.mon.species
+      else
+        local pre = type(b.volatile) == "table" and b.volatile.preTransform
+        own = type(pre) == "table" and pre.species or b.species
+      end
+      local kept = F.byForm[own]
+      if own ~= rule.baseKey and not (kept and kept.baseKey == rule.baseKey) then return end
+      done = P.show(A.battle, b, rule.formKey, text, { scope = scope or "active" }) == true
+    end)
+    if not done and text then A:say(text) end
+    return done
+  end
   local FORM = {
     BLADE = { attack = 140, defense = 50, spAtk = 140, spDef = 50, speed = 60 },        -- Aegislash
     HERO = { attack = 160, defense = 97, spAtk = 106, spDef = 87, speed = 100 },        -- Palafin
@@ -434,6 +466,7 @@ return function(core, opts)
         if tid == "GULPMISSILE" and A:vol(t).gulp then
           local prey = A:vol(t).gulp
           A:vol(t).gulp = nil
+          form(A, t, nil)
           if not core:ask("noIndirect", A, u) then
             A:damage(u, math.max(1, math.floor(A:maxHp(u) / 4)),
               { text = A:text("%s was hit by %s's catch!", A:name(u), A:name(t)) })
@@ -455,6 +488,18 @@ return function(core, opts)
     -- Gulp Missile: Surf or Dive catches prey (an Arrokuda above half HP, else a Pikachu)
     if ab(A, u) == "GULPMISSILE" and (moveId == "SURF" or moveId == "DIVE") and A:hp(u) > 0 then
       A:vol(u).gulp = (A:hp(u) * 2 > A:maxHp(u)) and "ARROKUDA" or "PIKACHU"
+      form(A, u, A:vol(u).gulp == "ARROKUDA" and "CRAMORANT_GULPING" or "CRAMORANT_GORGING")
+    end
+    -- Relic Song: Meloetta's other Forme
+    if moveId == "RELIC_SONG" and A:hp(u) > 0 then
+      local v = A:vol(u)
+      if v.pirouette then
+        v.pirouette = nil
+        form(A, u, nil, A:text("%s changed Forme!", A:name(u)))
+      elseif form(A, u, "MELOETTA_PIROUETTE") then
+        v.pirouette = true
+        say(A, "%s changed Forme!", A:name(u))
+      end
     end
     -- Pressure: a foe's move costs one PP more
     if t and t ~= u and ab(A, t) == "PRESSURE" then
@@ -476,11 +521,11 @@ return function(core, opts)
       local v = A:vol(u)
       if moveId == "KINGS_SHIELD" and v.blade then
         v.blade, v.statOver = nil, nil
-        say(A, "%s changed to Shield Forme!", A:name(u))
+        form(A, u, nil, A:text("%s changed to Shield Forme!", A:name(u)))
       elseif (m.power or 0) > 0 and not v.blade then
         v.blade = true
         v.statOver = formStats(A, u, FORM.BLADE)
-        say(A, "%s changed to Blade Forme!", A:name(u))
+        form(A, u, "AEGISLASH_BLADE", A:text("%s changed to Blade Forme!", A:name(u)))
       end
     end
   end)
@@ -549,9 +594,9 @@ return function(core, opts)
     if id == "DISGUISE" then
       say(A, "Its disguise served it as a decoy!")
       if not core:ask("noIndirect", A, t) then A:damage(t, math.max(1, math.floor(A:maxHp(t) / 8))) end
-      say(A, "%s's disguise was busted!", A:name(t))
+      form(A, t, "MIMIKYU_BUSTED", A:text("%s's disguise was busted!", A:name(t)), "battle")
     else
-      say(A, "%s's %s!", A:name(t), nameOf(id))
+      form(A, t, "EISCUE_NOICE", A:text("%s's %s!", A:name(t), nameOf(id)), "battle")
     end
     return 0
   end)
@@ -716,11 +761,17 @@ return function(core, opts)
       local zen = A:hp(b) * 2 <= A:maxHp(b)
       if zen and not v.zen then
         v.zen, v.zenTypes, v.statOver = true, A:types(b), formStats(A, b, FORM.ZEN)
-        A:setTypes(b, { "FIRE", "PSYCHIC" })
-        say(A, "%s transformed!", A:name(b))
+        local line = A:text("%s transformed!", A:name(b))
+        if form(A, b, "DARMANITAN_ZEN") or form(A, b, "DARMANITAN_GALAR_ZEN") then
+          v.zenShown, v.statOver = true, nil
+          A:say(line)
+        else
+          A:setTypes(b, { "FIRE", "PSYCHIC" })
+          A:say(line)
+        end
       elseif not zen and v.zen then
-        A:setTypes(b, v.zenTypes or { "FIRE" })
-        v.zen, v.zenTypes, v.statOver = nil, nil, nil
+        if v.zenShown then form(A, b, nil) else A:setTypes(b, v.zenTypes or { "FIRE" }) end
+        v.zen, v.zenTypes, v.statOver, v.zenShown = nil, nil, nil, nil
         say(A, "%s transformed!", A:name(b))
       end
     elseif id == "SCHOOLING" then
@@ -728,10 +779,38 @@ return function(core, opts)
       local school = (A:level(b) or 1) >= 20 and A:hp(b) * 4 > A:maxHp(b)
       if school and not v.school then
         v.school, v.statOver = true, formStats(A, b, FORM.SCHOOL)
-        say(A, "%s formed a school!", A:name(b))
+        form(A, b, "WISHIWASHI_SCHOOL", A:text("%s formed a school!", A:name(b)))
       elseif not school and v.school then
         v.school, v.statOver = nil, nil
-        say(A, "%s stopped schooling!", A:name(b))
+        form(A, b, nil, A:text("%s stopped schooling!", A:name(b)))
+      end
+    elseif id == "SHIELDSDOWN" then
+      -- Minior: its Core at half HP or less
+      local v = A:vol(b)
+      local core2 = A:hp(b) * 2 <= A:maxHp(b)
+      if core2 and not v.coreShown then
+        if form(A, b, "MINIOR_RED") then v.coreShown = true; say(A, "Shields Down activated!") end
+      elseif not core2 and v.coreShown then
+        v.coreShown = nil
+        form(A, b, nil, A:text("Shields Down deactivated!"))
+      end
+    elseif id == "FLOWERGIFT" then
+      -- Cherrim: Sunshine Form while the sun is out
+      local v = A:vol(b)
+      local sun = A:weather() == "sun"
+      if sun and not v.sunshine then
+        if form(A, b, "CHERRIM_SUNSHINE") then v.sunshine = true end
+      elseif not sun and v.sunshine then
+        v.sunshine = nil
+        form(A, b, nil)
+      end
+    end
+    -- Zygarde at half HP or less: Complete Forme for the rest of the battle
+    if A:hp(b) > 0 and A:hp(b) * 2 <= A:maxHp(b) and not A:vol(b).complete then
+      A:vol(b).complete = true
+      if form(A, b, "ZYGARDE_COMPLETE", nil, "battle") then
+        say(A, "You sense the presence of many!")
+        say(A, "%s transformed into its Complete Forme!", A:name(b))
       end
     end
   end
@@ -755,6 +834,14 @@ return function(core, opts)
       if UNNERVING[pid] then local o = A:foe(prev); if o then A:vol(o).unnerved = nil end end
     end
     local b = ev.battler
+    -- a form a held item gives for the battle (Zacian's Rusted Sword)
+    pcall(function()
+      local ex = opts.mod and opts.mod.exports
+      local host = ex and ex._forms
+      local F = host and host.forms and host.forms()
+      local rule = F and b and F.enterRule(A:mon(b))
+      if rule then form(A, b, rule.form, nil, "battle") end
+    end)
     if not b or A:hp(b) <= 0 then return end
     local id = ab(A, b)
     if not id then return end
@@ -804,7 +891,7 @@ return function(core, opts)
       say(A, "All screens on the field were cleansed!")
     elseif id == "ZEROTOHERO" and f.heroes and f.heroes[A:mon(b)] then
       A:vol(b).statOver = formStats(A, b, FORM.HERO)
-      say(A, "%s underwent a heroic transformation!", A:name(b))
+      form(A, b, "PALAFIN_HERO", A:text("%s underwent a heroic transformation!", A:name(b)), "battle")
     end
     retype(A, b)
   end)
@@ -840,6 +927,7 @@ return function(core, opts)
         elseif id == "HUNGERSWITCH" then
           local v = A:vol(b)
           v.hangry = not v.hangry
+          if v.hangry then form(A, b, "MORPEKO_HANGRY") else form(A, b, nil) end
         elseif id == "CUDCHEW" then
           local v = A:vol(b)
           if v.cud and v.cud.turn < A:turn() and not A:item(b) and core.heldBerry then

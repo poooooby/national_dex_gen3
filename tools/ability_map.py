@@ -250,6 +250,7 @@ CLOSEST: dict[str, tuple[int, str]] = {
     "as-one-spectrier": (PRESSURE, "Unnerve + Grim Neigh; legendary"),
     "minds-eye": (KEEN_EYE, "ignores evasion / accuracy drops"),
     "power-construct": (PRESSURE, "legendary form change"),
+    "battle-bond": (PRESSURE, "form change after a knockout"),
 }
 
 

@@ -451,6 +451,26 @@ return function(mod, loadSibling)
     mod.log:info("Exp. Candies: %d", #candyState.registered)
   end
 
+  -- form changes that are not evolutions (src/forms/): the form items (the Gracidea) and what
+  -- turns a form back; the battle's side is src/forms/battle_red.lua / battle_gold.lua
+  local FormCore = loadSibling(mod, "src/forms/core.lua")
+  local FormHost = FormCore and loadSibling(mod, "src/forms/gen12.lua")
+  local formData = FormHost and loadSibling(mod, "data/form_changes.lua")
+  local formState
+  if formData and speciesState and Clock then
+    local okF, errF = pcall(function()
+      formState = FormHost.new({ mod = mod, generation = generation, require = require, core = FormCore,
+        data = formData, clock = Clock, log = mod.log, moveId = directMove })
+      formState.register()
+      formState.install()
+      local FormBattle = loadSibling(mod, generation == 1 and "src/forms/battle_red.lua" or "src/forms/battle_gold.lua")
+      if FormBattle then FormBattle.install({ mod = mod, require = require, forms = formState.forms, log = mod.log }) end
+      mod.exports._forms, mod.exports._formsBattle = formState, FormBattle
+    end)
+    if okF then mod.log:info("form changes: %d rule(s), %d item(s)", #(formData.rules or {}), #formState.items)
+    else mod.log:warn("form changes are off: %s", tostring(errF)); formState = nil end
+  end
+
   if vendingOn and itemState then
     local okV, err = pcall(function()
       local BadgeIds = loadSibling(mod, "src/gen12/type_badges.lua")
@@ -472,6 +492,7 @@ return function(mod, loadSibling)
         machines = vendingData, screen = vendingScreen, items = itemRows, itemId = itemId, held = heldRows,
         tms = tmState and tmRows or {}, moves = loadSibling(mod, "data/moves.lua"),
         gen3Items = loadSibling(mod, "data/items.lua"), icons = loadSibling(mod, "data/item_icons.lua"),
+        formItems = formState and formData.items or nil,
         typeId = BadgeIds and BadgeIds.idOf, hookSlot = HookSlot })
       V.registerSprites()
       V.install()
@@ -665,7 +686,7 @@ return function(mod, loadSibling)
     for _, entry in ipairs(speciesState.forms) do
       local r = entry.data
       forms[#forms + 1] = { id = entry.id, form = r.form, baseSpecies = entry.base or r.baseSpecies,
-        baseDex = r.baseDex }
+        baseDex = r.baseDex, slot = r.slot }
     end
     local okA, errA = pcall(Achievements.install, mod, { data = achievementRows, species = species,
       forms = forms, reader = reader, log = mod.log })

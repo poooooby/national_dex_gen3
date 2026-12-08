@@ -54,6 +54,18 @@ function Art.installPictures(mod, species)
         return result
       end
     end
+    -- a form added after the sprite packs were built (slots 1218+: Arceus's types, Blade Forme...)
+    -- that none of them draws yet: its base's picture, not the placeholder
+    local base = (tonumber(entry.data.slot) or 0) >= 1218 and entry.data.baseSpecies and byId[entry.data.baseSpecies]
+    if base then
+      for _, provider in ipairs(providers) do
+        local ok, result = pcall(provider, base.id, ctx.side, base.data.slot, ctx.shiny == true, ctx.kind)
+        if ok and type(result) == "string" and result ~= "" then
+          ctx.trueColor = true
+          return result
+        end
+      end
+    end
     return out
   end)
   return {

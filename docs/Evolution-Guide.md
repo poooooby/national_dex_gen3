@@ -351,14 +351,114 @@ Pokémon evolving in that region, and the regions are not part of these games. T
 birds (Articuno, Zapdos, Moltres) never evolve. Every regional form except the Galarian birds
 and Hisuian Typhlosion can turn up in the wild with WoobleSpawns.
 
+## Form changes
+
+Some Pokémon can switch between forms of themselves without evolving. It is the same Pokémon
+before and after: its level, IVs, nature, nickname and lost HP stay, and its stats, type, ability
+and the moves it learns from then on become the form's. This works on every game, Red to Emerald.
+
+The Bag items are sold by the **EVO EXPRESS** vending machine (FORMS tab), the held items by the
+**HELD EXPRESS** machine (FORMS tab; the Plates are under POWER).
+
+### Shaymin and the Gracidea
+
+Use the **Gracidea** on Shaymin from the Bag. Shaymin becomes **Sky Forme** (Grass / Flying, much
+faster, Serene Grace). The Gracidea is not used up.
+
+| | |
+|---|---|
+| The Gracidea works | by day, on a Land Forme Shaymin |
+| It does nothing | at night, or while Shaymin is frozen |
+| Sky Forme stays through | battles, fainting, switching, healing and saving |
+| Sky Forme turns back to Land Forme | when night falls, when it is frozen (in a battle too), when it is put in the PC, and when it is left at the Day Care |
+
+Night is 20:00 to 04:00 by [the clock the game reads](#which-clock-the-game-reads). On Gold,
+Silver and Crystal it is the game's own night. Once the Pokédex has seen your Shaymin as Sky
+Forme, the FORMS page counts it as caught.
+
+### Items used from the Bag
+
+| Pokémon | Item | What it does | What turns it back |
+|---|---|---|---|
+| Tornadus, Thundurus, Landorus, Enamorus | **Reveal Glass** (kept) | Incarnate Forme ⇄ Therian Forme | the Reveal Glass again |
+| Zygarde | **Zygarde Cube** (kept) | 50% Forme ⇄ 10% Forme | the Cube again |
+| Hoopa | **Prison Bottle** (kept) | Hoopa Unbound | three days later, or when it is put in the PC |
+| Oricorio | **Red / Yellow / Pink / Purple Nectar** (used up) | Baile / Pom-Pom / Pa'u / Sensu Style, from any other style | another Nectar |
+| Rotom | **Rotom Catalog** (kept) | each use moves on to the next appliance: Heat, Wash, Frost, Fan, Mow, then plain Rotom | keep using the Catalog |
+
+**Rotom's moves.** Each appliance has its move: Overheat, Hydro Pump, Blizzard, Air Slash, Leaf
+Storm. Rotom learns it on entering the appliance if it has a free move slot (the move of the
+appliance it just left makes room), and forgets it on leaving. If that would leave Rotom with no
+move at all, it learns Thunder Shock.
+
+### Fusions
+
+Use the item on the first Pokémon while its partner is in your party. The partner leaves the
+party and stays with the fused Pokémon, in the PC too. Use the item on the fused Pokémon to split
+them: the partner comes back as it was, so you need a free party slot.
+
+| Pokémon | Item (kept) | Partner | Fused form | Moves |
+|---|---|---|---|---|
+| Kyurem | **DNA Splicers** | Reshiram | White Kyurem | Scary Face becomes Fusion Flare, Glaciate becomes Ice Burn, and back |
+| Kyurem | **DNA Splicers** | Zekrom | Black Kyurem | Scary Face becomes Fusion Bolt, Glaciate becomes Freeze Shock, and back |
+| Necrozma | **N-Solarizer** | Solgaleo | Dusk Mane Necrozma | learns Sunsteel Strike if a slot is free; forgets it on splitting |
+| Necrozma | **N-Lunarizer** | Lunala | Dawn Wings Necrozma | learns Moongeist Beam the same way |
+| Calyrex | **Reins of Unity** | Glastrier | Ice Rider Calyrex | learns Glacial Lance the same way |
+| Calyrex | **Reins of Unity** | Spectrier | Shadow Rider Calyrex | learns Astral Barrage the same way |
+
+With both partners in the party, Kyurem and Calyrex fuse with the one listed first above.
+Do not trade a fused Pokémon over a link cable: the trade does not carry its partner.
+
+### Held items
+
+The Pokémon is in the form while it holds the item, and turns back when the item is taken away.
+Giving or taking the item changes it at once on FireRed to Emerald, and within a few steps on Red
+to Crystal.
+
+| Pokémon | Held item | Form |
+|---|---|---|
+| Giratina | Griseous Orb or Griseous Core | Origin Forme |
+| Dialga | Adamant Crystal | Origin Forme |
+| Palkia | Lustrous Globe | Origin Forme |
+| Ogerpon | Wellspring / Hearthflame / Cornerstone Mask | that mask's form |
+| Arceus | any of the 17 Plates | that Plate's type |
+| Silvally | any of the 17 Memories | that Memory's type; Multi-Attack takes the type too (FireRed to Emerald) |
+| Genesect | Shock / Burn / Chill / Douse Drive | that Drive's look; Techno Blast takes its type (FireRed to Emerald) |
+| Zacian | Rusted Sword | Crowned Sword, **in battle only** |
+| Zamazenta | Rusted Shield | Crowned Shield, **in battle only** |
+
+**Keldeo** is in its Resolute Form while it knows Secret Sword.
+
+### Forms that only happen in battle
+
+These change during a battle and are over when it ends. The Pokémon's picture, type and every
+stat become the form's.
+
+| Pokémon | Form | When | Until |
+|---|---|---|---|
+| Aegislash (Stance Change) | Blade Forme | it uses an attacking move | it uses King's Shield, or switches out |
+| Wishiwashi (Schooling) | School Form | level 20 or more and above a quarter HP | a quarter HP or less, or it switches out |
+| Minior (Shields Down) | Core | half HP or less | above half HP, or it switches out |
+| Darmanitan (Zen Mode, Red to Crystal) | Zen Mode | half HP or less | above half HP, or it switches out |
+| Morpeko (Hunger Switch) | Hangry Mode | every other turn | the next turn, or it switches out |
+| Cramorant (Gulp Missile) | Gulping / Gorging | it uses Surf or Dive | it is hit and spits its catch out |
+| Cherrim (Flower Gift) | Sunshine Form | the sun is out | the sun ends, or it switches out |
+| Meloetta | Pirouette Forme | it uses Relic Song | Relic Song again, or it switches out |
+| Palafin (Zero to Hero) | Hero Form | it comes back after switching out | the battle ends |
+| Eiscue (Ice Face) | Noice Face | a physical move hits it | hail restores it (FireRed to Emerald), or the battle ends |
+| Mimikyu (Disguise) | Busted Form | a move hits its disguise | the battle ends |
+| Zygarde | Complete Forme | half HP or less at the end of a turn | the battle ends |
+
+On FireRed to Emerald, Zygarde's Complete Forme also brings its much higher HP. The battle-only
+forms are not on the Pokédex FORMS goals and cannot be caught.
+
 ## Alternate forms
 
 A form is a Pokémon of its own with its own stats, typing and moves, but it counts as its
 base Pokémon in the Pokédex. For example Darumaka (Galar) is Darumaka #554, and marking
 it seen or caught also marks Darumaka. Forms never add to the Pokédex totals.
 
-**How to get them.** None of the games has a form in its own wild tables, and the games have
-no way to change one Pokémon into a form. A form can come from:
+**How to get them.** None of the games has a form in its own wild tables. A form can come from:
 
 - **The wild**, with a spawn mod. [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns)
   places the forms that are wild Pokémon in the real games: the regional forms (see
@@ -367,7 +467,9 @@ no way to change one Pokémon into a form. A form can come from:
   Flabébé, Floette, Florges, Alcremie, Shellos, Gastrodon, Basculin, Basculegion and the tea set.
   A species with several looks shows up as itself or one of them with equal odds. Any other mod
   that edits the spawn tables can add forms the same way.
-- **Evolution**, for the forms in the next table, and
+- **Evolution**, for the forms in the next table,
+- **A form change**, for the forms a Pokémon switches in and out of, such as Shaymin's Sky Forme,
+  the Therian Formes, Rotom's appliances and Arceus's types (see [Form changes](#form-changes)), and
 - the gen1recomp **save editor**, which can create any form, but is **not required**.
 
 | Form | How |

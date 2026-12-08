@@ -61,6 +61,9 @@ if not V then return T.finish() end
 
 local machines = dofile(root .. "/data/vending.lua")
 local items = dofile(root .. "/data/items.lua")
+-- (the machine sells the form items too: data/form_changes.lua)
+local formItems = H.module("data/form_changes.lua").items
+local stocked = #items + #formItems
 local tms = dofile(root .. "/data/tms.lua")
 local shops = dofile(root .. "/data/shops.lua")
 local byId = {}
@@ -111,7 +114,7 @@ end
 local evoTabs, tmTabs = V.stock(byId.evo), V.stock(byId.tm)
 local n = 0
 for _, tab in ipairs(evoTabs) do n = n + #tab.entries end
-T.eq(n, #items, "every evolution item resolves, with a price")
+T.eq(n, stocked, "every evolution and form item resolves, with a price")
 local dusk
 for _, e in ipairs(evoTabs[1].entries) do if e.slug == "dusk-stone" then dusk = e end end
 T.check(dusk and dusk.name == "DUSK STONE" and dusk.price == 2100, "Dusk Stone: its name and price")
@@ -211,7 +214,7 @@ S.input(input({ "a" }, { "a" }))
 S.input(input({}, { "a" }))
 T.eq(st.focus, "grid", "the A that opened it chooses nothing")
 T.eq(#st.tabs, 1 + #byId.evo.tabs, "an ALL tab before the machine's own")
-T.eq(#st.tabs[1].entries, #items, "ALL lists every item")
+T.eq(#st.tabs[1].entries, stocked, "ALL lists every item")
 press("right")
 T.eq(st.cursor, 2, "Right moves along the row")
 press("down")
@@ -220,7 +223,7 @@ press("left")
 press("up")
 T.eq(st.cursor, 1, "and back")
 press("left")
-T.eq(st.cursor, #items, "Left from the first wraps to the last")
+T.eq(st.cursor, stocked, "Left from the first wraps to the last")
 T.check(st.scroll > 0, "the grid scrolled to show it")
 press("right")
 T.eq(st.cursor, 1, "Right from the last wraps to the first")

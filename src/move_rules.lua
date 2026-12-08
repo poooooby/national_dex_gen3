@@ -28,12 +28,19 @@ local ALWAYS_HIT = 17                             -- the cart's EFFECT_ALWAYS_HI
 local BY_ID_RULE = { FREEZE_DRY = "FREEZE_DRY", JUDGMENT = "JUDGMENT", RAGING_BULL = "RAGING_BULL",
   IVY_CUDGEL = "IVY_CUDGEL",
   BLOOD_MOON = "GIGATON_HAMMER",                  -- not twice in a row, as Gigaton Hammer
-  PHOTON_GEYSER = "PHOTON_GEYSER", AVALANCHE = "AVALANCHE" }
+  PHOTON_GEYSER = "PHOTON_GEYSER", AVALANCHE = "AVALANCHE",
+  MULTI_ATTACK = "MULTI_ATTACK", TECHNO_BLAST = "TECHNO_BLAST" }
 -- a signature move's type by its user's form (Raging Bull: the Paldean Tauros breeds; Ivy Cudgel:
 -- Ogerpon's masks); Judgment's by its Plate (MoveRules.plateTypeOf, src/abilities_more.lua)
 local FORM_TYPE = {
   RAGING_BULL = { TAUROS_PALDEA_COMBAT_BREED = 1, TAUROS_PALDEA_BLAZE_BREED = 10, TAUROS_PALDEA_AQUA_BREED = 11 },
   IVY_CUDGEL = { OGERPON_WELLSPRING_MASK = 11, OGERPON_HEARTHFLAME_MASK = 10, OGERPON_CORNERSTONE_MASK = 5 },
+  -- Silvally's Memory and Genesect's Drive are its form (src/forms/): Multi-Attack and Techno Blast
+  MULTI_ATTACK = { SILVALLY_FIGHTING = 1, SILVALLY_FLYING = 2, SILVALLY_POISON = 3, SILVALLY_GROUND = 4,
+    SILVALLY_ROCK = 5, SILVALLY_BUG = 6, SILVALLY_GHOST = 7, SILVALLY_STEEL = 8, SILVALLY_FIRE = 10,
+    SILVALLY_WATER = 11, SILVALLY_GRASS = 12, SILVALLY_ELECTRIC = 13, SILVALLY_PSYCHIC = 14,
+    SILVALLY_ICE = 15, SILVALLY_DRAGON = 16, SILVALLY_DARK = 17, SILVALLY_FAIRY = 18 },
+  TECHNO_BLAST = { GENESECT_SHOCK = 13, GENESECT_BURN = 10, GENESECT_CHILL = 15, GENESECT_DOUSE = 11 },
 }
 MoveRules.plateTypeOf = nil                       -- fn(adapter, battler) -> type id | nil
 

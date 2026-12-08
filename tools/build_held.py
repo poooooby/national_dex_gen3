@@ -202,6 +202,27 @@ HELD += [
     ("fairy-feather", e("boostType", type="FAIRY", mult=1.2)),
 ]
 
+# ---- the items a form change reads (src/forms/, data/form_changes.lua), added 2026-12-07.
+# "form" has no battle effect of its own: holding it is what changes the Pokemon.
+MEMORY_TYPES = ["fighting", "flying", "poison", "ground", "rock", "bug", "ghost", "steel", "fire",
+                "water", "grass", "electric", "psychic", "ice", "dragon", "dark", "fairy"]
+ALL_TYPES = [t.upper() for t in TYPES]
+HELD += [
+    ("adamant-crystal", e("speciesType", species=[483], types=["STEEL", "DRAGON"], mult=1.2)),
+    ("lustrous-globe", e("speciesType", species=[484], types=["WATER", "DRAGON"], mult=1.2)),
+    ("griseous-core", e("speciesType", species=[487], types=["GHOST", "DRAGON"], mult=1.2)),
+    ("wellspring-mask", e("speciesType", species=[1017], types=ALL_TYPES, mult=1.2)),
+    ("hearthflame-mask", e("speciesType", species=[1017], types=ALL_TYPES, mult=1.2)),
+    ("cornerstone-mask", e("speciesType", species=[1017], types=ALL_TYPES, mult=1.2)),
+    ("rusted-sword", e("form", text="Turns ZACIAN into its Crowned form.")),
+    ("rusted-shield", e("form", text="Turns ZAMAZENTA into Crowned form.")),
+    ("shock-drive", e("form", text="Changes GENESECT's TECHNO BLAST.")),
+    ("burn-drive", e("form", text="Changes GENESECT's TECHNO BLAST.")),
+    ("chill-drive", e("form", text="Changes GENESECT's TECHNO BLAST.")),
+    ("douse-drive", e("form", text="Changes GENESECT's TECHNO BLAST.")),
+]
+HELD += [(f"{t}-memory", e("form", text=f"Makes SILVALLY a {t.capitalize()} type.")) for t in MEMORY_TYPES]
+
 # Shorter names where the item's own is longer than NAME_MAX; and the classic spellings.
 NAME_OVERRIDES = {
     "heavy-duty-boots": "HEAVY BOOTS", "utility-umbrella": "UMBRELLA", "protective-pads": "PROT. PADS",
@@ -225,6 +246,12 @@ NAME_OVERRIDES = {
     "rose-incense": "ROSE INCENSE", "rock-incense": "ROCK INCENSE", "wave-incense": "WAVE INCENSE",
     "luck-incense": "LUCK INCENSE", "pure-incense": "PURE INCENSE", "full-incense": "FULL INCENSE",
     "odd-incense": "ODD INCENSE", "lax-incense": "LAX INCENSE", "sea-incense": "SEA INCENSE",
+    "adamant-crystal": "ADAMANT CRYS", "lustrous-globe": "LUSTRS GLOBE", "griseous-core": "GRISEOUSCORE",
+    "wellspring-mask": "WELLSPR MASK", "hearthflame-mask": "HEARTHF MASK",
+    "cornerstone-mask": "CORNERS MASK", "rusted-sword": "RUSTED SWORD", "rusted-shield": "RUSTD SHIELD",
+    "fighting-memory": "FIGHT MEMORY", "flying-memory": "FLYNG MEMORY", "poison-memory": "POISN MEMORY",
+    "ground-memory": "GROND MEMORY", "electric-memory": "ELECT MEMORY", "psychic-memory": "PSYCH MEMORY",
+    "dragon-memory": "DRAGN MEMORY",
 }
 
 # Shop prices where PokéAPI has none (0)
@@ -308,6 +335,7 @@ def own_text(effect: dict[str, Any]) -> str | None:
         "seed": "Raises a stat on a terrain, once.",
         "speciesStat": "Boosts a certain POKeMON's stat.",
         "speciesType": "Boosts a certain POKeMON's moves.",
+        "form": effect.get("text"),
         "powerItem": f"Raises {st} growth but lowers SPEED.",
         "halfSpeed": "Promotes growth but lowers SPEED.",
         "inflictSelf": "Gives its holder a status in battle.",
@@ -416,9 +444,11 @@ def find_icon(icons: Path | None, extra: Path | None, slug: str) -> Path | None:
         stems.append(slug[:-4])
     if slug.endswith("-plate"):
         stems.append(slug[:-6])
+    if slug.endswith("-memory"):
+        stems.append(slug[:-7])
     if icons and slug not in EXTRA_ICON:
         sub = "berry" if slug.endswith("-berry") else "gem" if slug.endswith("-gem") \
-            else "plate" if slug.endswith("-plate") else None
+            else "plate" if slug.endswith("-plate") else "memory" if slug.endswith("-memory") else None
         roots = [icons / sub] if sub else [icons]
         for root in roots:
             for stem in stems:

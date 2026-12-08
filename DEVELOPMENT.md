@@ -1721,6 +1721,82 @@ unique and every listed move has a row. Pages serves `docs/` from `main` (`docs/
 `docs/index.html` redirects to the page): https://poooooby.github.io/national_dex_gen3/learnsets/.
 None of it ships in the mod (`.modkitignore`).
 
+## Form changes (`src/forms/`, `data/form_changes.lua`)
+
+A change between a Pokémon's base and one of its forms that is not an evolution (Shaymin and the
+Gracidea is the first rule). A form is a species slot here, so the system only decides *where the
+form lives*, by the rule's `scope`:
+
+| Scope | Lives on | Ends |
+|---|---|---|
+| `kept` (Shaymin) | the Pokémon's own species: saved, kept through battles, fainting, switching | its rule's `revert` (night, a status, the PC, the Day Care) |
+| `battle` | the battle's state, by party Pokémon; put back on when it comes in again | the battle's end |
+| `active` | the battler only | a switch, a faint, the battle's end |
+
+Nothing of ours is saved: a kept form's base is its rule's `base`, and the other two never reach
+the party Pokémon. Only `kept` has a rule today; `battle` and `active` are the presenter's API for
+the battle forms to come (they are tested, and nothing calls them yet).
+
+- **`src/forms/core.lua`** (every game, no engine): rules, `use(mon, slug)`, `revert(mon, event)`,
+  `tick` (night + status), `sweep`, `watching`. The game's side hands it a `host` (`keyOf`,
+  `speciesOf`, `setSpecies`, `status`, `isNight`, `name`, `changed`).
+- **Gen 3, `src/forms/gen3.lua`.** `setSpecies` is an evolution's steps without the Pokédex
+  entry, rename, Shedinja and `pokemon.evolved`. The Gracidea is item 970 (`data/form_changes.lua`
+  `items`; 970-999 are the form items' numbers), an `item_effects` record that returns `"kept"`;
+  its icon is a cell of `assets/items/forms.png` (`tools/build_form_items.py`), handed to
+  ItemArt's one `extra`. The PC: every way into a box calls `Storage.fullHealMon`, but so does the
+  Hall of Fame for the PARTY, so the wrap only acts while one of Storage's own storing calls runs
+  (`deposit`, `moveMon`, `placeHeldMon`, `restoreHeldMon`, `sendMonToPC`, each wrapped to count
+  depth) or when the caller has no game session (the launcher's box records). The Day Care:
+  `Daycare.boxify`. Night and status outside battle: `map.entered`, `save.loaded`,
+  `battle.ended`, and every 8th `world.stepped` only while a form that minds them is in the party.
+  `save.writing` sweeps the boxes as a net.
+- **Gen 3 battle, `src/forms/battle_gen3.lua`.** `B.show(ad, b, slot, text, opts)` sets the
+  battler's species (picture, cry, weight and real ability follow), types, ability and, for
+  `active` / `battle`, `__ndxStat`. The engine works a turn out before it plays it and draws
+  pictures from live state, so the old picture is held as the display's stand-in
+  (`Anim.setShown`, what the engine does for a switch-out) and released when the form's line is
+  pushed: the line's message id is `NDX_FORM:<battler>[:<cry slot>]`, read and stripped by a wrap
+  of the `pushMsg` handed to `AnimSeq.begin` / `beginEvents`. Kept forms: a wrap of
+  `Engine.afterAction` turns back a battler whose status rule holds, on the battle's COPY of the
+  Pokémon (the engine writes species and stats back at the battle's end). A transformed battler
+  is skipped (its `mon` is a stand-in carrying the copied species). `battle` scope:
+  `st.__ndxForms`, re-applied in a `State.makeBattler` wrap (the one seam every way in uses).
+  The stand-in also carries the types as they were (`__ndxHeldTypes`), which the type badges and
+  OmniUI's cards ask for through `Healthbox.__ndxHeldTypes`, so a badge changes with the picture.
+  The party screen's icons are rebuilt after a change only while that screen is open
+  (`PartyMenu.isOpen`): `PartyMenu.reloadSprites` makes the screen's ball and icon sprites
+  whether it is open or not, and made with it closed they stay on screen (two Poké Balls over
+  the next battle's boxes, found 2026-12-07).
+- **Red / Gold, `src/forms/gen12.lua`.** A species is its id. Red PC: every deposit ends in
+  `PikachuFollower.modifyHappiness(save, "DEPOSITED", mon)` (all three versions call it). Gold PC:
+  `Boxes.enterBox`. Gold Day Care: `Breeding.deposit`; Red's gentleman (`save.daycare.mon`) and
+  our lady (`save.modData.national_dex_gen3.breeding.lady`) are looked at with the party. Gold's
+  night is its own clock's NITE (`Clock.hour(save)` through `Palettes.clockDaytime`); Red's is the
+  device's. Gold item index 940.
+- **Red battle, `src/forms/battle_red.lua`.** The battler's `def`, `curStats`, `curTypes`, `name`
+  and `sprite`, queued with `actNext` + `sayNext` while the battle plays its rows (Transform's
+  pattern), at once while it waits on the player. A kept form's status is checked on
+  `battle.turn_ended`. The picture: a kept form's is built as the engine builds a battler's; a
+  form on the battler only takes `battle:speciesSprite(id, isPlayer)`, Transform's "looks like
+  this species now" picture, because a sprite mod reads the species from the party Pokémon and
+  that call is how g9-battle-sprites-gen3 learns a battler shows another one (it maps the
+  returned picture to the species). `B.restore` builds the battler's own picture afresh for the
+  same reason. The cry and the Super Game Boy palette follow too: the battle plays every cry
+  and picks each picture's palette by the party Pokémon's species, so `Sound.playCry` /
+  `playMoveCry` and `BattleState.sgbBattlePals` are wrapped (hubs `Sound.__ndxFormCry`,
+  `BattleState.__ndxFormPals`) and answer with `battler.__ndxFormId` while a form is shown.
+- **Gold battle, `src/forms/battle_gold.lua`.** The Pokémon's own identity goes into
+  `volatile.preTransform`, which the engine puts back on every way out (`Battle:untransform`), and
+  a `transform` event swaps the picture when the screen reads it. A kept form's status: a wrap of
+  `Battle.applyStatus`.
+- Tests: `tests/forms_change_test.lua [game]`, `tests/gen12_forms_change_test.lua`; drivers
+  `tests/drivers/forms_probe.lua` (Emerald, FireRed) and `gen12_forms_probe.lua` (Red, Gold), 0
+  failures 2026-12-07, pictures checked by eye on all four with g9-battle-sprites-gen3. For a
+  Red / Gold run the shadow options need every other mod set `= false` by name (a mod the list
+  does not name loads), and the third-party `g9-battle-sprites` OFF: it conflicts with
+  g9-battle-sprites-gen3, and with it on the shots show no pictures at all.
+
 ## The evolutions page (GitHub Pages)
 
 `docs/evolutions/index.html` (hand-written) searches `docs/evolutions/data.js`, which
@@ -1735,3 +1811,55 @@ matches a Pokémon's name, or the words its name doesn't cover against one of it
 ("eevee stone"). `?game=rby|gsc` picks the game in a link (the choice is also remembered). Check
 the words with a quick dump of `data.js` after a data change; the generator asserts every target
 resolves and every key is unique. https://poooooby.github.io/national_dex_gen3/evolutions/
+
+### The other rules (2026-12-07)
+
+`data/form_changes.lua` now holds a rule for every form a Pokémon changes into. What the core
+(`src/forms/core.lua`) added for them, all engine-free and tested on every cart:
+
+| Rule key | Meaning | Used by |
+|---|---|---|
+| `change.toggle` | the item on the form turns it back | Therians, Zygarde 10% |
+| `change.any` | usable from any other form of the species; a rule whose `form` is its `base` is the way back | Oricorio's Nectars |
+| `change.cycle` | each use steps to the next `cycle` rule, then the base | Rotom Catalog (a menu on three engines was not worth its risk) |
+| `change.fuse` | the partner species leaves `ctx.party` into the Pokémon's mod bag (`extra.national_dex_gen3.fused`, the whole Pokémon table); the item on the form puts it back (needs a free slot) | Kyurem, Necrozma, Calyrex |
+| `change.held` | `F.sync(mon)`: the form follows the held item's slug | Giratina, Dialga, Palkia, Ogerpon, Genesect, Arceus, Silvally |
+| `change.knows` | `F.sync(mon)`: while it knows the move (National number) | Keldeo |
+| `revert.days` | the day of the change is `bag.formDay`; `F.revert(mon, "timer")` | Hoopa |
+| `learn`, `swap`, `fallback` | moves by National number through the host's `knows/learn/forget/replace` | Rotom, fusions |
+| `scope = "battle"` + `change.held` | `F.enterRule(mon)`: applied by the presenter as the battler is made | Zacian, Zamazenta |
+| `hp` | a battle form with its own HP; Gen 3 only (`F.battleHp`, `G.tickParty` puts the max back) | Zygarde Complete |
+
+Hosts. Gen 3: `held` maps item index -> slug through `Species.itemIndex` (live registry), wraps
+`ItemUse.giveHeld / switchHeld / giveToMon / takeFromMon` to sync at once, and ticks on
+`pokemon.move_learned`. Gen 1/2: the held item is `mon.item` (Gold) or the mod bag's `item` (Red),
+synced on the usual ticks only (within 8 steps); moves resolve with `directMove` (never a
+stand-in). The day is the device's date on every game (`G.day`, overridable in tests).
+
+Battle forms. The triggers stay where they were (the abilities' code); what changed is that they
+call the presenter:
+- Gen 3 `C.form(ad, b, id, base, text, scope)` in `src/abilities_more.lua` reaches
+  `src/forms/battle_gen3.lua` through `Engine.__ndxFormsBattle` (`show`, `restore`, `fits`).
+  `fits` only lets a form onto its own base species (a Pikachu given Stance Change keeps the old
+  stat-only behaviour, which is also the fallback when the presenter is missing). `keepAbility`
+  stops the form's slot from replacing the ability that made it.
+- Gen 1/2 `form(A, b, id, text, scope)` in `src/gen12/mech/abilities_more.lua` calls
+  `mod.exports._formsBattle` (`battle_red.lua` / `battle_gold.lua`). Red applies queued rows, so a
+  headless test flushes after a move.
+- New triggers: Relic Song (Meloetta), Flower Gift's form, Minior's Core and Zen Mode's picture on
+  Gen 1/2, Zygarde Complete at half HP (no ability check: plain Zygarde has Aura Break only),
+  Zacian / Zamazenta on entry.
+
+Data. The 52 new slots are 1218-1269 (`tools/form_list.py`: `TYPE_FORMS`, `FORM_TYPES`,
+`BATTLE_ONLY`). `build_species.py`, `build_gen12.py`, `build_api.py`, `build_abilities.py` and
+`build_types.py` were each run to a scratch folder and only the files that gained rows were
+copied in (`data/gen12/moves.lua` differed in one unrelated row and was left alone). The 29 new
+held items are 1476-1504 (`tools/build_held.py`, kind `form`). Form achievements count slots to
+1217 only (`src/achievements.lua` `LAST_GOAL_FORM`). `MULTI_ATTACK` / `TECHNO_BLAST` take the
+form's type in `src/move_rules.lua` `FORM_TYPE` (Gen 3).
+
+Not built: Greninja's Ash form (ordinary Greninja has no Battle Bond), Burmy's cloaks, Deerling /
+Sawsbuck seasons, Furfrou trims, Behemoth Blade / Bash, Hyperspace Fury's Unbound-only rule,
+Zen Mode on Gen 3 (hidden abilities are not there), Complete Forme's HP on Gen 1/2. Not verified:
+that a Gen 1/2 save keeps a fused partner inside the mod bag (Gen 3 saves keep Pokémon tables
+whole), and none of this was run in a live game yet.

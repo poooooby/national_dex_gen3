@@ -43,7 +43,7 @@ for i, r in ipairs(species) do
   byDex[r.dex], byId[r.id] = r, r
 end
 T.check(okOrder, "in dex order, each at its Gen 3 slot (dex + 64)")
-T.eq(#forms, 128, "the 128 forms")
+T.eq(#forms, 180, "the 180 forms")
 local formById = {}
 for i, f in ipairs(forms) do formById[f.id] = f end
 

@@ -1,6 +1,6 @@
 # Alternate forms
 
-WoobleDex adds 128 alternate forms. Each is a Pokémon of its own with its own
+WoobleDex adds 180 alternate forms. Each is a Pokémon of its own with its own
 stats, typing, ability and moves, and shows its base Pokémon's Pokédex number. Seeing or catching a
 form also counts the base Pokémon in your Pokédex.
 
@@ -26,6 +26,18 @@ form also counts the base Pokémon in your Pokédex.
 ### Darmanitan (Galar Standard) — #555
 
 - Type: Ice
+- Ability: Gorilla Tact
+- Learnset: 1 Tackle · 1 Bite · 1 Powder Snow · 1 Taunt · 1 Icicle Crash · 12 Avalanche · 16 Work Up · 20 Ice Fang · 24 Headbutt · 28 Ice Punch · 32 Uproar · 38 Belly Drum · 44 Blizzard · 50 Thrash · 56 Superpower
+
+### Darmanitan (Zen) — #555
+
+- Type: Fire / Psychic
+- Ability: Sheer Force
+- Learnset: 1 Tackle · 1 Bite · 1 Ember · 1 Taunt · 1 Hammer Arm · 12 Incinerate · 16 Work Up · 20 Fire Fang · 24 Headbutt · 28 Fire Punch · 32 Uproar · 38 Belly Drum · 44 Flare Blitz · 50 Thrash · 56 Superpower
+
+### Darmanitan (Galar Zen) — #555
+
+- Type: Ice / Fire
 - Ability: Gorilla Tact
 - Learnset: 1 Tackle · 1 Bite · 1 Powder Snow · 1 Taunt · 1 Icicle Crash · 12 Avalanche · 16 Work Up · 20 Ice Fang · 24 Headbutt · 28 Ice Punch · 32 Uproar · 38 Belly Drum · 44 Blizzard · 50 Thrash · 56 Superpower
 
@@ -822,4 +834,304 @@ form also counts the base Pokémon in your Pokédex.
 - Type: Fighting / Water
 - Ability: Intimidate / Anger Point
 - Learnset: 1 Tackle · 1 Tail Whip · 5 Work Up · 10 Double Kick · 15 Aqua Jet · 20 Headbutt · 25 Scary Face · 30 Zen Headbutt · 35 Raging Bull · 40 Rest · 45 Swagger · 50 Thrash · 55 Wave Crash · 60 Close Combat
+
+### Arceus (Fighting) — #493
+
+- Type: Fighting
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Flying) — #493
+
+- Type: Flying
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Poison) — #493
+
+- Type: Poison
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Ground) — #493
+
+- Type: Ground
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Rock) — #493
+
+- Type: Rock
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Bug) — #493
+
+- Type: Bug
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Ghost) — #493
+
+- Type: Ghost
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Steel) — #493
+
+- Type: Steel
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Fire) — #493
+
+- Type: Fire
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Water) — #493
+
+- Type: Water
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Grass) — #493
+
+- Type: Grass
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Electric) — #493
+
+- Type: Electric
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Psychic) — #493
+
+- Type: Psychic
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Ice) — #493
+
+- Type: Ice
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Dragon) — #493
+
+- Type: Dragon
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Dark) — #493
+
+- Type: Dark
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Arceus (Fairy) — #493
+
+- Type: Fairy
+- Ability: Multitype
+- Learnset: 1 Seismic Toss · 1 Cosmic Power · 10 Gravity · 20 Earth Power · 30 Hyper Voice · 40 Extremespeed · 50 Healing Wish · 60 Future Sight · 70 Recover · 80 Hyper Beam · 90 Perish Song · 100 Judgment
+
+### Silvally (Fighting) — #773
+
+- Type: Fighting
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Flying) — #773
+
+- Type: Flying
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Poison) — #773
+
+- Type: Poison
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Ground) — #773
+
+- Type: Ground
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Rock) — #773
+
+- Type: Rock
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Bug) — #773
+
+- Type: Bug
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Ghost) — #773
+
+- Type: Ghost
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Steel) — #773
+
+- Type: Steel
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Fire) — #773
+
+- Type: Fire
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Water) — #773
+
+- Type: Water
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Grass) — #773
+
+- Type: Grass
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Electric) — #773
+
+- Type: Electric
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Psychic) — #773
+
+- Type: Psychic
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Ice) — #773
+
+- Type: Ice
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Dragon) — #773
+
+- Type: Dragon
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Dark) — #773
+
+- Type: Dark
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Silvally (Fairy) — #773
+
+- Type: Fairy
+- Ability: Pressure
+- Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
+
+### Keldeo (Resolute) — #647
+
+- Type: Water / Fighting
+- Ability: Justified
+- Learnset: 1 Leer · 1 Helping Hand · 1 Aqua Jet · 1 Work Up · 1 Secret Sword · 7 Bubblebeam · 14 Quick Guard · 21 Double Kick · 28 Retaliate · 35 Aqua Tail · 42 Take Down · 49 Sacred Sword · 56 Swords Dance · 63 Hydro Pump · 70 Close Combat
+
+### Genesect (Shock) — #649
+
+- Type: Bug / Steel
+- Ability: Download
+- Learnset: 1 Quick Attack · 1 Fury Cutter · 7 Screech · 14 Metal Claw · 21 Fell Stinger · 28 Flame Charge · 35 Metal Sound · 42 X-Scissor · 49 Magnet Rise · 56 Bug Buzz · 63 Simple Beam · 70 Zap Cannon · 77 Lock-On · 84 Techno Blast · 91 Selfdestruct
+
+### Genesect (Burn) — #649
+
+- Type: Bug / Steel
+- Ability: Download
+- Learnset: 1 Quick Attack · 1 Fury Cutter · 7 Screech · 14 Metal Claw · 21 Fell Stinger · 28 Flame Charge · 35 Metal Sound · 42 X-Scissor · 49 Magnet Rise · 56 Bug Buzz · 63 Simple Beam · 70 Zap Cannon · 77 Lock-On · 84 Techno Blast · 91 Selfdestruct
+
+### Genesect (Chill) — #649
+
+- Type: Bug / Steel
+- Ability: Download
+- Learnset: 1 Quick Attack · 1 Fury Cutter · 7 Screech · 14 Metal Claw · 21 Fell Stinger · 28 Flame Charge · 35 Metal Sound · 42 X-Scissor · 49 Magnet Rise · 56 Bug Buzz · 63 Simple Beam · 70 Zap Cannon · 77 Lock-On · 84 Techno Blast · 91 Selfdestruct
+
+### Genesect (Douse) — #649
+
+- Type: Bug / Steel
+- Ability: Download
+- Learnset: 1 Quick Attack · 1 Fury Cutter · 7 Screech · 14 Metal Claw · 21 Fell Stinger · 28 Flame Charge · 35 Metal Sound · 42 X-Scissor · 49 Magnet Rise · 56 Bug Buzz · 63 Simple Beam · 70 Zap Cannon · 77 Lock-On · 84 Techno Blast · 91 Selfdestruct
+
+### Aegislash (Blade) — #681
+
+- Type: Steel / Ghost
+- Ability: Stancechange
+- Learnset: 1 Swords Dance · 1 Tackle · 1 Slash · 1 Fury Cutter · 1 Metal Sound · 1 Aerial Ace · 1 Iron Defense · 1 Power Trick · 1 Night Slash · 1 Shadow Sneak · 1 Iron Head · 1 Head Smash · 1 Autotomize · 1 Retaliate · 1 Sacred Sword · 1 King's Shield
+
+### Wishiwashi (School) — #746
+
+- Type: Water
+- Ability: Schooling
+- Learnset: 1 Growl · 1 Water Gun · 4 Helping Hand · 8 Beat Up · 12 Brine · 16 Tearful Look · 20 Dive · 24 Soak · 28 Uproar · 32 Aqua Tail · 36 Aqua Ring · 40 Endeavor · 44 Hydro Pump · 48 Double-Edge
+
+### Minior (Red) — #774
+
+- Type: Rock / Flying
+- Ability: Shields Down
+- Learnset: 1 Tackle · 3 Defense Curl · 8 Rollout · 10 Confuse Ray · 15 Swift · 17 Ancientpower · 22 Selfdestruct · 24 Stealth Rock · 29 Take Down · 31 Rock Polish · 36 Cosmic Power · 38 Power Gem · 43 Double-Edge · 45 Shell Smash · 50 Explosion
+
+### Palafin (Hero) — #964
+
+- Type: Water
+- Ability: Zero To Hero
+- Learnset: 1 Supersonic · 1 Water Gun · 1 Flip Turn · 1 Jet Punch · 7 Astonish · 10 Focus Energy · 13 Aqua Jet · 17 Double Hit · 21 Dive · 25 Charm · 29 Acrobatics · 34 Encore · 39 Aqua Tail · 44 Mist · 50 Hydro Pump · 55 Focus Punch · 61 Wave Crash
+
+### Eiscue (Noice) — #875
+
+- Type: Ice
+- Ability: Ice Face
+- Learnset: 1 Tackle · 1 Powder Snow · 6 Mist · 12 Weather Ball · 18 Icy Wind · 24 Headbutt · 30 Amnesia · 36 Freeze-Dry · 42 Snowscape · 48 Aurora Veil · 54 Surf · 60 Blizzard
+
+### Mimikyu (Busted) — #778
+
+- Type: Ghost / Fairy
+- Ability: Disguise
+- Learnset: 1 Scratch · 1 Splash · 1 Astonish · 1 Copycat · 1 Wood Hammer · 6 Shadow Sneak · 12 Double Team · 18 Baby-Doll Eyes · 24 Mimic · 30 Hone Claws · 36 Slash · 42 Shadow Claw · 48 Charm · 54 Play Rough · 60 Pain Split
+
+### Morpeko (Hangry) — #877
+
+- Type: Electric / Dark
+- Ability: Hunger Swtch
+- Learnset: 1 Tail Whip · 1 Thundershock · 5 Leer · 10 Power Trip · 15 Quick Attack · 20 Flatter · 25 Bite · 30 Spark · 35 Torment · 40 Agility · 45 Bullet Seed · 50 Crunch · 55 Aura Wheel · 60 Thrash
+
+### Cramorant (Gulping) — #845
+
+- Type: Flying / Water
+- Ability: Gulp Missile
+- Learnset: 1 Peck · 1 Stockpile · 1 Spit Up · 1 Swallow · 7 Water Gun · 14 Fury Attack · 21 Pluck · 28 Dive · 35 Drill Peck · 42 Amnesia · 49 Thrash · 56 Hydro Pump
+
+### Cramorant (Gorging) — #845
+
+- Type: Flying / Water
+- Ability: Gulp Missile
+- Learnset: 1 Peck · 1 Stockpile · 1 Spit Up · 1 Swallow · 7 Water Gun · 14 Fury Attack · 21 Pluck · 28 Dive · 35 Drill Peck · 42 Amnesia · 49 Thrash · 56 Hydro Pump
+
+### Cherrim (Sunshine) — #421
+
+- Type: Grass
+- Ability: Flower Gift
+- Learnset: 1 Tackle · 1 Growth · 1 Morning Sun · 1 Sunny Day · 1 Flower Shield · 1 Leafage · 15 Helping Hand · 20 Magical Leaf · 28 Leech Seed · 34 Take Down · 41 Petal Blizzard · 48 Worry Seed · 55 Solarbeam · 62 Petal Dance
+
+### Meloetta (Pirouette) — #648
+
+- Type: Normal / Fighting
+- Ability: Serene Grace
+- Learnset: 1 Sing · 1 Confusion · 1 Quick Attack · 1 Round · 21 Teeter Dance · 26 Acrobatics · 31 Psybeam · 36 Echoed Voice · 43 U-Turn · 50 Relic Song · 57 Psychic · 64 Hyper Voice · 71 Role Play · 78 Close Combat · 85 Perish Song
 

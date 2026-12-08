@@ -54,7 +54,7 @@ end
 
 -- ------- the form list
 
-T.eq(#api.listForms(), 128, "128 forms")
+T.eq(#api.listForms(), 180, "180 forms")
 T.eq(slot("TAUROS_PALDEA_AQUA_BREED"), 1217, "the last is Paldean Tauros (Aqua Breed) at 1217")
 T.eq(slot("MEOWTH"), 52, "a cart species keeps its own name (MEOWTH is the cart's)")
 T.check(slot("MR_MIME") ~= slot("MR_MIME_GALAR"), "and MR_MIME is not the Galarian form")

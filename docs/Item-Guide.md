@@ -475,6 +475,19 @@ Gigantamax Factor (shown on its summary and in the PC; FireRed to Emerald only).
 | MAX MUSHROOMS | ₽1500 | Celadon Dept. Store 5F (battle items) | Lilycove Dept. Store (battle items) | not in these games | not in these games |
 | MAX HONEY | ₽3000 | Celadon Dept. Store 5F (battle items) | Lilycove Dept. Store (battle items) | not in these games | not in these games |
 | DYNAMAX CRYSTL | ₽10000 | not sold | not sold | not in these games | not in these games |
+| GRACIDEA | ₽3000 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| REVEAL GLASS | ₽5000 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| ZYGARDE CUBE | ₽5000 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| PRISONBOTTLE | ₽5000 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| RED NECTAR | ₽300 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| YELLO NECTAR | ₽300 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| PINK NECTAR | ₽300 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| PURPL NECTAR | ₽300 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| ROTOMCATALOG | ₽5000 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| DNA SPLICERS | ₽8000 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| N-SOLARIZER | ₽8000 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| N-LUNARIZER | ₽8000 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| UNITY REINS | ₽8000 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
 
 ### EXP. CANDY XS
 
@@ -520,6 +533,71 @@ Gigantamax Factor (shown on its summary and in the PC; FireRed to Emerald only).
 
 - Price: ₽10000
 - No use from the Bag: Dynamax Raids spends one at a den for a legendary or mythical Pokémon's raid.
+
+### GRACIDEA
+
+- Price: ₽3000
+- Use it on Shaymin from the Bag, by day: it becomes Sky Forme (Grass / Flying, much faster). It is not used up. It does nothing at night or while Shaymin is frozen. Sky Forme turns back to Land Forme at night, when it is frozen, when it is put in the PC and when it is left at the Day Care.
+
+### REVEAL GLASS
+
+- Price: ₽5000
+- Use it on Tornadus, Thundurus, Landorus or Enamorus: Incarnate Forme becomes Therian Forme, and the other way round. It is not used up.
+
+### ZYGARDE CUBE
+
+- Price: ₽5000
+- Use it on Zygarde: 50% Forme becomes 10% Forme, and the other way round. It is not used up.
+
+### PRISONBOTTLE
+
+- Price: ₽5000
+- Use it on Hoopa: it becomes Hoopa Unbound for three days, or until it is put in the PC. It is not used up.
+
+### RED NECTAR
+
+- Price: ₽300
+- Use it on Oricorio in any other style: it becomes Baile Style. Used up.
+
+### YELLO NECTAR
+
+- Price: ₽300
+- Use it on Oricorio in any other style: it becomes Pom-Pom Style. Used up.
+
+### PINK NECTAR
+
+- Price: ₽300
+- Use it on Oricorio in any other style: it becomes Pa'u Style. Used up.
+
+### PURPL NECTAR
+
+- Price: ₽300
+- Use it on Oricorio in any other style: it becomes Sensu Style. Used up.
+
+### ROTOMCATALOG
+
+- Price: ₽5000
+- Use it on Rotom: it enters the next appliance (Heat, Wash, Frost, Fan, Mow, then plain Rotom again), learning that appliance's move and forgetting the last one's. It is not used up.
+
+### DNA SPLICERS
+
+- Price: ₽8000
+- Use it on Kyurem with Reshiram or Zekrom in the party: they fuse into White or Black Kyurem. Use it on the fused Kyurem to split them again. It is not used up.
+
+### N-SOLARIZER
+
+- Price: ₽8000
+- Use it on Necrozma with Solgaleo in the party: they fuse into Dusk Mane Necrozma. Use it again to split them. It is not used up.
+
+### N-LUNARIZER
+
+- Price: ₽8000
+- Use it on Necrozma with Lunala in the party: they fuse into Dawn Wings Necrozma. Use it again to split them. It is not used up.
+
+### UNITY REINS
+
+- Price: ₽8000
+- Use it on Calyrex with Glastrier or Spectrier in the party: they join into Ice Rider or Shadow Rider Calyrex. Use it again to part them. It is not used up.
 
 ## Held items
 
@@ -707,26 +785,55 @@ a game's own held items too.
 | Booster Nrg | ₽3000 | 4 | Powers up Paradox POKeMON once. |
 | Abil. Shield | ₽3000 | 4 | Keeps its holder's ability safe. |
 | Fairy Feathr | ₽3000 | 0 | Powers up Fairy-type moves. |
+| Adamant Crys | ₽3000 | 0 | Boosts a certain POKeMON's moves. |
+| Lustrs Globe | ₽3000 | 0 | Boosts a certain POKeMON's moves. |
+| Griseouscore | ₽3000 | 0 | Boosts a certain POKeMON's moves. |
+| Wellspr Mask | ₽3000 | 0 | Boosts a certain POKeMON's moves. |
+| Hearthf Mask | ₽3000 | 0 | Boosts a certain POKeMON's moves. |
+| Corners Mask | ₽3000 | 0 | Boosts a certain POKeMON's moves. |
+| Rusted Sword | ₽3000 | 0 | Turns ZACIAN into its Crowned form. |
+| Rustd Shield | ₽3000 | 0 | Turns ZAMAZENTA into Crowned form. |
+| Shock Drive | ₽3000 | 0 | Changes GENESECT's TECHNO BLAST. |
+| Burn Drive | ₽3000 | 0 | Changes GENESECT's TECHNO BLAST. |
+| Chill Drive | ₽3000 | 0 | Changes GENESECT's TECHNO BLAST. |
+| Douse Drive | ₽3000 | 0 | Changes GENESECT's TECHNO BLAST. |
+| Fight Memory | ₽3000 | 0 | Makes SILVALLY a Fighting type. |
+| Flyng Memory | ₽3000 | 0 | Makes SILVALLY a Flying type. |
+| Poisn Memory | ₽3000 | 0 | Makes SILVALLY a Poison type. |
+| Grond Memory | ₽3000 | 0 | Makes SILVALLY a Ground type. |
+| Rock Memory | ₽3000 | 0 | Makes SILVALLY a Rock type. |
+| Bug Memory | ₽3000 | 0 | Makes SILVALLY a Bug type. |
+| Ghost Memory | ₽3000 | 0 | Makes SILVALLY a Ghost type. |
+| Steel Memory | ₽3000 | 0 | Makes SILVALLY a Steel type. |
+| Fire Memory | ₽3000 | 0 | Makes SILVALLY a Fire type. |
+| Water Memory | ₽3000 | 0 | Makes SILVALLY a Water type. |
+| Grass Memory | ₽3000 | 0 | Makes SILVALLY a Grass type. |
+| Elect Memory | ₽3000 | 0 | Makes SILVALLY a Electric type. |
+| Psych Memory | ₽3000 | 0 | Makes SILVALLY a Psychic type. |
+| Ice Memory | ₽3000 | 0 | Makes SILVALLY a Ice type. |
+| Dragn Memory | ₽3000 | 0 | Makes SILVALLY a Dragon type. |
+| Dark Memory | ₽3000 | 0 | Makes SILVALLY a Dark type. |
+| Fairy Memory | ₽3000 | 0 | Makes SILVALLY a Fairy type. |
 
 ## By store
 
 ### FireRed / LeafGreen
 
 - **Celadon Dept. Store 5F (battle items)**: DYNAMAX CANDY (₽3000), MAX MUSHROOMS (₽1500), MAX HONEY (₽3000)
-- **Celadon Dept. Store 4F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100)
+- **Celadon Dept. Store 4F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100), GRACIDEA (₽3000), REVEAL GLASS (₽5000), ZYGARDE CUBE (₽5000), PRISONBOTTLE (₽5000), ROTOMCATALOG (₽5000), RED NECTAR (₽300), YELLO NECTAR (₽300), PINK NECTAR (₽300), PURPL NECTAR (₽300), DNA SPLICERS (₽8000), N-SOLARIZER (₽8000), N-LUNARIZER (₽8000), UNITY REINS (₽8000)
 
 ### Ruby / Sapphire / Emerald
 
 - **Lilycove Dept. Store (battle items)**: DYNAMAX CANDY (₽3000), MAX MUSHROOMS (₽1500), MAX HONEY (₽3000)
-- **Lilycove Dept. Store 2F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100)
+- **Lilycove Dept. Store 2F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100), GRACIDEA (₽3000), REVEAL GLASS (₽5000), ZYGARDE CUBE (₽5000), PRISONBOTTLE (₽5000), ROTOMCATALOG (₽5000), RED NECTAR (₽300), YELLO NECTAR (₽300), PINK NECTAR (₽300), PURPL NECTAR (₽300), DNA SPLICERS (₽8000), N-SOLARIZER (₽8000), N-LUNARIZER (₽8000), UNITY REINS (₽8000)
 
 ### Red / Blue / Yellow
 
-- **Celadon Dept. Store 4F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100), DEEP SEA SCALE (₽2100), DEEP SEA TOOTH (₽2100), DRAGON SCALE (₽2100), FIRE STONE (₽2100), KING'S ROCK (₽2100), LEAF STONE (₽2100), METAL COAT (₽2100), MOON STONE (₽2100), PRISM SCALE (₽2100), SUN STONE (₽2100), THUNDER STONE (₽2100), UP-GRADE (₽2100), WATER STONE (₽2100)
+- **Celadon Dept. Store 4F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100), GRACIDEA (₽3000), REVEAL GLASS (₽5000), ZYGARDE CUBE (₽5000), PRISONBOTTLE (₽5000), ROTOMCATALOG (₽5000), RED NECTAR (₽300), YELLO NECTAR (₽300), PINK NECTAR (₽300), PURPL NECTAR (₽300), DNA SPLICERS (₽8000), N-SOLARIZER (₽8000), N-LUNARIZER (₽8000), UNITY REINS (₽8000), DEEP SEA SCALE (₽2100), DEEP SEA TOOTH (₽2100), DRAGON SCALE (₽2100), FIRE STONE (₽2100), KING'S ROCK (₽2100), LEAF STONE (₽2100), METAL COAT (₽2100), MOON STONE (₽2100), PRISM SCALE (₽2100), SUN STONE (₽2100), THUNDER STONE (₽2100), UP-GRADE (₽2100), WATER STONE (₽2100)
 - **Celadon Dept. Store 5F (vitamins)**: EXP. CANDY XS (₽20), EXP. CANDY S (₽240), EXP. CANDY M (₽1000), EXP. CANDY L (₽3000), EXP. CANDY XL (₽10000)
 
 ### Gold / Silver / Crystal
 
-- **Goldenrod Dept. Store 4F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100), DEEP SEA SCALE (₽2100), DEEP SEA TOOTH (₽2100), DRAGON SCALE (₽2100), FIRE STONE (₽2100), KING'S ROCK (₽2100), LEAF STONE (₽2100), METAL COAT (₽2100), MOON STONE (₽2100), PRISM SCALE (₽2100), SUN STONE (₽2100), THUNDER STONE (₽2100), UP-GRADE (₽2100), WATER STONE (₽2100)
+- **Goldenrod Dept. Store 4F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100), GRACIDEA (₽3000), REVEAL GLASS (₽5000), ZYGARDE CUBE (₽5000), PRISONBOTTLE (₽5000), ROTOMCATALOG (₽5000), RED NECTAR (₽300), YELLO NECTAR (₽300), PINK NECTAR (₽300), PURPL NECTAR (₽300), DNA SPLICERS (₽8000), N-SOLARIZER (₽8000), N-LUNARIZER (₽8000), UNITY REINS (₽8000), DEEP SEA SCALE (₽2100), DEEP SEA TOOTH (₽2100), DRAGON SCALE (₽2100), FIRE STONE (₽2100), KING'S ROCK (₽2100), LEAF STONE (₽2100), METAL COAT (₽2100), MOON STONE (₽2100), PRISM SCALE (₽2100), SUN STONE (₽2100), THUNDER STONE (₽2100), UP-GRADE (₽2100), WATER STONE (₽2100)
 - **Goldenrod Dept. Store 4F (vitamins)**: EXP. CANDY XS (₽20), EXP. CANDY S (₽240), EXP. CANDY M (₽1000), EXP. CANDY L (₽3000), EXP. CANDY XL (₽10000)
 

@@ -5,6 +5,31 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Added
+
+- **Form changes, starting with Shaymin.** The new **Gracidea** (EVO EXPRESS machine, FORMS tab)
+  turns Shaymin into Sky Forme when used from the Bag by day, and is not used up. It does nothing
+  at night or on a frozen Shaymin. Sky Forme goes back to Land Forme at night, when frozen (in a
+  battle too, with its picture changing as the line plays), in the PC and at the Day Care. On
+  every game, Red to Emerald.
+- **Many more form changes**, on every game ([guide](docs/Evolution-Guide.md#form-changes)):
+  - Bag items (EVO EXPRESS machine, FORMS tab): the **Reveal Glass** (Therian Formes), **Zygarde
+    Cube** (10% Forme), **Prison Bottle** (Hoopa Unbound, for three days), the four **Nectars**
+    (Oricorio's styles) and the **Rotom Catalog** (the appliances in turn, each with its move).
+  - Fusions: **DNA Splicers** (White / Black Kyurem), **N-Solarizer** and **N-Lunarizer** (Dusk Mane
+    / Dawn Wings Necrozma) and the **Reins of Unity** (Ice / Shadow Rider Calyrex). The partner
+    stays with the fused Pokémon and comes back when they are split.
+  - Held items (HELD EXPRESS machine, FORMS tab): Giratina, Dialga and Palkia's Origin Formes
+    (Griseous Orb / Core, Adamant Crystal, Lustrous Globe), Ogerpon's three masks, Genesect's four
+    Drives, **Arceus's 17 Plate types** and **Silvally's 17 Memory types** (the Memories are new
+    items). Zacian and Zamazenta are Crowned in battle with the Rusted Sword / Shield. Keldeo is
+    Resolute while it knows Secret Sword.
+  - Battle forms now change the picture, type and every stat, not only some stats: Aegislash's
+    Blade Forme, Wishiwashi's School, Minior's Core, Palafin's Hero Form, Eiscue's Noice Face,
+    Mimikyu's Busted Form, Morpeko's Hangry Mode, Cramorant's catch, Cherrim's Sunshine Form,
+    Meloetta's Pirouette Forme (Relic Song) and Zygarde's Complete Forme (at half HP).
+- 52 new form slots (1218-1269) for the forms above. They are not goals of the form achievements.
+
 ## [1.22.3] - 2026-12-05
 
 ### Added

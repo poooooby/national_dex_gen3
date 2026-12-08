@@ -61,7 +61,11 @@ def collect(api: bs.API, workers: int) -> dict[str, Any]:
     # a form takes the typing of the PokeAPI variety it is built from; some forms share
     # their base's default variety (Alcremie's creams, Flabebe's colours)
     for fid, _base, _form, slug in form_list.FORMS:
-        if slug in by_name:
+        if form_list.FORM_TYPES.get(fid):
+            # Arceus's Plates, Silvally's Memories: Fairy only for the Pixie Plate / Fairy Memory
+            if form_list.FORM_TYPES[fid] == ["fairy"]:
+                out["forms"][fid] = ["FAIRY"]
+        elif slug in by_name:
             out["forms"][fid] = by_name[slug]
     for move in fairy["moves"]:
         mid = int(move["url"].rstrip("/").rsplit("/", 1)[1])
