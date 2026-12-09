@@ -246,6 +246,11 @@ return function(mod, state)
   --   addMoldMove(num)             a move (by number) that ignores the target's abilities
   --   setMoveClass(num, class)     the Move Split option's class for a move: "physical" | "special" |
   --                                nil (by its type, the game's way); moveClass(num) reads it
+  --   setHpScaler(fn)              for a mod that scales a battler's HP for a while (Max Raids'
+  --                                Dynamax): fn(battler) -> ownMax, ownHp, set while it scales that
+  --                                battler's, else nil; set(newMax, newHp) puts the Pokemon's own
+  --                                numbers in place, scaled again. Asked when a form with HP of its
+  --                                own comes or goes (Zygarde's Complete Forme). One scaler; nil clears
   local MF, More = state.moveField, state.moreAbilities
   local function splitHub()
     local okT, Types = pcall(require, "src.core.game3.battle.types")
@@ -275,6 +280,12 @@ return function(mod, state)
       local c = hub and hub.classes and hub.classes[tonumber(num) or -1]
       return c == "p" and "physical" or c == "s" and "special" or nil
     end, nil),
+    setHpScaler = guarded(function(fn)
+      local okE, Engine = pcall(require, "src.core.game3.battle.engine")
+      if not (okE and type(Engine) == "table") then return false end
+      rawset(Engine, "__ndxHpScaler", type(fn) == "function" and fn or nil)
+      return true
+    end, false),
   }
 
   -- registerOwned(session) -> how many it looked at: the "Register Owned" option's step (every party

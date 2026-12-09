@@ -64,6 +64,30 @@ function B.heldTypes(b)
   return shown and rawget(shown, "__ndxHeldTypes") or nil
 end
 
+-- The Pokemon's own max HP and HP, and the way to change them (nil: straight on the Pokemon).
+-- Another mod may be scaling them just now (Max Raids' Dynamax doubles both): it says so through
+-- exports.battle.setHpScaler, and a form's HP is then worked out on the Pokemon's own numbers and
+-- handed back to that mod to scale again.
+local function ownHp(require, b)
+  local mon = b.mon
+  local Engine = req(require, "src.core.game3.battle.engine")
+  local scaler = Engine and rawget(Engine, "__ndxHpScaler")
+  if type(scaler) == "function" then
+    local ok, max, hp, set = pcall(scaler, b)
+    if ok and tonumber(max) and type(set) == "function" then return tonumber(max), tonumber(hp) or 0, set end
+  end
+  return tonumber(mon.maxHp), tonumber(mon.hp) or 0, nil
+end
+
+local function setOwnHp(b, set, max, hp)
+  local mon = b.mon
+  local ok, done = false, nil
+  if set then ok, done = pcall(set, max, hp) end
+  if not ok or done == false then mon.maxHp, mon.hp = max, hp end
+  if b.maxHp ~= nil then b.maxHp = mon.maxHp end
+  if b.hp ~= nil then b.hp = mon.hp end
+end
+
 -- opts.keepAbility: the form is its ability's doing (Stance Change), so the ability stays;
 -- opts.hp: the form's HP too (Zygarde Complete): the max rises and its HP with it
 local function apply(require, b, slot, withStats, opts)
@@ -78,13 +102,13 @@ local function apply(require, b, slot, withStats, opts)
     local mon = b.mon or {}
     local st = Pokemon.calcStats(slot, mon.level, mon.ivs, mon.evs, mon.personality or 0)
     b.__ndxStat = { attack = st.attack, defense = st.defense, speed = st.speed, spAtk = st.spAtk, spDef = st.spDef }
-    local newMax, oldMax = tonumber(st.maxHp), tonumber(mon.maxHp)
-    if opts and opts.hp and newMax and oldMax and newMax > oldMax and b.__ndxFormHome then
-      b.__ndxFormHome.maxHp = oldMax
-      mon.maxHp = newMax
-      mon.hp = (tonumber(mon.hp) or 0) + (newMax - oldMax)
-      if b.maxHp ~= nil then b.maxHp = newMax end
-      if b.hp ~= nil then b.hp = mon.hp end
+    if opts and opts.hp and b.mon and b.__ndxFormHome then
+      local newMax = tonumber(st.maxHp)
+      local oldMax, hp, set = ownHp(require, b)
+      if newMax and oldMax and newMax > oldMax then
+        b.__ndxFormHome.maxHp = oldMax
+        setOwnHp(b, set, newMax, hp + (newMax - oldMax))
+      end
     end
   end
   return true
@@ -173,10 +197,8 @@ function B.restore(ad, b, text)
   b.species, b.type1, b.type2, b.__ndxStat = home.species, home.type1, home.type2, home.stat
   if not b.transformed and rawget(b, "expTracedAbility") == nil then b.ability = home.ability end
   if home.maxHp and b.mon then
-    b.mon.maxHp = home.maxHp
-    b.mon.hp = math.min(tonumber(b.mon.hp) or 0, home.maxHp)
-    if b.maxHp ~= nil then b.maxHp = home.maxHp end
-    if b.hp ~= nil then b.hp = b.mon.hp end
+    local _, hp, set = ownHp(require, b)
+    setOwnHp(b, set, home.maxHp, math.min(hp, home.maxHp))
   end
   -- (the moves the form brought: the Pokemon's own again)
   if home.moves and b.mon and rawget(b, "_partyMon") then

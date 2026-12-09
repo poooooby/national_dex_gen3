@@ -569,35 +569,53 @@ Emerald, 2026-11-16), and `gen12_stat_hints_probe.lua` on Red / Gold with Facets
 
 ## OmniUI (`src/omni.lua`, Gen 3)
 
-OmniUI (1Jamie's `omni_ui`, 0.5.0-beta, optional) hides the battle's own HP boxes
-(`battle.status_hud_visible` false: `Healthbox.draw` is never called, so neither the badges nor the
-chips draw) and redraws the Summary. Its public API (`mod.find("omni_ui").exports`, a copy of
-`PublicApi`) is used instead, installed at the end of main.lua's priority-1 `game.ready` (OmniUI loads
-after us, priority 100):
+OmniUI (1Jamie's `omni_ui`, optional; checked against 0.5.2, 2026-12-09) hides the battle's own HP
+boxes (`battle.status_hud_visible` false: `Healthbox.draw` is never called, so neither the badges nor
+the chips draw) and redraws the Summary and the PC. Its public API (`mod.find("omni_ui").exports`, a
+copy of `PublicApi`) is used instead, installed at the end of main.lua's priority-1 `game.ready`
+(OmniUI loads after us, priority 100). 0.5.1 answered our issue (1Jamie/omni_ui#1): Fairy on Gen 3,
+the Pokedex to `Dex.NATIONAL_MAX`, the card's size and battler handed to badges, a second player
+card, a category provider, a PC badge hook. Each call below is used only when the API has it, so
+0.5.0 still works as before.
 
-- `registerBattlerBadge` (one per side): `render(slot, x, y, theme)` is OmniUI's battler info and the
-  card's top left only, so the card's size is OmniUI's own formula (`Omni.cardSize`: width
-  clamp(0.44 x window, 160, 260); height 62 / 52 a foe's, 76 / 64 yours) and the live battler is found
-  as OmniUI's Gen 3 adapter fills its cards (a foe's from `st.enemy`, the second foe's from
-  `battlers[3]`, matched by species and level; yours from `st.player`). Items: the types (as
-  TypeBadges reads them) as pills in `TypeBadges.COLORS`, then the Stat Hints chips (the hold while a
-  move plays, as the HP boxes' chips), each `Layout.drawBadge` in the "tiny" font, 16 tall, flowing
-  at the card's width: under a foe's card, upward above yours. The options are the badges' and the
-  hints' own `enabled` (`Healthbox.__ndxBadges` / `__ndxStatHints`).
+- `registerBattlerBadge` (one per side): `render(slot, x, y, theme, w, h, raw)`: OmniUI's battler
+  info, the card's top left, and from 0.5.1 its size and the live battler (`slot.raw`). On 0.5.0
+  (no `w`) the size is its old formula (`Omni.cardSize`: width clamp(0.44 x window, 160, 260);
+  height 62 / 52 a foe's, 76 / 64 yours) and the battler is found as its Gen 3 adapter fills its
+  cards (a foe's from `st.enemy`, the second foe's from `battlers[3]`, matched by species and level;
+  yours from `st.player`). Items: the types (as TypeBadges reads them) as pills in
+  `TypeBadges.COLORS`, then the Stat Hints chips (the hold while a move plays, as the HP boxes'
+  chips), each `Layout.drawBadge` in the "tiny" font, 16 tall, flowing at the card's width: under a
+  foe's card, upward above yours. In doubles OmniUI stacks a side's two cards 4 px apart (32 / 38
+  tall), so a card that short (`Omni.STACKED`, OmniUI's own compact test) gets its rows BESIDE it
+  (`Omni.flowBeside`): toward the middle of the window, up to two cards wide, two rows at most
+  (what does not fit is left out, never drawn over the next card). The options are the badges' and
+  the hints' own `enabled` (`Healthbox.__ndxBadges` / `__ndxStatHints`).
+- `registerMoveCategoryProvider` (0.5.1+): `hub.category(moveId)` -> "PHYSICAL" / "SPECIAL" / nil.
+  OmniUI names a move by its display name in capitals with "_" for spaces (its battle cards also
+  drop punctuation), so the number comes from a map of `Pokemon._moveNames` keyed the same way.
+  Move Split on: `Types.__ndxSplit.categoryOf(num, st)`; else the engine's own split by type
+  (`Types.isPhysical(row.type)` for a row with power), which also fixes a Fairy attack reading as
+  a status move (OmniUI's own table ends at Dark). Rows are read from `Pokemon._battleMoves`
+  directly: `Pokemon.battleMove` tries to load them where there are none (headless).
+- `registerStorageBadge` (0.5.1+): `render(mon, rightX, infoY, rightW, bodyH, theme, game)` on the
+  PC's inspector (landscape only): a G-MAX badge in the picture frame's top left for a Pokemon that
+  can Gigantamax (`mon.raw`), as `DS.installPc` marks the game's own PC.
 - `registerSummaryTab` `woobledex_dynamax`: `draw(game, mon, rx, ry, rw, rh, theme)`, `mon.raw` is the
   party mon: Dynamax Level gauge, HP multiplier, G-Max Factor and its move; "can't Dynamax".
 - OmniUI's registries outlive a game switch: one badge per OmniUI (`Healthbox.__ndxOmni.registered`,
   keyed by its `registerBattlerBadge`), renders asking the hub (the newest install's), every render
   checking `GameVersion.generation() == 3`; src/gen12/main.lua takes the tab off on Gen 1 / 2.
 
-Gaps on OmniUI's side (its API cannot reach them): Fairy shows as Normal (its Gen 3 type tables end
-at 17), its Gen 3 Pokedex stops at 386 and has no FORMS page, no marks on its PC, no card for your
-second Pokemon in doubles, and physical / special by type whatever Move Split says.
+Gap left on OmniUI's side (its API cannot reach it): its Pokedex has no FORMS page. Max Raids'
+Dynamax mark on these cards is Max Raids' own (it still sizes the card by the 0.5.0 formula).
 
-Tests: `tests/omni_test.lua [game]` (a stand-in API: places, wrapping, doubles, the options, the
-hold, one registration, Gen 1 draws nothing, the tab). In game: `stat_hints_probe.lua` with
-`national_dex_gen3,omni_ui` (shots; its own checks fail, they watch the game's HP boxes), Emerald
-2026-11-22.
+Tests: `tests/omni_test.lua [game]` (a stand-in API, both call shapes: places, wrapping, the handed
+size and battler, stacked cards, the options, the hold, the move labels, the PC mark, one
+registration, Gen 1 draws nothing, the tab). In game: `stat_hints_probe.lua` with
+`national_dex_gen3,omni_ui` (shots; its own checks fail, they watch the game's HP boxes): singles
+and doubles on Emerald with OmniUI 0.5.2, 2026-12-09, plus a scratch driver for the labels (Fire
+Punch, Moonblast, Growl through `MoveDatabase.getCategory`) and the PC mark (`BoxStorageUI.show`).
 
 ## Art
 
@@ -1849,7 +1867,7 @@ resolves and every key is unique. https://poooooby.github.io/national_dex_gen3/e
 | `revert.days` | the day of the change is `bag.formDay`; `F.revert(mon, "timer")` | Hoopa |
 | `learn`, `swap`, `fallback` | moves by National number through the host's `knows/learn/forget/replace` | Rotom, fusions |
 | `scope = "battle"` + `change.held` | `F.enterRule(mon)`: applied by the presenter as the battler is made | Zacian, Zamazenta |
-| `hp` | a battle form with its own HP; Gen 3 only (`F.battleHp`, `G.tickParty` puts the max back) | Zygarde Complete |
+| `hp` | a battle form with its own HP; Gen 3 only (`F.battleHp`, `G.tickParty` puts the max back). While another mod scales the battler's HP (Max Raids' Dynamax), the rise is worked out on the Pokemon's own max and handed back to that mod to scale again: `exports.battle.setHpScaler(fn)`, `fn(battler) -> ownMax, ownHp, set(newMax, newHp)` or nil, kept on `Engine.__ndxHpScaler` and asked by `ownHp` in src/forms/battle_gen3.lua when the form comes and when it goes | Zygarde Complete |
 
 Hosts. Gen 3: `held` maps item index -> slug through `Species.itemIndex` (live registry), wraps
 `ItemUse.giveHeld / switchHeld / giveToMon / takeFromMon` to sync at once, and ticks on

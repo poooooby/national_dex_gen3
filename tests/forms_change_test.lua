@@ -690,6 +690,44 @@ do
   T.check(zy.hp <= ownMax, "(and no more HP than that)")
 end
 do
+  -- Zygarde while another mod doubles its HP (Max Raids' Dynamax says so through
+  -- exports.battle.setHpScaler): Complete's HP is worked out on its own max, then doubled again
+  local zy = mon("ZYGARDE")
+  local ownMax = zy.maxHp
+  local st2, ad2 = fight(zy)
+  local m = st2.player.mon
+  local scaled = { base = ownMax, mult = 2 }
+  m.maxHp, m.hp = ownMax * 2, ownMax * 2
+  local battleApi = run.loader.exports.national_dex_gen3.battle
+  T.check(battleApi.setHpScaler(function(b)
+    if b ~= st2.player or not scaled then return nil end
+    return scaled.base, math.floor(b.mon.hp / scaled.mult + 0.5), function(newMax, newHp)
+      scaled.base = newMax
+      b.mon.maxHp, b.mon.hp = newMax * scaled.mult, newHp * scaled.mult
+      return true
+    end
+  end), "a mod says it scales a battler's HP")
+  Ab.endTurn(ad2, st2.player)
+  T.eq(st2.player.species, slot("ZYGARDE"), "a doubled Zygarde at full HP stays as it is")
+  m.hp = ownMax
+  local ownHp = math.floor(ownMax / 2 + 0.5)
+  Ab.endTurn(ad2, st2.player)
+  T.eq(st2.player.species, slot("ZYGARDE_COMPLETE"), "at half of its doubled HP it becomes Complete")
+  local completeMax = formStat("ZYGARDE_COMPLETE", zy, "maxHp")
+  T.eq(scaled.base, completeMax, "the mod is told Complete Forme's max as the Pokemon's own")
+  T.eq(ad2:maxHp(st2.player), completeMax * 2, "so its max is twice Complete's")
+  T.eq(ad2:hp(st2.player), (ownHp + (completeMax - ownMax)) * 2, "and its HP rose by twice the difference")
+  -- the doubling ends (as the mod would undo it), then the battle
+  m.maxHp, m.hp = scaled.base, math.floor(m.hp / 2)
+  scaled = nil
+  T.eq(ad2:maxHp(st2.player), completeMax, "the doubling over: Complete Forme's own max")
+  zy.hp, zy.maxHp = m.hp, m.maxHp
+  session.party = { zy }
+  G.tickParty()
+  T.check(zy.species == slot("ZYGARDE") and zy.maxHp == ownMax and zy.hp <= ownMax, "after the battle: 50% Forme, its own max")
+  T.check(battleApi.setHpScaler(nil), "(the scaler taken off)")
+end
+do
   local zac2 = mon("ZACIAN", { item = held["rusted-sword"], heldItem = held["rusted-sword"] })
   -- (Iron Head is our move 359, Behemoth Blade 778: data/moves.lua)
   zac2.moves, zac2.pp = { 33, 359 }, { 35, 15 }

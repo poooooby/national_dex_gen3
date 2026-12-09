@@ -92,6 +92,15 @@ All notable changes to this mod are documented here, in
   holds still until the change is done, with its line shown under the picture. On Red to Crystal
   the glow is a ball of light over the picture.
 
+### Changed
+
+- **OmniUI 0.5.2** (FireRed to Emerald): the type badges and Stat Hints follow its new battle
+  cards: both of yours in doubles, beside each card where it stacks them, sized to the card on a
+  phone. Its PC shows the **G-MAX** mark, and the PHYS / SPEC label on its move cards follows the
+  Move Split option (a Fairy attack no longer reads as a status move).
+- **Galar Rising:** a Dynamaxed Zygarde that turns Complete gets Complete Forme's extra HP, on top
+  of the Dynamax (needs a Galar Rising that has its half of this).
+
 ## [1.22.3] - 2026-12-05
 
 ### Added
