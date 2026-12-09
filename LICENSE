@@ -30,11 +30,16 @@ code (main.lua, options.lua, src/), the build tools (tools/), the tests
 which are part of assets/items/icons.png:
 
   Auspicious Armor, Malicious Armor, Metal Alloy, Peat Block, Syrupy Apple,
-  Unremarkable Teacup, Masterpiece Teacup
+  Unremarkable Teacup, Masterpiece Teacup, Galarica Cuff, Galarica Wreath,
+  Linking Cord
 
 these, part of assets/items/forms.png:
 
-  Ash's Cap, Grooming Clippers
+  Ash's Cap, Grooming Clippers, Prison Bottle, Reins of Unity
+
+these, part of assets/items/held_icons.png:
+
+  Electric Seed, Grassy Seed, Misty Seed, Psychic Seed, Room Service
 
 and the Fairy type icons in assets/types/ (drawn for this mod).
 
@@ -54,8 +59,8 @@ file:
     item_flags.lua), taken from Pokemon Showdown's data
     (https://github.com/smogon/pokemon-showdown) under its MIT License, which
     is reproduced at the end of this file.
-  - Every other item sprite in assets/items/icons.png (fan-made, by the
-    authors in CREDITS.md).
+  - Every other item sprite in assets/items/ (fan-made, by the authors in
+    CREDITS.md).
   - The Pokedex summaries in data/species/ (the games' own text, taken from
     PokeAPI), and the names, statistics and other facts about Pokemon and
     items in data/ and docs/, which come from PokeAPI and the games.

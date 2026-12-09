@@ -6,6 +6,8 @@
 --         process). The first page's SPECIAL is labelled SP.ATK, which it is now.
 --   Gold  the nature and ability under OT on the third page (the stats page), whose left column
 --         has four free rows (SummaryMenu.drawPanel wrapped once a process).
+-- Both show a line about the Pokemon's form when there is one (hub.note(mon, short), set by
+-- src/gen12/main.lua once the form changes are in): a form that ends by itself, a fused Pokemon.
 
 local Summary = {}
 
@@ -120,6 +122,9 @@ function Summary.install(opts)
         Font.draw(("%3d"):format(spd), 72, 124)
       end
       if gender then Font.draw(gender == "F" and "♀" or "♂", 144, 72) end
+      -- (its form: "5 DAYS LEFT", "WITH RESHIRAM"; src/forms/core.lua F.noteText)
+      local okN, note = pcall(function() return hub.note and hub.note(mon) end)
+      if okN and note then Font.draw(note, 8, 136) end
     end
     return hub
   end
@@ -145,15 +150,20 @@ function Summary.install(opts)
     local data = (game and game.data) or (opts.data and opts.data())
     if not (mon and data and mon.species) or mon.isEgg then return end
     love.graphics.setColor(0, 0, 0, 1)
-    Font.draw(natureOf(mon) or "-", 0, 120)
+    -- (its form's line takes the last row: the nature and ability move up one, under the OT)
+    local okN, note = pcall(function() return hub.note and hub.note(mon, true) end)
+    note = okN and note or nil
+    local y = note and 112 or 120
+    Font.draw(natureOf(mon) or "-", 0, y)
     local name = abilityOf(data, mon) or "-"
     local first, rest = name, nil
     if #name > 9 then
       local cut = name:sub(1, 10):match("^.*() ")
       if cut and cut > 1 then first, rest = name:sub(1, cut - 1), name:sub(cut + 1) end
     end
-    Font.draw(first, 0, 128)
-    if rest then Font.draw(rest, 8, 136) end
+    Font.draw(first, 0, y + 8)
+    if rest then Font.draw(rest, 8, y + 16) end
+    if note then Font.draw(note, 0, 136) end
   end
   return hub
 end

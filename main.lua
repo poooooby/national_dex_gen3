@@ -603,7 +603,7 @@ return function(mod)
           if HookSlot and FormScene then pcall(FormFx.installScene, { mod = mod, Slot = HookSlot, Scene = FormScene }) end
         end
         local okB, doneB, whyB = pcall(FormBattle.install, { require = require, forms = FormChanges.forms, log = mod.log,
-          fx = FormFx })
+          fx = FormFx, moveIndex = formMoveIndex })
         if not (okB and doneB) then mod.log:warn("form changes in battle are off: %s", tostring(okB and whyB or doneB)) end
       end
     end
@@ -624,7 +624,15 @@ return function(mod)
           local ok, entry = pcall(PokemonG3.frontPic, slot, 0, false, 0, "dex")
           return ok and type(entry) == "table" and entry.image and entry or nil
         end
-        DexForms.install({ byDex = DexForms.byDex(registeredForms), artFor = artFor, log = mod.log }, require)
+        -- (how each changing form is reached: src/forms/core.lua Forms.hints)
+        local hints, shortHints = nil, nil
+        pcall(function()
+          local rules = FormCore and FormCore.hints and read("data/form_changes.lua")
+          hints = rules and FormCore.hints(rules) or nil
+          shortHints = rules and FormCore.hints(rules, true) or nil
+        end)
+        DexForms.install({ byDex = DexForms.byDex(registeredForms), artFor = artFor, log = mod.log, hints = hints,
+          shortHints = shortHints }, require)
       end)
       if not okForms then mod.log:warn("the Pokedex FORMS page is off: %s", tostring(formsErr)) end
     end
@@ -652,7 +660,12 @@ return function(mod)
           icon:setFilter("nearest", "nearest")
         end
       end)
-      local okS, done, why = pcall(DynamaxSummary.install, { which = which, dynamax = Dynamax, require = require, icon = icon })
+      local okS, done, why = pcall(DynamaxSummary.install, { which = which, dynamax = Dynamax, require = require, icon = icon,
+        -- (a form that ends by itself, a fused Pokemon: a line in the picture's frame)
+        note = FormChanges and function(mon)
+          local F = FormChanges.forms and FormChanges.forms()
+          return F and F.noteText and F.noteText(mon) or nil
+        end or nil })
       if not (okS and done) then mod.log:warn("the summary's Dynamax marks are off: %s", tostring(okS and why or done)) end
     end
     -- the type badges beside the battle's HP boxes (src/type_badges.lua), option type_badges
@@ -903,6 +916,18 @@ return function(mod)
   mod.exports._formsBattle = FormBattle
   mod.exports._formsFx = FormFx
   mod.exports._hiddenAbility = HiddenAbility
+  -- For another mod's screens (a party screen, a summary):
+  --   exports.forms.usable(item, mon) -> true | false, nil when the item is not a form item
+  --   exports.forms.note(mon, short) -> "5 DAYS LEFT" | "WITH RESHIRAM" | nil
+  if FormChanges then
+    mod.exports.forms = {
+      usable = function(item, mon) return FormChanges.ableWith(item, mon) end,
+      note = function(mon, short)
+        local F = FormChanges.forms and FormChanges.forms()
+        return F and F.noteText and F.noteText(mon, short) or nil
+      end,
+    }
+  end
   -- For another mod that hands out a Pokemon (a prize): its hidden ability, or Battle Bond on a
   -- Greninja, set on the Pokemon's own table before or after it is given.
   --   exports.abilities.patch(mon) -> done, line        the Ability Patch's toggle

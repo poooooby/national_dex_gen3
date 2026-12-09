@@ -46,7 +46,8 @@ All notable changes to this mod are documented here, in
 - **A form that changes on its own is shown**: when night, the days, the season, the PC or the
   Day Care change a form, the game plays the change and its line at your next step.
 - Zacian and Zamazenta become the Crowned Sword / Shield as they come in, with their effect and
-  line. A Crowned one's Iron Head hits with Behemoth Blade's / Behemoth Bash's power (100).
+  line. **Behemoth Blade** and **Behemoth Bash** are real moves on every game (Steel, 100 power):
+  a Crowned one's Iron Head becomes its Behemoth move for the battle, and is Iron Head again after.
 - Hyperspace Fury can only be used by Hoopa Unbound.
 - With both partners in the party, a fusion takes the one standing first.
 - A form's own move (Rotom's, Necrozma's, Calyrex's) that finds no free slot is offered through
@@ -58,8 +59,20 @@ All notable changes to this mod are documented here, in
   evolution and form changes.
 - **Ash-Greninja**: the new **Ash's Cap** (this mod's own item; EVO EXPRESS machine, FORMS tab)
   makes Battle Bond one Greninja's hidden ability for good. When it knocks a foe out and the
-  battle goes on (not against a wild Pokémon), it becomes Ash-Greninja for the rest of the battle, and its Water Shuriken hits harder (20 power; always
-  three hits on Ruby to LeafGreen). On every game. One more form slot (1287).
+  battle goes on (not against a wild Pokémon), it becomes Ash-Greninja for the rest of the battle, and its Water Shuriken hits harder (20 power,
+  always three hits). On every game. One more form slot (1287).
+- **Water Shuriken** hits 2 to 5 times and strikes first on Red to Crystal, as on the other games
+  (it was a single hit there).
+- **The party screen says who an item is for** on Ruby to LeafGreen: picking a form item, the
+  Ability Patch or Ash's Cap shows ABLE / NOT ABLE by each Pokémon, as a TM does.
+- **The summary says how long a form lasts**: "5 DAYS LEFT" for a trimmed Furfrou or an unbound
+  Hoopa, "WITH RESHIRAM" for a fused Pokémon, on every game.
+- **The Pokédex FORMS page says how each changing form is reached** ("GRACIDEA", "HOLD RUSTED
+  SWORD", "IN BATTLE", "IN SUMMER"), on every game. On Red, Blue and Yellow the page shows a
+  sprite pack's pictures of the forms instead of a placeholder.
+- The learnsets page and the Pokémon guides list each Pokémon's **hidden ability**.
+- For other mods' screens: `exports.forms.usable(item, mon)` and `exports.forms.note(mon, short)`.
+- Battle size factors for the 70 newer form pictures (`artHeightOf`), Ash-Greninja's among them.
 - **Zen Mode** is a real ability on Ruby to LeafGreen too: Darmanitan's hidden ability, it takes
   Zen Mode at half HP.
 - **Burmy's cloak** changes only for a Burmy that took part in the battle, as in the newer games,

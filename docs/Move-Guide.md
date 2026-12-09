@@ -77,7 +77,7 @@ move stays as it is. A **—** for power is a move whose damage is worked out an
 
 ## Added moves
 
-The 419 moves from later generations that work in battle here. Pokémon learn them by
+The 421 moves from later generations that work in battle here. Pokémon learn them by
 level-up, as egg moves or from [TMs](TM-Guide.md). The few left (moves that need a partner to act out
 of turn, such as After You and Instruct) are swapped for the closest original move. **Kind** is
 physical or special by the move's type, as these games do; **Move Split** is what the move is
@@ -112,6 +112,8 @@ with that option on.
 | Baneful Bunker | Poison | Status | Status | — | — | 10 | Protects the user. Poisons a foe that makes contact. |
 | Barb Barrage | Poison | Physical | Physical | 60 | 100 | 10 | Toxic barbs. Twice as hard if the foe is poisoned. |
 | Beak Blast | Flying | Physical | Physical | 100 | 100 | 15 | Heats up its beak, then strikes the foe. |
+| Behemoth Bash | Steel | Physical | Physical | 100 | 100 | 5 | The user becomes a mighty shield and slams the foe. |
+| Behemoth Blade | Steel | Physical | Physical | 100 | 100 | 5 | The user becomes a mighty sword and cuts the foe. |
 | Belch | Poison | Physical | Special | 120 | 90 | 10 | The user lets out a damaging belch at the target. |
 | Bitter Blade | Fire | Special | Physical | 90 | 100 | 10 | Slashes with bitter fire. Heals half the damage. |
 | Bitter Malice | Ghost | Physical | Special | 75 | 100 | 10 | Spine-chilling resentment. Lowers the foe's ATTACK. |

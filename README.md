@@ -25,7 +25,7 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 - ⚔️ **[Every newer move](docs/Move-Guide.md)** works for real
 - 🧬 **[Every newer ability](docs/Ability-Guide.md)** works for real
 - 🧚 **[The Fairy type](docs/Fairy-Guide.md)** and today's type chart
-- 📖 **The Pokédex runs to #1025**, with a FORMS page for alternate forms
+- 📖 **The Pokédex runs to #1025**, with a FORMS page for alternate forms that says how each changing form is reached
 
 ## 📚 Player Guides
 

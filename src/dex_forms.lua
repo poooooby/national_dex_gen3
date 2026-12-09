@@ -46,8 +46,13 @@ end
 -- cx, colW } } } -- (x, y) a picture's top-left, cx the centre of its column (for its name),
 -- colW the room its name has. Pictures shrink as there are more: 64 px for 1-2, 48 for 3-4,
 -- 32 for 5-15 (4 or 5 to a row), 24 beyond.
+-- A second, greyer line under a name says how the form is reached ("GRACIDEA", "IN BATTLE":
+-- src/forms/core.lua Forms.hints), where the pictures stay at least HINT_MIN px with it.
 DexForms.NAME_H = 10
-function DexForms.layout(n, area)
+DexForms.HINT_H, DexForms.HINT_MIN = 8, 24
+DexForms.HINT_INK = { 0.36, 0.38, 0.46, 1 }
+function DexForms.layout(n, area, lines)
+  local nameH = DexForms.NAME_H + ((lines or 1) > 1 and DexForms.HINT_H or 0)
   local size, cols
   if n <= 2 then size, cols = 64, math.max(1, n)
   elseif n <= 4 then size, cols = 48, n
@@ -56,8 +61,8 @@ function DexForms.layout(n, area)
   else size, cols = 24, 6 end
   local rows = math.max(1, math.ceil(n / cols))
   -- never taller than the page: shrink until every row and its names fit
-  size = math.max(8, math.min(size, math.floor(area.h / rows) - DexForms.NAME_H))
-  local rowH = size + DexForms.NAME_H
+  size = math.max(8, math.min(size, math.floor(area.h / rows) - nameH))
+  local rowH = size + nameH
   local colW = math.floor(area.w / cols)
   local top = area.y + math.floor((area.h - rows * rowH) / 2)
   local cells = {}
@@ -80,10 +85,14 @@ local function shorten(FrlgFont, text, maxW, opts)
 end
 
 -- The pictures and names of `forms` inside `area`. artFor(id) -> { image } or nil.
-function DexForms.drawGrid(forms, area, artFor, colors, require)
+function DexForms.drawGrid(forms, area, artFor, colors, require, hints, shortHints)
   local FrlgFont = require("src.ui.game3.frlg_font")
-  local L = DexForms.layout(#forms, area)
+  local any = false
+  for _, f in ipairs(forms) do if hints and hints[f.id] then any = true end end
+  local L = any and DexForms.layout(#forms, area, 2) or nil
+  if not L or L.size < DexForms.HINT_MIN then L, any = DexForms.layout(#forms, area), false end
   local small = { small = true, colors = colors }
+  local grey = any and { small = true, colors = { fg = DexForms.HINT_INK, shadow = colors and colors.shadow } } or nil
   for i, f in ipairs(forms) do
     local c = L.cells[i]
     local pic = artFor(f.id)
@@ -94,6 +103,15 @@ function DexForms.drawGrid(forms, area, artFor, colors, require)
     local name = shorten(FrlgFont, DexForms.label(f), c.colW - 2, small)
     local w = FrlgFont.measure(name, small)
     FrlgFont.draw(name, c.cx - math.floor(w / 2), c.y + L.size + 1, small)
+    local hint = any and hints[f.id]
+    if hint then
+      -- (the short words where the column is too narrow for the full ones)
+      local brief = shortHints and shortHints[f.id]
+      if brief and FrlgFont.measure(hint, grey) > c.colW - 2 then hint = brief end
+      hint = shorten(FrlgFont, hint, c.colW - 2, grey)
+      local hw = FrlgFont.measure(hint, grey)
+      FrlgFont.draw(hint, c.cx - math.floor(hw / 2), c.y + L.size + DexForms.NAME_H, grey)
+    end
   end
 end
 
@@ -146,7 +164,8 @@ local function installFrlg(st, require)
       FrlgFont.draw(string.format("№%03d", nat), 8, 20, { small = true, colors = FRLG_TEXT })
       FrlgFont.draw(Pokemon.name(sp) or "", 40, 18, { colors = FRLG_TEXT })
       DexForms.drawGrid(formsOf(sp) or {}, { x = 4, y = 32, w = 232, h = 110 },
-        Pokedex.__nationalDexFormsState.artFor, FRLG_TEXT, require)
+        Pokedex.__nationalDexFormsState.artFor, FRLG_TEXT, require, Pokedex.__nationalDexFormsState.hints,
+        Pokedex.__nationalDexFormsState.shortHints)
       Chrome.drawControlInfoLeft(RomText.plain("gText_Cry"), 8, 146)
       Chrome.drawControlInfo(RomText.plain("gText_CancelPreviousData"), 236, 146)
     end)
@@ -330,7 +349,8 @@ local function installRse(st, require)
         FrlgFont.draw(string.format("No%03d  %s", nat, Pokemon.name(sp) or ""), 8, 22,
           { colors = RSE_TEXT })
         DexForms.drawGrid(s.nationalDexForms, { x = 4, y = 38, w = 232, h = 118 },
-          Pokedex.__nationalDexFormsState.artFor, RSE_TEXT, require)
+          Pokedex.__nationalDexFormsState.artFor, RSE_TEXT, require, Pokedex.__nationalDexFormsState.hints,
+          Pokedex.__nationalDexFormsState.shortHints)
         love.graphics.pop()
       end)
       if not ok then
@@ -344,7 +364,8 @@ local function installRse(st, require)
   end
 end
 
--- st: { byDex, artFor(id) -> picture, log }. Installed after src/dex_patch.lua.
+-- st: { byDex, artFor(id) -> picture, log, hints = { [form id] = words } | nil, shortHints (the
+-- same for a narrow column) }. Installed after src/dex_patch.lua.
 function DexForms.install(st, require)
   require = require or _G.require
   installFrlg(st, require)

@@ -74,6 +74,29 @@ local function queue(battle, fn, text, b, spec)
   end
 end
 
+-- The moves a battle form brings (a rule's `swap`: Zacian's Iron Head is Behemoth Blade while
+-- Crowned): the battler's own move list (`curMoves`, as Transform replaces it), the Pokemon's
+-- other moves still the same entries so their PP counts. -> the list, or nil for no change
+local function swapped(data, b, id)
+  local F = state.forms and state.forms()
+  local rule = F and F.byId[id]
+  local moveId = state.moveId
+  if not (rule and rule.swap and moveId and rule.scope ~= "kept" and b.mon) then return nil end
+  local out, any = {}, false
+  for i, slot in ipairs(b.mon.moves or {}) do
+    out[i] = slot
+    for _, pair in ipairs(rule.swap) do
+      local from, to = moveId(pair[1]), moveId(pair[2])
+      local def = to and data.moves and data.moves[to]
+      if from and def and slot.id == from then
+        out[i] = { id = to, pp = math.min(tonumber(slot.pp) or def.pp or 5, def.pp or 5) }
+        any = true
+      end
+    end
+  end
+  return any and out or nil
+end
+
 function B.show(battle, b, id, text, opts)
   local data = battle and battle.data
   local def = data and data.pokemon and data.pokemon[id]
@@ -89,7 +112,7 @@ function B.show(battle, b, id, text, opts)
     stats.hp = mon.stats and mon.stats.hp or stats.hp          -- HP stays the Pokemon's own
     if not b.__ndxFormHome then
       b.__ndxFormHome = { def = b.def, curStats = b.curStats, curTypes = b.curTypes, name = b.name,
-        sprite = b.sprite, critBaseSpeed = b.critBaseSpeed }
+        sprite = b.sprite, critBaseSpeed = b.critBaseSpeed, curMoves = b.curMoves }
     end
     if scope == "battle" then
       battle.__ndxForms = battle.__ndxForms or setmetatable({}, { __mode = "k" })
@@ -109,8 +132,10 @@ function B.show(battle, b, id, text, opts)
     local ok, pic = pcall(battle.speciesSprite, battle, id, b.isPlayer)
     if ok and pic ~= nil then made = { sprite = pic } end
   end
+  local moves = scope ~= "kept" and b.curMoves == mon.moves and swapped(data, b, id) or nil
   queue(battle, function()
     b.def, b.curStats, b.curTypes = def, stats, def.types
+    if moves then b.curMoves = moves end
     b.name = mon.nickname or def.name
     b.critBaseSpeed = def.baseStats and def.baseStats.speed or b.critBaseSpeed
     if made and made.sprite then b.sprite = made.sprite end
@@ -130,6 +155,7 @@ function B.restore(battle, b, text)
   queue(battle, function()
     b.def, b.curStats, b.curTypes, b.name = home.def, home.curStats, home.curTypes, home.name
     b.sprite, b.critBaseSpeed = own and own.sprite or home.sprite, home.critBaseSpeed
+    if home.curMoves then b.curMoves = home.curMoves end
   end, text, b, text and effect(nil, back) or nil)
   return true
 end
@@ -224,6 +250,7 @@ end
 -- opts: { mod, require, forms = function() -> core, log, fx = src/forms/fx_gb.lua (installed) }
 function B.install(opts)
   state.require, state.forms, state.log, state.fx = opts.require, opts.forms, opts.log, opts.fx
+  state.moveId = opts.moveId
   local mod = opts.mod
   pcall(installReaders)
   mod.events:on("battle.turn_ended", function(ev)

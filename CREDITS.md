@@ -39,6 +39,13 @@ ships are fan-made, and the credits below belong to their authors.
 - **Masterpiece Teacup:** Wooble
 - **Ash's Cap:** Wooble
 - **Grooming Clippers:** Wooble
+- **Galarica Cuff:** Wooble
+- **Galarica Wreath:** Wooble
+- **Linking Cord:** Wooble
+- **Prison Bottle:** Wooble
+- **Reins of Unity:** Wooble
+- **Electric Seed, Grassy Seed, Misty Seed, Psychic Seed:** Wooble
+- **Room Service:** Wooble
 
 ## Battle animations
 

@@ -167,3 +167,9 @@ tests/drivers/gen12_forms_more_probe.lua
 tests/drivers/gen12_forms_probe.lua
 tools/build_form_items.py
 tools/collect_item_icons.py
+tests/drivers/forms_notes_probe.lua
+tests/drivers/gen12_forms_notes_probe.lua
+tools/build_held.py
+tools/build_art_heights.py
+tools/build_move_split.py
+tools/gold_text.json

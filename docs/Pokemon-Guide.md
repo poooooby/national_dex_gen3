@@ -15,6 +15,7 @@ the originals and forms included: level-up, TM, tutor and egg moves, with a link
 - **Ability.** 180 newer abilities work for real ([the list](Ability-Guide.md));
   any other is the closest Gen 3 ability (for example Simple becomes Own Tempo), which the
   Pokémon shows and acts like. A second name is its second ability slot.
+- **Hidden ability.** The one an Ability Patch gives it ([Item Guide](Item-Guide.md)).
 - **Typing.** The modern typing, Fairy included (Gen 6's type chart).
 - **Learnset.** The same moves at the same levels as in the modern games. Newer moves work for
   real ([the list](Move-Guide.md)); the few that can't are replaced, at the same level, by the closest

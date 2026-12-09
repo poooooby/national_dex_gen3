@@ -700,6 +700,62 @@ function G.settleParty()
 end
 
 -- on game.ready (not in the save editor)
+-- The party screen, opened to use one of these items, says ABLE / NOT ABLE by each Pokemon, as it
+-- does for a TM: PartyMenu's own eligibility column (`_minigameEligible`, read only by the
+-- screen's labels), set after its `show` when the item is ours.
+function G.ableWith(item, mon)
+  local it = item and (state.byIndex[tonumber(item) or -1])
+  if not it then
+    for _, row in ipairs(state.items or {}) do if row.id == item then it = row end end
+  end
+  if not it then return nil end
+  local Hd = state.opts and state.opts.hidden
+  if it.patch then return Hd ~= nil and Hd.canToggle ~= nil and Hd.canToggle(mon) == true end
+  if it.special then return Hd ~= nil and Hd.canGive ~= nil and Hd.canGive(mon, it.special.ability) == true end
+  local F = G.forms()
+  if not F then return nil end
+  local s = session(state.opts.require)
+  return F.usable(mon, it.slug, { party = s and s.party }) == true
+end
+
+local function installAble(require)
+  local PM = req(require, "src.ui.game3.party_menu")
+  if not (PM and type(PM.show) == "function") then return false end
+  local hub = PM.__ndxFormsAble
+  if not hub then
+    hub = {}
+    PM.__ndxFormsAble = hub
+    local show = PM.show
+    PM.show = function(...)
+      local a, b, c = show(...)
+      if hub.ask and PM._minigameEligible == nil and PM._item ~= nil and not PM._battle
+          and (PM.mode == "use") then
+        local item = PM._item
+        local ok, known = pcall(hub.ask, item, nil)
+        if ok and known ~= nil then
+          PM._minigameEligible = function(_, mon)
+            local okA, able = pcall(hub.ask, item, mon)
+            return okA and able == true
+          end
+        end
+      end
+      return a, b, c
+    end
+  end
+  -- (asked with no Pokemon: is the item one of ours?)
+  hub.ask = function(item, mon)
+    if mon == nil then
+      local it = state.byIndex[tonumber(item) or -1]
+      if not it then
+        for _, row in ipairs(state.items or {}) do if row.id == item then it = row end end
+      end
+      return it and true or nil
+    end
+    return G.ableWith(item, mon)
+  end
+  return true
+end
+
 function G.install(opts)
   if opts then state.opts, state.F = opts, nil end
   opts = state.opts
@@ -708,6 +764,7 @@ function G.install(opts)
   if not installStorage(require) and log then log:warn("form changes: the PC does not end a form") end
   if not installDaycare(require) and log then log:warn("form changes: the Day Care does not end a form") end
   installReminder(require)
+  pcall(installAble, require)
   pcall(installFused, require)
   if not installHeld(require) and log then log:warn("form changes: a held item changes a form only on the next check") end
   if not state.listening then

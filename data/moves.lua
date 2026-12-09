@@ -1261,4 +1261,10 @@ return {
   { id = "ACUPRESSURE", index = 777, api = 367, name = "ACUPRESSURE", full = "Acupressure", type = "NORMAL", power = 0, accuracy = 0, pp = 30, effect = 250, secondaryChance = 0, target = 16, priority = 0, flags = 0, look = 116, contest = { category = 0, effect = 0 }, rule = "ACUPRESSURE",
     frlg = "Sharply raises one\nstat at random.",
     rse = "Sharply raises one stat at\nrandom." },
+  { id = "BEHEMOTH_BLADE", index = 778, api = 781, name = "BEHEMTHBLADE", full = "Behemoth Blade", type = "STEEL", power = 100, accuracy = 100, pp = 5, effect = 0, secondaryChance = 0, target = 0, priority = 0, flags = 51, look = 211, contest = { category = 0, effect = 0 },
+    frlg = "The user becomes\na mighty sword and\ncuts the foe.",
+    rse = "The user becomes a mighty\nsword and cuts the foe." },
+  { id = "BEHEMOTH_BASH", index = 779, api = 782, name = "BEHEMOTHBASH", full = "Behemoth Bash", type = "STEEL", power = 100, accuracy = 100, pp = 5, effect = 0, secondaryChance = 0, target = 0, priority = 0, flags = 51, look = 211, contest = { category = 0, effect = 0 },
+    frlg = "The user becomes\na mighty shield and\nslams the foe.",
+    rse = "The user becomes a mighty\nshield and slams the foe." },
 }

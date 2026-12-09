@@ -341,7 +341,25 @@ return function(mod, loadSibling)
     mod.events:on("game.ready", function(ev)
       local game = ev and ev.game or mod.game
       local ok, err = pcall(DexForms.install, { require = require, generation = generation,
-        forms = speciesState.forms, label = Labels.label, data = game and game.data })
+        forms = speciesState.forms, label = Labels.label, data = game and game.data,
+        -- (how each changing form is reached: src/forms/core.lua Forms.hints)
+        hints = (function()
+          local Core, rules = loadSibling(mod, "src/forms/core.lua"), loadSibling(mod, "data/form_changes.lua")
+          return Core and Core.hints and rules and Core.hints(rules) or nil
+        end)(),
+        -- (a sprite mod's own picture of a form: the `frontArt` export of the WoobleSprite packs)
+        art = function(id)
+          if not mod.find then return nil end
+          for _, name in ipairs({ "g9-battle-sprites-gen3", "g9-battle-sprites" }) do
+            local okF, found = pcall(mod.find, name)
+            local ex = okF and type(found) == "table" and type(found.exports) == "table" and found.exports or nil
+            if ex and type(ex.frontArt) == "function" then
+              local okA, img = pcall(ex.frontArt, { species = id })
+              if okA and img then return img end
+            end
+          end
+          return nil
+        end })
       if not ok then mod.log:warn("the Pokedex FORMS page is off: %s", tostring(err)) end
     end, 1)
   end
@@ -477,9 +495,24 @@ return function(mod, loadSibling)
       end
       local FormBattle = loadSibling(mod, generation == 1 and "src/forms/battle_red.lua" or "src/forms/battle_gold.lua")
       if FormBattle then
-        FormBattle.install({ mod = mod, require = require, forms = formState.forms, log = mod.log, fx = FormFx })
+        FormBattle.install({ mod = mod, require = require, forms = formState.forms, log = mod.log, fx = FormFx,
+          moveId = directMove })
       end
       mod.exports._forms, mod.exports._formsBattle = formState, FormBattle
+      -- For another mod's screens (a party screen, a summary):
+      --   exports.forms.usable(itemId, mon) -> true | false, nil when the item is not a form item
+      --   exports.forms.note(mon, short) -> "5 DAYS LEFT" | "WITH RESHIRAM" | nil
+      local function formNote(mon, short)
+        local F = formState.forms()
+        return F and F.noteText and F.noteText(mon, short) or nil
+      end
+      mod.exports.forms = {
+        usable = function(id, mon) return formState.ableWith(id, mon) end,
+        note = formNote,
+      }
+      -- (the summary's own line: src/gen12/summary.lua)
+      local okM, SM = pcall(require, generation == 1 and "src.ui.SummaryMenu" or "src.ui.gen2.SummaryMenu")
+      if okM and type(SM) == "table" and type(SM.__ndxInfo) == "table" then SM.__ndxInfo.note = formNote end
       -- For another mod that hands out a Pokemon (a prize): the same calls as on Gen 3
       mod.exports.abilities = {
         patch = function(mon) return formState.patch(mon) end,

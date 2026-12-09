@@ -19,6 +19,7 @@
 --   H.has(mon)            -> an Ability Patch has been used on it
 --   H.toggle(mon)         -> done, the line: the hidden ability, or (used again) its own back
 --   H.apply(mon)          its hidden ability for the species it is now
+--   H.canToggle(mon) / H.canGive(mon, slug)   would the item do something (nothing changes)
 --   H.keyFor(battler)     -> patched?, the real key: for src/abilities.lua, which names a
 --                            battler's ability by its species and slot
 local H = {}
@@ -187,6 +188,18 @@ function H.giveSpecial(mon, slug)
   local okN, name = pcall(function() return Pokemon.displayMonName(mon) end)
   local okA, ability = pcall(Pokemon.abilityName, now)
   return true, ("%s's ability became %s!"):format(okN and name or "It", okA and ability or "another")
+end
+
+-- would the Ability Patch / the item giving `slug` do something to it (the party screen's ABLE)?
+function H.canToggle(mon)
+  if type(mon) ~= "table" or mon.isEgg then return false end
+  return H.entry(speciesOf(mon), mon) ~= nil
+end
+function H.canGive(mon, slug)
+  if type(mon) ~= "table" or mon.isEgg then return false end
+  local spec, def = state.specials and state.specials[slug], state.bySlug[slug]
+  local base = spec and slotOf(spec.base)
+  return def ~= nil and family(speciesOf(mon), base) and not H.hasSpecial(mon, slug)
 end
 
 function H.keyFor(b)

@@ -4,6 +4,7 @@
 -- from src/gen12/mech/track.lua (core.track).
 
 return function(core)
+  local Core = getmetatable(core)
   local Track = core.track
 
   local function hit(t) t.kind = "hit"; return t end
@@ -335,15 +336,28 @@ return function(core)
       return A:text("But %s can't use the move!", A:name(u))
     end
   end)
-  -- A Crowned Zacian's / Zamazenta's Iron Head is Behemoth Blade / Behemoth Bash: power 100
-  -- (the two moves are not in the move list)
+  -- A Crowned Zacian's / Zamazenta's Iron Head is Behemoth Blade / Behemoth Bash (src/forms/
+  -- battle_red.lua, battle_gold.lua swap the move in). Where the swap could not be made (its
+  -- moves are not its own just then), Iron Head still hits with their power, 100
   core:on("damageMult", function(k, A, u, t, m)
     if m and m.id == "IRON_HEAD" then
       local id = shownAs(A, u)
       if id == "ZACIAN_CROWNED" or id == "ZAMAZENTA_CROWNED" then k = k * 1.25 end
     end
-    -- Ash-Greninja's Water Shuriken: power 20 against 15 (the hit count stays the game's own)
+    -- Ash-Greninja's Water Shuriken: power 20 against 15
     if m and m.id == "WATER_SHURIKEN" and shownAs(A, u) == "GRENINJA_ASH" then k = k * 4 / 3 end
     return k
+  end)
+  -- ... and always three hits (anyone else's: 2 to 5, src/gen12/mech/meta.lua)
+  core:move("WATER_SHURIKEN", function(row)
+    local spec = Core.metaSpec and Core.metaSpec(row)
+    if not spec then return nil end
+    local rolled = spec.hits
+    spec.hits = function(A, u, t, m)
+      if shownAs(A, u) == "GRENINJA_ASH" then return 3 end
+      if type(rolled) == "function" then return rolled(A, u, t, m) end
+      return rolled or 1
+    end
+    return spec
   end)
 end

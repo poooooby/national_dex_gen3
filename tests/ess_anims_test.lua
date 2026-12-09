@@ -203,7 +203,15 @@ local newer, carts = 0, 0
 for _, info in pairs(ess.moves) do
   if info.num then carts = carts + 1 else newer = newer + 1 end
 end
-T.eq(newer, #dofile(ROOT .. "data/moves.lua"), "every newer move has one (" .. newer .. ")")
+-- (a move the pack has none for plays a kindred one's: EssAnims.ALIASES)
+local EssAnims = dofile(ROOT .. "src/ess_anims.lua")
+local without = {}
+for _, row in ipairs(dofile(ROOT .. "data/moves.lua")) do
+  local name = ess.moves[row.id] and row.id or EssAnims.ALIASES[row.id]
+  if not (name and ess.moves[name]) then without[#without + 1] = row.id end
+end
+T.eq(#without, 0, "every newer move has one (" .. newer .. " of the pack's; without: " .. table.concat(without, " ") .. ")")
+T.eq(EssAnims.ALIASES.BEHEMOTH_BLADE, "SACRED_SWORD", "Behemoth Blade plays Sacred Sword's")
 T.check(carts >= 340, ("and %d of the carts' own moves"):format(carts))
 
 -- plays a script headlessly: its ticks, and the frames NdxEss played (false: none)

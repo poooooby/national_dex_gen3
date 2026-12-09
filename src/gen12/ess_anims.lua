@@ -41,6 +41,8 @@ Ess12.KEEP = { CURSE = true, BIDE = true, TRANSFORM = true, SUBSTITUTE = true }
 Ess12.ALIASES = {
   PSYCHIC_M = "PSYCHIC", HI_JUMP_KICK = "HIGH_JUMP_KICK", FAINT_ATTACK = "FEINT_ATTACK",
   VICEGRIP = "VISE_GRIP",
+  -- moves the pack has no animation for play a kindred one's (Crowned Zacian's / Zamazenta's)
+  BEHEMOTH_BLADE = "SACRED_SWORD", BEHEMOTH_BASH = "IRON_HEAD",
 }
 -- Red: cart record effects whose result outlasts the animation, kept at the end of ours
 Ess12.LASTING = { SE_MINIMIZE_MON = true, SE_HIDE_ATTACKER_PIC = true }

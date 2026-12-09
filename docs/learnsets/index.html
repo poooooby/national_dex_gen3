@@ -283,6 +283,10 @@ footer { color: var(--muted); font-size: 13px; padding: 0 16px 24px; max-width: 
     var td = el("dd"); m.t.forEach(function (t) { td.appendChild(typeChip(t)); }); dl.appendChild(td);
     dl.appendChild(el("dt", null, "Ability"));
     dl.appendChild(el("dd", null, m.a || "—"));
+    if (m.h) {
+      dl.appendChild(el("dt", null, "Hidden ability"));
+      dl.appendChild(el("dd", null, m.h + " (Ability Patch)"));
+    }
     dl.appendChild(el("dt", null, "Base stats"));
     var sd = el("dd"), st = el("div", "stats");
     var total = 0;

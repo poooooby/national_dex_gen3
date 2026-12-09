@@ -2068,3 +2068,51 @@ whole), and none of this was run in a live game yet.
 - Water Shuriken as Ash-Greninja: Gen 3 rule `WATER_SHURIKEN` (power 20 in `prepare`, `M.move.hits
   = 3` in the `Hit.run` wrap); Gen 1/2 a 4/3 `damageMult` only (its hit count is the cart effect's).
 - In-game 2026-12-08: Emerald, Red, Gold: the Cap, the knock-out, Greninja again after (0 failures).
+
+### What the screens say, and the last moves (2026-12-08)
+
+- **ABLE / NOT ABLE** (Gen 3): `F.usable(mon, slug, ctx)` is `use` run dry (the `dry` argument
+  returns at each point where a change would be made; nothing is written). `G.ableWith(item, mon)`
+  answers for the form items, the Ability Patch (`H.canToggle`) and Ash's Cap (`H.canGive`), `nil`
+  for any other item. The party screen has one public seam for a label column,
+  `PartyMenu._minigameEligible(slot, mon)`, read only by its labels: a wrap of `PartyMenu.show`
+  (hub `PartyMenu.__ndxFormsAble`) sets it after the engine's own reset when the screen opens in
+  `mode = "use"` with one of our items. Red to Crystal have no such seam (Red's column is keyed to
+  TM and stone data), so there the refusal line says why.
+- **The summary's line**: `F.note(mon)` -> `"days", n` | `"fused", name`; `F.noteText(mon, short)`
+  -> "5 DAYS LEFT" / "WITH RESHIRAM" (short, ten letters: "5D LEFT" / "W/RESHIRAM"). Gen 3:
+  `DS.note` + `spot.note` in `src/dynamax_summary.lua` (a plate at the top of the picture frame,
+  every page; the 3 x 5 font has the whole alphabet now). Red: row 136 of the info page. Gold: the
+  last row of the stats page's left column, the nature and ability moved up one (`hub.note`, set
+  by `src/gen12/main.lua` once the forms are in).
+- **FORMS page hints**: `Forms.hints(data, short)` (module level, no host) -> `{ [form id] =
+  words }` from each rule's `change` (a rule's `hint` / `shortHint` and an item's `hint` say it in
+  their own words). Gen 3's grid draws a second, greyer line when the pictures stay at least
+  `HINT_MIN` (24) px, the short words where the column is too narrow. Red and Gold show the full
+  words on a row of their own. Red's page asks a sprite pack's `frontArt` export first
+  (`opts.art`): this mod's file for a new species is one placeholder, which a sprite mod only
+  replaces in pictures the game draws itself.
+- **Behemoth Blade / Bash** are moves 778 / 779 (Gen 3), National 781 / 782 (Gold's index), hand
+  added to both move files and kept by the builders (`FORM_MOVES` in `build_moves.py`: no
+  learnset names them). A rule's `swap` on a battle-scope form is made on the battle's side only:
+  Gen 3 `State.ensureBattleMoves` (Mimic's battle-only list; the slot marked not permanent, so
+  neither the move nor its PP is written back), Red a `curMoves` list of its own (the other
+  entries the Pokemon's own tables), Gold `mon.moves` replaced after `preTransform` kept the
+  original (the engine's untransform puts it back). The pack has no animation for them: they play
+  Sacred Sword's and Iron Head's (`EssAnims.ALIASES`, `Ess12.ALIASES`).
+- **Water Shuriken on Red to Crystal** runs on the mechanics (`mech = { g3 = "HIT" }` with
+  `minHits` / `maxHits`; `FORCE_MECH` in `build_gen12.py`), because no cart effect is both a
+  priority hit and a multi-hit. `core:move("WATER_SHURIKEN", ...)` in `mech/power.lua` makes
+  Ash-Greninja's three.
+- **Sizes**: the 70 form pictures the pack gained had no row in poke-scale-realism's dataset.
+  They were measured with its own code without writing to that repo, the rows added to the
+  pack's `data/sprite_scale.lua` and to `data/art_heights.lua` by hand. Recolours stand as their
+  base does; Mimikyu Busted, Palafin Hero and Minior's core take the Pokedex height (their
+  measurement could not be trusted). A full `python -m psr` followed by `build_art_heights.py`
+  replaces these rows with the dataset's own.
+- `exports.forms = { usable(item, mon), note(mon, short) }` on every game, for another mod's party
+  screen or summary (WoobleOS draws its own).
+- Drivers: `tests/drivers/forms_notes_probe.lua` (Gen 3: the labels, the notes, the grid drawn to
+  h_*.png, a Zacian battle), `gen12_forms_notes_probe.lua` (Red / Gold). Emerald, FireRed, Red
+  and Gold: 0 failures.
+

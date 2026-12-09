@@ -244,7 +244,12 @@ local hub = rawget(Engine, "__ndxFormsBattle")
 T.check(type(hub) == "table" and hub.tick ~= nil, "the battle wraps are in")
 local q = shaymin()
 st, ad = battle(q)
-FormBattle.install({ require = require, forms = function() return run.loader.exports.national_dex_gen3._forms.forms() end })
+FormBattle.install({ require = require, forms = function() return run.loader.exports.national_dex_gen3._forms.forms() end,
+  -- (a National move number as this game's: the cart's own to 354, ours by data/moves.lua)
+  moveIndex = function(n)
+    if n <= 354 then return n end
+    for _, row in ipairs(H.module("data/moves.lua") or {}) do if row.api == n then return row.index end end
+  end })
 T.check(FormBattle.show(ad, st.player, SKY, "It changed!", { scope = "active" }), "an active form is shown")
 T.eq(st.player.species, SKY, "the battler is the form")
 T.eq(q.species, LAND, "the Pokemon is not")
@@ -686,6 +691,8 @@ do
 end
 do
   local zac2 = mon("ZACIAN", { item = held["rusted-sword"], heldItem = held["rusted-sword"] })
+  -- (Iron Head is our move 359, Behemoth Blade 778: data/moves.lua)
+  zac2.moves, zac2.pp = { 33, 359 }, { 35, 15 }
   local st2, ad2 = fight(zac2)
   -- (the battle runs each Pokemon's entry as it comes in: the two it starts with, every switch)
   T.eq(st2.player.species, slot("ZACIAN"), "Zacian is sent out as the Hero")
@@ -700,6 +707,14 @@ do
   T.eq(again.species, slot("ZACIAN_CROWNED"), "coming in again later, it is Crowned from the start")
   T.eq(st2.player.__ndxStat.attack, formStat("ZACIAN_CROWNED", zac2, "attack"), "(with the Crowned Sword's Attack)")
   T.eq(zac2.species, slot("ZACIAN"), "the party's Zacian is the Hero")
+  T.eq(Pokemon.moveIdAt(st2.player.mon, 2), 778, "Crowned, its Iron Head is Behemoth Blade")
+  T.eq(st2.player.mon.pp[2], 5, "with Behemoth Blade's PP")
+  T.eq(Pokemon.moveIdAt(st2.player.mon, 1), 33, "its other moves are its own")
+  T.eq(Pokemon.moveIdAt(again.mon, 2), 778, "and again when it comes back in")
+  T.eq(zac2.moves[2], 359, "the party's Zacian still knows Iron Head")
+  State.syncBattlerToParty(st2.player, { zac2 })
+  T.eq(zac2.moves[2], 359, "after the battle too")
+  T.eq(zac2.pp[2], 15, "with Iron Head's PP")
   local plain, plainAd = fight(mon("ZACIAN"))
   Ab.switchIn(plainAd, plain.player)
   T.eq(plain.player.species, slot("ZACIAN"), "without the Sword it stays the Hero")

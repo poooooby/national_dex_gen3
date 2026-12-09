@@ -50,7 +50,7 @@ function Forms.typeText(def, data, require)
 end
 
 -- ------------------------------------------------------------------ Red
-local function gen1Page(entry, list, require)
+local function gen1Page(entry, list, require, hub)
   local Font = require("src.render.Font")
   local Strings = require("src.core.Strings")
   local game = entry.game
@@ -61,8 +61,15 @@ local function gen1Page(entry, list, require)
     local p = pics[id]
     if p == nil then
       p = false
+      -- (a sprite mod's own art first: this mod's file for a new species is one placeholder,
+      -- which a sprite mod only replaces in the pictures the game itself draws)
+      local okA, art = pcall(function() return hub and hub.art and hub.art(id) end)
+      if okA and art then
+        pcall(art.setFilter, art, "nearest", "nearest")
+        p = { img = art, trueColor = true, fit = 56 }
+      end
       local okS, Sprites = pcall(require, "src.pokemon.Sprites")
-      if okS then
+      if okS and not p then
         local path, trueColor = Sprites.path(data, id, "front", { kind = "dex" })
         local ok, img = false, nil
         if path then ok, img = pcall(love.graphics.newImage, path) end
@@ -110,7 +117,16 @@ local function gen1Page(entry, list, require)
     Font.drawBox(0, 0, 20, 12)
     Font.drawBox(0, 12, 20, 6)
     local p = f and pic(f.id)
-    if p then
+    if p and p.fit then
+      -- (a sprite mod's picture: in the 56 x 56 box, facing the way the Pokedex shows them)
+      local w, h = p.img:getDimensions()
+      local k = p.fit / math.max(w, h)
+      local dw, dh = math.floor(w * k), math.floor(h * k)
+      local x, y = 8 + math.floor((56 - dw) / 2), 8 + (56 - dh)
+      G.setColor(1, 1, 1, 1)
+      G.draw(p.img, x + dw, y, 0, -k, k)
+      pcall(function() require("src.render.PaletteFX").markTrueColor(x, y, dw, dh) end)
+    elseif p then
       local w, h = p.img:getDimensions()
       local x = 8 + math.max(0, 56 - math.floor((8 - w / 8) / 2) * 8 - w)
       local y = 8 + (7 - h / 8) * 8
@@ -126,6 +142,8 @@ local function gen1Page(entry, list, require)
       Font.draw(first or "", 80, 40)
       if second and second ~= "" then Font.draw(second, 80, 56) end
       Font.draw(Strings(f.label), 8, 112)
+      local hint = hub.hints and hub.hints[f.id]
+      if hint then Font.draw(Strings(hint), 8, 120) end
       Font.draw(Strings("FORM %d/%d", self.index, #self.list), 8, 128)
     end
     G.setColor(1, 1, 1, 1)
@@ -153,7 +171,7 @@ local function installGen1(require, hub)
       local fromList = okL and below and getmetatable(below) == List
       if fromList and input and input:wasPressed("a") and self.game.data == h.data then
         self.ndxFormsShown = true
-        local ok, page = pcall(gen1Page, self, list, require)
+        local ok, page = pcall(gen1Page, self, list, require, hub)
         if ok and page then
           self.game.stack:push(page)
           return
@@ -247,6 +265,8 @@ local function installGen2(require, hub)
       self:blank(2, 11, 18, 5)                             -- its text
       local def = self.game.data.pokemon[f.id]
       self:text(Strings(f.label), 2, 11)
+      local hint = hub.hints and hub.hints[f.id]
+      if hint then self:text(Strings(hint), 2, 12) end
       self:text(Strings(Forms.typeText(def, self.game.data, require)), 2, 13)
       self:text(Strings("FORM %d/%d", self.ndxForm or 1, #list), 2, 15)
     end)
@@ -254,10 +274,12 @@ local function installGen2(require, hub)
   return true
 end
 
+-- opts.hints: { [form id] = how it is reached } (src/forms/core.lua Forms.hints); opts.art(id) ->
+-- a sprite mod's picture of the form, or nil (Red's page draws its pictures itself)
 -- opts: { require, generation, forms (src/gen12/species.lua state.forms), label (fn(form) ->
 -- words: src/dex_forms.lua DexForms.label), data (the game's data, at game.ready) }
 function Forms.install(opts)
-  local hub = { byBase = Forms.byBase(opts.forms, opts.label), data = opts.data }
+  local hub = { byBase = Forms.byBase(opts.forms, opts.label), data = opts.data, hints = opts.hints, art = opts.art }
   if opts.generation == 1 then return installGen1(opts.require, hub) end
   return installGen2(opts.require, hub)
 end

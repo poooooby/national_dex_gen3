@@ -90,6 +90,37 @@ local function apply(require, b, slot, withStats, opts)
   return true
 end
 
+-- The moves a battle form brings (a rule's `swap`: Zacian's Iron Head is Behemoth Blade while
+-- Crowned), on the battler only: the engine's own battle-only move list (State.ensureBattleMoves,
+-- Mimic's), the slot marked not permanent so nothing of it is written back to the Pokemon.
+-- `home` (the battler's __ndxFormHome) remembers what was there.
+local function swapMoves(require, b, slot, home)
+  local F = state.forms and state.forms()
+  local rule = F and F.byForm[slot]
+  local index = state.moveIndex
+  if not (rule and rule.swap and index and rule.scope ~= "kept") or b.transformed then return end
+  local State = req(require, "src.core.game3.battle.state")
+  local Pokemon = req(require, "src.core.game3.pokemon")
+  if not (State and State.ensureBattleMoves and Pokemon and Pokemon.moveIdAt and b.mon) then return end
+  for _, pair in ipairs(rule.swap) do
+    local from, to = index(pair[1]), index(pair[2])
+    for i = 1, 4 do
+      if from and to and Pokemon.moveIdAt(b.mon, i) == from then
+        local mon = State.ensureBattleMoves(b)
+        if home then
+          home.moves = home.moves or {}
+          home.moves[i] = { mon.moves[i], mon.pp[i], b.permanentSlots and b.permanentSlots[i] }
+        end
+        local row = Pokemon.battleMove and Pokemon.battleMove(to)
+        local pp = row and tonumber(row.pp) or 5
+        mon.moves[i] = to
+        mon.pp[i] = math.min(tonumber(mon.pp[i]) or pp, pp)
+        if b.permanentSlots then b.permanentSlots[i] = false end
+      end
+    end
+  end
+end
+
 -- The change's effect (src/forms/fx.lua), put in front of its line: an animation of the turn that
 -- lets the new picture through part-way. -> the line's mark's tail (":<n>", or "" without one)
 local function effect(ad, b, old, new, cry)
@@ -118,6 +149,7 @@ function B.show(ad, b, slot, text, opts)
   end
   holdPicture(require, b, old)
   if not apply(require, b, slot, scope ~= "kept", opts) then return false end
+  if scope ~= "kept" then pcall(swapMoves, require, b, slot, b.__ndxFormHome) end
   local st = ad and (ad._st or ad.st)
   if scope == "battle" and type(st) == "table" then
     st.__ndxForms = st.__ndxForms or setmetatable({}, { __mode = "k" })
@@ -145,6 +177,13 @@ function B.restore(ad, b, text)
     b.mon.hp = math.min(tonumber(b.mon.hp) or 0, home.maxHp)
     if b.maxHp ~= nil then b.maxHp = home.maxHp end
     if b.hp ~= nil then b.hp = b.mon.hp end
+  end
+  -- (the moves the form brought: the Pokemon's own again)
+  if home.moves and b.mon and rawget(b, "_partyMon") then
+    for i, was3 in pairs(home.moves) do
+      b.mon.moves[i], b.mon.pp[i] = was3[1], was3[2]
+      if b.permanentSlots then b.permanentSlots[i] = was3[3] end
+    end
   end
   b.__ndxFormHome = nil
   local st = ad and (ad._st or ad.st)
@@ -201,9 +240,11 @@ function B.tick(st, ad)
   return n
 end
 
--- opts: { require, forms = function() -> core, log, fx = src/forms/fx_gen3.lua (installed) }
+-- opts: { require, forms = function() -> core, log, fx = src/forms/fx_gen3.lua (installed),
+--         moveIndex = function(National move number) -> this game's move index }
 function B.install(opts)
   state.require, state.forms, state.log, state.fx = opts.require, opts.forms, opts.log, opts.fx
+  state.moveIndex = opts.moveIndex
   local require = opts.require
   local AnimSeq = req(require, "src.core.game3.battle.anim_seq")
   local Engine = req(require, "src.core.game3.battle.engine")
@@ -270,6 +311,7 @@ function B.install(opts)
     if not slot or b.species == slot then return end
     b.__ndxFormHome = { species = b.species, type1 = b.type1, type2 = b.type2, ability = b.ability, stat = b.__ndxStat }
     apply(state.require, b, slot, true, { keepAbility = true })
+    pcall(swapMoves, state.require, b, slot, b.__ndxFormHome)
   end
   -- A form a held item gives for the battle (Zacian's Rusted Sword) is taken as the Pokemon comes
   -- in, with its effect and line; held for the battle from then on (above, when it comes in

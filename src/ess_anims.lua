@@ -37,6 +37,9 @@ local EssAnims = {}
 -- sounds) is EssAnims.Core, which main.lua sets after loading both.
 EssAnims.Core = nil
 
+-- Moves the pack has no animation for play a kindred one's (Crowned Zacian's / Zamazenta's)
+EssAnims.ALIASES = { BEHEMOTH_BLADE = "SACRED_SWORD", BEHEMOTH_BASH = "IRON_HEAD" }
+
 -- ---------- the pack's sounds ----------------------------------------------------------------
 -- (src/ess_core.lua decodes and plays them.) Here they warm on the engine's own queue
 -- (src/core/game3/warm.lua, a little each frame): battle.started queues the sounds of every move in
@@ -140,7 +143,8 @@ function EssAnims.install(opts)
   -- the running game's move numbers: the newer moves' slots, the carts' own numbers
   state.byNum = {}
   for _, r in ipairs(opts.moves or {}) do
-    if r.index and r.id and data.moves[r.id] then state.byNum[tonumber(r.index)] = r.id end
+    local name = r.id and (data.moves[r.id] and r.id or EssAnims.ALIASES[r.id])
+    if r.index and name and data.moves[name] then state.byNum[tonumber(r.index)] = name end
   end
   for name, m in pairs(data.moves) do
     if m.num then state.byNum[m.num] = name end

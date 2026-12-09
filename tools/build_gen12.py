@@ -728,6 +728,11 @@ def cart_effect(gen: int, e3: int, chance: int, fr: dict[int, dict[str, Any]],
     return None if effect in EFFECT_DENY else effect
 
 
+# Moves a cart effect fits only in part, so they run on the mechanics instead (src/gen12/mech):
+# Water Shuriken strikes first AND 2 to 5 times; no cart effect does both.
+FORCE_MECH = {594}
+
+
 def build_moves(api: bs.API, workers: int, carts: dict[int, dict[str, Any]],
                 records: list[dict[str, Any]], engine: Path) -> tuple[list[dict[str, Any]], str]:
     used = set()
@@ -780,7 +785,7 @@ def build_moves(api: bs.API, workers: int, carts: dict[int, dict[str, Any]],
             e3, chance = real3[n]["effect"], real3[n].get("secondaryChance", 0)
         if e3 == GEN3_HIGH_CRITICAL:
             rec["highCrit"] = True
-        usable = e3 is not None and not (damaging and not a.get("power"))
+        usable = e3 is not None and not (damaging and not a.get("power")) and n not in FORCE_MECH
         for gen, g in GENS.items():
             if n <= g["moves"]:
                 continue                       # the cart's own move there

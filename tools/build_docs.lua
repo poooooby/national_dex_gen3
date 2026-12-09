@@ -525,6 +525,17 @@ local function abilityText(r)
   return #names > 0 and join(names, " / ") or "none"
 end
 
+-- the hidden ability (the Ability Patch's): by form id, else the National number's
+local function hiddenText(dex, formId)
+  local e = formId and realAbilities.hiddenForms and realAbilities.hiddenForms[formId]
+  e = e or (realAbilities.hidden and realAbilities.hidden[dex])
+  if not e then return nil end
+  local d = realBySlug[e[1]]
+  local n = d and d.name or ((tonumber(e[2]) or 0) > 0 and abilityNames[e[2]])
+  return n and title(n) or nil
+end
+local function hiddenOf(r) return hiddenText(r.baseDex or r.dex, r.baseSpecies and r.id or nil) end
+
 local function learnsetText(r)
   local parts = {}
   for _, row in ipairs(r.learnset or {}) do
@@ -561,6 +572,7 @@ local I = {
   "- **Ability.** " .. #(realAbilities.defs or {}) .. " newer abilities work for real ([the list](Ability-Guide.md));",
   "  any other is the closest Gen 3 ability (for example Simple becomes Own Tempo), which the",
   "  Pokémon shows and acts like. A second name is its second ability slot.",
+  "- **Hidden ability.** The one an Ability Patch gives it ([Item Guide](Item-Guide.md)).",
   "- **Typing.** The modern typing, Fairy included (Gen 6's type chart).",
   "- **Learnset.** The same moves at the same levels as in the modern games. Newer moves work for",
   "  real ([the list](Move-Guide.md)); the few that can't are replaced, at the same level, by the closest",
@@ -602,6 +614,7 @@ for g = 4, 9 do
       P[#P + 1] = ""
       P[#P + 1] = "- Type: " .. typesText(r)
       P[#P + 1] = "- Ability: " .. abilityText(r)
+      if hiddenOf(r) then P[#P + 1] = "- Hidden ability: " .. hiddenOf(r) end
       P[#P + 1] = "- Learnset: " .. learnsetText(r)
       P[#P + 1] = ""
     end
@@ -678,6 +691,7 @@ for _, base in ipairs(group) do
     F[#F + 1] = ""
     F[#F + 1] = "- Type: " .. typesText(r)
     F[#F + 1] = "- Ability: " .. abilityText(r)
+    if hiddenOf(r) then F[#F + 1] = "- Hidden ability: " .. hiddenOf(r) end
     F[#F + 1] = "- Learnset: " .. learnsetText(r)
     local evo = evolvesText(r)
     if evo then F[#F + 1] = "- Evolves: " .. evo end
@@ -1129,7 +1143,7 @@ do
         end
         return out
       end
-      mons[#mons + 1] = { k = key(name), n = name, d = dex, t = tl, a = table.concat(an, " / "),
+      mons[#mons + 1] = { k = key(name), n = name, d = dex, t = tl, a = table.concat(an, " / "), h = hiddenText(dex),
         s = { st.hp, st.atk, st.def, st.spa, st.spd, st.spe }, lv = lv, lv0 = own, tm = machineOrder(tm),
         tf = tutorFor("frlg"), te = tutorFor("em"), egg = egg or {}, egg0 = egg0 or {} }
     end
@@ -1137,13 +1151,13 @@ do
   for _, r in ipairs(species) do
     local tm, tf, te = teachSplit(r)
     local name = title(r.name)
-    mons[#mons + 1] = { k = key(name), n = name, d = r.dex, t = typeList(r), a = abilityText(r),
+    mons[#mons + 1] = { k = key(name), n = name, d = r.dex, t = typeList(r), a = abilityText(r), h = hiddenOf(r),
       s = statsOf(r.baseStats), lv = rows(r.learnset), tm = tm, tf = tf, te = te, egg = r.eggMoves or {} }
   end
   for _, r in ipairs(forms) do
     local tm, tf, te = teachSplit(r, r.id)
     mons[#mons + 1] = { k = key((r.id:gsub("_", "-"))), n = formName(r), d = r.baseDex, f = true, t = typeList(r),
-      a = abilityText(r), s = statsOf(r.baseStats), lv = rows(r.learnset), tm = tm, tf = tf, te = te,
+      a = abilityText(r), h = hiddenOf(r), s = statsOf(r.baseStats), lv = rows(r.learnset), tm = tm, tf = tf, te = te,
       egg = r.eggMoves or {} }
   end
   table.sort(mons, function(a, b)

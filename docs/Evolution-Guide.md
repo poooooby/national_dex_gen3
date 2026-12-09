@@ -360,6 +360,15 @@ and the moves it learns from then on become the form's. This works on every game
 The Bag items are sold by the **EVO EXPRESS** vending machine (FORMS tab), the held items by the
 **HELD EXPRESS** machine (FORMS tab; the Plates are under POWER).
 
+Three screens help you keep track:
+
+- **The Pokédex FORMS page** names how each changing form is reached under its picture: the item to
+  use or hold, "IN BATTLE", a season.
+- **The party screen** on FireRed, LeafGreen, Ruby, Sapphire and Emerald shows ABLE or NOT ABLE by
+  each Pokémon when you pick one of these items from the Bag.
+- **The summary** of a Pokémon whose form ends by itself shows the days it has left, and a fused
+  Pokémon's shows who it is fused with.
+
 ### Shaymin and the Gracidea
 
 Use the **Gracidea** on Shaymin from the Bag. Shaymin becomes **Sky Forme** (Grass / Flying, much
@@ -435,8 +444,8 @@ to Crystal.
 | Arceus | any of the 17 Plates | that Plate's type |
 | Silvally | any of the 17 Memories | that Memory's type; Multi-Attack takes the type too (FireRed to Emerald) |
 | Genesect | Shock / Burn / Chill / Douse Drive | that Drive's look; Techno Blast takes its type (FireRed to Emerald) |
-| Zacian | Rusted Sword | Crowned Sword, **in battle only** |
-| Zamazenta | Rusted Shield | Crowned Shield, **in battle only** |
+| Zacian | Rusted Sword | Crowned Sword, **in battle only**; its Iron Head is Behemoth Blade there |
+| Zamazenta | Rusted Shield | Crowned Shield, **in battle only**; its Iron Head is Behemoth Bash there |
 
 **Keldeo** is in its Resolute Form while it knows Secret Sword.
 
@@ -464,7 +473,7 @@ EXPRESS machine, FORMS tab) on a Greninja and **Battle Bond** becomes that Greni
 ability for good, in place of Protean, and is switched on. When it knocks a foe out and the
 battle goes on (the other Trainer has another Pokémon; never against a wild Pokémon), it becomes
 **Ash-Greninja** for the rest of that battle, with Ash-Greninja's stats, and its Water Shuriken
-has 20 power (and always hits three times on FireRed, LeafGreen, Ruby, Sapphire and Emerald).
+has 20 power and always hits three times.
 
 An Ability Patch switches that Greninja back to its own ability, and to Battle Bond again. A
 second Cap on the same Greninja does nothing. Ash's Cap is this mod's own item.

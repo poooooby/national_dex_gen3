@@ -45,6 +45,9 @@
 --   fallback     the move it learns if a change leaves it with none
 --   hp           a battle form whose HP is the form's too (Zygarde Complete)
 --   text         change / revert lines (%s = the Pokemon's name)
+--   hint         how the form is reached, for the Pokedex FORMS page, where the rule's own
+--                words would not say it (src/forms/core.lua Forms.hints); shortHint the same for
+--                a narrow column. An item's `hint` is its short name there ("CATALOG").
 --   label, note  what a rule's form is called in a list to choose from, and a line about it
 --                (an item with `choose` shows such a list where the game can; else it steps on)
 --   fx           how the change looks (src/forms/fx.lua): { kind, colour = { r, g, b } | "TYPE"
@@ -117,7 +120,7 @@ local rules = {
   { base = "GENESECT", form = "GENESECT_DOUSE", scope = "kept", fx = { "pulse", colour = { 0.36, 0.60, 1.00 } }, change = { held = "douse-drive" } },
 
   -- Keldeo: Resolute while it knows Secret Sword
-  { base = "KELDEO", form = "KELDEO_RESOLUTE", scope = "kept", fx = { "glow", colour = { 0.45, 0.72, 1.00 } }, change = { knows = 548 } },
+  { base = "KELDEO", form = "KELDEO_RESOLUTE", scope = "kept", fx = { "glow", colour = { 0.45, 0.72, 1.00 } }, change = { knows = 548 }, hint = "KNOWS SECRET SWORD", shortHint = "SECRET SWORD" },
 
   -- Fusions. The partner leaves the party and stays with the fused Pokemon until the item is
   -- used on it again.
@@ -134,11 +137,12 @@ local rules = {
   { base = "CALYREX", form = "CALYREX_SHADOW", scope = "kept", fx = { "fuse", colour = { 0.52, 0.32, 0.72 } }, change = { item = "reins-of-unity", keep = true, fuse = "SPECTRIER" },
     learn = 825, text = { change = "%s fused with SPECTRIER!", revert = "%s split apart!" } },
 
-  -- Zacian and Zamazenta: Crowned for a battle while holding the Rusted Sword / Shield
+  -- Zacian and Zamazenta: Crowned for a battle while holding the Rusted Sword / Shield; their Iron
+  -- Head is Behemoth Blade / Behemoth Bash for as long (the battler's moves only)
   { base = "ZACIAN", form = "ZACIAN_CROWNED", scope = "battle", fx = { "glow", colour = { 1.00, 0.86, 0.36 } }, change = { held = "rusted-sword" },
-    text = { change = "%s became the Crowned Sword!" } },
+    swap = { { 442, 781 } }, text = { change = "%s became the Crowned Sword!" } },
   { base = "ZAMAZENTA", form = "ZAMAZENTA_CROWNED", scope = "battle", fx = { "glow", colour = { 1.00, 0.86, 0.36 } }, change = { held = "rusted-shield" },
-    text = { change = "%s became the Crowned Shield!" } },
+    swap = { { 442, 782 } }, text = { change = "%s became the Crowned Shield!" } },
 
   -- Forms an ability makes during a battle
   { base = "AEGISLASH", form = "AEGISLASH_BLADE", scope = "active", fx = { "swipe", colour = { 1.00, 0.90, 0.50 } }, change = { ability = "STANCE_CHANGE" } },
@@ -227,7 +231,7 @@ return {
     { slug = "purple-nectar", id = "PURPLE_NECTAR", name = "PURPL NECTAR", index = 977, gen2Index = 947, price = 300,
       icon = 7, description = "A flower nectar.\nIt makes ORICORIO\nSensu Style.",
       gen2Description = "Makes ORICORIO<NEXT>Sensu Style." },
-    { slug = "rotom-catalog", id = "ROTOM_CATALOG", name = "ROTOMCATALOG", index = 978, gen2Index = 948, price = 5000,
+    { slug = "rotom-catalog", id = "ROTOM_CATALOG", name = "ROTOMCATALOG", hint = "CATALOG", index = 978, gen2Index = 948, price = 5000,
       icon = 8, description = "A catalog of\nappliances. ROTOM\nenters the next.",
       choose = { title = "Which appliance?", prompt = "ROTOM looks through the catalog.", base = "Rotom",
         style = "catalog", heading = "ROTOM CATALOG", kicker = "5 NEW\nMODELS!", folio = 479,
@@ -263,7 +267,7 @@ return {
       description = "A trainer's cap.\nGRENINJA's hidden\nABILITY: BATTLE BOND.",
       gen2Description = "GRENINJA's hidden<NEXT>ABILITY: BATTLE BOND." },
     -- (not an item of the newer games: there a stylist trims Furfrou)
-    { slug = "grooming-clippers", id = "GROOMING_CLIPPERS", name = "GROOMCLIPPER", index = 983, gen2Index = 953, price = 3000,
+    { slug = "grooming-clippers", id = "GROOMING_CLIPPERS", name = "CLIPPERS", hint = "CLIPPERS", index = 983, gen2Index = 953, price = 3000,
       icon = 13, description = "Clippers and combs.\nGives FURFROU its\nnext trim.",
       choose = { title = "Which trim?", prompt = "FURFROU waits for its trim.", base = "Natural coat",
         baseNote = "Fluffy, as it grows.", style = "magazine", heading = "LaFurfrou", kicker = "The Trim Issue",

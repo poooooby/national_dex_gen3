@@ -402,6 +402,30 @@ function Gen12Forms.new(opts)
   end
   G.gen1Use, G.gen2Use = gen1Use, gen2Use
 
+  -- Would this item (its id) do something to the Pokemon now? Nothing changes. -> true | false,
+  -- or nil for an item that is not one of these
+  function G.ableWith(id, mon)
+    local forms, it = G.forms(), bySlug[id]
+    if not it then return nil end
+    if type(mon) ~= "table" or mon.isEgg then return false end
+    local mech = mod.exports and mod.exports._mech
+    local core, data = mech and mech.core, dataOf()
+    if it.special then
+      local base, species = tostring(it.special.base), tostring(mon.species or "")
+      if species ~= base and species:sub(1, #base + 1) ~= base .. "_" then return false end
+      local bag = type(mon.extra) == "table" and mon.extra[mod.id]
+      return not (type(bag) == "table" and bag.specialAbility == it.special.ability)
+    end
+    if it.patch then
+      if not (core and core.hiddenFor and data) then return false end
+      local record = data.pokemon and data.pokemon[mon.species]
+      return ((core.special and core.special(mon)) or core.hiddenFor(record)) ~= nil
+    end
+    if not forms then return false end
+    local save = saveOf()
+    return forms.usable(mon, it.slug, { party = save and save.party }) == true
+  end
+
   -- -> the ids registered
   function G.register()
     local items, effects = mod.content.items, mod.content.item_effects

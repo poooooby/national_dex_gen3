@@ -67,6 +67,26 @@ function B.show(battle, mon, id, text, opts)
     end
     mon.stats = stats
     mon.species = id
+    -- (the moves the form brings, a rule's `swap`: Zacian's Iron Head is Behemoth Blade while
+    -- Crowned. A list of its own; the engine puts the Pokemon's back with the rest)
+    local F = state.forms and state.forms()
+    local rule = F and F.byId[id]
+    if rule and rule.swap and state.moveId and mon.moves == v.preTransform.moves then
+      local list, any = {}, false
+      for i, slot in ipairs(mon.moves or {}) do
+        list[i] = slot
+        for _, pair in ipairs(rule.swap) do
+          local a, b = state.moveId(pair[1]), state.moveId(pair[2])
+          local mdef = b and data.moves and data.moves[b]
+          if a and mdef and slot.id == a then
+            local pp = mdef.pp or 5
+            list[i] = { id = b, pp = math.min(tonumber(slot.pp) or pp, pp), maxPp = pp }
+            any = true
+          end
+        end
+      end
+      if any then mon.moves = list end
+    end
     mon.types = def.types
     v.types = def.types
     v.__ndxForm = id
@@ -93,6 +113,7 @@ end
 -- opts: { mod, require, forms = function() -> core, log, fx = src/forms/fx_gb.lua (installed) }
 function B.install(opts)
   state.require, state.forms, state.log, state.fx = opts.require, opts.forms, opts.log, opts.fx
+  state.moveId = opts.moveId
   local Battle = req("src.battle.gen2.Battle")
   if not (Battle and type(Battle.applyStatus) == "function") then return false end
   local hub = rawget(Battle, "__ndxFormsBattle")

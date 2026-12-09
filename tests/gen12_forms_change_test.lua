@@ -308,6 +308,42 @@ local function run(version)
     battle2:endBattle("win")
     T.eq(mon2.species, LAND, version .. ": the battle's end puts it back")
   end
+  -- Crowned Zacian's Iron Head is Behemoth Blade, on the battle's side only
+  do
+    local forms = function() return sim.api._forms.forms() end
+    local moveId = function(n) return ({ [442] = "IRON_HEAD", [781] = "BEHEMOTH_BLADE" })[n] end
+    T.check(data.moves.BEHEMOTH_BLADE ~= nil and data.moves.BEHEMOTH_BASH ~= nil, version .. ": Behemoth Blade and Bash are moves")
+    T.eq(data.moves.BEHEMOTH_BLADE and data.moves.BEHEMOTH_BLADE.power, 100, version .. ": (power 100)")
+    local w3 = sim.fresh({ mine = "ZACIAN", foe = "RATTATA", party = { "PIDGEY" } })
+    local mon3 = w3.mon("player")
+    Present.install({ mod = { events = { on = function() end } }, require = require, forms = forms, moveId = moveId })
+    if gen == 1 then
+      local b3 = w3.battler("player")
+      mon3.moves = { { id = "TACKLE", pp = 35 }, { id = "IRON_HEAD", pp = 15 } }
+      b3.curMoves = mon3.moves
+      Present.show(w3.battle, b3, "ZACIAN_CROWNED", nil, { scope = "battle" })
+      w3.flush()
+      T.eq(b3.curMoves[2].id, "BEHEMOTH_BLADE", version .. ": Crowned, its Iron Head is Behemoth Blade")
+      T.eq(b3.curMoves[2].pp, 5, version .. ": with Behemoth Blade's PP")
+      T.eq(b3.curMoves[1], mon3.moves[1], version .. ": its other moves are its own")
+      T.eq(mon3.moves[2].id, "IRON_HEAD", version .. ": the Pokemon still knows Iron Head")
+      Present.restore(w3.battle, b3, nil)
+      w3.flush()
+      T.eq(b3.curMoves, mon3.moves, version .. ": put back, its own moves")
+    else
+      local own = { { id = "TACKLE", pp = 35, maxPp = 35 }, { id = "IRON_HEAD", pp = 15, maxPp = 15 } }
+      mon3.moves = own
+      Present.show(w3.battle, mon3, "ZACIAN_CROWNED", nil, { scope = "battle", quiet = true })
+      T.eq(mon3.moves[2].id, "BEHEMOTH_BLADE", version .. ": Crowned, its Iron Head is Behemoth Blade")
+      T.eq(mon3.moves[2].pp, 5, version .. ": with Behemoth Blade's PP")
+      T.eq(mon3.moves[1], own[1], version .. ": its other moves are its own")
+      w3.battle:endBattle("win")
+      T.eq(mon3.moves, own, version .. ": the battle's end gives its own moves back")
+      T.eq(own[2].id, "IRON_HEAD", version .. ": Iron Head among them")
+      T.eq(own[2].pp, 15, version .. ": with its PP")
+    end
+    Present.install({ mod = { events = { on = function() end } }, require = require, forms = function() return nil end })
+  end
   -- ================= the other forms (data/form_changes.lua) =================
   setHour(12)
   local Gf = sim.api._forms
@@ -652,6 +688,34 @@ local function run(version)
     as(w, "player", "STANCECHANGE")
     w.use("STRENGTH"); if w.flush then w.flush() end
     T.eq((speciesNow(w, "player")), "MACHAMP", version .. ": another Pokemon with Stance Change keeps its look")
+
+    -- Water Shuriken: 2 to 5 hits, striking first; Ash-Greninja's always three
+    do
+      local row = data.moves.WATER_SHURIKEN
+      T.check(row and tostring(row.effect):find("^NDX_M_") ~= nil, version .. ": Water Shuriken runs on the mechanics")
+      local seen = {}
+      for _ = 1, 12 do
+        local ws = sim.fresh({ mine = "GRENINJA", foe = "SNORLAX", level = 20, foeLevel = 90 })
+        ws.use("WATER_SHURIKEN"); if ws.flush then ws.flush() end
+        local n = table.concat(ws.texts(), " | "):match("(%d) times")
+        seen[tonumber(n) or 0] = true
+      end
+      T.check(not seen[0] and not seen[1], version .. ": Water Shuriken hits several times")
+      local Pb = sim.api._formsBattle
+      for _ = 1, 6 do
+        local wa = sim.fresh({ mine = "GRENINJA", foe = "SNORLAX", level = 20, foeLevel = 90 })
+        if gen == 1 then
+          Pb.show(wa.battle, wa.battler("player"), "GRENINJA_ASH", nil, { scope = "battle" })
+          wa.flush()
+        else
+          Pb.show(wa.battle, wa.mon("player"), "GRENINJA_ASH", nil, { scope = "battle", quiet = true })
+        end
+        T.eq((speciesNow(wa, "player")), "GRENINJA_ASH", version .. ": (Ash-Greninja)")
+        wa.use("WATER_SHURIKEN"); if wa.flush then wa.flush() end
+        local said = table.concat(wa.texts(), " | ")
+        T.eq(said:match("(%d) times"), "3", version .. ": Ash-Greninja's Water Shuriken hits three times (" .. said .. ")")
+      end
+    end
   end
 
   fakeHour = nil

@@ -139,6 +139,8 @@ NAME_OVERRIDES: dict[str, str] = {
     "LAST RESPECTS": "LASTRESPECTS",
     "TERRAIN PULSE": "TERRAINPULSE",
     "WATER SHURIKEN": "WATRSHURIKEN",
+    "BEHEMOTH BLADE": "BEHEMTHBLADE",
+    "BEHEMOTH BASH": "BEHEMOTHBASH",
     "SPRINGTIDE STORM": "SPRINGTSTORM",
     "BLEAKWIND STORM": "BLEAKWNSTORM",
     "WILDBOLT STORM": "WILDBLTSTORM",
@@ -562,6 +564,8 @@ MANUAL: dict[str, dict[str, Any]] = {
     "lucky-chant": {"rule": "LUCKY_CHANT", "target": "user"}, "aurora-veil": {"rule": "AURORA_VEIL", "target": "user"},
     "revival-blessing": {"rule": "REVIVAL_BLESSING", "target": "user"},
     "surging-strikes": {"rule": "SURGING_STRIKES", "hits": 3},
+    # (form moves: Zacian's / Zamazenta's Iron Head while Crowned, data/form_changes.lua `swap`)
+    "behemoth-blade": {"effect": 0}, "behemoth-bash": {"effect": 0},
     "water-shuriken": {"hits": True}, "triple-dive": {"hits": 3}, "dragon-darts": {"hits": 2},
     "population-bomb": {"hits": 10},
     "scale-shot": {"hits": True, "extra": {"kind": "hit", "self": {"speed": 1, "defense": -1}, "chance": 100}},
@@ -719,6 +723,9 @@ def engine_id(move: dict[str, Any]) -> str:
     return bs.engine_id(move["name"])
 
 
+FORM_MOVES = (781, 782)   # Behemoth Blade, Behemoth Bash
+
+
 def used_moves(api: bs.API) -> dict[int, int]:
     """Newer move id -> how many species and forms learn it (level-up or egg)."""
     use: collections.Counter = collections.Counter()
@@ -742,6 +749,9 @@ def used_moves(api: bs.API) -> dict[int, int]:
         for mid in ids:
             if mid > bs.MAX_MOVE_ID:
                 use[mid] += 1
+    # moves no learnset names: a form swaps one in (data/form_changes.lua `swap`)
+    for mid in FORM_MOVES:
+        use[mid] += 1
     return dict(use)
 
 

@@ -23,11 +23,12 @@ DS.ICON = 12
 DS.SPOTS = {
   -- (FireRed / LeafGreen's: the frame's bottom left, mirroring the Poke Ball in its bottom right -
   -- the ball 12 x 12 at 100..111 x 82..93 inside the frame's 4..116 x ..94)
-  frlg = { gmax = { 9, 82 }, gauge = { 8, 143, "row" }, icon = { 105, 139 }, ink = { 0.25, 0.25, 0.3 }, infoPage = 0 },
+  frlg = { gmax = { 9, 82 }, gauge = { 8, 143, "row" }, icon = { 105, 139 }, ink = { 0.25, 0.25, 0.3 }, infoPage = 0,
+    note = { 7, 34, 106 } },
   rse = { gmax = { 11, 35 }, gauge = { 5, 145, "stack" }, icon = { 61, 145 }, ink = { 0.94, 0.97, 0.94 },
-    busy = { 11, 88 }, busyIcon = { 62, 84, 10 }, infoPage = 0 },
+    busy = { 11, 88 }, busyIcon = { 62, 84, 10 }, infoPage = 0, note = { 9, 39, 62 } },
   rs = { gmax = { 11, 35 }, gauge = { 5, 145, "stack" }, icon = { 61, 145 }, ink = { 0.3, 0.22, 0.42 },
-    busy = { 11, 88 }, busyIcon = { 62, 84, 10 }, infoPage = 0 },
+    busy = { 11, 88 }, busyIcon = { 62, 84, 10 }, infoPage = 0, note = { 9, 39, 62 } },
 }
 
 -- ------- a 3 x 5 pixel font (the marks' own: the game's font has no room for them)
@@ -38,6 +39,16 @@ local GLYPH = {
   ["N"] = { "111", "101", "101", "101", "101" }, ["L"] = { "100", "100", "100", "100", "111" },
   ["V"] = { "101", "101", "101", "101", "010" }, ["-"] = { "000", "000", "111", "000", "000" },
   [" "] = { "000", "000", "000", "000", "000" },
+  ["B"] = { "110", "101", "110", "101", "110" }, ["C"] = { "111", "100", "100", "100", "111" },
+  ["E"] = { "111", "100", "110", "100", "111" }, ["F"] = { "111", "100", "110", "100", "100" },
+  ["H"] = { "101", "101", "111", "101", "101" }, ["I"] = { "111", "010", "010", "010", "111" },
+  ["J"] = { "001", "001", "001", "101", "111" }, ["K"] = { "101", "101", "110", "101", "101" },
+  ["O"] = { "111", "101", "101", "101", "111" }, ["P"] = { "111", "101", "111", "100", "100" },
+  ["Q"] = { "111", "101", "101", "111", "001" }, ["R"] = { "110", "101", "110", "101", "101" },
+  ["S"] = { "011", "100", "010", "001", "110" }, ["T"] = { "111", "010", "010", "010", "010" },
+  ["U"] = { "101", "101", "101", "101", "111" }, ["W"] = { "101", "101", "111", "111", "101" },
+  ["Z"] = { "111", "001", "010", "100", "111" }, ["."] = { "000", "000", "000", "000", "010" },
+  ["'"] = { "010", "010", "000", "000", "000" },
   ["0"] = { "111", "101", "101", "101", "111" }, ["1"] = { "010", "110", "010", "010", "111" },
   ["2"] = { "111", "001", "111", "100", "111" }, ["3"] = { "111", "001", "111", "001", "111" },
   ["4"] = { "101", "101", "111", "001", "001" }, ["5"] = { "111", "100", "111", "001", "111" },
@@ -109,6 +120,24 @@ function DS.drawGauge(G, x, y, level, layout, ink)
   G.setColor(1, 1, 1, 1)
 end
 
+-- A line about the Pokemon's form (src/forms: "5 DAYS LEFT" for a form that ends by itself, "WITH
+-- RESHIRAM" for a fused one), on a dark plate at the top of the picture's frame, on every page.
+-- DS.note(mon) -> the words or nil (set by install's `note`); spot.note = the plate's top left
+-- and the width it may take
+DS.note = nil
+function DS.drawNote(G, text, x, y, maxW)
+  text = tostring(text):upper()
+  local most = math.floor(((maxW or 104) - 5) / 4)
+  if #text > most then text = text:sub(1, most - 1) .. "." end
+  local w = textWidth(text) + 6
+  G.setColor(0.08, 0.08, 0.12, 0.85)
+  G.rectangle("fill", x + 1, y, w - 2, 9)
+  G.rectangle("fill", x, y + 1, w, 7)
+  G.setColor(1, 1, 1, 1)
+  pixelText(G, text, x + 3, y + 2)
+  return w, 9
+end
+
 local Dx = nil
 local function isEgg(mon, req)
   local ok, Pokemon = pcall(req, "src.core.game3.pokemon")
@@ -126,6 +155,10 @@ function DS.drawMarks(mon, spot, page, req)
   if isEgg(mon, req) then return end
   local G = love.graphics
   local pr, pg, pb, pa = G.getColor()
+  if DS.note and spot.note then
+    local okN, words = pcall(DS.note, mon)
+    if okN and words then DS.drawNote(G, words, spot.note[1], spot.note[2], spot.note[3]) end
+  end
   local gmax = Dx.canGigantamax(mon)
   if page == spot.infoPage and Dx.canDynamax(mon) then
     -- the gauge, and the icon beside it
@@ -175,6 +208,7 @@ end
 function DS.install(opts)
   Dx = opts.dynamax
   DS.icon = opts.icon or DS.icon
+  DS.note = opts.note or DS.note
   local req = opts.require or require
   local which = opts.which
   local spot = DS.SPOTS[which]

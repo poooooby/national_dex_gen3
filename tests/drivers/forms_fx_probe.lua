@@ -426,7 +426,14 @@ local function body(game, log)
     if foe then okT, errT = BattleBridge.start(Runtime._mod, game, foe, { fade = false }) end
     log("trainer battle ->", tostring(okT), tostring(errT))
     if okT == true and toMenu() then
-      local seen = attack("g", 1500, function(s) return s and Ui._mode == "menu" and not Anim.busy() end)
+      -- (a turn can go wrong: the foe moves first with a Quick Claw and confuses it. Up to four
+      -- turns for the first knock-out)
+      local seen = false
+      for turnNo = 1, 4 do
+        seen = attack(turnNo == 1 and "g" or nil, 1500, function(s) return s and Ui._mode == "menu" and not Anim.busy() end)
+        if seen or not Battle.isActive() then break end
+        toMenu()
+      end
       check(seen, "with another foe to come, the knock-out made it Ash-Greninja")
       check(Battle.isActive(), "and the battle goes on")
       log("(left running: this is the driver's last battle)")

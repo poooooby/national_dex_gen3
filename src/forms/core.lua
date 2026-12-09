@@ -23,6 +23,8 @@
 --   local F = Forms.new(data, host)
 --   F.use(mon, slug, ctx) -> ok, text, rule, toForm   an item used on it from the Bag
 --                                                     (ctx.party: the party, for a fusion)
+--   F.usable(mon, slug, ctx) -> bool, why not        would F.use do something now (nothing changes)
+--   F.note(mon) -> "days", n | "fused", name       what its summary says about its form
 --   F.sync(mon) -> changed, text          what it holds / knows, or the season, decides its form
 --   F.cloak(mon, terrain) -> changed, text  the ground of a battle decides its form (Burmy)
 --   F.revert(mon, event) -> done, text    event: "night" | "status" | "pc" | "daycare" | "timer"
@@ -50,6 +52,38 @@ Forms.NEEDS_PARTNER = "It needs %s in the party."
 Forms.DAYS_LEFT = "%s will turn back in %d day%s."
 Forms.NEEDS_HEALTHY = "One that can battle must stay in the party."
 Forms.FUSED_STAYS = "It is fused. Split it apart first."
+
+-- How each changing form is reached, in a few words for the Pokedex FORMS page: { [form id] =
+-- "GRACIDEA" | "HOLD GRISEOUS ORB" | "IN BATTLE" | ... }, from the rules alone (a rule's `hint`
+-- says it in its own words). Forms reached by evolving, or caught as they are, have none.
+-- `short`: for a narrow column: an item by its short name (its `hint`: "CATALOG"), a held item
+-- without the HOLD.
+function Forms.hints(data, short)
+  local brief = {}
+  for _, it in ipairs(type(data) == "table" and data.items or {}) do
+    if it.slug and it.hint then brief[it.slug] = it.hint end
+  end
+  local function words(slug)
+    if short and brief[slug] then return brief[slug] end
+    return (tostring(slug):upper():gsub("%-", " "))
+  end
+  local out = {}
+  for _, r in ipairs(type(data) == "table" and data.rules or {}) do
+    if r.form and r.form ~= r.base and not out[r.form] then
+      local c, t = r.change or {}, nil
+      if r.hint then t = short and r.shortHint or r.hint
+      elseif c.item then t = words(c.item)
+      elseif c.held then t = (short and "" or "HOLD ") .. words(type(c.held) == "table" and c.held[1] or c.held)
+      elseif c.season then t = "IN " .. tostring(c.season):upper()
+      elseif c.terrain then
+        if short then t = c.terrain == "sandy" and "IN A CAVE" or "INDOORS"
+        else t = c.terrain == "sandy" and "BATTLE IN A CAVE" or "BATTLE INDOORS" end
+      elseif c.ability or r.scope ~= "kept" then t = "IN BATTLE" end
+      out[r.form] = t
+    end
+  end
+  return out
+end
 
 local function listOf(v)
   if v == nil then return {} end
@@ -205,7 +239,8 @@ function Forms.new(data, host)
   end
 
   -- an item used from the Bag -> true, the line, the rule, became a form | false, why not
-  local function use(mon, slug, ctx)
+  -- (dry: only whether it would do something now; nothing is changed)
+  local function use(mon, slug, ctx, dry)
     if type(mon) ~= "table" or mon.isEgg then return false, Forms.NO_EFFECT end
     local baseKey = F.baseKeyOf(mon)
     if not baseKey then return false, Forms.NO_EFFECT end
@@ -220,10 +255,12 @@ function Forms.new(data, host)
         local partner = bag and bag.fused
         if type(partner) == "table" then
           if type(party) ~= "table" or #party >= (host.partyMax or 6) then return false, Forms.NO_ROOM end
+          if dry then return true end
           bag.fused = nil
           party[#party + 1] = partner
         end
       end
+      if dry then return true end
       set(mon, cur, nil, baseKey)
       return true, say(cur, "revert", mon), cur, false
     end
@@ -238,6 +275,7 @@ function Forms.new(data, host)
       for i, rule in ipairs(cycle) do if rule == cur then at = i end end
       if cur and at == 0 then return false, Forms.NO_EFFECT end
       local to = cycle[at + 1]
+      if dry then return true end
       set(mon, cur, to, baseKey)
       return true, say(to or cur, to and "change" or "revert", mon), to or cur, to ~= nil
     end
@@ -264,6 +302,7 @@ function Forms.new(data, host)
       if c.item == slug and rule.scope == "kept" and rule ~= cur and (cur == nil or c.any) then
         if rule.toBase then
           if cur then
+            if dry then return true end
             set(mon, cur, nil, baseKey)
             return true, say(rule, "change", mon), rule, false
           end
@@ -288,6 +327,7 @@ function Forms.new(data, host)
             end
           end
           if at ~= false then
+            if dry then return true end
             if at then host.bag(mon, true).fused = table.remove(party, at) end
             set(mon, cur, rule, baseKey)
             return true, say(rule, "change", mon), rule, true
@@ -307,6 +347,43 @@ function Forms.new(data, host)
   end
 
   function F.use(mon, slug, ctx) return F.mute(use, mon, slug, ctx) end
+
+  -- What a Pokemon's summary says about the form it is in: how long a form that ends by itself
+  -- has left, the Pokemon a fused one holds. -> kind ("days" | "fused"), the number of days or
+  -- the partner's name; nil when there is nothing to say
+  function F.note(mon)
+    if type(mon) ~= "table" or mon.isEgg then return nil end
+    local partner = F.fused(mon)
+    if partner then return "fused", host.speciesName and host.speciesName(partner) or host.name(partner) end
+    local cur = F.formRule(mon)
+    if cur and cur.revert and cur.revert.days and host.bag and host.day then
+      local bag = host.bag(mon, false)
+      local since = bag and tonumber(bag.formDay)
+      local left = since and math.max(1, cur.revert.days - (host.day() - since)) or cur.revert.days
+      return "days", left
+    end
+    return nil
+  end
+  -- (the same in words, upper case: "5 DAYS LEFT", "WITH RESHIRAM"; short for a column ten
+  -- letters wide: "5D LEFT", "W/RESHIRAM")
+  function F.noteText(mon, short)
+    local kind, v = F.note(mon)
+    if kind == "days" then
+      if short then return ("%dD LEFT"):format(v) end
+      return ("%d DAY%s LEFT"):format(v, v == 1 and "" or "S")
+    end
+    if kind == "fused" then
+      local name = tostring(v or "?"):upper()
+      return short and ("W/" .. name):sub(1, 10) or ("WITH " .. name)
+    end
+    return nil
+  end
+  -- would the item do something to it now (the party screen's ABLE / NOT ABLE)? -> bool, why not
+  function F.usable(mon, slug, ctx)
+    if F.choices(mon, slug) then return true end
+    local ok, why = use(mon, slug, ctx, true)
+    return ok == true, why
+  end
 
   -- An item that steps through a species' forms (`cycle`: the Rotom Catalog, the Grooming Clippers) lets
   -- the player choose instead, where the game can show a list:
