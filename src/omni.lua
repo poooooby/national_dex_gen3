@@ -312,8 +312,11 @@ function Omni.install(api, opts)
     end
     return numbers[keyOf(id)]
   end
-  hub.category = function(moveId)
+  -- (a card that states its own class is left to the mod that made it: Galar Rising's Max Move
+  -- cards carry the base move's, `mrClass`; OmniUI asks every provider in turn, ours first)
+  hub.category = function(moveId, moveDef)
     if not gen3() then return nil end
+    if type(moveDef) == "table" and moveDef.mrClass ~= nil then return nil end
     local num = tonumber(moveId) or (type(moveId) == "string" and moveNumber(moveId)) or nil
     if not num then return nil end
     local split = Types and rawget(Types, "__ndxSplit")
@@ -332,9 +335,9 @@ function Omni.install(api, opts)
   end
   if type(api.registerMoveCategoryProvider) == "function" and not hub.registered[api.registerMoveCategoryProvider] then
     hub.registered[api.registerMoveCategoryProvider] = true
-    api.registerMoveCategoryProvider(function(moveId)
+    api.registerMoveCategoryProvider(function(moveId, moveDef)
       local c = hub.category
-      if c then return c(moveId) end
+      if c then return c(moveId, moveDef) end
     end)
   end
 

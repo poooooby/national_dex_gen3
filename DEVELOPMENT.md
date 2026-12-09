@@ -597,7 +597,10 @@ card, a category provider, a PC badge hook. Each call below is used only when th
   Move Split on: `Types.__ndxSplit.categoryOf(num, st)`; else the engine's own split by type
   (`Types.isPhysical(row.type)` for a row with power), which also fixes a Fairy attack reading as
   a status move (OmniUI's own table ends at Dark). Rows are read from `Pokemon._battleMoves`
-  directly: `Pokemon.battleMove` tries to load them where there are none (headless).
+  directly: `Pokemon.battleMove` tries to load them where there are none (headless). OmniUI asks
+  its providers in turn and ours registers first (priority 1), so a card that states its own class
+  is skipped: Galar Rising's Max Move cards carry the base move's as `mrClass`, which its own
+  provider answers (by type the Max Move would read as its own type, not its base move's class).
 - `registerStorageBadge` (0.5.1+): `render(mon, rightX, infoY, rightW, bodyH, theme, game)` on the
   PC's inspector (landscape only): a G-MAX badge in the picture frame's top left for a Pokemon that
   can Gigantamax (`mon.raw`), as `DS.installPc` marks the game's own PC.

@@ -164,6 +164,10 @@ T.eq(categories[1]("NO_SUCH_MOVE", {}, {}), nil, "an unknown move: OmniUI's own 
 splitHub.enabled = function() return true end
 T.eq(categories[1](omniId(FIRE_PUNCH), {}, {}), "PHYSICAL", "Move Split on: by the move")
 T.eq(categories[1]("FIRE PUNCH", {}, {}), "PHYSICAL", "(however the card spells it)")
+splitHub.enabled = function() return false end
+T.eq(categories[1](omniId(FIRE_PUNCH), { mrClass = "PHYSICAL" }, {}), nil,
+  "a card that states its own class (Galar Rising's Max Moves): left to the mod that made it")
+splitHub.enabled = function() return true end
 GV.set("red")
 T.eq(categories[1](omniId(FIRE_PUNCH), {}, {}), nil, "Gen 1: nothing")
 GV.set(GAME)
