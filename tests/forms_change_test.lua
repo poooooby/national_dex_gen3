@@ -922,6 +922,15 @@ do
   local pairBefore = Pokemon.abilities(1)
   T.check(useItem("ability-patch", bulba), "the Patch works on a cart species")
   T.eq(Pokemon.abilityName(bulba.ability), "CHLOROPHYLL", "Bulbasaur's hidden ability is Chlorophyll")
+  -- what another mod's screens read (WoobleOS's Hidden mark): exports.abilities.hasHidden and the
+  -- Pokemon's own ability field
+  local seen = run.loader.exports.national_dex_gen3.abilities
+  T.check(seen and seen.hasHidden(bulba) == true and tonumber(bulba.ability) ~= nil,
+    "the API: its ability is its hidden one, and the Pokemon names it")
+  T.check(not seen.hasHidden(able), "(the API: not the other's)")
+  T.check(seen.patch(bulba) and seen.hasHidden(bulba) == false, "the API's patch switches it back: no mark")
+  T.check(seen.patch(bulba) and seen.hasHidden(bulba) == true
+    and Pokemon.abilityName(bulba.ability) == "CHLOROPHYLL", "and on again")
   local pairAfter = Pokemon.abilities(1)
   T.check(pairBefore[1] == pairAfter[1] and pairBefore[2] == pairAfter[2], "the species' own abilities are untouched")
   -- nothing to give: no effect, nothing used up

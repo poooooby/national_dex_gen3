@@ -535,8 +535,19 @@ local function run(version)
       T.eq(core.hiddenFor(record), "ZENMODE", version .. ": Darmanitan's hidden ability is Zen Mode")
       T.check(useItem("ability-patch", darm), version .. ": the Ability Patch works on it")
       T.eq(core.abilityForMon(record, darm.dvs, darm), "ZENMODE", version .. ": its ability is Zen Mode")
+      -- what another mod's screens read (WoobleOS's Hidden mark): hasHidden and traitsOf's ability
+      local seen, traits = sim.api.abilities, sim.api.traitsOf
+      T.check(seen and seen.hasHidden(darm) == true and not seen.hasHidden(able),
+        version .. ": the API: its ability is its hidden one")
+      local tr = traits and traits(darm, data)
+      T.eq(tr and tr.ability, "ZENMODE", version .. ": traitsOf gives the hidden ability")
+      T.check(tr and type(tr.abilityName) == "string" and tr.abilityName:upper() == "ZEN MODE",
+        version .. ": and names it (" .. tostring(tr and tr.abilityName) .. ")")
       T.check(useItem("ability-patch", darm), version .. ": a second Patch works too")
       T.eq(core.abilityForMon(record, darm.dvs, darm), own, version .. ": its own ability is back")
+      T.check(sim.api.abilities.hasHidden(darm) == false, version .. ": the API: no mark now")
+      local back = sim.api.traitsOf and sim.api.traitsOf(darm, data)
+      T.eq(back and back.ability, own, version .. ": traitsOf: its own ability")
     end
     -- Ash's Cap: Battle Bond on one Greninja
     do
