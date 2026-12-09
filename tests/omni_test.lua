@@ -2,11 +2,13 @@
 -- needs that cart imported, FireRed by default).
 --
 -- OmniUI (src/omni.lua): through a stand-in of OmniUI's public API (registerBattlerBadge,
--- registerSummaryTab, Layout), each battler card gets the battler's types as pills and its stat
+-- registerSummaryTab, registerMoveCategoryProvider, registerStorageBadge, Layout), each battler card gets the battler's types as pills and its stat
 -- changes as chips, under a foe's card and above yours, the second foe's from its own battler; the
 -- options turn each part off; the cause-then-effect hold is read while a move plays; a second install
 -- registers nothing twice; a Gen 1 game draws nothing; the DYNAMAX Summary tab shows the level and the
--- G-Max Factor, and comes off for Gen 1 / 2.
+-- G-Max Factor, and comes off for Gen 1 / 2. OmniUI 0.5.1+ hands a card's size and battler: the rows
+-- use them, and go beside a card of a stacked pair (doubles); a move's PHYS / SPEC label follows Move
+-- Split, else its type (Fairy too); the PC's picture gets the G-MAX mark.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 
 local T = require("tests.modkit")
@@ -31,12 +33,14 @@ local Dx = dofile("mods/national_dex_gen3/src/dynamax.lua")(nil, { data = dofile
   require = require })
 
 -- ------- a stand-in OmniUI
-local badges, tabs = {}, {}
+local badges, tabs, categories, pcBadges = {}, {}, {}, {}
 local drawn, texts = {}, {}
 local api = {
   summaryTabs = tabs,
   registerBattlerBadge = function(def) badges[#badges + 1] = def end,
   registerSummaryTab = function(def) tabs[def.id] = def end,
+  registerMoveCategoryProvider = function(fn) categories[#categories + 1] = fn end,
+  registerStorageBadge = function(def) pcBadges[#pcBadges + 1] = def end,
   Layout = {
     textWidth = function(t) return #t * 7 end,
     getContext = function() return { isUltraCompact = false } end,
@@ -59,9 +63,9 @@ local Battle = require("src.core.game3.battle")
 local stOwn = Battle._st
 Battle._st = { enemy = foe, player = me, battlers = { [0] = me, [1] = foe } }
 
-local function render(side, slot, x, y)
+local function render(side, slot, x, y, w, h, raw)
   drawn = {}
-  for _, b in ipairs(badges) do if b.side == side then b.render(slot, x, y, THEME) end end
+  for _, b in ipairs(badges) do if b.side == side then b.render(slot, x, y, THEME, w, h, raw) end end
   return drawn
 end
 local function list(d)
@@ -103,6 +107,83 @@ T.eq(list(render("enemy", { active = true, species = 25, level = 20 }, 284, 10))
 T.eq(list(render("enemy", { active = true, species = 130, level = 30 }, 12, 10)), "WATER, FLYING, ATK 2x",
   "the first foe's card: still the first")
 
+-- OmniUI 0.5.1+: the card's size and the live battler come with the call
+local sized = render("enemy", { active = true, species = 1, level = 1 }, 12, 10, 200, 50, foe)
+T.eq(list(sized), "WATER, FLYING, ATK 2x", "the battler handed over is the one read, whatever the card says")
+T.check(sized[1] and sized[1].x == 12 and sized[1].y == 10 + 50 + Omni.MARGIN, "under the card's own height")
+me.stages = { attack = 6, defense = 6, spAtk = 6, spDef = 6, speed = 6, accuracy = 6, evasion = 6 }
+local narrow = render("player", { active = true, species = 6, level = 36 }, 700, 500, 150, 54, me)
+maxX = 0
+for _, c in ipairs(narrow) do maxX = math.max(maxX, c.x + c.o.width); T.check(c.y < 500, "(above your card)") end
+T.check(#narrow == 9 and maxX <= 700 + 150, "wrapping at the card's own width")
+
+-- doubles: OmniUI stacks a side's two cards, so the rows go beside each, two rows at most
+local function beside(d, top, bottom)
+  local rowsSeen, count = {}, 0
+  for _, c in ipairs(d) do
+    if c.y < top or c.y + Omni.H > bottom then return nil end
+    if not rowsSeen[c.y] then rowsSeen[c.y] = true; count = count + 1 end
+  end
+  return count
+end
+local stackF = render("enemy", { active = true, species = 130, level = 30 }, 12, 10, 190, 32, foe)
+T.eq(list(stackF), "WATER, FLYING, ATK 2x", "a stacked foe's card: the same items")
+T.check(stackF[1] and stackF[1].x == 12 + 190 + Omni.MARGIN and stackF[1].y == 10, "to the right of a card on the left")
+T.check(beside(stackF, 10, 10 + 32 + 4) == 1, "within the card's rows: nothing over the card under it")
+local stackP = render("player", { active = true, species = 6, level = 36 }, 820, 500, 190, 38, me)
+local right, left = 0, math.huge
+for _, c in ipairs(stackP) do right = math.max(right, c.x + c.o.width); left = math.min(left, c.x) end
+T.check(#stackP == 9 and right == 820 - Omni.MARGIN and left >= 820 - Omni.MARGIN - 2 * 190,
+  "to the left of a card on the right, ending at it, two cards wide at most: all nine")
+T.check(beside(stackP, 500, 500 + 38) == Omni.STACK_ROWS, "two rows, within the card's height")
+local tight = render("player", { active = true, species = 6, level = 36 }, 820, 500, 60, 38, me)
+T.check(#tight >= 2 and #tight < 9 and beside(tight, 500, 500 + 38) == Omni.STACK_ROWS,
+  "a narrow card: what fits its two rows, nothing over the card above or under")
+me.stages = { speed = -1 }
+
+-- a move's label on OmniUI's cards: Move Split while it is on, else by type
+T.eq(#categories, 1, "one category provider")
+local Pokemon = require("src.core.game3.pokemon")
+local splitHub = Types.__ndxSplit
+local names = Pokemon._moveNames
+local function omniId(num) return (names[num]:upper():gsub("%s+", "_")) end
+-- (FIRE PUNCH: Fire, so special by type, and a physical move by today's split; GROWL a status move;
+-- the last move of all stands in for a Fairy attack. The headless engine has no move rows: these are)
+local FIRE_PUNCH, GROWL, LAST = 7, 45, #names
+T.check(splitHub and splitHub.classes[FIRE_PUNCH] == "p" and names[GROWL] and names[LAST],
+  "Fire Punch is physical in the split's data, and the moves have names")
+local rowsOwn = rawget(Pokemon, "_battleMoves")
+Pokemon._battleMoves = { [FIRE_PUNCH] = { type = Types.ID.FIRE, power = 75 }, [GROWL] = { type = Types.ID.NORMAL, power = 0 },
+  [LAST] = { type = Types.ID.FAIRY, power = 80 } }
+local onOwn = splitHub.enabled
+splitHub.enabled = function() return false end
+T.eq(categories[1](omniId(FIRE_PUNCH), {}, {}), "SPECIAL", "Move Split off: Fire Punch by its type")
+T.eq(categories[1](omniId(LAST), {}, {}), "SPECIAL", "a Fairy attack is an attack")
+T.eq(categories[1](omniId(GROWL), {}, {}), nil, "a status move: OmniUI's own answer")
+T.eq(categories[1]("NO_SUCH_MOVE", {}, {}), nil, "an unknown move: OmniUI's own answer")
+splitHub.enabled = function() return true end
+T.eq(categories[1](omniId(FIRE_PUNCH), {}, {}), "PHYSICAL", "Move Split on: by the move")
+T.eq(categories[1]("FIRE PUNCH", {}, {}), "PHYSICAL", "(however the card spells it)")
+GV.set("red")
+T.eq(categories[1](omniId(FIRE_PUNCH), {}, {}), nil, "Gen 1: nothing")
+GV.set(GAME)
+splitHub.enabled = onOwn
+Pokemon._battleMoves = rowsOwn
+
+-- the PC: the G-MAX mark on the picture
+T.eq(#pcBadges, 1, "one PC badge")
+local function pcMark(mon)
+  drawn = {}
+  pcBadges[1].render(mon, 600, 198, 300, 500, THEME.colors, {})
+  return drawn
+end
+local gmon = { species = 6, level = 50, extra = { national_dex_gen3 = { gmaxFactor = true } } }
+local mark = pcMark({ raw = gmon })
+T.check(#mark == 1 and mark[1].text == "G-MAX" and mark[1].x == 600 + 16 + Omni.PC_INSET
+  and mark[1].y == 198 - 8 - Omni.PC_FRAME + Omni.PC_INSET, "a Charizard with the factor: G-MAX in the picture's corner")
+T.eq(#pcMark({ raw = { species = 6, level = 50 } }), 0, "no factor: no mark")
+T.eq(#pcMark({ raw = gmon, isEgg = true }), 0, "an Egg: no mark")
+
 -- the options
 local bOn, hOn = Healthbox.__ndxBadges.enabled, Healthbox.__ndxStatHints.enabled
 Healthbox.__ndxBadges.enabled = function() return false end
@@ -125,8 +206,8 @@ T.eq(list(render("enemy", { active = true, species = 130, level = 30 }, 12, 10))
   "once it has played: ATK 3x")
 
 -- once per OmniUI
-T.check(Omni.install(api, { require = require, colors = TB.COLORS, chips = SH, dynamax = Dx }) and #badges == 2,
-  "a second install registers no second badge")
+T.check(Omni.install(api, { require = require, colors = TB.COLORS, chips = SH, dynamax = Dx }) and #badges == 2
+  and #categories == 1 and #pcBadges == 1, "a second install registers nothing twice")
 
 -- another generation: nothing
 GV.set("red")

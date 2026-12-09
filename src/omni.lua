@@ -1,10 +1,15 @@
 -- OmniUI (1Jamie's omni_ui, optional): its overlay hides the battle's own HP boxes and redraws the
--- Summary, so the type badges, the Stat Hints and the Dynamax marks (which draw beside the game's own
--- boxes and on its own Summary) would not show. Through OmniUI's public API instead:
+-- Summary and the PC, so the type badges, the Stat Hints and the Dynamax marks (which draw beside the
+-- game's own boxes and on its own screens) would not show. Through OmniUI's public API instead:
 --   registerBattlerBadge: on each of OmniUI's battler cards, the battler's types as coloured pills
 --     and its stat changes as chips ("ATK 2x"), in OmniUI's own badge style: a row under a foe's
---     card, above yours (OmniUI's deck is under it), wrapping at the card's width.
+--     card, above yours (OmniUI's deck is under it), wrapping at the card's width. In doubles
+--     OmniUI stacks a side's two cards, so the rows go beside each card instead (two at most).
+--     OmniUI 0.5.1+ hands the card's size and the live battler; 0.5.0 gave neither, so there the
+--     size is its formula and the battler is matched by species and level.
 --   registerSummaryTab: a DYNAMAX tab (Dynamax Level, G-Max Factor and its G-Max Move).
+--   registerMoveCategoryProvider (0.5.1+): a move's PHYS / SPEC label follows the Move Split option.
+--   registerStorageBadge (0.5.1+): the G-MAX mark on the PC's picture, as on the game's own PC.
 -- Nothing changes without OmniUI, or with its overlay off (it draws no cards then, and the game's own
 -- boxes carry the badges as always). Gen 3 only: the renders check the running generation.
 --
@@ -25,7 +30,17 @@ Omni.TYPE_NAMES = {
 -- a pill's and a chip's size in OmniUI's units (window px), and the gaps
 Omni.H, Omni.GAP, Omni.PAD, Omni.MARGIN = 16, 4, 6, 4
 
--- OmniUI's battler card sizes (renderers/BattleRenderer.lua draw): width from the view, height by side
+-- the PC's G-MAX mark: the picture frame's height, the mark's inset in it, its colours (the
+-- Dynamax red of the Summary's gauge)
+Omni.PC_FRAME, Omni.PC_INSET = 124, 6
+Omni.GMAX_FILL, Omni.GMAX_RIM = { 0.80, 0.16, 0.30, 1 }, { 0.48, 0.10, 0.18, 1 }
+
+-- a card this short is one of a stacked pair (OmniUI's own test for its compact card)
+Omni.STACKED = { enemy = 42, player = 46 }
+Omni.STACK_ROWS = 2
+
+-- OmniUI 0.5.0's battler card sizes (renderers/BattleRenderer.lua draw): width from the view, height
+-- by side. Later versions hand the size to the render.
 function Omni.cardSize(side, vw, ultraCompact)
   local w = math.min(260, math.max(160, math.floor(vw * 0.44)))
   if side == "enemy" then return w, ultraCompact and 52 or 62 end
@@ -43,6 +58,27 @@ function Omni.flow(items, n, x, y, limit, up, place)
     local ry = up and (y - H - row * (H + G)) or (y + row * (H + G))
     place(i, cx, ry)
     cx = cx + w + G
+  end
+end
+
+-- rows beside a card, downward from y, each at most `limit` wide and `rows` of them (what does not
+-- fit is left out: the next card is right under); left = the rows end at x (a card's left edge),
+-- else they start at x. place(i, x, y) for each; nothing is made.
+function Omni.flowBeside(items, n, x, y, limit, left, rows, place)
+  local H, G = Omni.H, Omni.GAP
+  local i, row = 1, 0
+  while i <= n and row < rows do
+    local j, rw = i, items[i].w
+    while j < n and rw + G + items[j + 1].w <= limit do
+      j = j + 1
+      rw = rw + G + items[j].w
+    end
+    local cx = left and (x - rw) or x
+    for k = i, j do
+      place(k, cx, y + row * (H + G))
+      cx = cx + items[k].w + G
+    end
+    i, row = j + 1, row + 1
   end
 end
 
@@ -194,19 +230,32 @@ function Omni.install(api, opts)
     end
   end
 
-  -- OmniUI's badge render for one card (slot: OmniUI's battler info; x, y: the card's top left)
-  hub.render = function(side, slot, x, y, theme)
+  -- OmniUI's badge render for one card (slot: OmniUI's battler info; x, y: the card's top left;
+  -- w, h: its size and raw: the live battler, both from OmniUI 0.5.1 on)
+  hub.render = function(side, slot, x, y, theme, w, h, raw)
     if not (gen3() and type(slot) == "table" and slot.active ~= false) then return end
-    local battler = battlerFor(side, slot)
+    local battler = type(raw) == "table" and type(raw.mon or raw.pokemon) == "table" and raw or battlerFor(side, slot)
     if type(battler) ~= "table" then return end
     local n = collect(battler)
     if n == 0 then return end
     local vw, vh = 800, 600
     if love and love.graphics and love.graphics.getDimensions then vw, vh = love.graphics.getDimensions() end
-    local ctx = Layout.getContext and Layout.getContext(vw, vh) or {}
-    local cw, ch = Omni.cardSize(side, vw, ctx.isUltraCompact)
+    local cw, ch = tonumber(w), tonumber(h)
+    if not (cw and ch) then
+      local ctx = Layout.getContext and Layout.getContext(vw, vh) or {}
+      cw, ch = Omni.cardSize(side, vw, ctx.isUltraCompact)
+    end
     drawTheme = theme
-    if side == "enemy" then
+    if w and ch <= Omni.STACKED[side] then
+      -- one of a stacked pair: beside it, toward the middle of the window, up to two cards wide
+      -- (two types and five chips fit its two rows)
+      local M = Omni.MARGIN
+      if x + cw / 2 <= vw / 2 then
+        Omni.flowBeside(items, n, x + cw + M, y, math.min(2 * cw, vw - (x + cw) - 2 * M), false, Omni.STACK_ROWS, place)
+      else
+        Omni.flowBeside(items, n, x - M, y, math.min(2 * cw, x - 2 * M), true, Omni.STACK_ROWS, place)
+      end
+    elseif side == "enemy" then
       Omni.flow(items, n, x, y + ch + Omni.MARGIN, cw, false, place)
     else
       Omni.flow(items, n, x, y - Omni.MARGIN, cw, true, place)
@@ -217,9 +266,76 @@ function Omni.install(api, opts)
   if not hub.registered[api.registerBattlerBadge] then
     hub.registered[api.registerBattlerBadge] = true
     api.registerBattlerBadge({ id = "woobledex_enemy", side = "enemy",
-      render = function(slot, x, y, theme) local r = hub.render; if r then r("enemy", slot, x, y, theme) end end })
+      render = function(slot, x, y, theme, w, h, raw)
+        local r = hub.render
+        if r then r("enemy", slot, x, y, theme, w, h, raw) end
+      end })
     api.registerBattlerBadge({ id = "woobledex_player", side = "player",
-      render = function(slot, x, y, theme) local r = hub.render; if r then r("player", slot, x, y, theme) end end })
+      render = function(slot, x, y, theme, w, h, raw)
+        local r = hub.render
+        if r then r("player", slot, x, y, theme, w, h, raw) end
+      end })
+  end
+
+  -- ------- a move's PHYS / SPEC label: by the Move Split option (src/move_split.lua's hub) while it
+  -- is on, else the game's own way by type (OmniUI's own table ends at Dark, so a Fairy attack
+  -- read as a status move). OmniUI names a move by its name in capitals, words joined by "_" (its
+  -- battle cards drop the punctuation too); the engine wants its number.
+  local okP, Pokemon = pcall(require, "src.core.game3.pokemon")
+  if not (okP and type(Pokemon) == "table") then Pokemon = nil end
+  local keys, numbers, numbersFor = {}, nil, nil
+  local function keyOf(id)
+    local k = keys[id]
+    if not k then
+      k = id:upper():gsub("%s+", "_"):gsub("[^%w_]", "")
+      keys[id] = k
+    end
+    return k
+  end
+  local function moveNumber(id)
+    if not (Pokemon and Pokemon.moveName) then return nil end
+    local names = rawget(Pokemon, "_moveNames")
+    if type(names) ~= "table" then
+      pcall(Pokemon.moveName, 1)                      -- (the engine fills its tables at the first ask)
+      names = rawget(Pokemon, "_moveNames")
+      if type(names) ~= "table" then return nil end
+    end
+    if numbersFor ~= names then
+      numbers, numbersFor = {}, names
+      for num, name in pairs(names) do
+        if type(num) == "number" and type(name) == "string" and name ~= "" and name ~= "-------" then
+          local k = keyOf(name)
+          -- (of two moves spelled alike, the lower number is the one kept)
+          if not numbers[k] or num < numbers[k] then numbers[k] = num end
+        end
+      end
+    end
+    return numbers[keyOf(id)]
+  end
+  hub.category = function(moveId)
+    if not gen3() then return nil end
+    local num = tonumber(moveId) or (type(moveId) == "string" and moveNumber(moveId)) or nil
+    if not num then return nil end
+    local split = Types and rawget(Types, "__ndxSplit")
+    if split and split.categoryOf then
+      local st = Battle and (Battle.getState and Battle.getState() or rawget(Battle, "_st")) or nil
+      local class = split.categoryOf(num, st)
+      if class == "physical" then return "PHYSICAL" elseif class == "special" then return "SPECIAL" end
+    end
+    -- (the engine's rows as they stand: asking Pokemon.battleMove would load them where there are none)
+    local rows = Pokemon and rawget(Pokemon, "_battleMoves")
+    local row = type(rows) == "table" and rows[num] or nil
+    if type(row) == "table" and (tonumber(row.power) or 0) > 0 and tonumber(row.type) and Types and Types.isPhysical then
+      return Types.isPhysical(row.type) and "PHYSICAL" or "SPECIAL"
+    end
+    return nil
+  end
+  if type(api.registerMoveCategoryProvider) == "function" and not hub.registered[api.registerMoveCategoryProvider] then
+    hub.registered[api.registerMoveCategoryProvider] = true
+    api.registerMoveCategoryProvider(function(moveId)
+      local c = hub.category
+      if c then return c(moveId) end
+    end)
   end
 
   -- ------- the Summary's DYNAMAX tab
@@ -281,6 +397,22 @@ function Omni.install(api, opts)
     end
     api.registerSummaryTab({ id = Omni.TAB_ID, label = "DYNAMAX",
       draw = function(...) local t = hub.tab; if t then return t(...) end end })
+  end
+
+  -- ------- the PC: the G-MAX mark on the selected Pokemon's picture (its frame starts 16 in from the
+  -- panel's left and ends 8 above the name's line, 124 tall: renderers/StorageRenderer.lua)
+  if Dx and type(api.registerStorageBadge) == "function" then
+    hub.pcMark = function(mon, rightX, infoY, rightW, bodyH, theme)
+      local raw = type(mon) == "table" and (mon.raw or mon) or nil
+      if not gen3() or type(raw) ~= "table" or mon.isEgg or not Dx.canGigantamax(raw) then return end
+      Layout.drawBadge(rightX + 16 + Omni.PC_INSET, infoY - 8 - Omni.PC_FRAME + Omni.PC_INSET, "G-MAX",
+        { font = "tiny", height = Omni.H, color = Omni.GMAX_FILL, textColor = WHITE, borderColor = Omni.GMAX_RIM })
+    end
+    if not hub.registered[api.registerStorageBadge] then
+      hub.registered[api.registerStorageBadge] = true
+      api.registerStorageBadge({ id = "woobledex_gmax",
+        render = function(...) local m = hub.pcMark; if m then return m(...) end end })
+    end
   end
   return true
 end
