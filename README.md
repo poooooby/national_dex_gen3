@@ -16,7 +16,7 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
   <a href="https://poooooby.github.io/national_dex_gen3/pokedex/"><img src="docs/images/pokedex.png" width="90%" alt="The WoobleDex Pokédex page for Shaymin's Sky Forme: its picture, typing, ability and forms, with how to get it and what turns it back"></a>
 </p>
 
-**[Open the Pokédex](https://poooooby.github.io/national_dex_gen3/pokedex/)** and look up any Pokémon from #1 to
+**➡️[Open the Pokédex](https://poooooby.github.io/national_dex_gen3/pokedex/)** and look up any Pokémon from #1 to
 #1034, all in one place:
 
 - 📊 **Its stats, typing and abilities**, hidden ability included
