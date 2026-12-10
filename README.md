@@ -10,6 +10,24 @@ Sapphire and Emerald.*
 A mod for [Gen1Recomp](https://github.com/bryanthaboi/gen1recomp) that adds every Pokémon each game
 is missing, up to Pecharunt, with today's moves, abilities, items and types to go with them.
 
+## 📖 The WoobleDex Pokédex
+
+<p align="center">
+  <a href="https://poooooby.github.io/national_dex_gen3/pokedex/"><img src="docs/images/pokedex.png" width="90%" alt="The WoobleDex Pokédex page for Shaymin's Sky Forme: its picture, typing, ability and forms, with how to get it and what turns it back"></a>
+</p>
+
+**[Open the Pokédex](https://poooooby.github.io/national_dex_gen3/pokedex/)** and look up any Pokémon from #1 to
+#1034, all in one place:
+
+- 📊 **Its stats, typing and abilities**, hidden ability included
+- 🧬 **Its whole evolution family** and how each step happens, on your game
+- 🌸 **Every form and how to get it**: the item that changes it, what changes it back, where to buy
+  that item and for how much, and which forms turn up in the wild
+- ⚔️ **Every move it learns**: by level, TM, tutor and egg, with the Modern Moves and Move Split
+  switches to match your options
+- 🔎 **Search by an item, a move or a method** ("Gracidea", "Razor Fang", "trade", "night") to find
+  every Pokémon that evolves or changes that way, and share any page with a link
+
 ## ✨ Features
 
 ### Core Mechanics
@@ -28,45 +46,13 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 - ⚔️ **[Every newer move](docs/Move-Guide.md)** works for real
 - 🧬 **[Every newer ability](docs/Ability-Guide.md)** works for real
 - 🧚 **[The Fairy type](docs/Fairy-Guide.md)** and today's type chart
-- 📖 **The Pokédex runs to #1034**, with a FORMS page for alternate forms that says how each changing form is reached
-
-## 📚 Player Guides
-
-🔎 **[Learnsets](https://poooooby.github.io/national_dex_gen3/learnsets/)**: search any Pokémon and see every move it
-learns, by level, TM, tutor and egg, with a link to share.
-
-🧬 **[Evolutions](https://poooooby.github.io/national_dex_gen3/evolutions/)**: search a Pokémon, item, move or
-method ("Razor Fang", "trade", "night") and see each evolution family and how every step happens, on your game.
-
-[Pokémon](docs/Pokemon-Guide.md) · [Forms](docs/Form-Guide.md) · [Evolutions](docs/Evolution-Guide.md) ·
-[Moves](docs/Move-Guide.md) · [Abilities](docs/Ability-Guide.md) · [Fairy types](docs/Fairy-Guide.md) ·
-[Items](docs/Item-Guide.md) · [TMs](docs/TM-Guide.md)
+- 📖 **The in-game Pokédex runs to #1034**, with a FORMS page for alternate forms that says how each changing form is reached
 
 ### Items and Shopping
 
 - 🏪 **Vending machines** in the department store sell [the new items](docs/Item-Guide.md) and [TMs](docs/TM-Guide.md)
 - 🎒 **Modern held items**, evolution items, Linking Cord, Exp. Candies and the form-change items
 - 🍓 **EV-lowering berries** (Pomeg, Kelpsy, Qualot, Hondew, Grepa, Tamato) lower an EV and raise friendship in every Gen 3 game
-
-<p align="center">
-  <img src="docs/images/vending/machines.png" width="60%" alt="Two vending machines, one orange and one purple, in Celadon Dept. Store 4F"><br>
-  <sub>HELD EXPRESS and EVO EXPRESS on Celadon Dept. Store 4F; TM EXPRESS is on 2F. On Ruby, Sapphire
-  and Emerald they're in Lilycove's store, on Gold, Silver and Crystal in Goldenrod's. Walk up, press A,
-  and buy with the buttons or a tap. Some items wait for more Gym Badges.</sub>
-</p>
-
-<table>
-  <tr>
-    <td width="33%"><img src="docs/images/vending/evo_express.png" alt="The EVO EXPRESS screen: evolution items with prices, Linking Cord chosen"></td>
-    <td width="33%"><img src="docs/images/vending/held_express.png" alt="The HELD EXPRESS screen: held items with prices, Muscle Band chosen"></td>
-    <td width="33%"><img src="docs/images/vending/tm_express.png" alt="The TM EXPRESS screen: TM51 onward, Struggle Bug chosen with its type, power, accuracy and PP"></td>
-  </tr>
-  <tr>
-    <td align="center"><sub><b>EVO EXPRESS</b>: evolution stones, trade items and the Linking Cord</sub></td>
-    <td align="center"><sub><b>HELD EXPRESS</b>: the modern held items</sub></td>
-    <td align="center"><sub><b>TM EXPRESS</b>: the new TMs, with a tab for each type</sub></td>
-  </tr>
-</table>
 
 ### In Battle
 
@@ -92,6 +78,48 @@ All of the above, plus:
 - ⚖️ **Modern battle rules** in Red, Blue and Yellow (no 1-in-256 misses, today's critical hits)
 - 📈 **Separate Sp. Atk and Sp. Def** in Red, Blue and Yellow
 - ♂️ **Gender, shinies, held items and breeding** in Red, Blue and Yellow
+
+## 📚 Player Guides
+
+📖 **[The Pokédex](https://poooooby.github.io/national_dex_gen3/pokedex/)**: every Pokémon's moves, evolutions and
+forms, searchable, on one page.
+
+[Pokémon](docs/Pokemon-Guide.md) · [Forms](docs/Form-Guide.md) · [Evolutions](docs/Evolution-Guide.md) ·
+[Moves](docs/Move-Guide.md) · [Abilities](docs/Ability-Guide.md) · [Fairy types](docs/Fairy-Guide.md) ·
+[Items](docs/Item-Guide.md) · [TMs](docs/TM-Guide.md)
+
+## 📸 Screenshots
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/forms/rotom-catalog.png" alt="The Rotom Catalog: a red mail-order catalogue page offering Wash Rotom, with the six appliances to pick from"></td>
+    <td width="50%"><img src="docs/images/forms/lafurfrou.png" alt="LaFurfrou magazine: a fashion page showing Furfrou's La Reine Trim, with the ten looks to pick from"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>The Rotom Catalog</b>: pick an appliance, see its type and move, and order it</sub></td>
+    <td align="center"><sub><b>LaFurfrou</b>: the Grooming Clippers open the trims to pick from</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <img src="docs/images/vending/machines.png" width="60%" alt="Two vending machines, one orange and one purple, in Celadon Dept. Store 4F"><br>
+  <sub>HELD EXPRESS and EVO EXPRESS on Celadon Dept. Store 4F; TM EXPRESS is on 2F. On Ruby, Sapphire
+  and Emerald they're in Lilycove's store, on Gold, Silver and Crystal in Goldenrod's. Walk up, press A,
+  and buy with the buttons or a tap. Some items wait for more Gym Badges.</sub>
+</p>
+
+<table>
+  <tr>
+    <td width="33%"><img src="docs/images/vending/evo_express.png" alt="The EVO EXPRESS screen: evolution items with prices, Linking Cord chosen"></td>
+    <td width="33%"><img src="docs/images/vending/held_express.png" alt="The HELD EXPRESS screen: held items with prices, Muscle Band chosen"></td>
+    <td width="33%"><img src="docs/images/vending/tm_express.png" alt="The TM EXPRESS screen: TM51 onward, Struggle Bug chosen with its type, power, accuracy and PP"></td>
+  </tr>
+  <tr>
+    <td align="center"><sub><b>EVO EXPRESS</b>: evolution stones, trade items and the Linking Cord</sub></td>
+    <td align="center"><sub><b>HELD EXPRESS</b>: the modern held items</sub></td>
+    <td align="center"><sub><b>TM EXPRESS</b>: the new TMs, with a tab for each type</sub></td>
+  </tr>
+</table>
 
 ## ⚙️ Options
 

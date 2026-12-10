@@ -1,0 +1,1189 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WoobleDex Pokédex</title>
+<meta name="description" content="The WoobleDex Pokédex: every Pokémon from #1 to #1034 and every form, with its moves, its evolutions and how to get each form, on Red to Crystal and FireRed to Emerald.">
+<meta name="theme-color" content="#0a0f1f">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+  --bg: #0a0f1f; --bg2: #0d1430; --panel: #121a38; --panel2: #18224a; --sunk: #0b1128;
+  --line: #24306a; --line2: #34448f; --ink: #eef1ff; --muted: #94a0cf; --dim: #67729f;
+  --pink: #ff4f8b; --teal: #22e0c4; --yellow: #ffd447; --red: #ff3d4e; --blue: #4aa8ff;
+  --hard: 0 4px 0 #050817;
+  --pixel: "Pixelify Sans", "DotGothic16", ui-monospace, "Consolas", monospace;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --tc: #6a7bd6;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { overflow-x: hidden; }
+main > *, .card, .panel { min-width: 0; }
+body {
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(255, 79, 139, .10), transparent 60%),
+    radial-gradient(900px 500px at -10% 20%, rgba(34, 224, 196, .08), transparent 60%),
+    linear-gradient(var(--bg), var(--bg));
+  background-attachment: fixed;
+  color: var(--ink);
+  font: 15px/1.5 var(--body);
+  min-height: 100vh;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image:
+    linear-gradient(rgba(120, 140, 255, .045) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(120, 140, 255, .045) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+a { color: var(--teal); }
+a:hover { color: #7ff5e2; }
+button { font: inherit; color: inherit; }
+img.spr { image-rendering: pixelated; image-rendering: crisp-edges; }
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+.px { font-family: var(--pixel); letter-spacing: .02em; }
+
+/* ---------- device header ---------- */
+header.device {
+  position: sticky; top: 0; z-index: 20;
+  background: linear-gradient(180deg, #1a2350, #121a3c);
+  border-bottom: 2px solid var(--line2);
+  box-shadow: 0 4px 0 #050817;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+}
+header.device::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 4px;
+  background: repeating-linear-gradient(90deg, var(--pink) 0 48px, var(--teal) 48px 96px, var(--yellow) 96px 144px);
+  opacity: .85;
+}
+.bar { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: relative; z-index: 1; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); }
+.lens {
+  width: 34px; height: 34px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 35% 30%, #d7f3ff 0 12%, #4aa8ff 13% 55%, #1b4fb8 56% 100%);
+  border: 3px solid #eef1ff; box-shadow: 0 0 0 2px #050817, 0 0 14px rgba(74, 168, 255, .7);
+}
+.leds { display: flex; gap: 5px; align-self: flex-start; margin-top: 2px; }
+.leds i { width: 8px; height: 8px; border: 2px solid #050817; display: block; }
+.leds i:nth-child(1) { background: var(--red); }
+.leds i:nth-child(2) { background: var(--yellow); }
+.leds i:nth-child(3) { background: #3ddc6a; }
+.brand h1 { margin: 0; font: 600 22px/1 var(--pixel); letter-spacing: .06em; }
+.brand h1 small { display: block; font: 500 11px/1.2 var(--pixel); color: var(--muted); letter-spacing: .12em; margin-top: 4px; }
+.search { flex: 1 1 280px; max-width: 560px; position: relative; }
+.search input {
+  width: 100%; font: 15px var(--body); color: var(--ink); background: var(--sunk);
+  border: 2px solid var(--line2); padding: 9px 12px 9px 38px; border-radius: 0; box-shadow: inset 0 3px 0 rgba(0, 0, 0, .35);
+}
+.search input::placeholder { color: var(--dim); }
+.search input:focus { outline: none; border-color: var(--teal); }
+.search svg { position: absolute; left: 11px; top: 50%; transform: translateY(-50%); width: 16px; height: 16px; }
+.search kbd { position: absolute; right: 9px; top: 50%; transform: translateY(-50%); }
+kbd {
+  font: 600 11px/1 var(--pixel); color: var(--muted); background: var(--panel2); border: 2px solid var(--line2);
+  border-bottom-width: 3px; padding: 2px 6px; display: inline-block;
+}
+.headlinks { display: flex; gap: 14px; font: 500 13px var(--pixel); letter-spacing: .06em; }
+.headlinks a { color: var(--muted); text-decoration: none; }
+.headlinks a:hover { color: var(--ink); }
+
+/* ---------- layout ---------- */
+.layout {
+  position: relative; z-index: 1;
+  display: grid; grid-template-columns: 320px minmax(0, 1fr); gap: 20px; max-width: 1280px; margin: 0 auto;
+  padding-block: 24px; padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+}
+.panel { background: var(--panel); border: 2px solid var(--line); box-shadow: var(--hard); }
+
+/* the list */
+aside.list { position: sticky; top: 90px; height: calc(100vh - 114px); display: flex; flex-direction: column; min-width: 0; }
+.filters { padding: 10px; border-bottom: 2px solid var(--line); display: flex; flex-wrap: wrap; gap: 6px; align-items: center; background: var(--panel2); }
+.seg { display: inline-flex; border: 2px solid var(--line2); background: var(--sunk); }
+.seg button { background: none; border: 0; padding: 5px 9px; cursor: pointer; font: 500 12px var(--pixel); letter-spacing: .06em; color: var(--muted); }
+.seg button + button { border-left: 2px solid var(--line2); }
+.seg button[aria-pressed="true"] { background: var(--teal); color: #04121a; }
+.seg button:hover:not([aria-pressed="true"]) { color: var(--ink); background: var(--panel2); }
+select {
+  font: 500 12px var(--pixel); letter-spacing: .04em; color: var(--ink); background: var(--sunk);
+  border: 2px solid var(--line2); padding: 5px 8px; border-radius: 0;
+}
+.count { padding: 6px 12px; font: 500 12px var(--pixel); letter-spacing: .08em; color: var(--muted); border-bottom: 2px solid var(--line); display: flex; justify-content: space-between; }
+.rows { overflow-y: auto; flex: 1; scrollbar-color: var(--line2) var(--sunk); }
+.row {
+  display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; width: 100%; text-align: left;
+  padding: 4px 12px 4px 8px; background: none; border: 0; border-bottom: 1px solid rgba(52, 68, 143, .35); cursor: pointer;
+}
+.row:hover { background: var(--panel2); }
+.row.sel { background: linear-gradient(90deg, rgba(255, 79, 139, .22), rgba(255, 79, 139, .04)); box-shadow: inset 4px 0 0 var(--pink); }
+.thumb { width: 44px; height: 44px; display: grid; place-items: center; overflow: hidden; }
+.thumb img { width: 64px; height: 64px; object-fit: contain; flex: none; image-rendering: auto; }
+.row .nm { display: block; font-weight: 600; font-size: 14px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .meta { display: flex; gap: 6px; align-items: center; font: 500 11px var(--pixel); color: var(--muted); letter-spacing: .06em; }
+.row .dots { display: inline-flex; gap: 3px; }
+.row .dots i { width: 8px; height: 8px; display: block; border: 1px solid rgba(0, 0, 0, .5); }
+.row .via { display: block; font-size: 12px; color: var(--yellow); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.row .tag { color: var(--teal); }
+
+main { min-width: 0; }
+
+/* ---------- hero ---------- */
+.hero { position: relative; overflow: hidden; display: grid; grid-template-columns: minmax(220px, 300px) minmax(0, 1fr); }
+.stage {
+  position: relative; min-height: 260px; display: grid; place-items: center; overflow: hidden;
+  background:
+    radial-gradient(closest-side at 50% 58%, color-mix(in srgb, var(--tc) 55%, transparent), transparent 100%),
+    linear-gradient(180deg, color-mix(in srgb, var(--tc) 30%, #0b1128), #0b1128);
+  border-right: 2px solid var(--line);
+}
+.stage::before {
+  content: ""; position: absolute; left: -10%; right: -10%; bottom: 0; height: 38%;
+  background-image:
+    linear-gradient(color-mix(in srgb, var(--tc) 45%, transparent) 2px, transparent 2px),
+    linear-gradient(90deg, color-mix(in srgb, var(--tc) 45%, transparent) 2px, transparent 2px);
+  background-size: 22px 22px; transform: perspective(240px) rotateX(55deg); transform-origin: bottom; opacity: .45;
+}
+.stage::after {
+  content: ""; position: absolute; inset: 0; pointer-events: none;
+  background: repeating-linear-gradient(0deg, rgba(255, 255, 255, .04) 0 1px, transparent 1px 3px);
+}
+.stage img { position: relative; z-index: 1; width: 192px; height: 192px; filter: drop-shadow(0 8px 0 rgba(0, 0, 0, .35)); animation: bob 1.6s steps(2) infinite; }
+.stage .ball { position: absolute; width: 230px; height: 230px; opacity: .08; z-index: 0; }
+.corner { position: absolute; width: 16px; height: 16px; border: 3px solid rgba(255, 255, 255, .55); z-index: 2; }
+.corner.tl { top: 12px; left: 12px; border-right: 0; border-bottom: 0; }
+.corner.tr { top: 12px; right: 12px; border-left: 0; border-bottom: 0; }
+.corner.bl { bottom: 12px; left: 12px; border-right: 0; border-top: 0; }
+.corner.br { bottom: 12px; right: 12px; border-left: 0; border-top: 0; }
+@keyframes bob { 50% { transform: translateY(-4px); } }
+@media (prefers-reduced-motion: reduce) { .stage img { animation: none; } }
+.info { padding: 22px 24px; min-width: 0; display: flex; flex-direction: column; gap: 12px; }
+.dexno { font: 600 15px var(--pixel); color: var(--muted); letter-spacing: .14em; display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.dexno b { color: var(--yellow); font-weight: 600; }
+.info h2 { margin: 0; font: 700 clamp(30px, 4.6vw, 46px)/1.02 var(--pixel); letter-spacing: .01em; text-wrap: balance; text-shadow: 0 3px 0 #050817; }
+.types { display: flex; gap: 6px; flex-wrap: wrap; }
+.type {
+  display: inline-block; padding: 3px 10px 2px; font: 600 12px/1.3 var(--pixel); letter-spacing: .1em; text-transform: uppercase;
+  color: #fff; border: 2px solid rgba(0, 0, 0, .35); text-shadow: 0 2px 0 rgba(0, 0, 0, .35); box-shadow: inset 0 -3px 0 rgba(0, 0, 0, .18);
+}
+.badge {
+  display: inline-block; font: 600 11px/1.3 var(--pixel); letter-spacing: .1em; text-transform: uppercase;
+  padding: 2px 8px; border: 2px solid currentColor; white-space: nowrap;
+}
+.badge.form { color: var(--pink); }
+.badge.reg { color: var(--yellow); }
+.badge.wild { color: #3ddc6a; }
+.badge.battle { color: #ff9a3d; }
+.badge.here { color: var(--teal); }
+.facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 16px; margin: 0; font-size: 14px; }
+.facts dt { font: 500 12px/1.9 var(--pixel); letter-spacing: .1em; color: var(--muted); text-transform: uppercase; }
+.facts dd { margin: 0; }
+.facts .hint { color: var(--muted); font-size: 13px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: auto; }
+.btn {
+  display: inline-flex; align-items: center; gap: 6px; cursor: pointer; text-decoration: none;
+  font: 600 12px/1 var(--pixel); letter-spacing: .1em; text-transform: uppercase; color: var(--ink);
+  background: var(--panel2); border: 2px solid var(--line2); box-shadow: 0 3px 0 #050817; padding: 8px 12px;
+}
+.btn:hover { border-color: var(--teal); color: var(--ink); }
+.btn:active { transform: translateY(2px); box-shadow: 0 1px 0 #050817; }
+.btn.hot { background: var(--pink); border-color: #ff8db3; color: #1a0410; }
+.backlist { display: none; }
+
+/* ---------- tabs ---------- */
+.tabs { display: flex; gap: 0; margin: 20px 0 0; border-bottom: 2px solid var(--line2); overflow-x: auto; }
+.tabs button {
+  background: none; border: 2px solid transparent; border-bottom: 0; padding: 10px 16px 8px; cursor: pointer; white-space: nowrap;
+  font: 600 14px var(--pixel); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: -2px;
+}
+.tabs button:hover { color: var(--ink); }
+.tabs button[aria-selected="true"] { color: var(--ink); background: var(--panel); border-color: var(--line2); border-bottom: 2px solid var(--panel); box-shadow: inset 0 3px 0 var(--pink); }
+.tabs .n { color: var(--yellow); margin-left: 4px; }
+.pane { padding-top: 18px; display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.card { padding: 18px 20px; min-width: 0; }
+.card > h3, .sub {
+  margin: 0 0 12px; font: 600 15px var(--pixel); letter-spacing: .14em; text-transform: uppercase; color: var(--ink);
+  display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap;
+}
+.card > h3::before { content: ""; width: 10px; height: 10px; background: var(--pink); display: inline-block; box-shadow: 3px 3px 0 #050817; align-self: center; }
+.card > h3 .note { font: 400 13px var(--body); letter-spacing: 0; text-transform: none; color: var(--muted); }
+.empty { color: var(--muted); margin: 0; }
+
+/* stats */
+.stats { display: grid; grid-template-columns: 70px 36px minmax(0, 1fr); gap: 6px 10px; align-items: center; max-width: 560px; }
+.stats .lbl { font: 500 12px var(--pixel); letter-spacing: .08em; color: var(--muted); text-transform: uppercase; }
+.stats .val { font: 600 14px var(--pixel); text-align: right; }
+.stats .track { height: 12px; background: var(--sunk); border: 2px solid var(--line); position: relative; }
+.stats .fill {
+  position: absolute; left: 0; top: 0; bottom: 0;
+  -webkit-mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px); mask: repeating-linear-gradient(90deg, #000 0 6px, transparent 6px 8px);
+}
+.stats .tot .val { color: var(--yellow); }
+.callout { border: 2px dashed var(--teal); background: rgba(34, 224, 196, .06); padding: 14px 16px; }
+.callout h4 { margin: 0 0 8px; font: 600 13px var(--pixel); letter-spacing: .14em; color: var(--teal); text-transform: uppercase; }
+ul.how { margin: 0; padding: 0; list-style: none; display: grid; gap: 6px; }
+ul.how li { position: relative; padding-left: 18px; }
+ul.how li::before { content: ""; position: absolute; left: 2px; top: .55em; width: 7px; height: 7px; background: var(--teal); }
+ul.how.back li::before { background: var(--pink); }
+ul.how .src { color: var(--muted); font-size: 13px; }
+
+/* evolution */
+.gamepick { margin-left: auto; }
+.tree, .tree ul { list-style: none; margin: 0; padding: 0; }
+.tree ul { margin-left: 26px; padding-left: 20px; border-left: 3px solid var(--line2); }
+.tree li { margin: 0; }
+.tree .step { padding: 10px 0 0; position: relative; }
+.tree .step::before { content: ""; position: absolute; left: -20px; top: 24px; width: 14px; height: 3px; background: var(--line2); }
+.tree .how { display: block; width: fit-content; max-width: 100%; font-size: 13px; color: var(--ink); background: var(--sunk); border: 2px solid var(--line); padding: 3px 9px; }
+.tree .how.hit { border-color: var(--yellow); background: rgba(255, 212, 71, .12); }
+.mon {
+  display: inline-flex; gap: 8px; align-items: center; background: var(--panel2); border: 2px solid var(--line2); box-shadow: 0 3px 0 #050817;
+  padding: 2px 12px 2px 2px; margin-top: 6px; cursor: pointer; text-align: left; max-width: 100%;
+}
+.mon:hover { border-color: var(--teal); }
+.mon img { width: 56px; height: 56px; object-fit: contain; flex: none; image-rendering: auto; }
+.mon .t { display: flex; flex-direction: column; min-width: 0; }
+.mon .t b { font-weight: 600; }
+.mon .t small { font: 500 11px var(--pixel); color: var(--muted); letter-spacing: .08em; }
+.mon.cur { border-color: var(--pink); background: rgba(255, 79, 139, .14); cursor: default; }
+.buy { display: grid; gap: 10px; }
+
+/* items */
+.item { display: grid; grid-template-columns: 40px minmax(0, 1fr); gap: 10px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; padding-top: 0; }
+.ico { width: 40px; height: 40px; background: var(--sunk); border: 2px solid var(--line); display: grid; place-items: center; }
+.ico img { width: 30px; height: 30px; }
+.item .top { display: flex; gap: 10px; align-items: baseline; flex-wrap: wrap; }
+.item .top b { font-weight: 600; }
+.price { font: 600 13px var(--pixel); color: var(--yellow); letter-spacing: .06em; }
+.item .use { font-size: 13px; color: var(--muted); margin: 2px 0 4px; }
+.stores { display: grid; grid-template-columns: auto 1fr; gap: 2px 10px; font-size: 13px; }
+.stores dt { font: 500 11px/1.9 var(--pixel); color: var(--muted); letter-spacing: .08em; white-space: nowrap; }
+.stores dd { margin: 0; }
+
+/* forms */
+.formgrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(320px, 100%), 1fr)); gap: 16px; }
+.fcard { padding: 0; display: flex; flex-direction: column; min-width: 0; }
+.fcard.cur { border-color: var(--teal); box-shadow: 0 4px 0 #050817, 0 0 0 2px rgba(34, 224, 196, .25); }
+.fhead { display: grid; grid-template-columns: 96px minmax(0, 1fr); gap: 12px; padding: 12px; align-items: center; border-bottom: 2px solid var(--line);
+  background: linear-gradient(90deg, color-mix(in srgb, var(--tc) 28%, transparent), transparent 70%); }
+.fhead .pic { width: 96px; height: 96px; display: grid; place-items: center; overflow: hidden; background: rgba(5, 8, 23, .4); border: 2px solid var(--line); cursor: pointer; padding: 0; }
+.fhead .pic img { width: 100%; height: 100%; object-fit: contain; }
+.fhead h4 { margin: 0 0 6px; font: 600 18px/1.15 var(--pixel); }
+.fhead h4 button { all: unset; cursor: pointer; }
+.fhead h4 button:hover { color: var(--teal); }
+.fhead .badges { display: flex; gap: 5px; flex-wrap: wrap; margin-top: 6px; }
+.fbody { padding: 12px 14px 14px; display: grid; gap: 10px; font-size: 14px; }
+.fbody .lbl { font: 600 11px var(--pixel); letter-spacing: .14em; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+.flavour { font-size: 13px; color: var(--muted); border-left: 3px solid var(--line2); padding-left: 10px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; background: var(--sunk); border: 2px solid var(--line); padding: 2px 8px 2px 4px; }
+.chip img { width: 24px; height: 24px; }
+.notes { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; }
+.shot { margin: 0; }
+.shot .frame { background: #050817; border: 2px solid var(--line2); padding: 10px; box-shadow: var(--hard); position: relative; }
+.shot .frame::before { content: "SCREEN CAPTURE"; position: absolute; top: -11px; left: 12px; font: 600 11px var(--pixel); letter-spacing: .14em; background: var(--pink); color: #1a0410; padding: 2px 8px; }
+.shot img { display: block; width: 100%; height: auto; }
+.shot figcaption { font-size: 13px; color: var(--muted); margin-top: 8px; }
+
+/* moves */
+.switches { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; }
+.switch { display: inline-flex; gap: 8px; align-items: center; cursor: pointer; font: 600 12px var(--pixel); letter-spacing: .1em; text-transform: uppercase; color: var(--muted); user-select: none; }
+.switch input { appearance: none; width: 34px; height: 18px; border: 2px solid var(--line2); background: var(--sunk); position: relative; cursor: pointer; margin: 0; }
+.switch input::after { content: ""; position: absolute; top: 2px; left: 2px; width: 10px; height: 10px; background: var(--dim); }
+.switch input:checked { border-color: var(--teal); }
+.switch input:checked::after { left: 18px; background: var(--teal); }
+.switch:hover { color: var(--ink); }
+.tables { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th { text-align: left; font: 600 11px var(--pixel); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); padding: 6px 8px; border-bottom: 2px solid var(--line2); white-space: nowrap; }
+td { padding: 6px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+td.lead { font: 600 13px var(--pixel); color: var(--yellow); letter-spacing: .06em; white-space: nowrap; }
+tr.mv { cursor: pointer; }
+tr.mv:hover td { background: var(--panel2); }
+tr.desc td { color: var(--muted); font-size: 13px; background: var(--sunk); }
+td.n, th.n { text-align: right; font-variant-numeric: tabular-nums; }
+.where { color: var(--muted); font-size: 12px; }
+.kind { font: 600 11px var(--pixel); letter-spacing: .08em; padding: 1px 6px; border: 2px solid currentColor; white-space: nowrap; text-transform: uppercase; }
+.kind.p { color: #ff8a7a; } .kind.s { color: #8fb4ff; } .kind.v { color: #d7a6f0; } .kind.- { color: var(--dim); }
+td .type { font-size: 10px; padding: 1px 6px; }
+
+/* welcome */
+.welcome { display: grid; grid-template-columns: minmax(0, 1fr); gap: 18px; }
+.intro { padding: 28px 28px 24px; position: relative; overflow: hidden; }
+.intro .ball { position: absolute; right: -40px; top: -40px; width: 260px; height: 260px; opacity: .07; }
+.intro h2 { margin: 0 0 10px; font: 700 clamp(28px, 4vw, 42px)/1.05 var(--pixel); text-wrap: balance; max-width: 18ch; text-shadow: 0 3px 0 #050817; }
+.intro h2 em { font-style: normal; color: var(--pink); }
+.intro p { margin: 0 0 10px; max-width: 64ch; color: #cdd4f5; }
+.counters { display: flex; gap: 12px; flex-wrap: wrap; margin: 16px 0 18px; }
+.counter { background: var(--sunk); border: 2px solid var(--line2); padding: 8px 14px; min-width: 110px; }
+.counter b { display: block; font: 700 26px/1 var(--pixel); color: var(--yellow); }
+.counter span { font: 500 11px var(--pixel); color: var(--muted); letter-spacing: .12em; text-transform: uppercase; }
+.try { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.try .lbl { font: 600 12px var(--pixel); color: var(--muted); letter-spacing: .12em; }
+.try button { background: var(--sunk); border: 2px solid var(--line2); padding: 4px 10px; cursor: pointer; font-size: 13px; }
+.try button:hover { border-color: var(--yellow); }
+.featured { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(140px, 42%), 1fr)); gap: 12px; }
+.feat { background: var(--panel); border: 2px solid var(--line); box-shadow: var(--hard); cursor: pointer; padding: 10px 8px 10px; text-align: center; display: grid; justify-items: center; gap: 4px; position: relative; overflow: hidden; }
+.feat::before { content: ""; position: absolute; inset: 0 0 auto; height: 64%; background: radial-gradient(closest-side at 50% 60%, color-mix(in srgb, var(--tc) 45%, transparent), transparent); }
+.feat:hover { border-color: var(--teal); transform: translateY(-2px); }
+.feat img { width: 96px; height: 96px; position: relative; }
+.feat b { font: 600 14px var(--pixel); position: relative; }
+.feat small { font-size: 12px; color: var(--muted); position: relative; }
+
+/* footer + hints */
+footer { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; color: var(--muted); font-size: 13px;
+  padding: 8px max(16px, env(safe-area-inset-right, 0px)) 72px max(16px, env(safe-area-inset-left, 0px)); }
+footer p { margin: 0 0 8px; max-width: 110ch; }
+.hints {
+  position: fixed; left: 0; right: 0; bottom: 0; z-index: 15; display: flex; justify-content: center; gap: 22px; flex-wrap: wrap;
+  background: rgba(10, 15, 31, .94); border-top: 2px solid var(--line2);
+  padding: 7px max(16px, env(safe-area-inset-right, 0px)) calc(7px + env(safe-area-inset-bottom, 0px)) max(16px, env(safe-area-inset-left, 0px));
+  font: 500 12px var(--pixel); letter-spacing: .1em; color: var(--muted);
+}
+.hints span { display: inline-flex; gap: 6px; align-items: center; }
+
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr); padding-block: 16px; }
+  aside.list { position: static; height: auto; max-height: none; }
+  .rows { max-height: none; overflow: visible; }
+  body.viewing aside.list { display: none; }
+  body:not(.viewing) main { display: none; }
+  body:not(.viewing) .welcome-mobile { display: block; }
+  .backlist { display: inline-flex; }
+  .hints { display: none; }
+  footer { padding-bottom: 24px; }
+  .search kbd { display: none; }
+}
+@media (max-width: 640px) {
+  .hero { grid-template-columns: minmax(0, 1fr); }
+  .stage { border-right: 0; border-bottom: 2px solid var(--line); min-height: 220px; }
+  .info { padding: 16px; }
+  .card { padding: 14px; }
+  .brand h1 small { display: none; }
+  .headlinks { display: none; }
+  .formgrid { grid-template-columns: minmax(0, 1fr); }
+  .fhead { grid-template-columns: 80px minmax(0, 1fr); }
+  .fhead .pic { width: 80px; height: 80px; }
+  .fhead .pic img { image-rendering: auto; }
+  th.hide-s, td.hide-s { display: none; }
+  th, td { padding: 6px 5px; }
+  .tabs button { padding: 9px 11px 7px; font-size: 13px; }
+  .tree ul { margin-left: 12px; padding-left: 12px; }
+  .tree .step::before { left: -12px; width: 8px; }
+}
+.welcome-mobile { display: none; }
+</style>
+</head>
+<body>
+<header class="device">
+  <div class="bar">
+    <a class="brand" href="./" aria-label="WoobleDex Pokédex home">
+      <span class="lens" aria-hidden="true"></span>
+      <span class="leds" aria-hidden="true"><i></i><i></i><i></i></span>
+      <h1>WOOBLEDEX<small>NATIONAL POKÉDEX · #1–1034</small></h1>
+    </a>
+    <div class="search">
+      <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#94a0cf" d="M5 1h5v1h2v2h1v5h-1v2h-2v1H5v-1H3V9H2V4h1V2h2zm0 2v1H4v5h1v1h5V9h1V4h-1V3zM12 11h1v1h1v1h1v2h-2v-1h-1v-1h-1z"/></svg>
+      <input id="q" type="search" placeholder="Search a Pokémon, number, item, move or method" autocomplete="off" aria-label="Search the Pokédex">
+      <kbd>/</kbd>
+    </div>
+    <nav class="headlinks" aria-label="More">
+      <a href="https://github.com/poooooby/national_dex_gen3#-player-guides">GUIDES</a>
+      <a href="https://github.com/poooooby/national_dex_gen3">GITHUB</a>
+    </nav>
+  </div>
+</header>
+
+<div class="layout">
+  <aside class="list panel" aria-label="Pokémon">
+    <div class="filters">
+      <div class="seg" role="group" aria-label="Show">
+        <button type="button" data-f="all" aria-pressed="true">ALL</button>
+        <button type="button" data-f="forms" aria-pressed="false">FORMS</button>
+        <button type="button" data-f="regional" aria-pressed="false">REGIONAL</button>
+        <button type="button" data-f="new" aria-pressed="false">#387+</button>
+      </div>
+      <select id="typef" aria-label="Type"><option value="">ANY TYPE</option></select>
+    </div>
+    <div class="count"><span id="count"></span><span id="countHint"></span></div>
+    <div class="rows" id="rows"></div>
+  </aside>
+  <main id="main"></main>
+</div>
+
+<footer>
+  <p><strong>WoobleDex</strong> adds every Pokémon from #387 to #1025, the Generation X starters and their forms to FireRed, LeafGreen, Ruby, Sapphire and Emerald, and #152 to #1034 to Red to Crystal, in gen1recomp. The moves shown are those of FireRed to Emerald; Red to Crystal use the same modern level-up lists, but their TMs, tutors and the original Pokémon's own moves are those games' own.</p>
+  <p><strong>Night</strong> is 8 pm to 4 am and <strong>dusk</strong> 7 to 8 pm. FireRed, LeafGreen, Red, Blue and Yellow read your device's clock; Ruby, Sapphire and Emerald their own (or the device's, with the Clock Source option); Gold, Silver and Crystal their own clock for night. A held item a level-up asks for is kept on FireRed to Emerald and used up on Red to Crystal.</p>
+  <p>Wild forms appear with <a href="https://github.com/poooooby/g1r_modern_spawns">WoobleSpawns</a> on FireRed to Emerald. Pictures in the game come from a sprite mod such as WoobleSpritePack.</p>
+  <p>Pictures on this page: <a href="https://github.com/PokeAPI/sprites">PokeAPI/sprites</a>. Fonts: <a href="https://fonts.google.com/specimen/Pixelify+Sans">Pixelify Sans</a> and <a href="https://fonts.google.com/specimen/Inter">Inter</a> (SIL Open Font License). Pokémon and its names are trademarks of Nintendo, Creatures and Game Freak; WoobleDex is a fan project.</p>
+</footer>
+<div class="hints" aria-hidden="true">
+  <span><kbd>/</kbd> SEARCH</span>
+  <span><kbd>←</kbd><kbd>→</kbd> PREV / NEXT</span>
+  <span><kbd>1</kbd>–<kbd>4</kbd> TABS</span>
+  <span><kbd>R</kbd> RANDOM</span>
+</div>
+
+<script src="learnsets.js"></script>
+<script src="evolutions.js"></script>
+<script src="forms.js"></script>
+<script>
+(function () {
+  "use strict";
+  var L = window.LEARNSETS, E = window.EVOLUTIONS, F = window.DEXFORMS || { forms: {}, bases: {}, items: {}, notes: {}, shots: {} };
+  var SPR = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/";
+  var TYPE_COLORS = {
+    Normal: "#9a9a7a", Fighting: "#c03a30", Flying: "#8f7fe0", Poison: "#a046a0", Ground: "#d1ad55",
+    Rock: "#b09a42", Bug: "#9aad22", Ghost: "#6e5a9c", Steel: "#9e9ebd", Fire: "#f07a30", Water: "#5a88ee",
+    Grass: "#5fb43e", Electric: "#eab81c", Psychic: "#f2577f", Ice: "#6ccaca", Dragon: "#6a3cf2",
+    Dark: "#705848", Fairy: "#ea86b6", "???": "#6a9a8d"
+  };
+  var TYPES = ["Normal", "Fire", "Water", "Grass", "Electric", "Ice", "Fighting", "Poison", "Ground", "Flying", "Psychic", "Bug", "Rock", "Ghost", "Dragon", "Dark", "Steel", "Fairy"];
+  var KIND = { p: "Physical", s: "Special", v: "Varies", "-": "Status" };
+  var GAMES = { g3: "FireRed to Emerald", rby: "Red, Blue and Yellow", gsc: "Gold, Silver and Crystal" };
+  var STORE_GROUPS = [["frlg", "FireRed, LeafGreen"], ["rse", "Ruby, Sapphire, Emerald"], ["rby", "Red, Blue, Yellow"], ["gsc", "Gold, Silver, Crystal"]];
+  var REGION_ADJ = { Alola: "Alolan", Galar: "Galarian", Hisui: "Hisuian", Paldea: "Paldean" };
+  var TABS = ["overview", "evolution", "forms", "moves"];
+
+  var $ = function (id) { return document.getElementById(id); };
+  var q = $("q"), rowsBox = $("rows"), main = $("main"), typef = $("typef");
+  function store(k, v) { try { if (v === undefined) return localStorage.getItem(k); localStorage.setItem(k, v); } catch (e) { return null; } }
+  function norm(s) { return String(s).normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase().replace(/♀/g, " f").replace(/♂/g, " m").replace(/[^a-z0-9 ]+/g, " "); }
+  function el(tag, cls, text) {
+    var e = document.createElement(tag);
+    if (cls) e.className = cls;
+    if (text != null) e.textContent = text;
+    return e;
+  }
+  function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(typeof arguments[i] === "string" ? document.createTextNode(arguments[i]) : arguments[i]); return parent; }
+  function pad(d) { return ("000" + d).slice(-4); }
+  function price(p) { return p ? "₽" + Number(p).toLocaleString("en-US") : ""; }
+
+  // ---- a pixel Poke Ball, drawn here (logo watermark, missing pictures)
+  var BALL = ["......####......", "....##RRRR##....", "...#RRRRRRRR#...", "..#RRRRRRRRRR#..", ".#RRRRRRRRRRRR#.",
+    ".#RRR######RRR#.", "#RRRR#WWWW#RRRR#", "######WWWW######", "#WWWW#WWWW#WWWW#", ".#WWW######WWW#.",
+    ".#WWWWWWWWWWWW#.", "..#WWWWWWWWWW#..", "...#WWWWWWWW#...", "....##WWWW##....", "......####......"];
+  function ballSvg(c) {
+    var out = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 16 15" shape-rendering="crispEdges">';
+    BALL.forEach(function (row, y) {
+      for (var x = 0; x < row.length; x++) {
+        var ch = row[x];
+        if (ch === ".") continue;
+        out += '<rect x="' + x + '" y="' + y + '" width="1" height="1" fill="' + c[ch] + '"/>';
+      }
+    });
+    return out + "</svg>";
+  }
+  var BALL_URI = "data:image/svg+xml," + encodeURIComponent(ballSvg({ "#": "#eef1ff", R: "#eef1ff", W: "#eef1ff" }));
+  var NOART_URI = "data:image/svg+xml," + encodeURIComponent(ballSvg({ "#": "#34448f", R: "#1b2552", W: "#141c40" }));
+  function ballImg(cls) { var i = el("img", cls); i.src = BALL_URI; i.alt = ""; i.setAttribute("aria-hidden", "true"); return i; }
+
+  // ---- the Pokemon: learnsets (stats, moves) joined to evolutions and forms by key
+  var mons = L.mons, byKey = {}, byDex = {};
+  var eIdx = {};
+  E.mons.forEach(function (r, i) { eIdx[r[0]] = i; });
+  mons.forEach(function (m, i) {
+    m.i = i; m.e = eIdx[m.k]; m.fm = F.forms[m.k] || null;
+    byKey[m.k] = m;
+    (byDex[m.d] = byDex[m.d] || []).push(m);
+    var s = norm(m.n) + " " + m.k.replace(/-/g, " ") + " " + m.d;
+    if (m.fm && m.fm.r) s += " " + norm(REGION_ADJ[m.fm.r] || m.fm.r) + " regional";
+    if (m.f) s += " form";
+    m._s = " " + s + " ";
+  });
+  function baseOf(m) { var g = byDex[m.d] || [m]; for (var i = 0; i < g.length; i++) if (!g[i].f) return g[i]; return g[0]; }
+  function artUrl(m) {
+    if (m.d > 1025) return NOART_URI;
+    return SPR + "pokemon/" + (m.fm && m.fm.a ? m.fm.a : m.d + ".png");
+  }
+  function spriteImg(m, cls, eager) {
+    var img = el("img", "spr" + (cls ? " " + cls : ""));
+    img.alt = m.n;
+    img.decoding = "async";
+    if (!eager) img.loading = "lazy";
+    img.src = artUrl(m);
+    // one retry for a picture the network dropped, then the placeholder
+    img.onerror = function () {
+      if (img._tried || img.src === NOART_URI) { img.onerror = null; img.src = NOART_URI; return; }
+      img._tried = true;
+      var url = artUrl(m);
+      setTimeout(function () { img.src = url + (url.indexOf("?") < 0 ? "?r=1" : ""); }, 1200);
+    };
+    return img;
+  }
+  function itemIcon(slug) {
+    var box = el("span", "ico");
+    var img = el("img", "spr");
+    img.alt = ""; img.loading = "lazy";
+    img.src = SPR + "items/" + slug + ".png";
+    img.onerror = function () { img.onerror = null; img.src = BALL_URI; img.style.opacity = ".35"; img.style.width = "20px"; img.style.height = "20px"; };
+    box.appendChild(img);
+    return box;
+  }
+  function typeChip(t) { var s = el("span", "type", t); s.style.background = TYPE_COLORS[t] || "#777"; return s; }
+  function kindLabel(m) {
+    if (!m.f) return null;
+    if (m.fm && m.fm.r) return (REGION_ADJ[m.fm.r] || m.fm.r) + " form";
+    return m.fm ? m.fm.k : "Form";
+  }
+
+  // ---- evolutions, per game
+  var game = (function () {
+    var p = new URLSearchParams(location.search).get("game");
+    if (GAMES[p]) return p;
+    var s = store("ndx.evogame");
+    return GAMES[s] ? s : "g3";
+  })();
+  var graphs = {};
+  function graph(g) {
+    if (graphs[g]) return graphs[g];
+    var out = {}, inn = {};
+    E[g].forEach(function (r) {
+      var st = { from: r[0], to: r[1], text: r[2], _s: " " + norm(r[2]) + " " };
+      (out[r[0]] = out[r[0]] || []).push(st);
+      (inn[r[1]] = inn[r[1]] || []).push(st);
+    });
+    return (graphs[g] = { out: out, inn: inn });
+  }
+  function byE(i) { return byKey[E.mons[i][0]]; }
+
+  // ---- search: by name or number, else by what the rest of the words name in one of its
+  // evolutions or in how its form is reached ("eevee stone", "gracidea", "trade")
+  function words(s) { return norm(s).split(" ").filter(Boolean); }
+  function nameHas(m, w) { return /^\d+$/.test(w) ? String(m.d) === String(parseInt(w, 10)) : m._s.indexOf(" " + w) >= 0; }
+  function hasAll(s, ws) { return ws.every(function (w) { return /^\d+$/.test(w) ? s.indexOf(" " + w + " ") >= 0 : s.indexOf(" " + w) >= 0; }); }
+  function textsOf(m) {
+    var t = [];
+    (graph(game).out[m.e] || []).forEach(function (st) { t.push({ s: st._s, text: "→ " + byE(st.to).n + ": " + st.text, st: st }); });
+    if (m.fm) {
+      (m.fm.h || []).forEach(function (h) { t.push({ s: " " + norm(h) + " ", text: h }); });
+      (m.fm.i || []).forEach(function (slug) { var it = F.items[slug]; if (it) t.push({ s: " " + norm(it.n) + " ", text: "Item: " + it.n }); });
+    }
+    return t;
+  }
+  function match(m, ws) {
+    if (ws.every(function (w) { return nameHas(m, w); })) return { m: m };
+    var rest = ws.filter(function (w) { return !nameHas(m, w); });
+    if (rest.every(function (w) { return /^\d+$/.test(w); })) return null;
+    var t = textsOf(m);
+    for (var i = 0; i < t.length; i++) if (hasAll(t[i].s, rest)) return { m: m, via: t[i] };
+    return null;
+  }
+
+  // ---- the list (built once; a search or filter only hides rows)
+  var filter = "all", typeFilter = "", rowOf = {}, shown = [], current = null, queryWords = [];
+  TYPES.forEach(function (t) { var o = el("option", null, t.toUpperCase()); o.value = t; typef.appendChild(o); });
+  (function buildRows() {
+    var frag = document.createDocumentFragment();
+    mons.forEach(function (m) {
+      var b = el("button", "row");
+      b.type = "button"; b.dataset.k = m.k;
+      var th = el("span", "thumb"); th.appendChild(spriteImg(m)); b.appendChild(th);
+      var txt = el("span");
+      txt.style.minWidth = "0";
+      txt.appendChild(el("span", "nm", m.n));
+      var meta = el("span", "meta");
+      meta.appendChild(el("span", null, "#" + pad(m.d)));
+      var dots = el("span", "dots");
+      m.t.forEach(function (t) { var i = el("i"); i.style.background = TYPE_COLORS[t] || "#777"; i.title = t; dots.appendChild(i); });
+      meta.appendChild(dots);
+      var kl = kindLabel(m);
+      if (kl) meta.appendChild(el("span", "tag", kl.toUpperCase()));
+      txt.appendChild(meta);
+      var via = el("span", "via"); via.hidden = true; txt.appendChild(via);
+      b.appendChild(txt);
+      b._via = via;
+      rowOf[m.k] = b;
+      frag.appendChild(b);
+    });
+    rowsBox.appendChild(frag);
+  })();
+  function passFilter(m) {
+    if (filter === "forms" && !m.f) return false;
+    if (filter === "regional" && !(m.fm && m.fm.r)) return false;
+    if (filter === "new" && m.d < 387) return false;
+    if (typeFilter && m.t.indexOf(typeFilter) < 0) return false;
+    return true;
+  }
+  function renderList() {
+    queryWords = words(q.value.trim());
+    shown = [];
+    mons.forEach(function (m) {
+      var r = passFilter(m) ? (queryWords.length ? match(m, queryWords) : { m: m }) : null;
+      var row = rowOf[m.k];
+      row.hidden = !r;
+      if (r) {
+        shown.push(m);
+        row._via.hidden = !r.via;
+        if (r.via) row._via.textContent = r.via.text;
+      }
+    });
+    $("count").textContent = shown.length === mons.length ? mons.length + " POKÉMON & FORMS" : shown.length + " FOUND";
+    $("countHint").textContent = queryWords.length && shown.length ? "ENTER ↵" : "";
+  }
+  rowsBox.addEventListener("click", function (e) { var b = e.target.closest("button[data-k]"); if (b) go(b.dataset.k); });
+  Array.prototype.forEach.call(document.querySelectorAll(".seg button[data-f]"), function (b) {
+    b.addEventListener("click", function () {
+      filter = b.dataset.f;
+      Array.prototype.forEach.call(document.querySelectorAll(".seg button[data-f]"), function (x) { x.setAttribute("aria-pressed", String(x === b)); });
+      renderList();
+    });
+  });
+  typef.addEventListener("change", function () { typeFilter = typef.value; renderList(); });
+  function markSelected() {
+    Array.prototype.forEach.call(rowsBox.querySelectorAll(".row.sel"), function (b) { b.classList.remove("sel"); });
+    if (!current) return;
+    var r = rowOf[current.k];
+    if (r) {
+      r.classList.add("sel");
+      var top = r.offsetTop, h = rowsBox.clientHeight;
+      if (top < rowsBox.scrollTop || top > rowsBox.scrollTop + h - 60) rowsBox.scrollTop = top - h / 3;
+    }
+  }
+
+  // ---- pieces
+  function monButton(m, cur) {
+    var b = el("button", "mon" + (cur ? " cur" : ""));
+    b.type = "button";
+    b.appendChild(spriteImg(m));
+    var t = el("span", "t");
+    t.appendChild(el("b", null, m.n));
+    t.appendChild(el("small", null, "#" + pad(m.d)));
+    b.appendChild(t);
+    if (!cur) b.addEventListener("click", function () { go(m.k); });
+    else b.setAttribute("aria-current", "true");
+    return b;
+  }
+  function howList(items, back) {
+    var ul = el("ul", "how" + (back ? " back" : ""));
+    items.forEach(function (x) {
+      var li = el("li");
+      if (typeof x === "string") li.textContent = x;
+      else { li.appendChild(document.createTextNode(x.text)); if (x.src) { li.appendChild(document.createTextNode(" ")); li.appendChild(el("span", "src", x.src)); } }
+      ul.appendChild(li);
+    });
+    return ul;
+  }
+  // every way to get this Pokemon as it is (forms): its rule, the evolutions into it, the wild
+  function waysTo(m) {
+    var out = [];
+    if (m.fm) (m.fm.h || []).forEach(function (h) { out.push(h); });
+    (graph(game).inn[m.e] || []).forEach(function (st) { out.push({ text: "Evolve " + byE(st.from).n + ": " + st.text.charAt(0).toLowerCase() + st.text.slice(1), src: "(" + GAMES[game] + ")" }); });
+    if (m.fm && m.fm.w) out.push("Caught in the wild on FireRed to Emerald, with WoobleSpawns");
+    if (!m.f) {
+      var bw = F.bases[m.k];
+      if (bw) (bw.how || []).forEach(function (h) { out.push(h); });
+    }
+    if (m.f && !out.length) out.push("Not found in the wild and nothing changes a Pokémon into it: the gen1recomp save editor can make one");
+    return out;
+  }
+  function itemsOfFamily(stepsText) {
+    var found = [];
+    Object.keys(F.items).forEach(function (slug) {
+      var n = F.items[slug].n;
+      if (stepsText.some(function (t) { return t.indexOf(n) >= 0; })) found.push(slug);
+    });
+    return found;
+  }
+  function itemBlock(slug) {
+    var it = F.items[slug];
+    var row = el("div", "item");
+    row.appendChild(itemIcon(slug));
+    var body = el("div");
+    body.style.minWidth = "0";
+    var top = el("div", "top");
+    top.appendChild(el("b", null, it.n));
+    if (it.p) top.appendChild(el("span", "price", price(it.p)));
+    body.appendChild(top);
+    if (it.u) body.appendChild(el("div", "use", it.u));
+    var dl = el("dl", "stores"), any = false;
+    STORE_GROUPS.forEach(function (g) {
+      var s = it.s && it.s[g[0]];
+      if (!s || !s.length) return;
+      any = true;
+      dl.appendChild(el("dt", null, g[1].toUpperCase()));
+      dl.appendChild(el("dd", null, s.join("; ")));
+    });
+    if (any) body.appendChild(dl);
+    else body.appendChild(el("div", "use", "Not sold in a store."));
+    row.appendChild(body);
+    return row;
+  }
+  function itemChip(slug) {
+    var it = F.items[slug];
+    var c = el("span", "chip");
+    var img = el("img", "spr");
+    img.alt = ""; img.loading = "lazy"; img.src = SPR + "items/" + slug + ".png";
+    img.onerror = function () { img.remove(); c.style.paddingLeft = "8px"; };
+    c.appendChild(img);
+    c.appendChild(document.createTextNode(it ? it.n : slug));
+    return c;
+  }
+  function card(title, note) {
+    var c = el("section", "card panel");
+    var h = el("h3", null, title);
+    if (note) h.appendChild(el("span", "note", note));
+    c.appendChild(h);
+    return c;
+  }
+
+  // ---- tabs
+  function overview(m) {
+    var frag = document.createDocumentFragment();
+    if (m.f) {
+      var c0 = card("How to get it", m.fm && m.fm.x ? "a form it takes only in battle" : null);
+      var co = el("div", "callout");
+      co.appendChild(howList(waysTo(m)));
+      if (m.fm && m.fm.b && m.fm.b.length) {
+        var h4 = el("h4", null, "Changes back");
+        h4.style.marginTop = "12px";
+        co.appendChild(h4);
+        co.appendChild(howList(m.fm.b, true));
+      }
+      c0.appendChild(co);
+      frag.appendChild(c0);
+    }
+    var c = card("Base stats");
+    var st = el("div", "stats"), total = 0;
+    ["HP", "Attack", "Defense", "Sp. Atk", "Sp. Def", "Speed"].forEach(function (lbl, i) {
+      var v = m.s[i] || 0; total += v;
+      st.appendChild(el("span", "lbl", lbl));
+      st.appendChild(el("span", "val", v));
+      var tr = el("span", "track"), fill = el("span", "fill");
+      fill.style.width = Math.min(100, v / 2.0) + "%";
+      fill.style.background = v < 50 ? "#ff5a5a" : v < 80 ? "#ff9a3d" : v < 100 ? "#ffd447" : v < 120 ? "#7ee05a" : "#22e0c4";
+      tr.appendChild(fill); st.appendChild(tr);
+    });
+    var tl = el("span", "lbl tot", "Total"); st.appendChild(tl);
+    var tv = el("span", "val", total); tv.style.color = "var(--yellow)"; st.appendChild(tv);
+    st.appendChild(el("span"));
+    c.appendChild(st);
+    frag.appendChild(c);
+
+    var g = graph(game), from = g.inn[m.e] || [], into = g.out[m.e] || [];
+    if (from.length || into.length) {
+      var ce = card("Evolution", "in " + GAMES[game]);
+      var ul = el("ul", "how");
+      from.forEach(function (s) { ul.appendChild(el("li", null, "From " + byE(s.from).n + ": " + s.text)); });
+      into.forEach(function (s) { ul.appendChild(el("li", null, "Into " + byE(s.to).n + ": " + s.text)); });
+      ce.appendChild(ul);
+      frag.appendChild(ce);
+    }
+    return frag;
+  }
+
+  function family(m) {
+    var g = graph(game), seen = {}, todo = [m.e], members = [];
+    while (todo.length) {
+      var i = todo.pop();
+      if (seen[i]) continue;
+      seen[i] = true; members.push(i);
+      (g.out[i] || []).forEach(function (s) { todo.push(s.to); });
+      (g.inn[i] || []).forEach(function (s) { todo.push(s.from); });
+    }
+    var roots = members.filter(function (i) { return !(g.inn[i] || []).length; });
+    if (!roots.length) roots = [m.e];
+    roots.sort(function (a, b) { return a - b; });
+    return { members: members, roots: roots };
+  }
+  function tree(rootIdx, m) {
+    var g = graph(game), drawn = {}, texts = [];
+    function node(i) {
+      var li = el("li");
+      li.appendChild(monButton(byE(i), byE(i) === m));
+      if (drawn[i]) return li;
+      drawn[i] = true;
+      var steps = g.out[i] || [];
+      if (steps.length) {
+        var ul = el("ul");
+        steps.forEach(function (s) {
+          texts.push(s.text);
+          var item = el("li", "step");
+          var hit = queryWords.length && match(byE(i), queryWords) && match(byE(i), queryWords).via && match(byE(i), queryWords).via.st === s;
+          item.appendChild(el("div", "how" + (hit ? " hit" : ""), s.text));
+          var child = node(s.to);
+          while (child.firstChild) item.appendChild(child.firstChild);
+          ul.appendChild(item);
+        });
+        li.appendChild(ul);
+      }
+      return li;
+    }
+    var top = el("ul", "tree");
+    top.appendChild(node(rootIdx));
+    return { el: top, texts: texts };
+  }
+  function evolution(m) {
+    var frag = document.createDocumentFragment();
+    var c = card("Evolution family");
+    var pick = el("select", "gamepick");
+    pick.setAttribute("aria-label", "Game");
+    Object.keys(GAMES).forEach(function (k) { var o = el("option", null, GAMES[k].toUpperCase()); o.value = k; pick.appendChild(o); });
+    pick.value = game;
+    pick.addEventListener("change", function () { setGame(pick.value); });
+    c.firstChild.appendChild(pick);
+    var f = family(m), texts = [];
+    if (f.members.length === 1) c.appendChild(el("p", "empty", m.n + " doesn't evolve, and nothing evolves into it, in " + GAMES[game] + "."));
+    else f.roots.forEach(function (r) { var t = tree(r, m); texts = texts.concat(t.texts); c.appendChild(t.el); });
+    frag.appendChild(c);
+    var its = itemsOfFamily(texts);
+    if (its.length) {
+      var ci = card("Items for these evolutions", "price and where to buy");
+      var b = el("div", "buy");
+      its.forEach(function (s) { b.appendChild(itemBlock(s)); });
+      ci.appendChild(b);
+      frag.appendChild(ci);
+    }
+    return frag;
+  }
+
+  function formsTab(m) {
+    var frag = document.createDocumentFragment();
+    var group = byDex[m.d] || [m], base = baseOf(m);
+    var shot = F.shots[base.k];
+    var note = F.notes[base.k];
+    var allItems = [];
+    group.forEach(function (x) { if (x.fm) (x.fm.i || []).forEach(function (s) { if (allItems.indexOf(s) < 0 && F.items[s]) allItems.push(s); }); });
+    var bw = F.bases[base.k];
+    if (bw) (bw.items || []).forEach(function (s) { if (allItems.indexOf(s) < 0 && F.items[s]) allItems.push(s); });
+
+    if (note || shot) {
+      var wrap = el("div", "notes");
+      if (note) { var cn = card("Field notes"); cn.appendChild(el("p", null, note)).style.margin = "0"; wrap.appendChild(cn); }
+      if (shot) {
+        var fig = el("figure", "shot");
+        var fr = el("div", "frame");
+        var img = el("img"); img.src = shot.src; img.alt = shot.cap; img.loading = "lazy";
+        fr.appendChild(img); fig.appendChild(fr);
+        fig.appendChild(el("figcaption", null, shot.cap));
+        wrap.appendChild(fig);
+      }
+      frag.appendChild(wrap);
+    }
+
+    var grid = el("div", "formgrid");
+    group.forEach(function (x) {
+      var fc = el("article", "fcard panel" + (x === m ? " cur" : ""));
+      fc.style.setProperty("--tc", TYPE_COLORS[x.t[0]] || "#6a7bd6");
+      var head = el("div", "fhead");
+      var pic = el("button", "pic"); pic.type = "button"; pic.title = x.n; pic.appendChild(spriteImg(x));
+      pic.addEventListener("click", function () { go(x.k, "overview"); });
+      head.appendChild(pic);
+      var hd = el("div"); hd.style.minWidth = "0";
+      var h4 = el("h4"), nb = el("button", null, x.n); nb.type = "button";
+      nb.addEventListener("click", function () { go(x.k, "overview"); });
+      h4.appendChild(nb); hd.appendChild(h4);
+      var ty = el("div", "types"); x.t.forEach(function (t) { ty.appendChild(typeChip(t)); }); hd.appendChild(ty);
+      var bd = el("div", "badges");
+      if (!x.f) bd.appendChild(el("span", "badge here", "Usual form"));
+      if (x.fm && x.fm.r) bd.appendChild(el("span", "badge reg", (REGION_ADJ[x.fm.r] || x.fm.r)));
+      else if (x.fm) bd.appendChild(el("span", "badge " + (x.fm.x ? "battle" : "form"), x.fm.k));
+      if (x.fm && x.fm.w) bd.appendChild(el("span", "badge wild", "Wild"));
+      if (x === m && group.length > 1) bd.appendChild(el("span", "badge here", "Viewing"));
+      hd.appendChild(bd);
+      head.appendChild(hd);
+      fc.appendChild(head);
+      var body = el("div", "fbody");
+      var ways = waysTo(x);
+      if (!x.f && !ways.length) ways = ["Its usual form: caught, hatched or evolved as " + x.n];
+      var l1 = el("div"); l1.appendChild(el("div", "lbl", "How to get")); l1.appendChild(howList(ways)); body.appendChild(l1);
+      if (x.fm && x.fm.b && x.fm.b.length) { var l2 = el("div"); l2.appendChild(el("div", "lbl", "Changes back")); l2.appendChild(howList(x.fm.b, true)); body.appendChild(l2); }
+      var its = (x.fm && x.fm.i) || (!x.f && bw && bw.items) || [];
+      if (its.length) { var ch = el("div", "chips"); its.forEach(function (s) { ch.appendChild(itemChip(s)); }); body.appendChild(ch); }
+      if (x.fm && x.fm.t) body.appendChild(el("div", "flavour", x.fm.t));
+      fc.appendChild(body);
+      grid.appendChild(fc);
+    });
+    frag.appendChild(grid);
+
+    if (allItems.length) {
+      var ci = card("Items for these forms", "price and where to get them");
+      var b = el("div", "buy");
+      allItems.forEach(function (s) { b.appendChild(itemBlock(s)); });
+      ci.appendChild(b);
+      frag.appendChild(ci);
+    }
+    return frag;
+  }
+
+  var modern = store("ndx.modern") !== "0", split = store("ndx.split") === "1";
+  function kindOf(mv) { return split ? mv[6] : mv[5]; }
+  function moveTable(rows, leadLabel) {
+    var wrap = el("div", "tables"), t = el("table"), head = el("tr");
+    var cols = [[leadLabel, ""], ["Move", ""], ["Type", ""], ["Kind", ""], ["Power", "n"], ["Acc.", "n hide-s"], ["PP", "n hide-s"]];
+    if (!leadLabel) cols.shift();
+    cols.forEach(function (c) { head.appendChild(el("th", c[1], c[0])); });
+    var thead = el("thead"); thead.appendChild(head); t.appendChild(thead);
+    var body = el("tbody");
+    rows.forEach(function (r) {
+      var mv = L.moves[r.id];
+      if (!mv) return;
+      var tr = el("tr", "mv"); tr.tabIndex = 0;
+      if (leadLabel) tr.appendChild(el("td", "lead", r.lead));
+      var nc = el("td", null, mv[0]);
+      if (r.where) { nc.appendChild(el("br")); nc.appendChild(el("span", "where", r.where)); }
+      tr.appendChild(nc);
+      var tt = el("td"); tt.appendChild(typeChip(mv[1])); tr.appendChild(tt);
+      var k = kindOf(mv), kt = el("td"); kt.appendChild(el("span", "kind " + k, KIND[k])); tr.appendChild(kt);
+      tr.appendChild(el("td", "n", mv[2] > 1 ? mv[2] : "—"));
+      tr.appendChild(el("td", "n hide-s", mv[3] > 0 ? mv[3] : "—"));
+      tr.appendChild(el("td", "n hide-s", mv[4]));
+      body.appendChild(tr);
+      var dr = el("tr", "desc"); dr.hidden = true;
+      var dd = el("td", null, mv[7] || ""); dd.colSpan = cols.length; dr.appendChild(dd);
+      body.appendChild(dr);
+      function toggle() { dr.hidden = !dr.hidden; }
+      tr.addEventListener("click", toggle);
+      tr.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
+    });
+    t.appendChild(body); wrap.appendChild(t);
+    return wrap;
+  }
+  function moveCard(title, note, rows, leadLabel) {
+    var c = card(title, note);
+    if (!rows.length) c.appendChild(el("p", "empty", "None."));
+    else c.appendChild(moveTable(rows, leadLabel));
+    return c;
+  }
+  function sw(label, tip, on, set) {
+    var l = el("label", "switch"); l.title = tip;
+    var i = el("input"); i.type = "checkbox"; i.checked = on;
+    i.addEventListener("change", function () { set(i.checked); });
+    l.appendChild(i); l.appendChild(document.createTextNode(label));
+    return l;
+  }
+  function movesTab(m) {
+    var frag = document.createDocumentFragment();
+    var bar = el("div", "switches");
+    bar.appendChild(sw("Modern Moves", "The Modern Moves option (on by default): the original 386 learn today's level-up moves too", modern, function (v) { modern = v; store("ndx.modern", v ? "1" : "0"); renderPane(); }));
+    bar.appendChild(sw("Move Split", "The Move Split option (off by default): physical or special by the move itself, as in today's games", split, function (v) { split = v; store("ndx.split", v ? "1" : "0"); renderPane(); }));
+    bar.appendChild(el("span", "where", "Tap a move to read what it does."));
+    frag.appendChild(bar);
+    var original = m.lv0 !== undefined, useModern = !original || modern;
+    var lv = useModern ? m.lv : m.lv0;
+    var lvNote = original ? (modern ? "with Modern Moves" : "the game's own (Modern Moves off)") : null;
+    frag.appendChild(moveCard("Level up", lvNote, lv.map(function (r) { return { lead: r[0], id: r[1] }; }), "Lv."));
+    frag.appendChild(moveCard("TMs and HMs", null, m.tm.map(function (id) { return { lead: L.machines[id] || "", id: id }; }), "TM"));
+    var tw = L.tutors || {};
+    var whereOf = function (g) { return function (id) { return { id: id, where: (tw[g] || {})[id] }; }; };
+    frag.appendChild(moveCard("Move tutors", "FireRed and LeafGreen: each tutor teaches one Pokémon", m.tf.map(whereOf("frlg")), null));
+    frag.appendChild(moveCard("Move tutors", "Emerald (Ruby and Sapphire have none)", m.te.map(whereOf("em")), null));
+    var egg = (useModern ? m.egg : m.egg0) || [];
+    var eggNote = egg.length ? "bred from a parent that knows the move" : "this Pokémon hatches as an earlier one, or not at all";
+    if (original && egg.length) eggNote += modern ? ", with Modern Moves" : ", Modern Moves off";
+    frag.appendChild(moveCard("Egg moves", eggNote, egg.map(function (id) { return { id: id }; }), null));
+    return frag;
+  }
+
+  // ---- the entry
+  var tab = TABS.indexOf(store("ndx.tab")) >= 0 ? store("ndx.tab") : "overview";
+  var paneBox = null, tabBtns = {};
+  function tabsFor(m) { var t = TABS.slice(); if ((byDex[m.d] || []).length < 2) t.splice(t.indexOf("forms"), 1); return t; }
+  function renderPane() {
+    if (!current || !paneBox) return;
+    var avail = tabsFor(current);
+    var t = avail.indexOf(tab) >= 0 ? tab : "overview";
+    Object.keys(tabBtns).forEach(function (k) { tabBtns[k].setAttribute("aria-selected", String(k === t)); });
+    var y = window.scrollY;
+    paneBox.replaceChildren(t === "evolution" ? evolution(current) : t === "forms" ? formsTab(current) : t === "moves" ? movesTab(current) : overview(current));
+    window.scrollTo(0, y);
+  }
+  function setTab(t) { tab = t; store("ndx.tab", t); renderPane(); }
+  function setGame(g) {
+    game = g; store("ndx.evogame", g);
+    var p = new URLSearchParams(location.search);
+    if (g === "g3") p.delete("game"); else p.set("game", g);
+    var s = p.toString();
+    history.replaceState(null, "", location.pathname + (s ? "?" + s : "") + location.hash);
+    renderList(); renderPane();
+  }
+
+  function render(m) {
+    current = m;
+    document.body.classList.add("viewing");
+    document.title = m.n + " · #" + pad(m.d) + " · WoobleDex Pokédex";
+    var frag = document.createDocumentFragment();
+    var hero = el("section", "hero panel");
+    hero.style.setProperty("--tc", TYPE_COLORS[m.t[0]] || "#6a7bd6");
+    var stage = el("div", "stage");
+    stage.appendChild(ballImg("ball"));
+    ["tl", "tr", "bl", "br"].forEach(function (c) { stage.appendChild(el("i", "corner " + c)); });
+    stage.appendChild(spriteImg(m, null, true));
+    hero.appendChild(stage);
+
+    var info = el("div", "info");
+    var no = el("div", "dexno");
+    add(no, "NO.", el("b", null, pad(m.d)));
+    var kl = kindLabel(m);
+    if (kl) no.appendChild(el("span", "badge " + (m.fm && m.fm.r ? "reg" : m.fm && m.fm.x ? "battle" : "form"), kl));
+    if (m.fm && m.fm.w) no.appendChild(el("span", "badge wild", "Wild"));
+    if (m.d > 1025) no.appendChild(el("span", "badge reg", "Generation X"));
+    info.appendChild(no);
+    info.appendChild(el("h2", null, m.n));
+    var ty = el("div", "types"); m.t.forEach(function (t) { ty.appendChild(typeChip(t)); }); info.appendChild(ty);
+    var dl = el("dl", "facts");
+    dl.appendChild(el("dt", null, "Ability"));
+    dl.appendChild(el("dd", null, m.a || "—"));
+    if (m.h) {
+      dl.appendChild(el("dt", null, "Hidden"));
+      var hd = el("dd", null, m.h + " ");
+      hd.appendChild(el("span", "hint", "with an Ability Patch"));
+      dl.appendChild(hd);
+    }
+    var grp = byDex[m.d] || [];
+    if (grp.length > 1) {
+      dl.appendChild(el("dt", null, "Forms"));
+      var fd = el("dd");
+      var fb = el("button", "btn"); fb.type = "button"; fb.textContent = grp.length + " forms ›"; fb.style.padding = "4px 8px";
+      fb.addEventListener("click", function () { setTab("forms"); });
+      fd.appendChild(fb);
+      dl.appendChild(fd);
+    }
+    info.appendChild(dl);
+
+    var acts = el("div", "actions");
+    var back = el("button", "btn backlist", "‹ All");
+    back.type = "button";
+    back.addEventListener("click", function () { history.pushState(null, "", location.pathname + location.search); route(); });
+    acts.appendChild(back);
+    var prev = el("button", "btn", "‹ Prev"); prev.type = "button"; prev.addEventListener("click", function () { step(-1); });
+    var next = el("button", "btn", "Next ›"); next.type = "button"; next.addEventListener("click", function () { step(1); });
+    acts.appendChild(prev); acts.appendChild(next);
+    var copy = el("button", "btn hot", "Copy link"); copy.type = "button";
+    copy.addEventListener("click", function () {
+      var p = new URLSearchParams(location.search);
+      var url = location.origin + location.pathname + (p.get("game") ? "?game=" + p.get("game") : "") + "#" + m.k + (tab !== "overview" ? "/" + tab : "");
+      var done = function () { copy.textContent = "Copied!"; setTimeout(function () { copy.textContent = "Copy link"; }, 1500); };
+      if (navigator.clipboard) navigator.clipboard.writeText(url).then(done, function () { window.prompt("Copy this link:", url); });
+      else window.prompt("Copy this link:", url);
+    });
+    acts.appendChild(copy);
+    info.appendChild(acts);
+    hero.appendChild(info);
+    frag.appendChild(hero);
+
+    var tabs = el("div", "tabs");
+    tabs.setAttribute("role", "tablist");
+    tabBtns = {};
+    tabsFor(m).forEach(function (t, i) {
+      var b = el("button", null, t);
+      b.type = "button"; b.setAttribute("role", "tab");
+      b.title = "Key " + (i + 1);
+      if (t === "forms") b.appendChild(el("span", "n", String(grp.length)));
+      b.addEventListener("click", function () { setTab(t); });
+      tabBtns[t] = b;
+      tabs.appendChild(b);
+    });
+    frag.appendChild(tabs);
+    paneBox = el("div", "pane");
+    frag.appendChild(paneBox);
+    main.replaceChildren(frag);
+    renderPane();
+    markSelected();
+  }
+
+  var FEATURED = ["rotom-wash", "furfrou-heart", "shaymin-sky", "raichu-alola", "lycanroc-dusk", "kyurem-black", "zygarde-complete", "typhlosion-hisui", "necrozma-dawn", "calyrex-shadow", "alcremie-rainbow-swirl", "tauros-paldea-aqua-breed"];
+  var TRY = ["Rotom", "Furfrou", "Eevee", "Alolan", "Hisuian", "Gracidea", "Razor Fang", "Linking Cord", "trade", "night", "Dawn Stone"];
+  function welcome() {
+    current = null; paneBox = null;
+    document.body.classList.remove("viewing");
+    document.title = "WoobleDex Pokédex";
+    var w = el("div", "welcome");
+    var intro = el("section", "intro panel");
+    intro.appendChild(ballImg("ball"));
+    var h = el("h2");
+    add(h, "Every Pokémon. ", el("em", null, "Every form."), " How to get them.");
+    intro.appendChild(h);
+    intro.appendChild(el("p", null, "The WoobleDex Pokédex lists every Pokémon the mod puts in your game: its typing, abilities and stats, every move it learns, its whole evolution family, and each of its forms with how to get it, from the item that changes it to the store that sells that item."));
+    intro.appendChild(el("p", null, "Search by name or number, or by an item, a move or a method to find every Pokémon that evolves or changes that way."));
+    var forms = mons.filter(function (m) { return m.f; }).length;
+    var reg = mons.filter(function (m) { return m.fm && m.fm.r; }).length;
+    var cs = el("div", "counters");
+    [[mons.length - forms, "Pokémon"], [forms, "Forms"], [reg, "Regional forms"], [Object.keys(F.items).length, "Items"]].forEach(function (x) {
+      var c = el("div", "counter"); c.appendChild(el("b", null, x[0].toLocaleString("en-US"))); c.appendChild(el("span", null, x[1])); cs.appendChild(c);
+    });
+    intro.appendChild(cs);
+    var tr = el("div", "try");
+    tr.appendChild(el("span", "lbl", "TRY"));
+    TRY.forEach(function (x) {
+      var b = el("button", null, x); b.type = "button";
+      b.addEventListener("click", function () { q.value = x; renderList(); if (window.innerWidth <= 900) document.body.classList.remove("viewing"); q.focus(); });
+      tr.appendChild(b);
+    });
+    var rnd = el("button", "btn hot", "Random"); rnd.type = "button"; rnd.addEventListener("click", randomMon);
+    tr.appendChild(rnd);
+    intro.appendChild(tr);
+    w.appendChild(intro);
+    var fc = card("Forms to find");
+    var fg = el("div", "featured");
+    FEATURED.forEach(function (k) {
+      var m = byKey[k]; if (!m) return;
+      var b = el("button", "feat"); b.type = "button";
+      b.style.setProperty("--tc", TYPE_COLORS[m.t[0]] || "#6a7bd6");
+      b.appendChild(spriteImg(m));
+      b.appendChild(el("b", null, m.n));
+      b.appendChild(el("small", null, kindLabel(m) || ""));
+      b.addEventListener("click", function () { go(k, "forms"); });
+      fg.appendChild(b);
+    });
+    fc.appendChild(fg);
+    w.appendChild(fc);
+    main.replaceChildren(w);
+    markSelected();
+  }
+
+  function randomMon() { var pool = shown.length ? shown : mons; go(pool[Math.floor(Math.random() * pool.length)].k); }
+  function step(d) {
+    if (!current) return;
+    var list = shown.length && shown.indexOf(current) >= 0 ? shown : mons;
+    var i = list.indexOf(current);
+    go(list[(i + d + list.length) % list.length].k);
+  }
+  function find(hash) {
+    var raw = decodeURIComponent(hash.replace(/^#/, "")).toLowerCase();
+    var parts = raw.split("/"), k = parts[0];
+    if (parts[1] && TABS.indexOf(parts[1]) >= 0) tab = parts[1];
+    if (!k) return null;
+    if (byKey[k]) return byKey[k];
+    if (/^\d+$/.test(k)) return baseOf((byDex[parseInt(k, 10)] || [])[0] || { d: -1 }) || null;
+    return null;
+  }
+  function go(k, t) {
+    if (t) { tab = t; store("ndx.tab", t); }
+    var h = "#" + k + (t && t !== "overview" ? "/" + t : "");
+    if (location.hash !== h) history.pushState(null, "", location.pathname + location.search + h);
+    route();
+    window.scrollTo(0, 0);
+  }
+  function route() {
+    var m = find(location.hash);
+    if (m && m.k) render(m); else welcome();
+  }
+
+  q.addEventListener("input", function () { renderList(); if (current && tab === "evolution") renderPane(); });
+  q.addEventListener("keydown", function (e) {
+    if (e.key === "Enter" && shown.length) { go(shown[0].k); q.blur(); }
+    if (e.key === "Escape") { q.value = ""; renderList(); q.blur(); }
+  });
+  document.addEventListener("keydown", function (e) {
+    var tag = (e.target && e.target.tagName) || "";
+    if (tag === "INPUT" || tag === "SELECT" || tag === "TEXTAREA" || e.ctrlKey || e.metaKey || e.altKey) return;
+    if (e.key === "/") { e.preventDefault(); q.focus(); q.select(); }
+    else if (e.key === "ArrowLeft") step(-1);
+    else if (e.key === "ArrowRight") step(1);
+    else if (e.key === "r" || e.key === "R") randomMon();
+    else if (current && /^[1-4]$/.test(e.key)) { var t = tabsFor(current)[parseInt(e.key, 10) - 1]; if (t) setTab(t); }
+  });
+  window.addEventListener("popstate", route);
+  window.addEventListener("hashchange", route);
+
+  renderList();
+  route();
+})();
+</script>
+</body>
+</html>

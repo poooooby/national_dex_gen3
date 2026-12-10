@@ -6,8 +6,8 @@ also get #152–386, and Gold, Silver and Crystal #252–386, so every game has 
 Generation X starters. Each entry below lists the typing, the abilities it has on FireRed to
 Emerald, and its level-up learnset (`level move`).
 
-**[Search the learnsets](https://poooooby.github.io/national_dex_gen3/learnsets/)** for every Pokémon,
-the originals and forms included: level-up, TM, tutor and egg moves, with a link to share.
+**[Open the WoobleDex Pokédex](https://poooooby.github.io/national_dex_gen3/pokedex/)** for every Pokémon,
+the originals and forms included: moves, evolutions, forms and how to get them, with a link to share.
 
 *Generated from `data/species/` by `tools/build_docs.lua`.*
 

@@ -5,6 +5,20 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Added
+
+- **The WoobleDex Pokédex** online (https://poooooby.github.io/national_dex_gen3/pokedex/): one
+  page for every Pokémon and form, with its stats, abilities, moves, evolution family and forms.
+  Each form says how to get it (the item, held item, time, season or battle that changes it), what
+  turns it back, where its item is sold and for how much, and whether it turns up in the wild;
+  Rotom and Furfrou show their catalogue and magazine. The Learnsets and Evolutions pages now open
+  it, and the README starts with it.
+
+### Fixed
+
+- **The evolution guide no longer lists Rotom's appliances among the wild forms**: Rotom changes
+  appliance with the Rotom Catalog.
+
 ## [1.23.1] - 2026-12-10
 
 ### Fixed

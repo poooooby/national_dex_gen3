@@ -522,7 +522,7 @@ it seen or caught also marks Darumaka. Forms never add to the Pokédex totals.
 - **The wild**, with a spawn mod. [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns)
   places the forms that are wild Pokémon in the real games: the regional forms (see
   [above](#regional-forms-of-the-original-pokémon), and Darumaka, Darmanitan, Yamask, Stunfisk,
-  Zorua, Zoroark, Lilligant, Braviary, Sliggoo, Goodra, Avalugg and Qwilfish) and the looks of Rotom, Oricorio, Pumpkaboo, Gourgeist, Wormadam, Lycanroc (Midnight),
+  Zorua, Zoroark, Lilligant, Braviary, Sliggoo, Goodra, Avalugg and Qwilfish) and the looks of Oricorio, Pumpkaboo, Gourgeist, Wormadam, Lycanroc (Midnight),
   Flabébé, Floette, Florges, Alcremie, Shellos, Gastrodon, Basculin, Basculegion and the tea set.
   A species with several looks shows up as itself or one of them with equal odds. Any other mod
   that edits the spawn tables can add forms the same way.

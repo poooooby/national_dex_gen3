@@ -1789,21 +1789,51 @@ their usual path; `LAST_DEX` is `gen10.LAST_DEX` in each.
 
 Tests: `tests/gen10_test.lua [game]`, `tests/gen12_gen10_test.lua`.
 
-## The learnsets page (GitHub Pages)
+## The online Pokédex (GitHub Pages)
 
-`docs/learnsets/index.html` (hand-written) is a search page over `docs/learnsets/data.js`, which
-`luajit tools/build_docs.lua` writes with the other guides: every Pokémon #1-1025 and every form,
-with level-up (the originals twice: Modern Moves' merge, `lv`, and the cart's own, `lv0`), TM / HM
-(the cart's 58 and the added TM51+), FireRed / LeafGreen and Emerald tutors, and egg moves; each
-move's type, power, accuracy, PP, kind by type and with Move Split, and its text. Each tutor move
-says who teaches it (`WHERE` in the builder, by the cart's tutor number, traced 2026-11-21 from the
-carts' scripts: the map whose person sets VAR_0x8005 before ChooseMonForMoveTutor; Emerald's other
-20 are Battle Frontier Lounge 7's, at the Battle Points each script puts in VAR_0x8008; the build
-stops if a cart's tutor order ever differs from `EXPECT`). Links are
-`#<key>` (`garchomp`, `vulpix-alola`, `nidoran-f`) or `#<dex>`; the builder asserts every key is
-unique and every listed move has a row. Pages serves `docs/` from `main` (`docs/.nojekyll`,
-`docs/index.html` redirects to the page): https://poooooby.github.io/national_dex_gen3/learnsets/.
-None of it ships in the mod (`.modkitignore`).
+`docs/pokedex/index.html` (hand-written: one page, no build step, no library) joins three data
+files by each Pokémon's link key (`garchomp`, `vulpix-alola`, `nidoran-f`), all written by
+`luajit tools/build_docs.lua` with the other guides:
+
+- **`learnsets.js`** (`window.LEARNSETS`): every Pokémon #1-1034 and every form, with typing,
+  abilities, base stats, level-up (the originals twice: Modern Moves' merge, `lv`, and the cart's
+  own, `lv0`), TM / HM (the cart's 58 and the added TM51+), FireRed / LeafGreen and Emerald tutors,
+  and egg moves; each move's type, power, accuracy, PP, kind by type and with Move Split, and its
+  text. Each tutor move says who teaches it (`WHERE` in the builder, by the cart's tutor number,
+  traced 2026-11-21 from the carts' scripts: the map whose person sets VAR_0x8005 before
+  ChooseMonForMoveTutor; Emerald's other 20 are Battle Frontier Lounge 7's, at the Battle Points
+  each script puts in VAR_0x8008; the build stops if a cart's tutor order ever differs from
+  `EXPECT`). The builder asserts every key is unique and every listed move has a row.
+- **`evolutions.js`** (`window.EVOLUTIONS`), from `tools/build_evolutions.lua` (`build_docs.lua`
+  runs it): every evolution step in words for three groups of games, which evolve differently:
+  `g3` (the FireRed cart's own table for #1-386, `data/species`, forms, `crossgen.lua`, Gen 3's
+  stand-in moves), `rby` and `gsc` (the cart's own rows up to #151 / #251, the rest from
+  `data/gen12` the way `src/gen12/evolutions.lua` converts it: held items also used on Red, trade
+  items used on Red, no rain, Plant cloak only, recoil -> level 36; Shedinja's Poké Ball).
+  `describe()` is the one place a step becomes words; a new `when` key needs a line there. The
+  generator asserts every target resolves and every key is unique.
+- **`forms.js`** (`window.DEXFORMS`), from the forms block at the end of `build_docs.lua`: per
+  form its kind (`Form change`, `Battle form`, `Regional form`, `Alternate form`), how it is
+  reached and what turns it back (`ruleText` over `data/form_changes.lua`; battle forms from the
+  `BATTLE` table there), its items, region, whether WoobleSpawns puts it in the wild (read from
+  `../g1r_modern_spawns/src/species_pool.lua`'s REGIONAL and LOOKS sets: keep that checkout next
+  to this one), the PokeAPI picture file (`tools/pokedex_art.lua`, from
+  `python tools/build_pokedex_art.py`, rerun when forms are added); per base the hand-written
+  `NOTES` and `SHOTS` (the Rotom Catalog and LaFurfrou pictures in `docs/images/forms/`, from
+  `tests/drivers/forms_pages_probe.lua`); and every item with its price and stores (`soldAt`, as
+  the item guide). A form with no rule, no evolution into it and no wild spot says the save editor
+  makes it.
+
+Pictures are linked from PokeAPI/sprites on GitHub (never copied into the repo); #1026-1034 have
+none and show a drawn Poké Ball. Search matches a Pokémon's name or number, or the words its name
+doesn't cover against one of its own evolution steps or its form's ways in ("eevee stone",
+"gracidea"). Links are `#<key>`, `#<key>/<tab>` (overview, evolution, forms, moves) or `#<dex>`;
+`?game=rby|gsc` picks the evolutions' game (also remembered). `docs/learnsets/` and
+`docs/evolutions/` are redirects that keep the key and the game. Pages serves `docs/` from `main`
+(`docs/.nojekyll`; `docs/index.html` redirects to the page):
+https://poooooby.github.io/national_dex_gen3/pokedex/. Check a change in a browser at a desktop
+width and at 400 px (headless Chrome won't go below about 500, so shoot a page holding a 400 px
+iframe). None of it ships in the mod (`.modkitignore`).
 
 ## Form changes (`src/forms/`, `data/form_changes.lua`)
 
@@ -1880,21 +1910,6 @@ the battle forms to come (they are tested, and nothing calls them yet).
   Red / Gold run the shadow options need every other mod set `= false` by name (a mod the list
   does not name loads), and the third-party `g9-battle-sprites` OFF: it conflicts with
   g9-battle-sprites-gen3, and with it on the shots show no pictures at all.
-
-## The evolutions page (GitHub Pages)
-
-`docs/evolutions/index.html` (hand-written) searches `docs/evolutions/data.js`, which
-`tools/build_evolutions.lua` writes (`build_docs.lua` runs it last): every Pokémon and form under the
-learnsets page's link keys, and every evolution step in words for three groups of games, which
-evolve differently: `g3` (the FireRed cart's own table for #1-386, `data/species`, forms,
-`crossgen.lua`, Gen 3's stand-in moves), `rby` and `gsc` (the cart's own rows up to #151 / #251,
-the rest from `data/gen12` the way `src/gen12/evolutions.lua` converts it: held items also used on
-Red, trade items used on Red, no rain, Plant cloak only, recoil -> level 36; Shedinja's Poké Ball).
-`describe()` is the one place a step becomes words; a new `when` key needs a line there. Searching
-matches a Pokémon's name, or the words its name doesn't cover against one of its own steps
-("eevee stone"). `?game=rby|gsc` picks the game in a link (the choice is also remembered). Check
-the words with a quick dump of `data.js` after a data change; the generator asserts every target
-resolves and every key is unique. https://poooooby.github.io/national_dex_gen3/evolutions/
 
 ### The other rules (2026-12-07)
 
