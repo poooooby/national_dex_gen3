@@ -129,7 +129,7 @@ def main() -> None:
         return dex, api.get(default["pokemon"]["url"])
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.workers) as ex:
-        pokes = dict(ex.map(species, range(1, 1026)))
+        pokes = dict(ex.map(species, range(1, BS.LAST_DEX + 1)))
         forms = dict(ex.map(lambda f: (f[0], api.get(f"/pokemon/{f[3]}")), form_list.FORMS))
 
     def learners(pokemon) -> set[int]:

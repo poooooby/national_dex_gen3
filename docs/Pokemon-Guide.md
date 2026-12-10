@@ -1,9 +1,10 @@
 # Added Pokémon
 
-WoobleDex adds 639 species, National Dex #387–1025 (Generations 4–9), to
-FireRed, LeafGreen, Ruby, Sapphire and Emerald. Red, Blue and Yellow also get #152–386, and Gold,
-Silver and Crystal #252–386, so every game has all 1025. Each entry below lists the typing, the
-abilities it has on FireRed to Emerald, and its level-up learnset (`level move`).
+WoobleDex adds 648 species, National Dex #387–1034 (Generations 4–9 and the nine
+Generation X starters), to FireRed, LeafGreen, Ruby, Sapphire and Emerald. Red, Blue and Yellow
+also get #152–386, and Gold, Silver and Crystal #252–386, so every game has all 1025 and the
+Generation X starters. Each entry below lists the typing, the abilities it has on FireRed to
+Emerald, and its level-up learnset (`level move`).
 
 **[Search the learnsets](https://poooooby.github.io/national_dex_gen3/learnsets/)** for every Pokémon,
 the originals and forms included: level-up, TM, tutor and egg moves, with a link to share.
@@ -30,6 +31,7 @@ the originals and forms included: level-up, TM, tutor and egg moves, with a link
 - [Generation 7](pokemon/gen7.md): #722–809, 88 Pokémon
 - [Generation 8](pokemon/gen8.md): #810–905, 96 Pokémon
 - [Generation 9](pokemon/gen9.md): #906–1025, 120 Pokémon
+- [Generation 10](pokemon/gen10.md): #1026–1034, 9 Pokémon
 
 ## Alternate forms
 

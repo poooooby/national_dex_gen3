@@ -172,6 +172,10 @@ with a Dusk Stone, or Doublade → Aegislash). They are listed under each item i
 
 ## Other evolutions worth knowing
 
+- **The Generation X starters** evolve by level, at **16** and **36**, on every game: **Browt →
+  Brumpeak → Bushawk**, **Pombon → Bonshin → Baronguard** and **Gecqua → Tailash → Shengong**.
+  Only the first three have been shown so far, so the evolutions are WoobleDex's own
+  ([the Pokémon](pokemon/gen10.md)).
 - **Flabébé → Floette** at level 19 and **Floette → Florges** with a Shiny Stone, in the same
   flower colour all the way (red, yellow, orange, blue or white).
 - **Shellos → Gastrodon** at level 30, the west-sea one into the west-sea Gastrodon and the

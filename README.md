@@ -15,6 +15,9 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 ### Core Mechanics
 
 - 🆕 **Every Pokémon, #1–1025**, plus [128 alternate forms](docs/Form-Guide.md)
+- 🌱 **[The Generation X starters](docs/pokemon/gen10.md)**: Browt, Pombon and Gecqua, with evolutions of
+  WoobleDex's own: Brumpeak and Bushawk (Grass / Ground), Bonshin and Baronguard (Fire / Fairy),
+  Tailash and Shengong (Water / Psychic). They evolve at 16 and 36
 - 🔄 **[Every evolution](docs/Evolution-Guide.md)**, including newer ones for the originals
 - 🌸 **[Form changes](docs/Evolution-Guide.md#form-changes)**: Shaymin's Gracidea, the Therian Formes, Rotom's
   appliances, Hoopa Unbound, the Kyurem, Necrozma and Calyrex fusions, Arceus's Plates, Silvally's Memories,
@@ -25,7 +28,7 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 - ⚔️ **[Every newer move](docs/Move-Guide.md)** works for real
 - 🧬 **[Every newer ability](docs/Ability-Guide.md)** works for real
 - 🧚 **[The Fairy type](docs/Fairy-Guide.md)** and today's type chart
-- 📖 **The Pokédex runs to #1025**, with a FORMS page for alternate forms that says how each changing form is reached
+- 📖 **The Pokédex runs to #1034**, with a FORMS page for alternate forms that says how each changing form is reached
 
 ## 📚 Player Guides
 
@@ -78,7 +81,7 @@ method ("Razor Fang", "trade", "night") and see each evolution family and how ev
 - 🌅 **Day and night** tint the outdoors by time of day
 - 🆙 **Modern Moves**: the original Pokémon learn their moves at today's levels
 - 📋 **Register Owned**: your party and PC count toward the Pokédex
-- 🏆 **33 achievements** with Recomp Achievements
+- 🏆 **34 achievements** with Recomp Achievements, one of them a secret 🤫
 
 ### Red, Blue, Yellow, Gold, Silver and Crystal
 
@@ -133,6 +136,9 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 - **On Red to Crystal it replaces the original National Dex mod.** Turn that one off.
 - **WoobleDex adds no wild encounters.** Pair it with WoobleSpawns to meet the new Pokémon and forms in the wild. There are no Megas or Gigantamax forms.
 - **A few evolutions are adapted** where the game can't check a condition ([details](docs/Evolution-Guide.md)).
+- **The Generation X starters are made up beyond what has been shown.** Only Browt, Pombon and Gecqua
+  are real so far: their evolutions, stats, moves and Pokédex entries are WoobleDex's own, and they
+  borrow other Pokémon's cries until real ones exist. Their pictures come from your sprite pack.
 - **A move's type decides physical or special,** as in the original games, unless you turn on **Move Split** ([which moves change](docs/Move-Guide.md#physical-and-special)). Link battles on FireRed to Emerald always use the game's own rule, so both players' games agree.
 - **Keep the mod installed** on any save that uses its Pokémon or moves.
 - **Exporting to a cartridge .sav** can't hold the new Pokémon, moves, items or extra boxes. Your mod save always keeps them.

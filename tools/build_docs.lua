@@ -491,6 +491,7 @@ out("docs/Item-Guide.md", L)
 local GEN = {
   ["generation-iv"] = 4, ["generation-v"] = 5, ["generation-vi"] = 6,
   ["generation-vii"] = 7, ["generation-viii"] = 8, ["generation-ix"] = 9,
+  ["generation-x"] = 10,       -- the Generation X starters (tools/gen10.py)
 }
 local byGen = {}
 for _, r in ipairs(species) do
@@ -557,10 +558,11 @@ os.execute("mkdir docs\\pokemon 2> nul")
 local I = {
   "# Added Pokémon",
   "",
-  "WoobleDex adds " .. #species .. " species, National Dex #387–1025 (Generations 4–9), to",
-  "FireRed, LeafGreen, Ruby, Sapphire and Emerald. Red, Blue and Yellow also get #152–386, and Gold,",
-  "Silver and Crystal #252–386, so every game has all 1025. Each entry below lists the typing, the",
-  "abilities it has on FireRed to Emerald, and its level-up learnset (`level move`).",
+  "WoobleDex adds " .. #species .. " species, National Dex #387–1034 (Generations 4–9 and the nine",
+  "Generation X starters), to FireRed, LeafGreen, Ruby, Sapphire and Emerald. Red, Blue and Yellow",
+  "also get #152–386, and Gold, Silver and Crystal #252–386, so every game has all 1025 and the",
+  "Generation X starters. Each entry below lists the typing, the abilities it has on FireRed to",
+  "Emerald, and its level-up learnset (`level move`).",
   "",
   "**[Search the learnsets](https://poooooby.github.io/national_dex_gen3/learnsets/)** for every Pokémon,",
   "the originals and forms included: level-up, TM, tutor and egg moves, with a link to share.",
@@ -582,7 +584,7 @@ local I = {
   "## Generations",
   "",
 }
-for g = 4, 9 do
+for g = 4, 10 do
   local list = byGen[g] or {}
   if #list > 0 then
     I[#I + 1] = string.format("- [Generation %d](pokemon/gen%d.md): #%d–%d, %d Pokémon", g, g,
@@ -600,7 +602,7 @@ I[#I + 1] = ""
 I[#I + 1] = "- [Fairy](Fairy-Guide.md): every Fairy-type Pokémon, the originals that became part Fairy included."
 out("docs/Pokemon-Guide.md", I)
 
-for g = 4, 9 do
+for g = 4, 10 do
   local list = byGen[g]
   if list and #list > 0 then
     local P = {
@@ -609,6 +611,11 @@ for g = 4, 9 do
       string.format("%d Pokémon, #%d–%d. [Back to the index](../Pokemon-Guide.md).", #list, list[1].dex, list[#list].dex),
       "",
     }
+    if g == 10 then
+      P[#P + 1] = "The Generation X starters. Only the first three have been shown so far: their evolutions,"
+      P[#P + 1] = "stats, moves, sizes and Pokédex entries are WoobleDex's own."
+      P[#P + 1] = ""
+    end
     for _, r in ipairs(list) do
       P[#P + 1] = string.format("### #%d %s", r.dex, title(r.name))
       P[#P + 1] = ""

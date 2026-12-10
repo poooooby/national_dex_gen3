@@ -51,7 +51,7 @@ import form_list
 import move_map
 
 ROOT = Path(__file__).resolve().parent.parent
-FIRST_DEX, LAST_DEX = 152, 1025
+FIRST_DEX, LAST_DEX = 152, bs.LAST_DEX   # #1026-1034: the Generation X starters (tools/gen10.py)
 SHARD_SIZE = 80
 SUBS = 8                       # ranked stand-ins kept per newer move and generation
 
@@ -79,6 +79,9 @@ NAMES = {
 # Pokédex kinds over 10 characters with the space dropped still too long, shortened by hand
 # (a two-word kind that fits without its space is written that way: SANDCASTLE, LANDSPIRIT).
 KINDS = {
+    # (the Generation X starters, tools/gen10.py)
+    "SPROUT FOWL": "SPROUTFOWL", "THICKET HAWK": "BUSH HAWK", "NOBLE GUARD": "NOBLEGUARD",
+    "WATER GECKO": "WATERGECKO",
     "APPLE NECTAR": "APPLE SAP", "BASH BUFFALO": "BUFFALO", "BLAST TURTLE": "BLASTTURTL",
     "BLOOM SICKLE": "BLOOMSCKLE", "BONE VULTURE": "VULTURE", "COTTON BLOOM": "COTTONBLOM",
     "COTTON CANDY": "COTTNCANDY", "CRYSTALLIZING": "CRYSTALIZE", "DESTRUCTION": "DESTROYER",
@@ -373,7 +376,7 @@ def species_record(item: dict[str, Any], pokemon: dict[str, Any], evolutions: li
         rec["fullName"] = full
     rec.update({
         "dex": dex,
-        "slot": dex + bs.SLOT_OFFSET,
+        "slot": bs.slot_of(dex),
         "types": modern_types(pokemon),
         "baseStats": {
             "hp": stats["hp"], "attack": stats["attack"], "defense": stats["defense"],

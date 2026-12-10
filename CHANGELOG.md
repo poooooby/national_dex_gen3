@@ -7,6 +7,14 @@ All notable changes to this mod are documented here, in
 
 ### Added
 
+- **The Generation X starters**, #1026-1034, on every game: **Browt** (Grass), **Pombon** (Fire) and
+  **Gecqua** (Water), with evolutions of WoobleDex's own at 16 and 36: Brumpeak and Bushawk
+  (Grass / Ground), Bonshin and Baronguard (Fire / Fairy), Tailash and Shengong (Water / Psychic).
+  Overgrow, Blaze and Torrent, with Chlorophyll, Guard Dog and Prankster as hidden abilities. Their
+  stats, moves and Pokédex entries are made up until the real ones are shown; they borrow the cries
+  of Rowlet's line, Fidough, Dachsbun and Boltund, and Sobble's line. The Pokédex runs to #1034.
+  Pictures come from your sprite pack.
+- **A secret achievement** with Recomp Achievements, for registering one of the Generation X starters.
 - **Form changes, starting with Shaymin.** The new **Gracidea** (EVO EXPRESS machine, FORMS tab)
   turns Shaymin into Sky Forme when used from the Bag by day, and is not used up. It does nothing
   at night or on a frozen Shaymin. Sky Forme goes back to Land Forme at night, when frozen (in a

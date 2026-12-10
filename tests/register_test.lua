@@ -26,12 +26,18 @@ T.check(api.isActive(), "active")
 
 -- ------- registration
 
+-- every species slot this mod registers: dex + 64 for #387-1025, then the Generation X starters
+-- (#1026-1034) at 1301-1309, past the forms (tools/gen10.py)
+local SLOTS = {}
+for slot = 451, 1089 do SLOTS[#SLOTS + 1] = slot end
+for slot = 1301, 1309 do SLOTS[#SLOTS + 1] = slot end
 local list = api.listSpecies()
-T.eq(#list, 639, "species #387-1025 are registered")
+T.eq(#list, 648, "species #387-1034 are registered")
 T.eq(list[1].dex, 387, "starting at Turtwig")
-T.eq(list[#list].dex, 1025, "ending at Pecharunt")
+T.eq(list[#list].dex, 1034, "ending at Shengong")
 for _, s in ipairs(list) do
-  if s.slot ~= s.dex + 64 then T.check(false, s.id .. " sits at dex + 64") break end
+  local want = s.dex <= 1025 and s.dex + 64 or 1301 + (s.dex - 1026)
+  if s.slot ~= want then T.check(false, s.id .. " sits at its slot (" .. want .. ")") break end
 end
 
 local turtwig = run.loader.content.pokemon:get("TURTWIG")
@@ -47,7 +53,7 @@ T.eq(P._types[451][1], P._types[1][1], "Grass typing, the engine's own type numb
 -- implements the cart's own (1-75, and Air Lock at 77). Cacophony (76) is
 -- unused. Each species ends up with at least one.
 local abilityIds, noAbility, badAbility = {}, 0, nil
-for slot = 451, 1089 do
+for _, slot in ipairs(SLOTS) do
   local pair = P._abilities[slot]
   if not pair or ((pair[1] or 0) == 0 and (pair[2] or 0) == 0) then
     noAbility = noAbility + 1
@@ -83,7 +89,7 @@ T.check(#(run.loader.content.pokemon:get("GARGANACL").learnset or {}) >= 15,
         "and a late species keeps a full-length list")
 
 local unresolved = 0
-for slot = 451, 1089 do
+for _, slot in ipairs(SLOTS) do
   local rows = P._learnsets[slot]
   if type(rows) ~= "table" then
     T.check(false, "slot " .. slot .. " has a learnset table")
@@ -115,6 +121,7 @@ run.loader.events:on("game.ready", function()
   seenAtDefault.max = Dex.NATIONAL_MAX
   seenAtDefault.turtwig = Pk.speciesFromNational(387)
   seenAtDefault.pecharunt = Pk.speciesFromNational(1025)
+  seenAtDefault.shengong = Pk.speciesFromNational(1034)
   -- it also snapshots type names (Types.ID), each species' types and each move's name
   local Types = require("src.core.game3.battle.types")
   seenAtDefault.fairyId = Types.ID.FAIRY
@@ -124,9 +131,10 @@ run.loader.events:on("game.ready", function()
   seenAtDefault.moonblast = Moves.constName and Moves.constName(Moves.numForName("MOONBLAST"))
 end, 0)
 run.loader.events:emit("game.ready", {})
-T.eq(seenAtDefault.max, 1025, "a default-priority game.ready listener sees the National Dex up to #1025")
+T.eq(seenAtDefault.max, 1034, "a default-priority game.ready listener sees the National Dex up to #1034")
 T.eq(seenAtDefault.turtwig, 387 + 64, "and Turtwig (#387) at its slot")
 T.eq(seenAtDefault.pecharunt, 1025 + 64, "and Pecharunt (#1025)")
+T.eq(seenAtDefault.shengong, 1309, "and Shengong (#1034) at its slot past the forms")
 T.eq(seenAtDefault.fairyId, 18, "and the Fairy type is already in Types.ID")
 T.eq(seenAtDefault.sylveonTypes and seenAtDefault.sylveonTypes[1], 18, "and Sylveon is already Fairy-typed")
 T.eq(seenAtDefault.moonblast, "MOONBLAST", "and a new move's name already resolves")
@@ -149,7 +157,7 @@ T.eq(Fixups.safariFleeRate(120), 75, "catch rate 120 (Rhyhorn's): 75, its own Sa
 T.eq(Fixups.safariFleeRate(30), 125, "catch rate 30 (Chansey's): 125")
 T.eq(Fixups.safariFleeRate(225), 50, "catch rate 225 (Goldeen's): 50")
 local missing = 0
-for slot = 451, 1089 do
+for _, slot in ipairs(SLOTS) do
   local m = P.speciesMeta(slot)
   if not (m and (tonumber(m.catchRate) or 0) > 0) then missing = missing + 1 end
 end
@@ -171,7 +179,7 @@ T.eq(P.speciesFromNational(25), 25, "the cart's own species are untouched")
 
 -- item evolutions resolve to FireRed item numbers where FireRed has the item
 local itemRows = 0
-for slot = 451, 1089 do
+for _, slot in ipairs(SLOTS) do
   for _, row in ipairs(P._evolutions[slot] or {}) do
     if row.method == 7 then
       itemRows = itemRows + 1
@@ -200,7 +208,7 @@ local lo = P._tmhm.learnsets[451]
 T.check(type(lo) == "table" and (lo.lo or 0) + (lo.hi or 0) > 0, "its TM/HM bits are set")
 T.check(#(tw.eggMoves or {}) > 0, "TURTWIG has egg moves (" .. #(tw.eggMoves or {}) .. ")")
 local compatible = 0
-for slot = 451, 1089 do
+for _, slot in ipairs(SLOTS) do
   if P._tmhm.learnsets[slot] then compatible = compatible + 1 end
 end
 T.check(compatible > 600, "most new species can use TMs/HMs (" .. compatible .. ")")

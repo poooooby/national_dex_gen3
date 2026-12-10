@@ -35,14 +35,15 @@ local cart = data("cart.lua")
 -- ---------------------------------------------------------------- the species list
 T.eq(index.first, 152, "species start at #152")
 T.eq(#species, index.count, "index count matches the shards")
-T.eq(#species, 1025 - 151, "every species #152-1025")
+T.eq(#species, 1034 - 151, "every species #152-1034 (the Generation X starters last)")
 local byDex, byId = {}, {}
 local okOrder = true
 for i, r in ipairs(species) do
-  if r.dex ~= 151 + i or r.slot ~= r.dex + 64 then okOrder = false end
+  -- (#1026-1034 sit at 1301-1309, past the forms: tools/gen10.py)
+  if r.dex ~= 151 + i or r.slot ~= (r.dex <= 1025 and r.dex + 64 or 1301 + r.dex - 1026) then okOrder = false end
   byDex[r.dex], byId[r.id] = r, r
 end
-T.check(okOrder, "in dex order, each at its Gen 3 slot (dex + 64)")
+T.check(okOrder, "in dex order, each at its Gen 3 slot")
 T.eq(#forms, 198, "the 198 forms")
 local formById = {}
 for i, f in ipairs(forms) do formById[f.id] = f end
@@ -56,7 +57,7 @@ local sameKeys = true
 for dex, r in pairs(g3) do
   if not byDex[dex] or byDex[dex].id ~= r.id or byDex[dex].slot ~= r.slot then sameKeys = false end
 end
-T.check(sameKeys, "#387-1025 keep the Gen 3 path's ids and slots")
+T.check(sameKeys, "#387-1034 keep the Gen 3 path's ids and slots")
 local g3forms, sameForms = H.module("data/species/forms.lua"), true
 for i, f in ipairs(g3forms) do
   if not forms[i] or forms[i].id ~= f.id or forms[i].slot ~= f.slot then sameForms = false end
@@ -107,7 +108,7 @@ local function checkRecord(r, isForm)
   end
   for _, e in ipairs(r.evolutions) do
     if not METHODS[e.method] then fail("evolution method", r) end
-    if e.target and not (e.target >= 1 and e.target <= 1025) then fail("evolution target", r) end
+    if e.target and not (e.target >= 1 and e.target <= 1034) then fail("evolution target", r) end
     if e.targetForm and not formById[e.targetForm] then fail("evolution form", r) end
     if not e.target and not e.targetForm then fail("evolution has a target", r) end
     if (e.method == "EVO_ITEM" or e.method == "EVO_TRADE_ITEM") and type(e.item) ~= "string" then

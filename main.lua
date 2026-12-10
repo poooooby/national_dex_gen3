@@ -35,7 +35,8 @@
 --   src/art.lua      pokemon.sprite seam for art providers
 --   src/api.lua      mod.exports
 --
--- Slot numbering: species dex + 64 (451..1089), above every ROM slot, the
+-- Slot numbering: species dex + 64 (451..1089), above every ROM slot (the Generation X starters
+-- #1026-1034 sit at 1301..1309, past the forms: tools/gen10.py), the
 -- dex + 64 numbering, so a save's species numbers never move.
 
 local function loadSibling(mod, name)
@@ -567,6 +568,9 @@ return function(mod)
       end,
       load = load, require = require, log = mod.log,
     }
+    for _, b in ipairs(registered) do
+      if (tonumber(b.dex) or 0) > DexPatch.TOP then DexPatch.TOP = b.dex end
+    end
     if current:find("firered", 1, true) or current:find("leafgreen", 1, true) then
       DexPatch.installFrlg(patchOpts)
     else

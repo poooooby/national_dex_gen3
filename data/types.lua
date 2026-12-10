@@ -68,6 +68,8 @@ return {
     [987] = { "GHOST", "FAIRY" },
     [1006] = { "FAIRY", "FIGHTING" },
     [1016] = { "POISON", "FAIRY" },
+    [1030] = { "FIRE", "FAIRY" },
+    [1031] = { "FIRE", "FAIRY" },
   },
   forms = {
     ALCREMIE_CARAMEL_SWIRL = { "FAIRY" },

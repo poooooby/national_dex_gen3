@@ -42,10 +42,14 @@ run.loader.events:emit("game.ready", {})
 local entries = Mapsec.readLua("pokemon/pokedex/entries.lua")
 T.eq(entries[1].description, "cart text", "the cart's own entries pass through untouched")
 local lacking = 0
-for slot = 451, 1089 do
+-- (dex + 64 for #387-1025; the Generation X starters at 1301-1309, past the forms)
+local slots = {}
+for slot = 451, 1089 do slots[#slots + 1] = slot end
+for slot = 1301, 1309 do slots[#slots + 1] = slot end
+for _, slot in ipairs(slots) do
   if entries[slot] == nil then lacking = lacking + 1 end
 end
-T.eq(lacking, 0, "every registered species (slots 451-1089) has an entry")
+T.eq(lacking, 0, "every registered species (slots 451-1089, 1301-1309) has an entry")
 local turtwig = entries[451]
 T.eq(turtwig.category, "TINY LEAF", "its category is PokeAPI's genus")
 T.eq(turtwig.height, 4, "height in decimetres, as Gen 3 stores it")
@@ -61,15 +65,15 @@ PokedexData.init()
 local frlgTurtwig = PokedexData._entries[451]
 T.check(frlgTurtwig and #frlgTurtwig.description > 20, "FRLG: a registered species gets a Pokedex summary")
 T.eq(frlgTurtwig.category, "TINY LEAF", "FRLG: and its category")
-T.eq(#PokedexData._orders.atoz, 2 + 639, "FRLG: the A-Z order has every species")
-T.eq(#PokedexData._orders.lightest, 2 + 639, "FRLG: and the weight order")
+T.eq(#PokedexData._orders.atoz, 2 + 648, "FRLG: the A-Z order has every species")
+T.eq(#PokedexData._orders.lightest, 2 + 648, "FRLG: and the weight order")
 
 local orders = Gfx.orders()
-T.eq(#orders.numerical_national, 1025, "the RSE Pokedex's National order runs to #1025")
-T.eq(orders.numerical_national[1025], 1025, "in number order")
-T.eq(#orders.atoz, 2 + 639, "the A-Z order has every species")
-T.eq(#orders.lightest, 2 + 639, "and the weight order")
-T.eq(#orders.smallest, 2 + 639, "and the height order")
+T.eq(#orders.numerical_national, 1034, "the RSE Pokedex's National order runs to #1034")
+T.eq(orders.numerical_national[1034], 1034, "in number order")
+T.eq(#orders.atoz, 2 + 648, "the A-Z order has every species")
+T.eq(#orders.lightest, 2 + 648, "and the weight order")
+T.eq(#orders.smallest, 2 + 648, "and the height order")
 T.check(Gfx.orders() == orders, "the extended orders are built once")
 run.release()
 T.finish("national_dex_gen3 Pokedex entries")

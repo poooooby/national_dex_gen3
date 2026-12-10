@@ -9,6 +9,7 @@
 --   forms = "all"             every alternate form
 --   family = "ROTOM"          the species with that id and every form of it
 --   goal = n                  only n of them are needed (a milestone)
+--   hidden = true             a secret: "???" in the list until it is earned
 -- Several keys add up (the master dex is range + forms).
 
 local NATIONAL = { 1, 1025 }
@@ -30,6 +31,8 @@ return {
       696, 697, 698, 699, 880, 881, 882, 883 },
     babies = { 172, 173, 174, 175, 236, 238, 239, 240, 298, 360, 406, 433, 438, 439, 440, 446, 447,
       458, 848 },
+    -- the Generation X starters (tools/gen10.py): Browt, Pombon, Gecqua
+    gen10Starters = { 1026, 1029, 1032 },
   },
   -- a regional variant's `form` starts with its region (GALAR_STANDARD, PALDEA_AQUA_BREED)
   regions = { "ALOLA", "GALAR", "HISUI", "PALDEA" },
@@ -86,6 +89,9 @@ return {
       description = "Catch all 25 Pokemon revived from fossils, and their evolutions.", dex = "fossils" },
     { id = "babies", title = "Nursery", points = 10, category = "COLLECTIONS",
       description = "Catch all 19 baby Pokemon.", dex = "babies" },
+    { id = "gen10_starter", title = "A Glimpse Ahead", points = 10, category = "COLLECTIONS",
+      description = "Register a Generation X starter in your Pokedex: Browt, Pombon or Gecqua.",
+      dex = "gen10Starters", goal = 1, hidden = true },
 
     { id = "regional_alola", title = "Alolan Variants", points = 10, category = "VARIANTS",
       description = "Catch all 18 Alolan forms.", forms = "regional", region = "ALOLA" },

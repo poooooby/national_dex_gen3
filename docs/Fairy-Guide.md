@@ -74,6 +74,8 @@ Poison and Steel moves hit it hard. [Back to the index](Pokemon-Guide.md).
 | 987 | Flutter Mane | Ghost / Fairy | [Generation 9](pokemon/gen9.md#987-flutter-mane) |
 | 1006 | Iron Valiant | Fairy / Fighting | [Generation 9](pokemon/gen9.md#1006-iron-valiant) |
 | 1016 | Fezandipiti | Poison / Fairy | [Generation 9](pokemon/gen9.md#1016-fezandipiti) |
+| 1030 | Bonshin | Fire / Fairy | [Generation 10](pokemon/gen10.md#1030-bonshin) |
+| 1031 | Baronguard | Fire / Fairy | [Generation 10](pokemon/gen10.md#1031-baronguard) |
 
 ## Forms
 
@@ -109,4 +111,4 @@ Poison and Steel moves hit it hard. [Back to the index](Pokemon-Guide.md).
 | 888 | [Zacian (Crowned)](Form-Guide.md#zacian-crowned--888) | Fairy / Steel |
 | 905 | [Enamorus (Therian)](Form-Guide.md#enamorus-therian--905) | Fairy / Flying |
 
-64 Pokémon (18 of them originals from #1–386) and 29 forms.
+66 Pokémon (18 of them originals from #1–386) and 29 forms.

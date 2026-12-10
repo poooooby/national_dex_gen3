@@ -229,8 +229,12 @@ function Fixups.new(registered, itemIndex, bridges, log, forms)
   -- it, so a spawn mod's #387+ rows silently vanish from that guide. Raised,
   -- never lowered. SIDE EFFECT, deliberate:
   -- the native Pokedex list in National mode also uses this bound, so it now
-  -- lists #387-1025, without art unless a sprite mod provides it.
+  -- lists #387-1025, without art unless a sprite mod provides it. The top is the highest National
+  -- number registered: #1034 with the Generation X starters (tools/gen10.py).
   local DEX_TOP = 1025
+  for _, b in ipairs(registered) do
+    if (tonumber(b.dex) or 0) > DEX_TOP then DEX_TOP = b.dex end
+  end
   local function raiseNationalMax()
     local ok, Dex = pcall(require, "src.core.game3.dex")
     if ok and type(Dex) == "table" and (tonumber(Dex.NATIONAL_MAX) or 0) < DEX_TOP then
@@ -405,7 +409,7 @@ function Fixups.new(registered, itemIndex, bridges, log, forms)
       local top = #base.numerical_national
       local added = {}
       for _, b in ipairs(registered) do
-        if b.dex > top and b.dex <= 1025 then added[#added + 1] = b end
+        if b.dex > top and b.dex <= DEX_TOP then added[#added + 1] = b end
       end
       table.sort(added, function(a, b) return a.dex < b.dex end)
       local function copy(list) local c = {} for i, v in ipairs(list or {}) do c[i] = v end return c end

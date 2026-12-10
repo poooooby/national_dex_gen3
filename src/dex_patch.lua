@@ -101,12 +101,16 @@ end
 -- National list (limit = its length) that is in range; in the Hoenn list (<= 386) it is out.
 -- Applied to the module TABLE the screen's own code reads (`Pokedex.hoennNumber` is looked up
 -- on it at call time), i.e. the patched copy: wrapping the live table would not reach it.
+-- (the highest National number this mod registers: main.lua raises it to #1034 with the Generation
+-- X starters)
+DexPatch.TOP = 1025
+
 local function extendNumbers(module)
   if type(module) ~= "table" or type(module.hoennNumber) ~= "function" then return false end
   local original = module.hoennNumber
   module.hoennNumber = function(nat)
     local n = original(nat)
-    if n == nil and type(nat) == "number" and nat > 386 and nat <= 1025 then return nat end
+    if n == nil and type(nat) == "number" and nat > 386 and nat <= DexPatch.TOP then return nat end
     return n
   end
   return true

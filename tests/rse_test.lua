@@ -25,7 +25,7 @@ for _, game in ipairs({ "emerald", "ruby", "sapphire" }) do
   T.check(api.isActive(), game .. ": active")
 
   local list = api.listSpecies()
-  T.eq(#list, 639, game .. ": species #387-1025 are registered")
+  T.eq(#list, 648, game .. ": species #387-1034 are registered")
 
   local turtwig = run.loader.content.pokemon:get("TURTWIG")
   T.eq(turtwig.index, 451, game .. ": TURTWIG is slot 451")
@@ -56,12 +56,12 @@ for _, game in ipairs({ "emerald", "ruby", "sapphire" }) do
   -- The National Dex bound the engine (and Kanto Gear's species cache)
   -- enumerate up to: raised to cover every species this mod registers.
   local Dex = require("src.core.game3.dex")
-  T.eq(Dex.NATIONAL_MAX, 1025, game .. ": Dex.NATIONAL_MAX covers #1025")
+  T.eq(Dex.NATIONAL_MAX, 1034, game .. ": Dex.NATIONAL_MAX covers #1034")
   local missing = 0
-  for dex = 387, 1025 do
+  for dex = 387, 1034 do
     if not data.gen3Pokemon.speciesFromNational(dex) then missing = missing + 1 end
   end
-  T.eq(missing, 0, game .. ": every National number 387-1025 maps to a slot")
+  T.eq(missing, 0, game .. ": every National number 387-1034 maps to a slot")
 
   -- Evolutions from the cart's own species into new ones (Magneton ->
   -- Magnezone, FireRed's own Thunder Stone check in register_test.lua):

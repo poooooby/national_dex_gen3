@@ -146,20 +146,20 @@ for _, version in ipairs(H.versions()) do
 
   -- the Pokedex
   if gen == 1 then
-    T.eq(data.constants.dexSize, 1025, version .. ": Red's Pokedex runs to #1025")
+    T.eq(data.constants.dexSize, 1034, version .. ": Red's Pokedex runs to #1034 (the Generation X starters last)")
     T.eq(data.constants.dexDigits, 4, version .. ": in four digits")
     local byDex, dup, formOn = {}, nil, nil
     for id, def in pairs(data.pokemon) do
-      if type(def) == "table" and def.dex and def.dex <= 1025 then
+      if type(def) == "table" and def.dex and def.dex <= 1034 then
         if byDex[def.dex] then dup = dup or def.dex end
         byDex[def.dex] = id
         if def.baseSpecies then formOn = formOn or id end
       end
     end
     local holes = 0
-    for n = 1, 1025 do if not byDex[n] then holes = holes + 1 end end
+    for n = 1, 1034 do if not byDex[n] then holes = holes + 1 end end
     T.check(holes == 0 and dup == nil and formOn == nil,
-      version .. ": #1-1025 once each, no form on the list")
+      version .. ": #1-1034 once each, no form on the list")
     local Game = require("src.core.Game")
     Game.data = data
     Game.save = require("src.core.SaveData").newGame()

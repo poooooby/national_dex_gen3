@@ -1,7 +1,8 @@
 -- The Pokedex on Gen 1 / Gen 2.
 --
 -- Red/Blue/Yellow: the list runs to constants.dexSize (the cart's 151, derived before mods load)
--- and prints constants.dexDigits; both are raised to 1025 and 4 digits. Forms carry dex numbers
+-- and prints constants.dexDigits; both are raised to 1034 (the Generation X starters, #1026-1034,
+-- tools/gen10.py) and 4 digits. Forms carry dex numbers
 -- of 20000 and up (src/gen12/project.lua), so they stay off the list.
 -- Gold/Silver/Crystal: its own code adds every registered species with a dex number to
 -- data.gen2Pokedex (src/core/gen2/PokedexText.lua, once, before game.ready), forms included; on
@@ -11,7 +12,7 @@
 
 local Dex = {}
 
-Dex.SIZE = 1025
+Dex.SIZE = 1034
 Dex.DIGITS = 4
 
 function Dex.register(mod, gen)

@@ -11,7 +11,9 @@
 
 local Achievements = {}
 
-Achievements.NATIONAL_MAX = 1025
+-- the highest National number an achievement may name: the Generation X starters' #1034 (each
+-- achievement names its own numbers, so the National Dex ones still stop at #1025)
+Achievements.NATIONAL_MAX = 1034
 Achievements.UNIT = "POKEMON"
 
 -- "Every alternate form" is the 128 a Pokemon is caught or evolved as (slots to 1217). The ones
@@ -83,7 +85,7 @@ function Achievements.build(data, species, forms)
       local goal = math.min(tonumber(e.goal) or total, total)
       out[#out + 1] = {
         def = { id = e.id, title = e.title, description = e.description, points = e.points,
-          category = e.category, goal = goal, unit = Achievements.UNIT, hidden = false },
+          category = e.category, goal = goal, unit = Achievements.UNIT, hidden = e.hidden == true },
         nationals = nats, forms = ids, seen = e.seen == true, goal = goal,
       }
     end

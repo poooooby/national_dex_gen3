@@ -6,6 +6,7 @@ Try it (from a gen1recomp checkout, with this repo linked as `mods/national_dex_
 
 ```bash
 luajit mods/national_dex_gen3/tests/register_test.lua   # needs FireRed imported (the test fixture; the mod itself isn't FireRed-only)
+luajit mods/national_dex_gen3/tests/first_move_test.lua # no cart needed: every species and form knows a move at level 1
 python tools/modkit.py lint mods/national_dex_gen3
 # launch any Gen 3 game; species #387-1025 exist for other mods to use
 ```
@@ -673,7 +674,7 @@ its list, as MODS does. Not wired in the Gen 3 save editor. Test: `tests/options
 
 ## Achievements (`src/achievements.lua`, `data/achievements.lua`)
 
-33 achievements in Recomp Achievements (its provider API 1.x, `docs/PROVIDER_API.md` in that mod;
+34 achievements in Recomp Achievements (its provider API 1.x, `docs/PROVIDER_API.md` in that mod;
 `optional_dependencies` keeps it loading first). Without that mod, `mod.find` returns nil and
 nothing runs. Ids are saved by that mod (`mod:national_dex_gen3:<id>`): never change or reuse one.
 
@@ -685,7 +686,10 @@ nothing runs. Ids are saved by that mod (`mod:national_dex_gen3:<id>`): never ch
   flags), `forms` (`"all"`, or `"regional"` with an optional `region`: a form whose `form` starts
   with ALOLA / GALAR / HISUI / PALDEA), `family` (a base species id plus its forms) and `goal`
   (a milestone). `Achievements.build` turns them into National numbers plus form ids; the goal
-  is the group's size, worked out at load.
+  is the group's size, worked out at load. `hidden = true` makes it a secret ("???" in that mod's
+  list until earned): `gen10_starter`, any one of Browt, Pombon or Gecqua registered.
+  `Achievements.NATIONAL_MAX` (1034) is only the bound a definition may name; the National Dex
+  ones name #1-1025 themselves.
 - **The reader** each path hands over: Gen 3 reads the session's Pokédex by species slot
   (`P.speciesFromNational`, a form's own slot; fixups' form wrap marks the base too), Red and Gold
   read `save.pokedex` (Red `owned`, Gold `caught`) by species id, a form by its own id, the
@@ -1746,6 +1750,36 @@ Learnsets come from `build_species.VERSION_GROUPS`, newest first, by PokéAPI's 
 exactly (`brilliant-diamond-shining-pearl`, no "and": a misspelt group never matches, and its
 Pokémon fall back to an older game). `build_gen12.py` keeps every move `data/gen12/moves.lua`
 already has (a saved Pokémon may know it), so its move list only grows.
+
+### The Generation X starters (`tools/gen10.py`)
+
+#1026-1034 are not in PokéAPI: only Browt, Pombon and Gecqua have been shown, so every number for
+the nine (stats, moves, sizes, Pokédex text, the evolutions' names are the owner's) is written by
+hand in `tools/gen10.py`, the one source. `build_species.API.get` asks `gen10.serve(api, url)`
+first: for `/pokemon-species/<dex>`, `/pokemon/<dex>` and `/evolution-chain/<90001+n>` it builds a
+record in PokéAPI's shape (deep copies of Sprigatito's line's records for the fields not set,
+move and ability ids looked up by slug), and `gen10.amend` adds the Fire / Fairy ones to
+`/type/fairy`. Every builder shares that client, so `build_species.py`, `build_gen12.py`,
+`build_tms.py`, `build_types.py`, `build_abilities.py` and `build_cries.py` take the nine through
+their usual path; `LAST_DEX` is `gen10.LAST_DEX` in each.
+
+- **Slots 1301-1309** (`gen10.slot_of`, `build_species.slot_of`): dex + 64 would put #1026 on 1090,
+  the first form. Forms stay below `form_list.SLOT_CAP` (1300). Gold's index is still 1000 + dex.
+- **Cries:** `cry` in each record is a National number; `build_cries.py` points the slot at that
+  species' cry (Rowlet's line, Fidough, Dachsbun, Boltund, Sobble's line). A real `<ID>.ogg` in the
+  pack would be taken first.
+- **Rebuilding:** every existing file must come out byte-identical (2026-12-09: true for
+  `data/species`, `data/types.lua`, `data/abilities.lua`). `data/tms.lua`'s `forms` lists drift
+  (the form-change slots are not in them yet): keep the shipped lists, take only the new `dex`
+  numbers. `data/gen12/moves.lua` is never copied from a rebuild: only the CHILLING_WATER row the
+  nine need was added. `build_gen12.py`'s `KINDS` gives Red to Crystal their short categories.
+- **Bounds:** the top National number is the highest registered (`fixups` `DEX_TOP`,
+  `DexPatch.TOP`), Red's Pokédex `Dex.SIZE` 1034. The achievements stay at #1025, and so does the
+  read API (`src/gen12/dex_api.lua`, `data/gen12/api`: no Showdown data for them).
+- **Pictures** are the sprite pack's: third-party art for the three first stages is in
+  `../1SpriteReferences/gen10` (its `credits.txt`).
+
+Tests: `tests/gen10_test.lua [game]`, `tests/gen12_gen10_test.lua`.
 
 ## The learnsets page (GitHub Pages)
 

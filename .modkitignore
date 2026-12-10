@@ -173,3 +173,8 @@ tools/build_held.py
 tools/build_art_heights.py
 tools/build_move_split.py
 tools/gold_text.json
+tools/gen10.py
+tests/gen10_test.lua
+tests/gen12_gen10_test.lua
+docs/pokemon/gen10.md
+tests/first_move_test.lua

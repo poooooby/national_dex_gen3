@@ -28,8 +28,10 @@ import glob
 import re
 from pathlib import Path
 
+import gen10
+
 ROOT = Path(__file__).resolve().parent.parent
-FIRST_DEX, LAST_DEX = 387, 1025
+FIRST_DEX, LAST_DEX = 387, gen10.LAST_DEX   # #1026-1034: tools/gen10.py, each borrowing a cry
 SLOT_OFFSET = 64
 GEN12_FIRST, GEN12_LAST = 152, 386
 
@@ -94,11 +96,15 @@ def main() -> None:
         forms = form_rows(args.payload)
         pak_name, index_rel = "cries.pak", Path("data") / "cries.lua"
     base_of = {sid: sid for _, sid in species}
+    id_of = {dex: sid for dex, sid in species}
 
     blob = bytearray()
     placed: dict[str, tuple[int, int]] = {}      # file -> (offset, length): shared cries are stored once
     rows, missing = [], []
-    wanted = [(dex + SLOT_OFFSET, sid, sid) for dex, sid in species]
+    # (the Generation X starters have no cry of their own: each plays the one tools/gen10.py names,
+    # through the fallback a form takes to its base's; a real <ID>.ogg in the pack would win)
+    wanted = [(gen10.slot_of(dex), sid, id_of[gen10.BY_DEX[dex]["cry"]]) if dex in gen10.BY_DEX
+              else (dex + SLOT_OFFSET, sid, sid) for dex, sid in species]
     wanted += [(slot, fid, base) for slot, fid, base in forms]
     for slot, sid, base in wanted:
         stem = stems.get(sid)

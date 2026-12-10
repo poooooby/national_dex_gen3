@@ -47,12 +47,19 @@ import requests
 
 import ability_map
 import form_list
+import gen10
 import move_map
 
 BASE_URL = "https://pokeapi.co/api/v2"
 ROOT = Path(__file__).resolve().parent.parent
-FIRST_DEX, LAST_DEX = 387, 1025
+FIRST_DEX, LAST_DEX = 387, gen10.LAST_DEX   # #1026-1034: the Generation X starters (tools/gen10.py)
 SLOT_OFFSET = 64          # Gen 3 slot = dex + 64 (451..1089), above every ROM slot
+
+
+def slot_of(dex: int) -> int:
+    """The Gen 3 slot of a species: dex + 64 to #1025; the Generation X starters sit above the
+    forms (tools/gen10.py)."""
+    return dex + SLOT_OFFSET if dex < gen10.FIRST_DEX else gen10.slot_of(dex)
 SHARD_SIZE = 80
 MAX_MOVE_ID = 354         # Gen 3's move table
 
@@ -92,6 +99,13 @@ class API:
 
     def get(self, path_or_url: str) -> dict[str, Any]:
         url = path_or_url if path_or_url.startswith("http") else BASE_URL + path_or_url
+        # (the Generation X starters are ours, not PokeAPI's: tools/gen10.py)
+        ours = gen10.serve(self, url)
+        if ours is not None:
+            return ours
+        return gen10.amend(url, self._get(url))
+
+    def _get(self, url: str) -> dict[str, Any]:
         with self._guard:
             lock = self._locks.setdefault(url, threading.Lock())
         with lock:
@@ -232,11 +246,28 @@ def modern_learnset(pokemon: dict[str, Any]) -> list[tuple[int, int]]:
                 continue
             group = detail["version_group"]["name"]
             by_group.setdefault(group, []).append((max(1, detail["level_learned_at"]), move_id))
-    for group in VERSION_GROUPS:
+    for i, group in enumerate(VERSION_GROUPS):
         rows = by_group.get(group)
         if rows:
-            return sorted(set(rows))
+            return sorted(with_first_move(set(rows), [by_group.get(g, []) for g in VERSION_GROUPS[i + 1:]]))
     return []
+
+
+def with_first_move(rows: set[tuple[int, int]], older: list[list[tuple[int, int]]]) -> set[tuple[int, int]]:
+    """A Pokemon met at any level must know a move (the cart builds a wild one's moves from
+    its learnset and stops the game on none). When the newest game starts the list above
+    level 1 (Scarlet / Violet's Crabrawler: Rock Smash at 5, Bubble gone), the level-1 moves
+    come from the next older game that has one the list lacks; failing that, the first row
+    moves to level 1."""
+    if not rows or min(level for level, _ in rows) <= 1:
+        return rows
+    have = {mid for _, mid in rows}
+    for group_rows in older:
+        first = {(1, mid) for level, mid in group_rows if level == 1 and mid not in have}
+        if first:
+            return rows | first
+    earliest = min(rows)
+    return (rows - {earliest}) | {(1, earliest[1])}
 
 
 def real_moves(path: Path = ROOT / "data" / "moves.lua") -> dict[int, int]:
@@ -443,7 +474,7 @@ def species_record(species: dict[str, Any], pokemon: dict[str, Any], dex: int,
         "id": engine_id(species["name"]),
         "name": (english(species.get("names", []), "name") or species["name"]).upper(),
         "dex": dex,
-        "slot": dex + SLOT_OFFSET,
+        "slot": slot_of(dex),
         "generation": species["generation"]["name"],
         "types": types_for(pokemon),
         "baseStats": {

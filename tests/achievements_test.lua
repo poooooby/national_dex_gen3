@@ -3,7 +3,8 @@
 -- carts imported and mods/recomp_achievements beside this mod).
 --
 -- WoobleDex's achievements (src/achievements.lua, data/achievements.lua) in the real Recomp
--- Achievements mod: every definition fits its limits, all 33 register with the right goals,
+-- Achievements mod: every definition fits its limits, all 34 register with the right goals (the
+-- Generation X starter one a secret, the rest shown),
 -- and progress follows the Pokedex once a save is attached (base species by National number, a
 -- form by its own slot / id), unlocks at the goal (the record then keeps no count), and credits a save's earlier catches on load.
 package.path = "./?.lua;./?/init.lua;" .. package.path
@@ -27,7 +28,7 @@ for _, e in ipairs(rows.list) do
   T.check(e.points >= 0 and e.points <= 100, e.id .. ": points 0..100")
   T.check(#e.category <= 16, e.id .. ": category fits 16 characters")
 end
-T.eq(#rows.list, 33, "33 achievements")
+T.eq(#rows.list, 34, "34 achievements")
 
 local GOALS = {
   dex_complete = 1025, dex_seen = 1025, dex_master = 1153,
@@ -38,7 +39,9 @@ local GOALS = {
   babies = 19,
   regional_alola = 18, regional_galar = 19, regional_hisui = 16, regional_paldea = 4, regional_all = 57,
   family_eevee = 8, family_alcremie = 9, family_rotom = 6, family_lycanroc = 3, family_oricorio = 4,
+  gen10_starter = 1,
 }
+local SECRET = { gen10_starter = true }
 
 local function versions()
   local out = {}
@@ -52,12 +55,14 @@ end
 
 local function checkRegistered(ach, version)
   local list = ach.list({ source = SOURCE }) or {}
-  T.eq(#list, 33, version .. ": all 33 registered")
-  local wrong
+  T.eq(#list, 34, version .. ": all 34 registered")
+  local wrong, secret
   for _, r in ipairs(list) do
     if GOALS[r.id] ~= r.goal then wrong = wrong or (r.id .. " " .. tostring(r.goal)) end
+    if (r.hidden == true) ~= (SECRET[r.id] == true) then secret = secret or r.id end
   end
   T.eq(wrong, nil, version .. ": every goal is its group's size")
+  T.eq(secret, nil, version .. ": only the Generation X starter one is a secret")
 end
 
 local function progress(ach, id)
@@ -111,6 +116,12 @@ local function gen3(version)
   run.loader.events:emit("map.entered", {})
   T.check(select(2, progress(ach, "dex_100")), version .. ": 100 species unlock Rising Collector")
   T.check(not select(2, progress(ach, "dex_250")), version .. ": but not the 250")
+  T.check(not select(2, progress(ach, "gen10_starter")), version .. ": no Generation X starter yet")
+  local before = progress(ach, "dex_complete")
+  Dex.setCaught(s.dex, P.speciesFromNational(1029))
+  run.loader.events:emit("pokemon.caught", {})
+  T.check(select(2, progress(ach, "gen10_starter")), version .. ": a Pombon registered unlocks the secret one")
+  T.eq(progress(ach, "dex_complete"), before, version .. ": and is no part of the National Dex count")
 
   -- another save, with its catches made before: credited when it loads
   local old = Dex.new()
@@ -159,6 +170,10 @@ local function gen12(version)
   end
   run.loader.events:emit("battle.ended", {})
   T.check(select(2, progress(ach, "regional_paldea")), version .. ": the four Paldean forms unlock Paldean Variants")
+  T.check(not select(2, progress(ach, "gen10_starter")), version .. ": no Generation X starter yet")
+  p[owned].GECQUA, p.seen.GECQUA = true, true
+  run.loader.events:emit("pokemon.caught", {})
+  T.check(select(2, progress(ach, "gen10_starter")), version .. ": a Gecqua registered unlocks the secret one")
   run.release()
 end
 

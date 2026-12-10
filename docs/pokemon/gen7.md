@@ -123,7 +123,7 @@
 - Type: Fighting
 - Ability: Hyper Cutter / Iron Fist
 - Hidden ability: Anger Point
-- Learnset: 5 Rock Smash · 9 Leer · 13 Bubblebeam · 17 Protect · 22 Brick Break · 25 Slam · 29 Payback · 33 Reversal · 37 Crabhammer · 42 Iron Defense · 45 Dynamicpunch · 49 Close Combat
+- Learnset: 1 Bubble · 5 Rock Smash · 9 Leer · 13 Bubblebeam · 17 Protect · 22 Brick Break · 25 Slam · 29 Payback · 33 Reversal · 37 Crabhammer · 42 Iron Defense · 45 Dynamicpunch · 49 Close Combat
 
 ### #740 Crabominable
 

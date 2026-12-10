@@ -64,7 +64,7 @@ T.check(kindBefore ~= nil, "the base has a Pokedex entry")
 -- ------- the API
 
 local listed = api.listSpecies()
-T.eq(#listed, 639, "listSpecies still lists the 639 base species only")
+T.eq(#listed, 648, "listSpecies still lists the 648 base species only")
 local formInList = false
 for _, r in ipairs(listed) do if r.id:find("_HEAT$") or r.id:find("_GALAR") then formInList = true end end
 T.check(not formInList, "and no form")
