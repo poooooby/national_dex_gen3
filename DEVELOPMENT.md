@@ -930,6 +930,14 @@ Adaptability is approximated through the `battle.damage` hook.
 - Link play: the Fairy type changes the type chart fingerprint; cross-gen online has no type 18.
 - Source patches (`dex_patch.lua`, `type_icons.lua`) match engine text exactly and fall back to
   the stock behaviour (logged once) when an engine update changes it.
+- Re-running a screen's source on its live module redefines every function on it, so any wrap
+  another mod put there first is lost (and a mod that wraps once behind a flag never wraps
+  again). Load order can't prevent it: the loader puts the player's own saved order ahead of
+  `priority`. `type_icons.lua` therefore keeps only `draw` from the copy and puts every other
+  function back as it was, and the copy shares the screen's state (Emerald's
+  `RseSummary._st`, Ruby/Sapphire's fields on the module). Up to 1.23.0 it replaced the lot on
+  game.ready: OmniUI's Emerald Summary wraps (input, page, detail) were gone and its tabs stopped
+  at MOVES, so DETAILS and DYNAMAX could not be reached. Test `tests/type_icons_test.lua`.
 
 ## Moves still substituted (7)
 

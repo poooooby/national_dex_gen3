@@ -5,6 +5,14 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [1.23.1] - 2026-12-10
+
+### Fixed
+
+- **OmniUI's Summary on Emerald turns past MOVES again**, so its DETAILS and DYNAMAX tabs can be
+  reached with Left / Right. WoobleDex's FAIRY type icon for the game's own Summary was undoing
+  OmniUI's controls for that screen; the icon still shows.
+
 ## [1.23.0] - 2026-12-09
 
 ### Added

@@ -11,6 +11,13 @@
 --     when that flag is not set
 -- Any mismatch leaves the stock screen (a Fairy icon then shows as COOL), with a warning.
 -- FireRed/LeafGreen draw through exported functions; src/types.lua handles those.
+--
+-- Running the copy redefines every function on the module, which would throw away another
+-- mod's wraps made earlier (OmniUI wraps the screen's input, page and detail once, at its load:
+-- without them its Summary could not turn past MOVES). So only `draw`, the one way into the
+-- type icon, is taken from the copy; every other function is put back as it was. The copy
+-- shares the screen's state: Emerald's `st` is `RseSummary._st`, Ruby/Sapphire's lives on the
+-- module; what is left are image caches.
 
 local TypeIcons = {}
 
@@ -20,6 +27,7 @@ local SCREENS = {
     module = "src.ui.game3.rse.summary_menu",
     edits = {
       { "local RseSummary = {}", 'local RseSummary = require("src.ui.game3.rse.summary_menu")' },
+      { "local st = { contest = false }", "local st = RseSummary._st or { contest = false }" },
       { "local function drawTypeIcon(m, typeId, x, y)\n  drawFrame(m.moveTypes, typeId, x, y)",
         "local function drawTypeIcon(m, typeId, x, y, contest)\n"
           .. "  if not contest and tonumber(typeId) == 18 and __nationalDexFairyIcon then return __nationalDexFairyIcon(x, y) end\n"
@@ -83,8 +91,18 @@ function TypeIcons.install(opts)
   end
   local chunk, err = (opts.load or load)(patched, "@" .. screen.path)
   if not chunk then return fail("compile: " .. tostring(err)) end
+  local before = {}
+  for k, v in pairs(live) do
+    if type(v) == "function" then before[k] = v end
+  end
   local okC, result = pcall(chunk)
-  if not (okC and result == live) then return fail("run: " .. tostring(result)) end
+  if not (okC and result == live) then
+    for k, v in pairs(before) do live[k] = v end
+    return fail("run: " .. tostring(result))
+  end
+  for k, v in pairs(before) do
+    if k ~= "draw" then live[k] = v end
+  end
   live.__nationalDexFairyIcons = true
   if log and log.info then log:info("the summary draws a FAIRY type icon") end
   return true
