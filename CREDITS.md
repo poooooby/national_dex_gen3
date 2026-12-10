@@ -9,18 +9,8 @@ ships are fan-made, and the credits below belong to their authors.
 - **Gen 7 Pokémon cries:** Marin, Rhyden
 - **Gen 8 Pokémon cries:** Zeak6464
 - **PLA Pokémon cries:** Morningdew
-- **Gen 9 Pokémon cries:**
-  - Edited from Lightblade's Absol Gen 9 Cries compilation video:
-    <https://www.youtube.com/watch?v=KV6k3G62oT0>
-  - Edited from HeroLinik's Pokemon Scarlet and Violet - Walking Wake and
-    Iron Leaves Cries video: <https://www.youtube.com/watch?v=weH2W3mQ35Y>
-  - Edited from HeroLinik's Pokemon Scarlet and Violet - All Teal Mask Cries
-    video: <https://www.youtube.com/watch?v=pQr9z4ryE40>
-  - Edited from Joya in UK's Indigo Disk Cries video:
-    <https://www.youtube.com/watch?v=2Qqr9IzgcKE>
-- **Mega Pokémon cries (PLZA):** Edited by DarkWolf13 from HeroLinik's
-  Pokemon Legends Z-A - ALL MEGA EVOLUTION CRIES (Includes MEGA DIMENSION)
-  video: <https://www.youtube.com/watch?v=RICm--Uowf8>
+- **Gen 9 Pokémon cries:** Lightblade, HeroLinik, Joya in UK
+- **Mega Pokémon cries (PLZA):** DarkWolf13
 
 ## Item sprites
 
