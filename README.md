@@ -139,6 +139,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 - **The Generation X starters are made up beyond what has been shown.** Only Browt, Pombon and Gecqua
   are real so far: their evolutions, stats, moves and Pokédex entries are WoobleDex's own, and they
   borrow other Pokémon's cries until real ones exist. Their pictures come from your sprite pack.
+  They only turn up in the wild with WoobleSpawns' **GENERATION X** option switched on (off by default).
 - **A move's type decides physical or special,** as in the original games, unless you turn on **Move Split** ([which moves change](docs/Move-Guide.md#physical-and-special)). Link battles on FireRed to Emerald always use the game's own rule, so both players' games agree.
 - **Keep the mod installed** on any save that uses its Pokémon or moves.
 - **Exporting to a cartridge .sav** can't hold the new Pokémon, moves, items or extra boxes. Your mod save always keeps them.

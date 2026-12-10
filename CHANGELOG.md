@@ -13,7 +13,8 @@ All notable changes to this mod are documented here, in
   Overgrow, Blaze and Torrent, with Chlorophyll, Guard Dog and Prankster as hidden abilities. Their
   stats, moves and Pokédex entries are made up until the real ones are shown; they borrow the cries
   of Rowlet's line, Fidough, Dachsbun and Boltund, and Sobble's line. The Pokédex runs to #1034.
-  Pictures come from your sprite pack.
+  Pictures come from your sprite pack. They appear in the wild only with WoobleSpawns' GENERATION X
+  option on (off by default).
 - **A secret achievement** with Recomp Achievements, for registering one of the Generation X starters.
 - **Form changes, starting with Shaymin.** The new **Gracidea** (EVO EXPRESS machine, FORMS tab)
   turns Shaymin into Sky Forme when used from the Bag by day, and is not used up. It does nothing
