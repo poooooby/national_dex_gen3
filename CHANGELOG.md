@@ -5,6 +5,14 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [1.22.4] - 2026-12-09
+
+### Fixed
+
+- **A wild Crabrawler below level 5 no longer stops the game** ("species 803 has no moves at level
+  3"). Its moves from Scarlet / Violet start at Rock Smash (level 5), so it now starts with Bubble at
+  level 1, as in Sun / Moon. On every game; every other Pokémon and form already had a level-1 move.
+
 ## [1.22.3] - 2026-12-05
 
 ### Added

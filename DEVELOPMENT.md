@@ -6,6 +6,7 @@ Try it (from a gen1recomp checkout, with this repo linked as `mods/national_dex_
 
 ```bash
 luajit mods/national_dex_gen3/tests/register_test.lua   # needs FireRed imported (the test fixture; the mod itself isn't FireRed-only)
+luajit mods/national_dex_gen3/tests/first_move_test.lua # no cart needed: every species and form knows a move at level 1
 python tools/modkit.py lint mods/national_dex_gen3
 # launch any Gen 3 game; species #387-1025 exist for other mods to use
 ```

@@ -232,11 +232,28 @@ def modern_learnset(pokemon: dict[str, Any]) -> list[tuple[int, int]]:
                 continue
             group = detail["version_group"]["name"]
             by_group.setdefault(group, []).append((max(1, detail["level_learned_at"]), move_id))
-    for group in VERSION_GROUPS:
+    for i, group in enumerate(VERSION_GROUPS):
         rows = by_group.get(group)
         if rows:
-            return sorted(set(rows))
+            return sorted(with_first_move(set(rows), [by_group.get(g, []) for g in VERSION_GROUPS[i + 1:]]))
     return []
+
+
+def with_first_move(rows: set[tuple[int, int]], older: list[list[tuple[int, int]]]) -> set[tuple[int, int]]:
+    """A Pokemon met at any level must know a move (the cart builds a wild one's moves from
+    its learnset and stops the game on none). When the newest game starts the list above
+    level 1 (Scarlet / Violet's Crabrawler: Rock Smash at 5, Bubble gone), the level-1 moves
+    come from the next older game that has one the list lacks; failing that, the first row
+    moves to level 1."""
+    if not rows or min(level for level, _ in rows) <= 1:
+        return rows
+    have = {mid for _, mid in rows}
+    for group_rows in older:
+        first = {(1, mid) for level, mid in group_rows if level == 1 and mid not in have}
+        if first:
+            return rows | first
+    earliest = min(rows)
+    return (rows - {earliest}) | {(1, earliest[1])}
 
 
 def real_moves(path: Path = ROOT / "data" / "moves.lua") -> dict[int, int]:

@@ -156,3 +156,4 @@ docs/images/vending/tm_express.png
 docs/evolutions/index.html
 docs/evolutions/data.js
 tools/build_evolutions.lua
+tests/first_move_test.lua
