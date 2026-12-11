@@ -2416,4 +2416,7 @@ without the fix.
   player's own gen1recomp/options.lua: set every value a check depends on.
 - `honey_test` on Emerald / Ruby: the control item with no party reaches the cart's "There is no
   Pokemon" line, which a headless Ruby / Emerald has no ROM text for; the test counts that error
-  as the cart's path (it passes on all three carts).
+  as the cart's path (it passes on all three carts). `tms_test` on Ruby / Sapphire the same way:
+  the game words the TM's lines in the cart's font (`RS native font manifest missing` headless), so
+  the test checks what was decided (the move taught, the TM used up, Magikarp's refusal through
+  `canLearnTmItem`) when only the wording fails.
