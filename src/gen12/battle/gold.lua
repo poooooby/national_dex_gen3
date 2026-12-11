@@ -475,7 +475,48 @@ end
 -- Body Press, Foul Play, Sacred Sword) writes the stats the move reads into the slots Gold's
 -- formula reads (the move's type picks physical or special), and `mult` scales the finished
 -- number (Collision Course).
+-- A process-wide hub (Gold's battle classes outlive a load, so their wraps are made once a
+-- process) answering for the newest load still here: the same as src/gen12/battle/red.lua's.
+-- Each load's part (`own`, the handlers that hold its mechanics core) is held weakly, newest last;
+-- the load keeps it alive itself (`keep`, held by its own event listener), so a load that is gone
+-- (another game, a closed editor) is not kept alive by the battle classes, and the load before
+-- it answers again. Handlers are read through the hub; a load writes its own into `own`. State
+-- the wraps keep for one call (`from`, `mover`) is written on the hub itself.
+local function liveHub(holder, key, keep)
+  local hub = rawget(holder, key)
+  if not hub then
+    local loads = setmetatable({}, { __mode = "v" })
+    hub = setmetatable({ __loads = loads, __top = 0 }, { __index = function(self, k)
+      for i = rawget(self, "__top"), 1, -1 do
+        local own = loads[i]
+        if own then return own[k] end
+      end
+      return nil
+    end })
+    rawset(holder, key, hub)
+  end
+  local own = {}
+  local top = rawget(hub, "__top") + 1
+  rawset(hub, "__top", top)
+  rawget(hub, "__loads")[top] = own
+  keep[#keep + 1] = own
+  return hub, own
+end
+Gold._liveHub = liveHub
+
 function Gold.installSeams(mod, deps)
+  -- this load's part of the process-wide hubs below, kept alive by this load's own listener
+  local keep = {}
+  if mod.events and mod.events.on then
+    mod.events:on("battle.ended", function() local _ = keep end)
+  else
+    keep.strong = true                  -- (no event bus: kept for good by the hubs, as before)
+  end
+  local function hubFor(holder, key)
+    local hub, own = liveHub(holder, key, keep)
+    if keep.strong then rawset(hub, "__kept", keep) end
+    return hub, own
+  end
   local Damage = deps.require("src.battle.gen2.Damage")
 
   -- the formula's inputs with the stats a move reads put in place (copies: the stage tables
@@ -675,10 +716,9 @@ function Gold.installSeams(mod, deps)
   end)
 
   local Battle = deps.require("src.battle.gen2.Battle")
-  local hub = Battle.__ndxMech
-  if not hub then
-    hub = {}
-    Battle.__ndxMech = hub
+  local mechWrapped = rawget(Battle, "__ndxMech") ~= nil
+  local hub, own = hubFor(Battle, "__ndxMech")
+  if not mechWrapped then
     local movePriority, battlerTypes = Battle.movePriority, Battle.battlerTypes
     local betweenTurnEffects, useMove = Battle.betweenTurnEffects, Battle.useMove
     Battle.movePriority = function(self, moveId, ...)
@@ -784,14 +824,13 @@ function Gold.installSeams(mod, deps)
       return a, b, c
     end
   end
-  hub.log = core.log
+  own.log = core.log
   -- the recoil a Pokemon took (core "recoilTaken": White-Striped Basculin counts it): Gold's own
   -- recoil moves work it out with Effects.recoilDamage as the mover's move lands (the mover from a
   -- useMove wrap); ours go through GoldA:recoil. Once per process.
-  local rHub = rawget(Battle, "__ndxRecoil")
-  if not rHub then
-    rHub = {}
-    rawset(Battle, "__ndxRecoil", rHub)
+  local recoilWrapped = rawget(Battle, "__ndxRecoil") ~= nil
+  local rHub, rOwn = hubFor(Battle, "__ndxRecoil")
+  if not recoilWrapped then
     local okE, Effects = pcall(deps.require, "src.battle.gen2.Effects")
     if okE and type(Effects) == "table" and type(Effects.recoilDamage) == "function" then
       local recoilDamage, useMove = Effects.recoilDamage, Battle.useMove
@@ -813,10 +852,10 @@ function Gold.installSeams(mod, deps)
   end
   -- a bind's damage each turn (core "trapDamage": Binding Band), Battle:tickWrap's 1/16 made more
   -- by the trapper's item; the damage event it emitted made to match. Once per process.
-  local wHub = rawget(Battle, "__ndxTrapHub")
-  if not wHub and type(Battle.tickWrap) == "function" then
-    wHub = {}
-    rawset(Battle, "__ndxTrapHub", wHub)
+  local trapWrapped = rawget(Battle, "__ndxTrapHub") ~= nil
+  local wHub, wOwn
+  if trapWrapped or type(Battle.tickWrap) == "function" then wHub, wOwn = hubFor(Battle, "__ndxTrapHub") end
+  if wHub and not trapWrapped then
     local tickWrap = Battle.tickWrap
     Battle.tickWrap = function(self, mon, ...)
       local before = type(mon) == "table" and mon.hp
@@ -825,8 +864,8 @@ function Gold.installSeams(mod, deps)
       return r
     end
   end
-  if wHub then
-    wHub.more = function(battle, mon, before)
+  if wOwn then
+    wOwn.more = function(battle, mon, before)
       if not core.hooks.trapDamage then return end
       local A = Gold.adapter(battle, deps)
       local dealt = before - mon.hp
@@ -844,7 +883,7 @@ function Gold.installSeams(mod, deps)
       end
     end
   end
-  rHub.taken = function(battle, mon, n)
+  rOwn.taken = function(battle, mon, n)
     if type(mon) == "table" and (tonumber(n) or 0) > 0 and core.hooks.recoilTaken then
       core:fire("recoilTaken", Gold.adapter(battle, deps), mon, n)
     end
@@ -907,10 +946,10 @@ function Gold.installSeams(mod, deps)
   end
   local GATE_STATUS = { burn = "BRN", paralyze = "PAR", poison = "PSN", toxic = "TOX", sleep = "SLP",
     freeze = "FRZ", confuse = "CONFUSION" }
-  hub.corrodes = function(battle, source)
+  own.corrodes = function(battle, source)
     return core.hooks.corrodes and core:ask("corrodes", Gold.adapter(battle, deps), source) and true or false
   end
-  hub.gate = function(battle, mon, status, source, opts)
+  own.gate = function(battle, mon, status, source, opts)
     local A = Gold.adapter(battle, deps)
     -- poison from no move (Toxic Chain, Toxic Spikes, Synchronize: no type for Gold to check):
     -- a Steel or Poison type is spared, but by Corrosion
@@ -923,22 +962,22 @@ function Gold.installSeams(mod, deps)
     if type(r) == "string" and r ~= "" then A:say(r) end
     return r
   end
-  hub.trapped = function(battle, mon)
+  own.trapped = function(battle, mon)
     if not core.hooks.trapped then return nil end
     return core:ask("trapped", Gold.adapter(battle, deps), mon)
   end
-  hub.before = function(battle, attacker, defender, moveId)
+  own.before = function(battle, attacker, defender, moveId)
     if not core.hooks.beforeMove then return nil end
     local def = battle:moveDef(moveId)
     if not def then return nil end
     return core:ask("beforeMove", Gold.adapter(battle, deps), attacker, defender, def,
       (battle.copyDepth or 0) > 0)
   end
-  hub.endTurn = function(battle) core:fire("endTurn", Gold.adapter(battle, deps)) end
-  hub.noRecoil = function(battle, attacker)
+  own.endTurn = function(battle) core:fire("endTurn", Gold.adapter(battle, deps)) end
+  own.noRecoil = function(battle, attacker)
     return core.hooks.noRecoil and core:ask("noRecoil", Gold.adapter(battle, deps), attacker) or false
   end
-  hub.afterMove = function(battle, attacker, defender, moveId)
+  own.afterMove = function(battle, attacker, defender, moveId)
     if core.hooks.afterMove then
       core:fire("afterMove", Gold.adapter(battle, deps), attacker, defender, moveId)
     end
@@ -948,10 +987,9 @@ function Gold.installSeams(mod, deps)
   -- goes): Magic Guard and Poison Heal take none, Heatproof half a burn's (worked out against
   -- half its HP); Leech Seed's drain meets Liquid Ooze, Heal Block and Big Root through the heal
   -- it calls (core "noIndirect", "drainReversed", "noHeal", "drainHeal")
-  local gHub = Battle.__ndxMechResid
-  if not gHub then
-    gHub = {}
-    Battle.__ndxMechResid = gHub
+  local residWrapped = rawget(Battle, "__ndxMechResid") ~= nil
+  local gHub, gOwn = hubFor(Battle, "__ndxMechResid")
+  if not residWrapped then
     local tickStatus, tickSeed = Battle.tickStatus, Battle.tickSeedAndCurse
     Battle.tickStatus = function(self, mon, ...)
       local ok, how = false, nil
@@ -1021,7 +1059,7 @@ function Gold.installSeams(mod, deps)
       return (unpack or table.unpack)(r, 2)
     end
   end
-  gHub.spikesPlan = function(battle, mon)
+  gOwn.spikesPlan = function(battle, mon)
     local A = Gold.adapter(battle, deps)
     if (core.grounded and not core.grounded(A, mon)) or (core.hooks.hazardImmune and core:ask("hazardImmune", A, mon))
         or (core.hooks.noIndirect and core:ask("noIndirect", A, mon)) then
@@ -1030,7 +1068,7 @@ function Gold.installSeams(mod, deps)
     return A:side(mon).goldSpikes or 1
   end
   local SAND_PROOF = { SANDVEIL = true, SANDRUSH = true, SANDFORCE = true }
-  gHub.sandImmune = function(battle)
+  gOwn.sandImmune = function(battle)
     local A = Gold.adapter(battle, deps)
     local out = {}
     for _, mon in ipairs({ battle.player, battle.enemy }) do
@@ -1058,7 +1096,7 @@ function Gold.installSeams(mod, deps)
       return hitCount(effect, random, ...)
     end
   end
-  gHub.multiHit = function()
+  gOwn.multiHit = function()
     local A = core.moverAdapter
     local u = A and A.gen == 2 and A:field().mover
     if not u then return nil end
@@ -1089,11 +1127,11 @@ function Gold.installSeams(mod, deps)
       return rec
     end
   end
-  gHub.anchored = function(battle, mon)
+  gOwn.anchored = function(battle, mon)
     local A = Gold.adapter(battle, deps)
     return core.hooks.noForceSwitch and core:ask("noForceSwitch", A, mon) or false
   end
-  gHub.statusPlan = function(battle, mon)
+  gOwn.statusPlan = function(battle, mon)
     local A = Gold.adapter(battle, deps)
     local s, id = A:status(mon), core.abilityOf and core.abilityOf(A, mon)
     if (core.hooks.noIndirect and core:ask("noIndirect", A, mon)) or (id == "POISONHEAL" and (s == "PSN" or s == "TOX")) then
@@ -1102,7 +1140,7 @@ function Gold.installSeams(mod, deps)
     if id == "HEATPROOF" and s == "BRN" then return "half" end
     return nil
   end
-  gHub.seedPlan = function(battle, mon)
+  gOwn.seedPlan = function(battle, mon)
     local A = Gold.adapter(battle, deps)
     if core.hooks.noIndirect and core:ask("noIndirect", A, mon) then return "skip" end
     if not battle:volatile(mon).leechSeed then return nil end

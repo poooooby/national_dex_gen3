@@ -397,8 +397,7 @@ return function(mod)
       end
     end
   end
-  -- two steps of the game.ready install below, kept out of its body (a Lua function can hold no
-  -- more than 60 upvalues, and it is at the limit)
+  -- two parts of the game.ready steps below
   -- what ends a form (the PC, the Day Care, night, a freeze) and the battle's side of it
   local function installFormChanges()
     if not (FormChanges and not inEditor) then return end
@@ -448,17 +447,11 @@ return function(mod)
     end)
     if not okForms then mod.log:warn("the Pokedex FORMS page is off: %s", tostring(formsErr)) end
   end
-  -- Priority 1: before every game.ready listener at the default priority. A mod that snapshots
-  -- game data on game.ready (Kanto Gear builds its species, move and type-name tables then,
-  -- over 1..Dex.NATIONAL_MAX) must already see everything this mod changes: the National Dex
-  -- repairs, the new moves' names, the Fairy type (Types.ID.FAIRY) and the real abilities.
-  -- Gen3Compat applied the registries and registered its reload hook while mods loaded, before
-  -- game.ready, so nothing here waits on it; a later reload is repaired by the hooks these
-  -- installs register.
-  mod.events:on("game.ready", function(ev)
-    fixups.install(ev and ev.game or mod.game)
-    -- "frlg" | "rse" | "rs" | nil: the screens patched below differ by family
-    local family = gameFamily()
+  -- The game.ready install below, in steps run in this order (a Lua function can hold no more
+  -- than 60 upvalues: each step names only the modules it installs; tests/upvalue_test.lua keeps
+  -- every function well under the cap)
+  -- game.ready, step 1: the new moves: their names and texts, animations, Modern Moves and the TMs
+  local function installMoves(family)
     -- the new moves' names, texts, contest rows and animations (src/moves.lua); before the
     -- Fairy type, which retypes the Fairy ones by name
     if NewMoves then
@@ -481,6 +474,9 @@ return function(mod)
     end
     installModern()
     installTms()
+  end
+  -- game.ready, step 2: the battle: move mechanics and rules, abilities, field moves, held items, Move Split
+  local function installBattle()
     -- the new moves' mechanics Gen 3 lacks (src/move_effects.lua)
     if MoveEffects then
       local okFx, fxErr = pcall(MoveEffects.install, { moves = registeredMoves, require = require, log = mod.log })
@@ -554,6 +550,9 @@ return function(mod)
         classes = read("data/move_split.lua") or {}, enabled = function() return splitOn end })
       if not okSp then mod.log:warn("move split is off: %s", tostring(spErr)) end
     end
+  end
+  -- game.ready, step 3: the Fairy type, animations for every species, the Pokedex screens, breeding
+  local function installTypesAndDex(family)
     -- the Fairy type (src/types.lua): after the repairs, so National numbers resolve to this
     -- mod's slots and its reload hook runs after theirs
     if FairyTypes then
@@ -634,6 +633,9 @@ return function(mod)
       local raw = type(m) == "table" and (m.item or m.heldItem)
       return r ~= nil and raw ~= nil and tonumber(raw) == tonumber(r.index)
     end)
+  end
+  -- game.ready, step 4: items, forms, the FORMS page, cries and shops
+  local function installItemsAndForms()
     -- (one icon source for every item drawn here: ItemArt wraps the Bag once. It is asked on every
     -- item icon drawn, every frame of the Bag or a shop: the three sources each make their pictures
     -- once and keep them, so they are merged once too)
@@ -666,6 +668,9 @@ return function(mod)
     DexSync.install(function() return opt("register_owned", true) ~= false end, mod.log)
     CryArt.install(mod, read, cryAliases)
     Shops.install(read("data/shops.lua") or {}, Species.itemIndex(mod), currentGame, mod.log)
+  end
+  -- game.ready, step 5: the Summary's Dynamax marks, type badges, Stat Hints and OmniUI
+  local function installBattleScreens(family)
     -- the Dynamax marks on the summary (src/dynamax_summary.lua): after TypeIcons, which rebuilds
     -- Emerald's and Ruby / Sapphire's summary draw
     if Dynamax and DynamaxSummary then
@@ -761,6 +766,23 @@ return function(mod)
       end)
       if not okO then mod.log:warn("OmniUI hookup failed: %s", tostring(err)) end
     end
+  end
+  -- Priority 1: before every game.ready listener at the default priority. A mod that snapshots
+  -- game data on game.ready (Kanto Gear builds its species, move and type-name tables then,
+  -- over 1..Dex.NATIONAL_MAX) must already see everything this mod changes: the National Dex
+  -- repairs, the new moves' names, the Fairy type (Types.ID.FAIRY) and the real abilities.
+  -- Gen3Compat applied the registries and registered its reload hook while mods loaded, before
+  -- game.ready, so nothing here waits on it; a later reload is repaired by the hooks these
+  -- installs register.
+  mod.events:on("game.ready", function(ev)
+    fixups.install(ev and ev.game or mod.game)
+    -- "frlg" | "rse" | "rs" | nil: the screens patched below differ by family
+    local family = gameFamily()
+    installMoves(family)
+    installBattle()
+    installTypesAndDex(family)
+    installItemsAndForms()
+    installBattleScreens(family)
   end, 1)
 
   -- art providers are asked about forms too, by their own id and slot

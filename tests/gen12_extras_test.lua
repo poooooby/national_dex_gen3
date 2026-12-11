@@ -73,7 +73,7 @@ end
 
 -- a newer load of the process-wide wraps' handlers (a game switch, the save editor), on a mod
 -- whose event bus is only this function's: gone once it returns (src/gen12/art.lua's cry hub,
--- src/gen12/battle/red.lua's mechanics hubs). handlers(gen): what the hubs answer now.
+-- src/gen12/battle/red.lua's and gold.lua's mechanics hubs). handlers(gen): what the hubs answer now.
 local function handlers(gen)
   local h = { cry = require("src.core.Sound").__ndxGen12Cry.handler }
   if gen == 1 then
@@ -81,6 +81,13 @@ local function handlers(gen)
     h.endTurn = require("src.battle.BattleState").__ndxMech.endTurn
     h.skip = require("src.battle.BattleState").__ndxRecoil.skip
     h.afterSeed = require("src.battle.Status").__ndxMech.afterSeed
+  else
+    local Battle = require("src.battle.gen2.Battle")
+    h.gate = Battle.__ndxMech.gate
+    h.endTurn = Battle.__ndxMech.endTurn
+    h.taken = Battle.__ndxRecoil.taken
+    h.statusPlan = Battle.__ndxMechResid.statusPlan
+    h.more = rawget(Battle, "__ndxTrapHub") and Battle.__ndxTrapHub.more or nil
   end
   return h
 end
@@ -93,6 +100,9 @@ local function briefLoad(gen, live)
   H.module("src/gen12/art.lua").installCries({ mod = fake, require = require, species = { byId = {} } })
   if gen == 1 then
     H.module("src/gen12/battle/red.lua").installSeams(fake, { require = require, core = { hooks = {} } })
+  else
+    H.module("src/gen12/battle/gold.lua").installSeams(fake, { require = require, core = { hooks = {} },
+      types = {} })
   end
   local n = 0
   for k, fn in pairs(handlers(gen)) do
@@ -655,7 +665,9 @@ for _, version in ipairs(H.versions()) do
   do
     local live = handlers(gen)
     local n = briefLoad(gen, live)
-    T.eq(n, gen == 1 and 5 or 1, version .. ": a newer load's handlers answer while it is here")
+    local want = 0
+    for _ in pairs(live) do want = want + 1 end
+    T.eq(n, want, version .. ": a newer load's handlers answer while it is here (all " .. want .. ")")
     collectgarbage("collect"); collectgarbage("collect")
     local back, total = 0, 0
     for k, fn in pairs(handlers(gen)) do

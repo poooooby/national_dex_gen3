@@ -2379,9 +2379,12 @@ without the fix.
   save editor, which sets GameVersion before it loads mods) with `currentGame()` /
   `movesFamily()`; `slotById` (species and forms) and one forms-only `formSlotById`; data files read
   once (`moveRows`, `tmRows`, `readOnce` for abilities / form_changes / move_flags; `fairyData()`
-  stays a fresh read because it writes into the moves). The `game.ready` handler sits at 59 of
-  LuaJIT's 60 upvalues: new work goes into a named function defined before it, as
-  `installFormChanges()` / `installDexForms()` are.
+  stays a fresh read because it writes into the moves). The `game.ready` handler is five steps
+  (`installMoves`, `installBattle`, `installTypesAndDex`, `installItemsAndForms`,
+  `installBattleScreens`), each a named function above it, run in that order; it had reached 59 of
+  LuaJIT's 60 upvalues as one body. New work goes into the step it belongs to.
+  `tests/upvalue_test.lua` fails when any function in main.lua, options.lua, src/ or data/ holds
+  more than 50 (the most today: the vending screen's draw, 49).
 - **Moves' summary texts** (`src/moves.lua`): the `SummaryData.moveDescription` wrap reads
   `SummaryData.__ndxMovesHub` (rows + family), which every install refreshes.
 - **Foes and partner** (`src/abilities.lua`): `RealAbilities.foesOf(ad, b)` / `partnerOf(ad, b)`
@@ -2397,8 +2400,9 @@ without the fix.
   battle end / load.
 - **Hubs that let an old load go**: Day & Night (`hub.ref`, weak), Red's mechanics hubs
   (`liveHub` in src/gen12/battle/red.lua: `StatusRegistry`, `BattleState`, `Status`), Gold's
-  `Sound.__ndxGen12Cry`. Not yet: Gold's `Battle.__ndxMech` / `__ndxRecoil` / `__ndxMechResid` and
-  `SummaryMenu.__ndxInfo`.
+  `Sound.__ndxGen12Cry`, Gold's battle hubs (`Gold._liveHub` in src/gen12/battle/gold.lua:
+  `Battle.__ndxMech`, `__ndxRecoil`, `__ndxTrapHub`, `__ndxMechResid`; per-call state `from` /
+  `mover` stays on the hub). Not yet: `SummaryMenu.__ndxInfo` (src/gen12/summary.lua).
 - **Per frame**: Dynamax marks (`pcMark`, `moduleOf`), the vending screen's input, the choice pages
   (layout kept as `c.sheet` per window size / theme / count; texts per value), the FORMS page
   (`drawPage`, `drawGrid` laid out once per list), `F.noteText` cached per value, Gen 1/2 Summary
@@ -2410,5 +2414,6 @@ without the fix.
   forms_change / gen12_extras; Pokedex order equality in forms_test; edge cases in move_gaps /
   doubles / held_items; editor_stock takes `[game]`. Tests that leave an option unset read the
   player's own gen1recomp/options.lua: set every value a check depends on.
-- `honey_test emerald` errors in the engine (`gText_ThereIsNoPokemon` not in the script cache) at
-  HEAD too: a headless limit, not ours.
+- `honey_test` on Emerald / Ruby: the control item with no party reaches the cart's "There is no
+  Pokemon" line, which a headless Ruby / Emerald has no ROM text for; the test counts that error
+  as the cart's path (it passes on all three carts).

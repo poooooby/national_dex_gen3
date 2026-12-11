@@ -204,3 +204,4 @@ tests/gen12_shedinja_test.lua
 docs/plans/gen12-successor.md
 tests/item_art_test.lua
 tests/gen12_summary_test.lua
+tests/upvalue_test.lua
