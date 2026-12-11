@@ -162,6 +162,8 @@ local rules = {
   { base = "PALAFIN", form = "PALAFIN_HERO", scope = "battle", fx = { "glow", colour = { 0.32, 0.62, 1.00 }, grow = 1 }, change = { ability = "ZERO_TO_HERO" } },
   { base = "EISCUE", form = "EISCUE_NOICE", scope = "battle", fx = { "shatter", colour = { 0.78, 0.95, 1.00 } }, change = { ability = "ICE_FACE" } },
   { base = "MIMIKYU", form = "MIMIKYU_BUSTED", scope = "battle", fx = { "snap" }, change = { ability = "DISGUISE" } },
+  -- (crystals close round it, burst, and it stands in a rainbow shine: src/forms/fx.lua "tera")
+  { base = "TERAPAGOS", form = "TERAPAGOS_TERASTAL", scope = "battle", fx = { "tera" }, change = { ability = "TERA_SHIFT" }, hp = true },
 }
 
 -- Burmy: its cloak is made of the ground it last battled on

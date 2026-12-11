@@ -209,4 +209,5 @@ return {
   { slug = "dragon-memory", id = "DRAGON_MEMORY", index = 1502, name = "DRAGN MEMORY", price = 3000, desc = "Makes SILVALLY a\nDragon type.", desc2 = "MAKES SILVALLY A<NEXT>DRAGON TYPE.", effect = { text = "Makes SILVALLY a Dragon type.", kind = "form" }, icon = 202 },
   { slug = "dark-memory", id = "DARK_MEMORY", index = 1503, name = "DARK MEMORY", price = 3000, desc = "Makes SILVALLY a\nDark type.", desc2 = "MAKES SILVALLY A<NEXT>DARK TYPE.", effect = { text = "Makes SILVALLY a Dark type.", kind = "form" }, icon = 203 },
   { slug = "fairy-memory", id = "FAIRY_MEMORY", index = 1504, name = "FAIRY MEMORY", price = 3000, desc = "Makes SILVALLY a\nFairy type.", desc2 = "MAKES SILVALLY A<NEXT>FAIRY TYPE.", effect = { text = "Makes SILVALLY a Fairy type.", kind = "form" }, icon = 204 },
+  { slug = "honey", id = "HONEY", index = 1505, name = "HONEY", price = 300, desc = "Sweet honey that\nlures wild\nPOKeMON.", desc2 = "Sweet honey that<NEXT>lures wild #MON.", effect = { text = "Sweet honey that lures wild POKeMON.", kind = "plain" }, icon = 205 },
 }

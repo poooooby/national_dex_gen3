@@ -179,6 +179,7 @@ return {
   ["tauros-paldea-aqua-breed"] = "10252.png",
   ["tauros-paldea-blaze-breed"] = "10251.png",
   ["tauros-paldea-combat-breed"] = "10250.png",
+  ["terapagos-terastal"] = "10276.png",
   ["thundurus-therian"] = "10020.png",
   ["tornadus-therian"] = "10019.png",
   ["typhlosion-hisui"] = "10233.png",

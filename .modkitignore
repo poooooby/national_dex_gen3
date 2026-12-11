@@ -186,3 +186,8 @@ tests/gen12_gen10_test.lua
 docs/pokemon/gen10.md
 tests/first_move_test.lua
 tests/type_icons_test.lua
+tools/build_tera_fx.py
+tests/honey_test.lua
+tests/drivers/tera_probe.lua
+tests/drivers/illusion_probe.lua
+tests/drivers/abilities_last_probe.lua

@@ -75,14 +75,14 @@
 
 - Type: Normal
 - Ability: Run Away / Keen Eye
-- Hidden ability: Compoundeyes
+- Hidden ability: Analytic
 - Learnset: 1 Tackle · 3 Leer · 6 Bite · 8 Bide · 11 Detect · 13 Sand-Attack · 16 Crunch · 18 Hypnosis · 21 Super Fang · 23 Belly Drum · 26 Focus Energy · 28 Work Up · 31 Hyper Fang · 33 Nasty Plot · 36 Mean Look · 38 Baton Pass · 41 Slam
 
 ### #505 Watchog
 
 - Type: Normal
 - Ability: Illuminate / Keen Eye
-- Hidden ability: Compoundeyes
+- Hidden ability: Analytic
 - Learnset: 1 Tackle · 1 Leer · 1 Bite · 1 Low Kick · 1 Confuse Ray · 1 Rototiller · 3 Leer · 6 Bite · 8 Bide · 11 Detect · 13 Sand-Attack · 16 Crunch · 18 Hypnosis · 22 Super Fang · 25 Belly Drum · 29 Focus Energy · 32 Psych Up · 36 Hyper Fang · 39 Nasty Plot · 43 Mean Look · 46 Baton Pass · 50 Slam
 
 ### #506 Lillipup
@@ -532,13 +532,13 @@
 ### #570 Zorua
 
 - Type: Dark
-- Ability: Color Change
+- Ability: Illusion
 - Learnset: 1 Scratch · 1 Leer · 4 Torment · 8 Hone Claws · 12 Fury Swipes · 16 Scary Face · 20 Taunt · 24 Knock Off · 28 Fake Tears · 32 Agility · 36 Imprison · 40 Night Daze · 44 Nasty Plot · 48 Foul Play
 
 ### #571 Zoroark
 
 - Type: Dark
-- Ability: Color Change
+- Ability: Illusion
 - Learnset: 1 Scratch · 1 Leer · 1 Torment · 1 U-Turn · 1 Night Slash · 1 Hone Claws · 12 Fury Swipes · 20 Taunt · 24 Knock Off · 28 Fake Tears · 34 Agility · 40 Imprison · 46 Night Daze · 52 Nasty Plot · 58 Foul Play
 
 ### #572 Minccino
@@ -772,14 +772,14 @@
 
 - Type: Psychic
 - Ability: Telepathy / Synchronize
-- Hidden ability: Compoundeyes
+- Hidden ability: Analytic
 - Learnset: 1 Growl · 1 Confusion · 6 Imprison · 12 Teleport · 18 Psybeam · 24 Guard Split · 24 Power Split · 30 Headbutt · 36 Zen Headbutt · 43 Recover · 48 Calm Mind · 54 Wonder Room · 60 Psychic
 
 ### #606 Beheeyem
 
 - Type: Psychic
 - Ability: Telepathy / Synchronize
-- Hidden ability: Compoundeyes
+- Hidden ability: Analytic
 - Learnset: 1 Growl · 1 Confusion · 1 Teleport · 1 Imprison · 1 Psychic Terrain · 18 Psybeam · 24 Guard Split · 24 Power Split · 30 Headbutt · 36 Zen Headbutt · 45 Recover · 52 Calm Mind · 60 Wonder Room · 68 Psychic
 
 ### #607 Litwick

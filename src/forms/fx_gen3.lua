@@ -36,6 +36,47 @@ local function sound(cue)
 end
 X.sound = sound
 
+-- Tera Shift's cues: the animation pack's recordings (Lucidious89's plugin plays Saint7 and Sword2),
+-- else the cart's own sound
+local TERA_SOUNDS = {
+  start = { "NDX_ESS_SAINT7_V80_P100", "SE_SHINY" },
+  crystal = { "NDX_ESS_SWORD1_V100_P80", "SE_ICE_CRACK" },
+  burst = { "NDX_ESS_ICE8_V100_P110", "SE_ICE_BREAK" },
+}
+local function teraSound(cue)
+  local pair = TERA_SOUNDS[cue]
+  if not pair then return end
+  if state.packSound then
+    local ok, played = pcall(state.packSound, pair[1])
+    if ok and played then return end
+  end
+  local Ids, Audio = req(state.require, "src.core.game3.se_ids"), req(state.require, "src.core.game3.audio")
+  local id = Ids and Ids[pair[2]]
+  if id and Audio and Audio.playSe then pcall(Audio.playSe, id) end
+end
+
+-- Tera Shift's pictures (assets/forms/tera.png, data/tera_fx.lua), loaded the first time one plays
+local function teraArt()
+  local t = state.tera
+  if not (t and t.cells) then return nil end
+  if t.image == nil then
+    t.image = false
+    local ok, im = pcall(love.graphics.newImage, tostring(state.path) .. "/assets/forms/tera.png")
+    if ok and im then
+      im:setFilter("linear", "linear")
+      t.image = im
+      t.quads = {}
+      for name, c in pairs(t.cells) do
+        t.quads[name] = love.graphics.newQuad(c.x, c.y, c.w, c.h, t.width, t.height)
+      end
+    end
+  end
+  return t.image and t or nil
+end
+-- (Essentials pixels -> battle pixels: the crystals, about 46 px across, close round a Pokemon's
+-- picture as the plugin's do; at the animation pack's 0.375 they buried the field)
+X.TERA_SCALE = 0.14
+
 -- the type a rule's "TYPE" colour means: the form's own (ARCEUS_FIRE, SILVALLY_WATER)
 local function typeOf(rule, toForm)
   local id = tostring(rule and rule.form or "")
@@ -69,6 +110,8 @@ end
 function X.install(opts)
   local require = opts.require
   state.Fx, state.reveal, state.require = opts.Fx, opts.reveal, require
+  state.path, state.packSound = opts.path, opts.packSound
+  if type(opts.tera) == "table" and state.tera ~= opts.tera then state.tera = opts.tera end
   state.queue, state.played = {}, {}
   local AnimTasks = req(require, "src.core.game3.battle.anim_tasks")
   local Anim = req(require, "src.core.game3.battle.anim")
@@ -83,11 +126,48 @@ function X.install(opts)
     if p then for _, k in ipairs(KEEP) do p[k] = st.keep[k] end end
   end
 
+  -- a picture of Tera Shift's, its middle `dx, dy` Essentials pixels from the battler's, at k
+  local function teraCell(art, name, cx, cy, dx, dy, k, a, rot)
+    local cell, q = art.cells[name], art.quads[name]
+    if not (cell and q) or a <= 0 or k <= 0 then return end
+    local S = X.TERA_SCALE
+    local s = S * cell.scale * k
+    love.graphics.setColor(1, 1, 1, a)
+    love.graphics.draw(art.image, q, cx + (dx + cell.ox * k) * S, cy + (dy + cell.oy * k) * S, rot or 0, s, s,
+      cell.w / 2, cell.h / 2)
+  end
+  local function drawTera(st, c)
+    local art = teraArt()
+    local L = Fx.teraLayers(st.spec, st.frame, st.layers)
+    st.layers = L
+    local G = love.graphics
+    if art then
+      teraCell(art, "icon", c.x, c.y, 0, 0, L.iconK, L.iconA)
+      for i = 1, 3 do
+        local k = L.crystal[i]
+        if k > 0 then teraCell(art, "crystal" .. i, c.x, c.y, L.shake / X.TERA_SCALE, 0, k, 1) end
+      end
+      for i = 1, Fx.TERA.shards do
+        local dx, dy, rot, k, a = Fx.teraShard(st.spec, st.frame, i)
+        if dx then teraCell(art, "shard", c.x, c.y, dx, dy, k, a, rot) end
+      end
+      -- (drawn over, not added: added, the rainbow went white on a bright field)
+      if L.shineA > 0 then teraCell(art, "shine", c.x, c.y, 0, 0, L.shineK, L.shineA * 0.85, L.shineRot) end
+      if L.pulseA > 0 then teraCell(art, "pulse", c.x, c.y, 0, 0, L.pulseK, L.pulseA) end
+    end
+    if L.flash > 0 then
+      G.setColor(1, 1, 1, L.flash)
+      G.rectangle("fill", -64, -64, 368, 288)
+    end
+    G.setColor(1, 1, 1, 1)
+  end
+
   local function draw(t)
     local st = t._ndxFx
     if not (st and hasLove) then return end
     local c = st.centre
     if not c then return end
+    if st.spec.kind == "tera" then return drawTera(st, c) end
     local G = love.graphics
     local col = st.spec.colour
     for i = 1, Fx.SPARKS do
@@ -115,9 +195,14 @@ function X.install(opts)
       st.centre = okC and type(c) == "table" and c or nil
       t._ndxFx = st
       t.draw, t.z = draw, (Anim.Z and Anim.Z.FRONT) or 150
-      if st.spec.sound and not Anim._headless then pcall(sound, st.spec.sound) end
+      if st.spec.sound and st.spec.kind ~= "tera" and not Anim._headless then pcall(sound, st.spec.sound) end
     end
     st.frame = st.frame + 1
+    if st.spec.kind == "tera" and not Anim._headless then
+      for _, cue in ipairs(Fx.TERA.sounds) do
+        if cue[1] == st.frame then teraSound(cue[2]) end
+      end
+    end
     local spec, p = st.spec, st.p
     if not st.swapped and Fx.swapped(spec, st.frame) then
       st.swapped = true

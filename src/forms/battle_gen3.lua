@@ -86,6 +86,11 @@ local function setOwnHp(b, set, max, hp)
   if not ok or done == false then mon.maxHp, mon.hp = max, hp end
   if b.maxHp ~= nil then b.maxHp = mon.maxHp end
   if b.hp ~= nil then b.hp = mon.hp end
+  -- (the HP box draws the battle's display copy of these: B.reveal brings it up to date)
+  if b.id ~= nil then
+    state.hpShown = state.hpShown or {}
+    state.hpShown[tonumber(b.id) or b.id] = b
+  end
 end
 
 -- opts.keepAbility: the form is its ability's doing (Stance Change), so the ability stays;
@@ -232,6 +237,16 @@ function B.reveal(id, crySlot)
   local require = state.require
   local Anim = req(require, "src.core.game3.battle.anim")
   if Anim and Anim.setShown and not Anim._headless then pcall(Anim.setShown, tonumber(id), nil) end
+  -- a form with HP of its own: the box shows its new numbers with the new picture
+  local b = state.hpShown and state.hpShown[tonumber(id)]
+  if b then
+    state.hpShown[tonumber(id)] = nil
+    local ok, p = pcall(function() return Anim and Anim.present and Anim.present(tonumber(id)) end)
+    if ok and type(p) == "table" and b.mon then
+      p.displayHp = tonumber(b.mon.hp) or p.displayHp
+      p.displayMaxHp = tonumber(b.mon.maxHp) or p.displayMaxHp
+    end
+  end
   if crySlot then
     local Audio = req(require, "src.core.game3.audio")
     if Audio and Audio.playCry then pcall(Audio.playCry, tonumber(crySlot)) end

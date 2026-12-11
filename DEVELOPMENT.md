@@ -741,11 +741,18 @@ most gaps; keep to these when adding a mechanic:
 ## Abilities (Gen 3)
 
 - `tools/build_abilities.py` `IMPLEMENTED` (append-only: a Pokemon's ability pair is by id) writes
-  `data/abilities.lua`; the ids run 78-255, so check nothing keeps an ability id in a byte before
-  adding one past 255.
+  `data/abilities.lua`. Run it onto a COPY of the shipped file (`--out <copy>`, then compare every
+  id): a fresh `--out` renumbers saved ids. The ids run 78-298 (298 Tera Shell, a form's only). Past 255 is safe where they live:
+  the live species pairs (`P._abilities`, set by src/abilities.lua) and a Pokemon's own `ability`
+  (the Ability Patch) are Lua numbers in saves that serialize the mon tables whole. The engine's
+  species schema caps a record's `abilities` at 255, which is why the REGISTERED records keep the
+  Gen 3 fallback ids. Every newer ability a Pokemon here has is real since 2026-12-10, Honey
+  Gather included (`src/honey.lua`, below); `hidden_ability.lua` refreshes patched Pokemon on `save.loaded`, so an
+  old save's stand-in becomes the real one.
   `src/abilities.lua` gives each its number, name, text and the species' pairs, answers
-  `abilityOf` by species and slot, and acts for its 52 (header).
-- `src/abilities_more.lua` acts for the other 126, on the same seams plus a few more (its header
+  `abilityOf` by species and slot (`RealAbilities.keyOf(b)`: the same without an adapter), and acts
+  for its 52 (header).
+- `src/abilities_more.lua` acts for the other 166, on the same seams plus a few more (its header
   lists them): `battle.damage` / `battle.crit` / `battle.accuracy` / `battle.turn_order` hooks
   at load; on game.ready wraps of `Adapter.new` (abilityOf for Neutralizing Gas and Mold
   Breaker's whole move, canApplyStatus guards and Corrosion, applyHpLoss + sayText for Magic
@@ -758,6 +765,35 @@ most gaps; keep to these when adding a mechanic:
   items' core (`itemSuppressed`, `gluttony`, `ripen`, `ateBerry`, `noIndirect`). Process-wide
   wraps read the newest install through `Abilities.__ndxMoreHub`. It also sets
   `MoveField.startTerrain` / `MoveField.noIndirect` (Stealth Rock) and `MoveRules.weightScale`.
+- The last forty (2026-12-10), where they sit: Magic Bounce sets the cart's `expMagicCoat` on its
+  holder for the one move (resolveMove wrap; the bounce line is swapped in sayText); Mirror Armor
+  sends a drop to `hub.mover` (the battler whose move is resolving) and turns Intimidate back in
+  the runIntimidate wrap; Poison Heal is the poison chip's message id (heal, then drop the loss);
+  Stalwart / Propeller Tail wrap `Engine.resolveTarget` with the foe side's Follow Me cleared and
+  `hub.noRod` making Lightning Rod answer nil; Commander hides Tatsugiri with
+  `semiInvulnerable = "VANISHED"` (re-set each end of turn) and skips its moves in resolveMove;
+  Imposter calls the cart's `Special.transform`; Tera Shift is a real form change (`C.form` to
+  `TERAPAGOS_TERASTAL`, slot 1288, battle-only, rule scope `battle`, `hp = true`, effect `tera`)
+  marked `__ndxAbTeraShell` so it runs once; the form's ability is TERA_SHELL (forms table of
+  data/abilities.lua), the damage check takes TERA_SHELL or a marked TERA_SHIFT; Receiver / Power of Alchemy and Commander's release ride
+  `battle.fainted`, Ball Fetch `battle.ball_thrown`.
+- Honey (`src/honey.lua`, held item 1505 HONEY, kind `plain` in tools/build_held.py, price 300 by
+  `PRICE_OVERRIDES`): Honey Gather wraps `Prize.pickup` once per run (hub `Prize.__ndxHoney`, the
+  newest install's `gather`), after the cart's Pickup, skipped where `rules.noPickup` (Battle Pike):
+  each Pokemon with HONEY_GATHER (`RealAbilities.keyOf`) holding nothing finds it at
+  ceil(level / 10) x 5 %. Use from the Bag: an `item.use` wrap (at load) answers HONEY with
+  `ItemUse.setUpOnFieldCallback` + `"on_field"`, so the Bag closes and the field plays Sweet Scent
+  (`FieldEffects.startSweetScent` -> `Field.finishSweetScent`). Gen 1/2: the item exists (Gold text
+  in tools/gold_text.json) but does nothing, and Honey Gather is swapped for Pickup. Test
+  `tests/honey_test.lua [game]`.
+- Illusion changes only what is shown. `State.makeBattler` / `State.new` wraps set
+  `b.__ndxAbIllusion = { species, name }` (the last party member that can battle, never itself),
+  `State.displayName` answers the name, and a `Ui.draw` wrap lends the disguise's species to the
+  battlers for the draw (nothing done unless the battle has an illusion: no per-frame garbage).
+  The battler's own species stays for everything else (Exp., items, `abilityOf`). A damaging hit
+  sets it `false` and clears the battle menu's cached "What will ... do?" (`Ui._promptFor`). Pictures
+  another mod draws outside `Ui.draw` show the real Pokemon. Driver `tests/drivers/illusion_probe.lua`
+  (Zoroark leading a Bulbasaur; Emerald and FireRed 0 failures 2026-12-10).
 - Forms that change in battle have no registered slot: their stats go on `__ndxStat` (computed
   from hand-written base stats with the Pokemon's IVs, EVs, level and nature), which move_rules'
   Damage.calc wrap and `RealAbilities.effectiveSpeed` read; the picture stays.
@@ -1993,6 +2029,17 @@ whole), and none of this was run in a live game yet.
   scene runs on the clock, not on frames. Its `render.hud` wrap has priority 1000 (the highest
   runs first and draws last): at 0, WoobleSpritePack's party screen, drawn from its own `render.hud` wrap,
   covered the whole scene. Night, PC and Day Care reverts play nothing.
+- `tera` (2026-12-10, Tera Shift only): pictures from Lucidious89's [DBK] Terastallization plugin,
+  packed by `tools/build_tera_fx.py --pack <plugin folder>` into `assets/forms/tera.png` (half
+  size) + `data/tera_fx.lua` (cells, Essentials offsets). `Fx.TERA` holds the frame marks (jewel,
+  three crystal pops, closed, flash, shards, shine, pulse, sound cues); `Fx.teraLayers` /
+  `Fx.teraShard` give each layer's size and opacity. fx_gen3 draws them at `X.TERA_SCALE` (0.14:
+  Essentials pixels against the battle's) round the battler, the shine with ordinary alpha (added
+  light washed the field out); sounds are the packed ESS recordings (`state.packSound`, main.lua)
+  with cart SEs as the fallback. Driver `tests/drivers/tera_probe.lua` (Emerald, FireRed 0
+  failures, frames looked at). The HP box draws the battle's display copy
+  (`Anim.present(id).displayHp` / `displayMaxHp`), so `setOwnHp` marks the battler and `B.reveal`
+  copies its new numbers there at the swap (any `hp = true` form, either way).
 - Not built: Red to Crystal (battle and field), and a form put on at the battle's start without a
   line (Crowned Zacian, a battle form coming back in).
 - Tests: the last section of `tests/forms_change_test.lua`; driver `tests/drivers/forms_fx_probe.lua`

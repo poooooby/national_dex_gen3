@@ -1257,5 +1257,6 @@ return {
   IRON_BOULDER = { dex = 1022, slot = 1086, pokedex = 1.5, standing = 1.5, art = 1.5, width = 1.787 },
   IRON_CROWN = { dex = 1023, slot = 1087, pokedex = 1.6, standing = 1.6, art = 1.62, width = 0.9 },
   TERAPAGOS = { dex = 1024, slot = 1088, pokedex = 0.2, standing = 0.2, art = 0.255, width = 0.218 },
+  TERAPAGOS_TERASTAL = { dex = 1024, slot = 1288, pokedex = 0.3, standing = 0.3, art = 0.391, width = 0.436 },
   PECHARUNT = { dex = 1025, slot = 1089, pokedex = 0.3, standing = 0.3, art = 0.346, width = 0.261 },
 }

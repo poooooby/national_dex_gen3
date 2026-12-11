@@ -90,14 +90,14 @@
 
 - Type: Normal
 - Ability: Simple / Unaware
-- Hidden ability: Speed Boost
+- Hidden ability: Moody
 - Learnset: 1 Tackle · 1 Growl · 5 Defense Curl · 9 Rollout · 13 Headbutt · 17 Taunt · 21 Yawn · 25 Crunch · 29 Take Down · 33 Super Fang · 37 Swords Dance · 41 Amnesia · 45 Superpower · 49 Curse
 
 ### #400 Bibarel
 
 - Type: Normal / Water
 - Ability: Simple / Unaware
-- Hidden ability: Speed Boost
+- Hidden ability: Moody
 - Learnset: 1 Tackle · 1 Growl · 1 Water Gun · 1 Aqua Jet · 5 Defense Curl · 9 Rollout · 13 Headbutt · 18 Taunt · 23 Yawn · 28 Crunch · 33 Take Down · 38 Super Fang · 43 Swords Dance · 48 Amnesia · 53 Superpower · 58 Curse
 
 ### #401 Kricketot
@@ -270,14 +270,14 @@
 
 - Type: Ghost / Flying
 - Ability: Aftermath / Unburden
-- Hidden ability: Guts
+- Hidden ability: Flare Boost
 - Learnset: 1 Minimize · 1 Astonish · 4 Gust · 8 Focus Energy · 12 Payback · 16 Hex · 20 Shadow Ball · 24 Stockpile · 24 Spit Up · 24 Swallow · 29 Selfdestruct · 32 Destiny Bond · 36 Baton Pass · 40 Tailwind · 44 Explosion
 
 ### #426 Drifblim
 
 - Type: Ghost / Flying
 - Ability: Aftermath / Unburden
-- Hidden ability: Guts
+- Hidden ability: Flare Boost
 - Learnset: 1 Gust · 1 Minimize · 1 Focus Energy · 1 Astonish · 1 Phantom Force · 1 Strength Sap · 12 Payback · 16 Hex · 20 Shadow Ball · 24 Stockpile · 24 Spit Up · 24 Swallow · 31 Selfdestruct · 36 Destiny Bond · 42 Baton Pass · 48 Tailwind · 54 Explosion
 
 ### #427 Buneary
@@ -373,7 +373,7 @@
 
 - Type: Normal
 - Ability: Natural Cure / Serene Grace
-- Hidden ability: Shell Armor
+- Hidden ability: Friend Guard
 - Learnset: 1 Pound · 1 Copycat · 4 Defense Curl · 8 Sweet Kiss · 12 Disarming Voice · 16 Covet · 20 Charm
 
 ### #441 Chatot
@@ -526,7 +526,7 @@
 
 - Type: Electric / Steel
 - Ability: Magnet Pull / Sturdy
-- Hidden ability: Compoundeyes
+- Hidden ability: Analytic
 - Learnset: 1 Tackle · 1 Supersonic · 1 Thundershock · 1 Thunder Wave · 1 Tri Attack · 1 Mirror Coat · 1 Magnetic Flux · 1 Electric Terrain · 12 Electro Ball · 16 Gyro Ball · 20 Spark · 24 Screech · 28 Magnet Rise · 34 Flash Cannon · 40 Discharge · 46 Metal Sound · 52 Light Screen · 58 Lock-On · 64 Zap Cannon
 
 ### #463 Lickilicky
@@ -596,7 +596,7 @@
 
 - Type: Ground / Flying
 - Ability: Hyper Cutter / Sand Veil
-- Hidden ability: Guts
+- Hidden ability: Poison Heal
 - Learnset: 1 Sand-Attack · 1 Harden · 1 Poison Jab · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 13 Quick Attack · 16 Fury Cutter · 19 Knock Off · 22 Acrobatics · 27 Night Slash · 30 U-Turn · 35 Screech · 40 X-Scissor · 45 Crabhammer · 50 Swords Dance
 
 ### #473 Mamoswine
@@ -610,7 +610,7 @@
 
 - Type: Normal
 - Ability: Adaptability / Download
-- Hidden ability: Compoundeyes
+- Hidden ability: Analytic
 - Learnset: 1 Tackle · 1 Defense Curl · 1 Conversion · 1 Recycle · 1 Magnet Rise · 1 Nasty Plot · 1 Trick Room · 15 Thundershock · 20 Psybeam · 25 Conversion 2 · 30 Agility · 35 Recover · 40 Discharge · 45 Tri Attack · 50 Double-Edge · 55 Lock-On · 60 Zap Cannon · 65 Hyper Beam
 
 ### #475 Gallade

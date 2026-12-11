@@ -55,6 +55,9 @@ file:
     sounds), converted from the Gen 9 Move Animation Project for Pokemon
     Essentials (https://eeveeexpo.com/resources/1480/; its contributors and
     BellBlitzKing's sound effects, see CREDITS.md).
+  - The pictures in assets/forms/tera.png (Terapagos's Terastal Form effect),
+    from Lucidious89's [DBK] Terastallization plugin for Pokemon Essentials
+    (see CREDITS.md).
   - The move flags and item facts in data/gen12/api/ (moves.lua `flags`,
     item_flags.lua), taken from Pokemon Showdown's data
     (https://github.com/smogon/pokemon-showdown) under its MIT License, which

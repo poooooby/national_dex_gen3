@@ -224,6 +224,10 @@ HELD += [
 ]
 HELD += [(f"{t}-memory", e("form", text=f"Makes SILVALLY a {t.capitalize()} type.")) for t in MEMORY_TYPES]
 
+# ---- Honey (2026-12-10): what Honey Gather finds after a battle; used from the Bag it draws out a
+# wild Pokemon like Sweet Scent (src/honey.lua). "plain": no battle effect.
+HELD += [("honey", e("plain", text="Sweet honey that lures wild POKeMON."))]
+
 # Shorter names where the item's own is longer than NAME_MAX; and the classic spellings.
 NAME_OVERRIDES = {
     "heavy-duty-boots": "HEAVY BOOTS", "utility-umbrella": "UMBRELLA", "protective-pads": "PROT. PADS",
@@ -337,6 +341,7 @@ def own_text(effect: dict[str, Any]) -> str | None:
         "speciesStat": "Boosts a certain POKeMON's stat.",
         "speciesType": "Boosts a certain POKeMON's moves.",
         "form": effect.get("text"),
+        "plain": effect.get("text"),
         "powerItem": f"Raises {st} growth but lowers SPEED.",
         "halfSpeed": "Promotes growth but lowers SPEED.",
         "inflictSelf": "Gives its holder a status in battle.",
@@ -397,6 +402,8 @@ def descriptions(api: bs.API, slug: str, effect: dict[str, Any] | None = None) -
              if x.get("language", {}).get("name") == "en"]
     texts = [" ".join(bs._flavor_clean(t).replace("’", "'").replace("é", "e").split()) for t in texts]
     g3 = g2 = None
+    if effect and effect.get("kind") == "plain":
+        texts = []        # (its own words: the newest official text is only "an item to be held")
     for t in reversed(texts):
         if g3 is None:
             ls = lines_fit(t, lambda s: width(s) <= LIMIT, 3)
@@ -427,7 +434,13 @@ def descriptions(api: bs.API, slug: str, effect: dict[str, Any] | None = None) -
     return g3, g2
 
 
+# prices PokeAPI leaves out (Honey: 300, its price from Black and White to Sword and Shield)
+PRICE_OVERRIDES = {"honey": 300}
+
+
 def price(api: bs.API, slug: str) -> int:
+    if slug in PRICE_OVERRIDES:
+        return PRICE_OVERRIDES[slug]
     cost = api.get(f"/item/{slug}").get("cost") or 0
     if cost > 0:
         return min(cost, 99999)

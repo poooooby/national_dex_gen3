@@ -6,21 +6,21 @@
 
 - Type: Grass / Flying
 - Ability: Overgrow
-- Hidden ability: Keen Eye
+- Hidden ability: Long Reach
 - Learnset: 1 Tackle · 1 Growl · 3 Leafage · 6 Astonish · 9 Peck · 12 Shadow Sneak · 15 Razor Leaf · 18 Synthesis · 21 Pluck · 24 Nasty Plot · 27 Sucker Punch · 30 Leaf Blade · 33 Featherdance · 36 Brave Bird
 
 ### #723 Dartrix
 
 - Type: Grass / Flying
 - Ability: Overgrow
-- Hidden ability: Keen Eye
+- Hidden ability: Long Reach
 - Learnset: 1 Tackle · 1 Growl · 1 Astonish · 1 Leafage · 9 Peck · 12 Shadow Sneak · 15 Razor Leaf · 20 Synthesis · 25 Pluck · 30 Nasty Plot · 35 Sucker Punch · 40 Leaf Blade · 45 Featherdance · 50 Brave Bird
 
 ### #724 Decidueye
 
 - Type: Grass / Ghost
 - Ability: Overgrow
-- Hidden ability: Keen Eye
+- Hidden ability: Long Reach
 - Learnset: 1 Tackle · 1 Growl · 1 Spite · 1 Astonish · 1 U-Turn · 1 Leaf Storm · 1 Phantom Force · 1 Spirit Shackle · 1 Leafage · 9 Peck · 12 Shadow Sneak · 15 Razor Leaf · 20 Synthesis · 25 Pluck · 30 Nasty Plot · 37 Sucker Punch · 44 Leaf Blade · 51 Featherdance · 58 Brave Bird
 
 ### #725 Litten
@@ -48,21 +48,21 @@
 
 - Type: Water
 - Ability: Torrent
-- Hidden ability: Soundproof
+- Hidden ability: Liquid Voice
 - Learnset: 1 Pound · 1 Growl · 3 Water Gun · 6 Disarming Voice · 9 Aqua Jet · 12 Baby-Doll Eyes · 15 Icy Wind · 18 Sing · 21 Bubblebeam · 24 Encore · 27 Misty Terrain · 30 Hyper Voice · 33 Moonblast · 36 Hydro Pump
 
 ### #729 Brionne
 
 - Type: Water
 - Ability: Torrent
-- Hidden ability: Soundproof
+- Hidden ability: Liquid Voice
 - Learnset: 1 Pound · 1 Growl · 1 Water Gun · 1 Disarming Voice · 9 Aqua Jet · 12 Baby-Doll Eyes · 15 Icy Wind · 20 Sing · 25 Bubblebeam · 30 Encore · 35 Misty Terrain · 40 Hyper Voice · 45 Moonblast · 50 Hydro Pump
 
 ### #730 Primarina
 
 - Type: Water / Fairy
 - Ability: Torrent
-- Hidden ability: Soundproof
+- Hidden ability: Liquid Voice
 - Learnset: 1 Pound · 1 Growl · 1 Water Gun · 1 Disarming Voice · 1 Sparkling Aria · 9 Aqua Jet · 12 Baby-Doll Eyes · 15 Icy Wind · 20 Sing · 25 Bubblebeam · 30 Encore · 37 Misty Terrain · 44 Hyper Voice · 51 Moonblast · 58 Hydro Pump
 
 ### #731 Pikipek
@@ -109,7 +109,7 @@
 ### #737 Charjabug
 
 - Type: Bug / Electric
-- Ability: Plus
+- Ability: Battery
 - Learnset: 1 Vicegrip · 1 String Shot · 1 Mud-Slap · 1 Charge · 1 Bug Bite · 15 Bite · 23 Spark · 29 Sticky Web · 36 X-Scissor · 43 Crunch · 50 Dig · 57 Iron Defense · 64 Discharge
 
 ### #738 Vikavolt
@@ -287,7 +287,7 @@
 ### #763 Tsareena
 
 - Type: Grass
-- Ability: Leaf Guard / Queenly Mjst
+- Ability: Leaf Guard / Queenly Majesty
 - Hidden ability: Sweet Veil
 - Learnset: 1 Razor Leaf · 1 Splash · 1 Flail · 1 Swagger · 1 Rapid Spin · 1 Power Whip · 1 Play Nice · 1 Trop Kick · 16 Sweet Scent · 22 Magical Leaf · 28 Stomp · 34 Teeter Dance · 40 Aromatic Mist · 46 Leaf Storm · 58 Hi Jump Kick
 
@@ -302,13 +302,13 @@
 
 - Type: Normal / Psychic
 - Ability: Inner Focus / Telepathy
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Confusion · 1 Taunt · 5 Belly Drum · 10 Calm Mind · 15 Stored Power · 20 Psych Up · 25 Torment · 30 Nasty Plot · 35 Zen Headbutt · 40 Trick Room · 45 Psychic · 50 Rest · 55 Foul Play · 60 Future Sight
 
 ### #766 Passimian
 
 - Type: Fighting
-- Ability: Trace
+- Ability: Receiver
 - Hidden ability: Defiant
 - Learnset: 1 Tackle · 1 Leer · 5 Rock Smash · 10 Focus Energy · 15 Beat Up · 20 Scary Face · 25 Take Down · 30 Fling · 35 Bulk Up · 40 Thrash · 45 Double-Edge · 50 Close Combat · 55 Reversal · 60 Giga Impact
 
@@ -321,20 +321,20 @@
 ### #768 Golisopod
 
 - Type: Bug / Water
-- Ability: Emergency Ex
+- Ability: Emergency Exit
 - Learnset: 1 Sand-Attack · 1 Defense Curl · 1 Spite · 1 Struggle Bug · 1 First Impression · 4 Rock Smash · 8 Fury Cutter · 12 Mud Shot · 16 Bug Bite · 20 Iron Defense · 24 Sucker Punch · 28 Slash · 32 Razor Shell · 36 Pin Missile · 40 Swords Dance · 44 Liquidation
 
 ### #769 Sandygast
 
 - Type: Ghost / Ground
-- Ability: Watercompact
+- Ability: Water Compaction
 - Hidden ability: Sand Veil
 - Learnset: 1 Absorb · 1 Harden · 5 Astonish · 10 Sand Tomb · 15 Mega Drain · 20 Sand-Attack · 25 Bulldoze · 30 Hypnosis · 35 Giga Drain · 40 Iron Defense · 45 Shadow Ball · 50 Earth Power · 55 Shore Up · 60 Sandstorm
 
 ### #770 Palossand
 
 - Type: Ghost / Ground
-- Ability: Watercompact
+- Ability: Water Compaction
 - Hidden ability: Sand Veil
 - Learnset: 1 Absorb · 1 Harden · 1 Astonish · 1 Sand Tomb · 15 Mega Drain · 20 Sand-Attack · 25 Bulldoze · 30 Hypnosis · 35 Giga Drain · 40 Iron Defense · 47 Shadow Ball · 54 Earth Power · 61 Shore Up · 68 Sandstorm
 
@@ -354,7 +354,7 @@
 ### #773 Silvally
 
 - Type: Normal
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### #774 Minior
@@ -432,14 +432,14 @@
 ### #785 Tapu Koko
 
 - Type: Electric / Fairy
-- Ability: Elec. Surge
+- Ability: Electric Surge
 - Hidden ability: Telepathy
 - Learnset: 1 Thundershock · 1 Quick Attack · 5 Withdraw · 10 Fairy Wind · 15 False Swipe · 20 Spark · 25 Shock Wave · 30 Charge · 35 Agility · 40 Screech · 45 Discharge · 50 Mean Look · 55 Nature's Madness · 60 Wild Charge · 65 Brave Bird · 70 Power Swap · 75 Electric Terrain
 
 ### #786 Tapu Lele
 
 - Type: Psychic / Fairy
-- Ability: Psy. Surge
+- Ability: Psychic Surge
 - Hidden ability: Telepathy
 - Learnset: 1 Confusion · 1 Astonish · 5 Withdraw · 10 Aromatherapy · 15 Draining Kiss · 20 Psybeam · 25 Flatter · 30 Aromatic Mist · 35 Sweet Scent · 40 Extrasensory · 45 Psyshock · 50 Mean Look · 55 Nature's Madness · 60 Moonblast · 65 Tickle · 70 Skill Swap · 75 Psychic Terrain
 
@@ -472,13 +472,13 @@
 ### #791 Solgaleo
 
 - Type: Psychic / Steel
-- Ability: Fullmetal Bd
+- Ability: Full Metal Body
 - Learnset: 1 Teleport · 1 Metal Claw · 1 Cosmic Power · 1 Noble Roar · 1 Sunsteel Strike · 7 Iron Head · 14 Metal Sound · 21 Zen Headbutt · 28 Flash Cannon · 35 Morning Sun · 42 Crunch · 49 Metal Burst · 56 Wild Charge · 63 Solarbeam · 70 Flare Blitz · 77 Wide Guard · 84 Giga Impact
 
 ### #792 Lunala
 
 - Type: Psychic / Ghost
-- Ability: Shadowshield
+- Ability: Shadow Shield
 - Learnset: 1 Confusion · 1 Hypnosis · 1 Teleport · 1 Cosmic Power · 1 Moongeist Beam · 7 Night Shade · 14 Confuse Ray · 21 Air Slash · 28 Shadow Ball · 35 Moonlight · 42 Night Daze · 49 Psychic · 56 Moonblast · 63 Phantom Force · 70 Dream Eater · 77 Wide Guard
 
 ### #793 Nihilego

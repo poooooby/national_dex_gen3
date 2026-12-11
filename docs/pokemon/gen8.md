@@ -27,21 +27,21 @@
 
 - Type: Fire
 - Ability: Blaze
-- Hidden ability: Color Change
+- Hidden ability: Libero
 - Learnset: 1 Tackle · 1 Growl · 6 Ember · 8 Quick Attack · 12 Double Kick · 17 Flame Charge · 20 Agility · 24 Headbutt · 28 Counter · 32 Bounce · 36 Double-Edge
 
 ### #814 Raboot
 
 - Type: Fire
 - Ability: Blaze
-- Hidden ability: Color Change
+- Hidden ability: Libero
 - Learnset: 1 Tackle · 1 Growl · 1 Ember · 1 Quick Attack · 12 Double Kick · 19 Flame Charge · 24 Agility · 30 Headbutt · 36 Counter · 42 Bounce · 48 Double-Edge
 
 ### #815 Cinderace
 
 - Type: Fire
 - Ability: Blaze
-- Hidden ability: Color Change
+- Hidden ability: Libero
 - Learnset: 1 Tackle · 1 Growl · 1 Ember · 1 Quick Attack · 1 Feint · 1 Pyro Ball · 12 Double Kick · 19 Flame Charge · 24 Agility · 30 Headbutt · 38 Counter · 46 Bounce · 54 Double-Edge · 62 Court Change
 
 ### #816 Sobble
@@ -97,7 +97,7 @@
 
 - Type: Flying / Steel
 - Ability: Pressure / Unnerve
-- Hidden ability: Clear Body
+- Hidden ability: Mirror Armor
 - Learnset: 1 Leer · 1 Peck · 1 Screech · 1 Steel Wing · 1 Metal Sound · 1 Iron Defense · 1 Hone Claws · 1 Power Trip · 12 Fury Attack · 16 Pluck · 22 Taunt · 28 Scary Face · 34 Drill Peck · 42 Swagger · 50 Brave Bird
 
 ### #824 Blipbug
@@ -180,7 +180,7 @@
 ### #835 Yamper
 
 - Type: Electric
-- Ability: Pickup
+- Ability: Ball Fetch
 - Hidden ability: Rattled
 - Learnset: 1 Tackle · 1 Tail Whip · 5 Nuzzle · 10 Bite · 15 Roar · 20 Spark · 26 Charm · 30 Crunch · 35 Charge · 40 Wild Charge · 45 Play Rough
 
@@ -257,14 +257,14 @@
 
 - Type: Water
 - Ability: Swift Swim
-- Hidden ability: Lightningrod
+- Hidden ability: Propeller Tail
 - Learnset: 1 Peck · 1 Aqua Jet · 6 Fury Attack · 12 Bite · 18 Agility · 24 Dive · 30 Focus Energy · 36 Crunch · 42 Liquidation · 48 Double-Edge
 
 ### #847 Barraskewda
 
 - Type: Water
 - Ability: Swift Swim
-- Hidden ability: Lightningrod
+- Hidden ability: Propeller Tail
 - Learnset: 1 Fury Attack · 1 Bite · 1 Peck · 1 Aqua Jet · 1 Throat Chop · 18 Agility · 24 Dive · 32 Focus Energy · 40 Crunch · 48 Liquidation · 56 Double-Edge
 
 ### #848 Toxel
@@ -327,21 +327,21 @@
 
 - Type: Psychic
 - Ability: Healer / Anticipation
-- Hidden ability: Clear Body
+- Hidden ability: Magic Bounce
 - Learnset: 1 Confusion · 1 Play Nice · 5 Life Dew · 10 Disarming Voice · 15 Aromatic Mist · 20 Psybeam · 25 Heal Pulse · 30 Dazzling Gleam · 35 Calm Mind · 40 Psychic · 45 Healing Wish
 
 ### #857 Hattrem
 
 - Type: Psychic
 - Ability: Healer / Anticipation
-- Hidden ability: Clear Body
+- Hidden ability: Magic Bounce
 - Learnset: 1 Confusion · 1 Disarming Voice · 1 Play Nice · 1 Brutal Swing · 1 Life Dew · 15 Aromatic Mist · 20 Psybeam · 25 Heal Pulse · 30 Dazzling Gleam · 37 Calm Mind · 44 Psychic · 51 Healing Wish
 
 ### #858 Hatterene
 
 - Type: Psychic / Fairy
 - Ability: Healer / Anticipation
-- Hidden ability: Clear Body
+- Hidden ability: Magic Bounce
 - Learnset: 1 Confusion · 1 Psycho Cut · 1 Disarming Voice · 1 Play Nice · 1 Brutal Swing · 1 Life Dew · 15 Aromatic Mist · 20 Psybeam · 25 Heal Pulse · 30 Dazzling Gleam · 37 Calm Mind · 46 Psychic · 55 Healing Wish · 64 Magic Powder
 
 ### #859 Impidimp
@@ -376,14 +376,14 @@
 
 - Type: Steel
 - Ability: Battle Armor / Tough Claws
-- Hidden ability: Plus
+- Hidden ability: Steely Spirit
 - Learnset: 1 Scratch · 1 Growl · 1 Fake Out · 1 Iron Defense · 1 Metal Burst · 1 Iron Head · 1 Hone Claws · 12 Pay Day · 16 Metal Claw · 20 Taunt · 24 Swagger · 31 Fury Swipes · 36 Screech · 42 Slash · 48 Metal Sound · 54 Thrash
 
 ### #864 Cursola
 
 - Type: Ghost
 - Ability: Weak Armor
-- Hidden ability: Shadow Tag
+- Hidden ability: Perish Body
 - Learnset: 1 Tackle · 1 Disable · 1 Harden · 1 Perish Song · 1 Astonish · 15 Spite · 20 Ancientpower · 25 Hex · 30 Curse · 35 Strength Sap · 40 Power Gem · 45 Night Shade · 50 Grudge · 55 Mirror Coat
 
 ### #865 Sirfetch'd
@@ -396,14 +396,14 @@
 ### #866 Mr. Rime
 
 - Type: Ice / Psychic
-- Ability: Tangled Feet / Screen Clean
+- Ability: Tangled Feet / Screen Cleaner
 - Hidden ability: Ice Body
 - Learnset: 1 Pound · 1 Mimic · 1 Light Screen · 1 Reflect · 1 Protect · 1 Safeguard · 1 Baton Pass · 1 Encore · 1 Rapid Spin · 1 Role Play · 1 Recycle · 1 Slack Off · 1 Fake Tears · 1 Block · 1 Copycat · 1 Ice Shard · 1 Belly Drum · 1 Misty Terrain · 1 Dazzling Gleam · 12 Confusion · 16 Magic Coat · 20 Icy Wind · 24 Double Kick · 28 Psybeam · 32 Hypnosis · 36 Mirror Coat · 40 Sucker Punch · 44 Freeze-Dry · 48 Psychic · 52 Teeter Dance
 
 ### #867 Runerigus
 
 - Type: Ground / Ghost
-- Ability: Wanderspirit
+- Ability: Wandering Spirit
 - Learnset: 1 Night Shade · 1 Haze · 1 Protect · 1 Scary Face · 1 Astonish · 1 Shadow Claw · 12 Disable · 16 Brutal Swing · 20 Crafty Shield · 24 Hex · 28 Mean Look · 32 Slam · 38 Curse · 44 Shadow Ball · 50 Earthquake · 56 Guard Split · 56 Power Split · 62 Destiny Bond
 
 ### #868 Milcery
@@ -431,27 +431,27 @@
 
 - Type: Electric
 - Ability: Lightningrod
-- Hidden ability: Elec. Surge
+- Hidden ability: Electric Surge
 - Learnset: 1 Peck · 1 Thundershock · 5 Water Gun · 10 Charge · 15 Fury Attack · 20 Spark · 25 Bubblebeam · 30 Recover · 35 Curse · 40 Electric Terrain · 45 Poison Jab · 50 Zing Zap · 55 Acupressure · 60 Discharge
 
 ### #872 Snom
 
 - Type: Ice / Bug
 - Ability: Shield Dust
-- Hidden ability: Thick Fat
+- Hidden ability: Ice Scales
 - Learnset: 1 Powder Snow · 1 Struggle Bug
 
 ### #873 Frosmoth
 
 - Type: Ice / Bug
 - Ability: Shield Dust
-- Hidden ability: Thick Fat
+- Hidden ability: Ice Scales
 - Learnset: 1 Powder Snow · 1 Icy Wind · 1 Attract · 1 Helping Hand · 1 Struggle Bug · 4 Stun Spore · 8 Infestation · 12 Mist · 16 Defog · 21 Featherdance · 24 Aurora Beam · 28 Snowscape · 32 Bug Buzz · 36 Aurora Veil · 40 Blizzard · 44 Tailwind · 48 Wide Guard · 52 Quiver Dance
 
 ### #874 Stonjourner
 
 - Type: Rock
-- Ability: Plus
+- Ability: Power Spot
 - Learnset: 1 Rock Throw · 1 Block · 6 Rock Polish · 12 Rock Tomb · 18 Gravity · 24 Stomp · 30 Stealth Rock · 36 Rock Slide · 42 Body Slam · 48 Wide Guard · 54 Heavy Slam · 60 Stone Edge · 66 Mega Kick
 
 ### #875 Eiscue
@@ -464,13 +464,13 @@
 
 - Type: Psychic / Normal
 - Ability: Inner Focus / Synchronize
-- Hidden ability: Psy. Surge
+- Hidden ability: Psychic Surge
 - Learnset: 1 Stored Power · 1 Play Nice · 5 Encore · 10 Disarming Voice · 15 Psybeam · 20 Helping Hand · 25 Belly Drum · 30 Healing Wish · 35 Psychic · 40 Calm Mind · 45 Power Split · 50 Psychic Terrain · 55 Last Resort
 
 ### #877 Morpeko
 
 - Type: Electric / Dark
-- Ability: Hunger Swtch
+- Ability: Hunger Switch
 - Learnset: 1 Tail Whip · 1 Thundershock · 5 Leer · 10 Power Trip · 15 Quick Attack · 20 Flatter · 25 Bite · 30 Spark · 35 Torment · 40 Agility · 45 Bullet Seed · 50 Crunch · 55 Aura Wheel · 60 Thrash
 
 ### #878 Cufant
@@ -519,7 +519,7 @@
 
 - Type: Steel / Dragon
 - Ability: Light Metal / Heavy Metal
-- Hidden ability: Inner Focus
+- Hidden ability: Stalwart
 - Learnset: 1 Leer · 1 Metal Claw · 6 Rock Smash · 12 Hone Claws · 18 Metal Sound · 24 Breaking Swipe · 30 Dragon Tail · 36 Iron Defense · 42 Focus Energy · 48 Dragon Claw · 54 Flash Cannon · 60 Metal Burst · 66 Hyper Beam
 
 ### #885 Dreepy
@@ -546,13 +546,13 @@
 ### #888 Zacian
 
 - Type: Fairy
-- Ability: Intrepid Swd
+- Ability: Intrepid Sword
 - Learnset: 1 Bite · 1 Quick Attack · 1 Metal Claw · 1 Howl · 1 Quick Guard · 1 Sacred Sword · 11 Slash · 22 Swords Dance · 33 Iron Head · 44 Noble Roar · 55 Crunch · 66 Moonblast · 77 Close Combat · 88 Giga Impact
 
 ### #889 Zamazenta
 
 - Type: Fighting
-- Ability: Dauntless Sh
+- Ability: Dauntless Shield
 - Learnset: 1 Bite · 1 Quick Attack · 1 Metal Claw · 1 Howl · 1 Wide Guard · 11 Slash · 22 Iron Defense · 33 Iron Head · 44 Metal Burst · 55 Crunch · 66 Moonblast · 77 Close Combat · 88 Giga Impact
 
 ### #890 Eternatus
@@ -594,7 +594,7 @@
 ### #896 Glastrier
 
 - Type: Ice
-- Ability: Chill. Neigh
+- Ability: Chilling Neigh
 - Learnset: 1 Tackle · 1 Tail Whip · 6 Double Kick · 12 Avalanche · 18 Stomp · 24 Torment · 30 Mist · 36 Icicle Crash · 42 Take Down · 48 Iron Defense · 54 Thrash · 60 Taunt · 66 Double-Edge · 72 Swords Dance
 
 ### #897 Spectrier

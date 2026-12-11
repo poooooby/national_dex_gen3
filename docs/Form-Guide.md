@@ -1,6 +1,6 @@
 # Alternate forms
 
-WoobleDex adds 198 alternate forms. Each is a Pokémon of its own with its own
+WoobleDex adds 199 alternate forms. Each is a Pokémon of its own with its own
 stats, typing, ability and moves, and shows its base Pokémon's Pokédex number. Seeing or catching a
 form also counts the base Pokémon in your Pokédex.
 
@@ -27,7 +27,7 @@ form also counts the base Pokémon in your Pokédex.
 ### Darmanitan (Galar Standard) — #555
 
 - Type: Ice
-- Ability: Gorilla Tact
+- Ability: Gorilla Tactics
 - Hidden ability: Zen Mode
 - Learnset: 1 Tackle · 1 Bite · 1 Powder Snow · 1 Taunt · 1 Icicle Crash · 12 Avalanche · 16 Work Up · 20 Ice Fang · 24 Headbutt · 28 Ice Punch · 32 Uproar · 38 Belly Drum · 44 Blizzard · 50 Thrash · 56 Superpower
 
@@ -41,14 +41,14 @@ form also counts the base Pokémon in your Pokédex.
 ### Darmanitan (Galar Zen) — #555
 
 - Type: Ice / Fire
-- Ability: Gorilla Tact
+- Ability: Gorilla Tactics
 - Hidden ability: Zen Mode
 - Learnset: 1 Tackle · 1 Bite · 1 Powder Snow · 1 Taunt · 1 Icicle Crash · 12 Avalanche · 16 Work Up · 20 Ice Fang · 24 Headbutt · 28 Ice Punch · 32 Uproar · 38 Belly Drum · 44 Blizzard · 50 Thrash · 56 Superpower
 
 ### Yamask (Galar) — #562
 
 - Type: Ground / Ghost
-- Ability: Wanderspirit
+- Ability: Wandering Spirit
 - Learnset: 1 Protect · 1 Astonish · 4 Haze · 8 Night Shade · 12 Disable · 16 Brutal Swing · 20 Crafty Shield · 24 Hex · 28 Mean Look · 32 Slam · 36 Curse · 40 Shadow Ball · 44 Earthquake · 48 Guard Split · 48 Power Split · 52 Destiny Bond
 - Evolves: into Runerigus (leveling up 49+ HP down)
 
@@ -62,14 +62,14 @@ form also counts the base Pokémon in your Pokédex.
 ### Zorua (Hisui) — #570
 
 - Type: Normal / Ghost
-- Ability: Color Change
+- Ability: Illusion
 - Learnset: 1 Scratch · 1 Leer · 4 Torment · 8 Hone Claws · 12 Shadow Sneak · 16 Curse · 20 Taunt · 24 Knock Off · 28 Spite · 32 Agility · 36 Shadow Ball · 40 Bitter Malice · 44 Nasty Plot · 48 Foul Play
 - Evolves: into Zoroark (Hisui) (level 30)
 
 ### Zoroark (Hisui) — #571
 
 - Type: Normal / Ghost
-- Ability: Color Change
+- Ability: Illusion
 - Learnset: 1 Scratch · 1 Leer · 1 Torment · 1 U-Turn · 1 Shadow Claw · 1 Hone Claws · 12 Shadow Sneak · 16 Curse · 20 Taunt · 24 Knock Off · 28 Spite · 34 Agility · 40 Shadow Ball · 46 Bitter Malice · 52 Nasty Plot · 58 Foul Play
 
 ### Samurott (Hisui) — #503
@@ -336,25 +336,25 @@ form also counts the base Pokémon in your Pokédex.
 ### Calyrex (Ice) — #898
 
 - Type: Psychic / Ice
-- Ability: As One
+- Ability: As One Glastrier
 - Learnset: 1 Pound · 1 Swords Dance · 1 Stomp · 1 Double Kick · 1 Tackle · 1 Take Down · 1 Thrash · 1 Double-Edge · 1 Tail Whip · 1 Mist · 1 Mega Drain · 1 Growth · 1 Confusion · 1 Torment · 1 Taunt · 1 Iron Defense · 1 Avalanche · 1 Icicle Crash · 1 Glacial Lance · 8 Life Dew · 16 Giga Drain · 24 Psyshock · 32 Helping Hand · 40 Grassy Terrain · 40 Psychic Terrain · 48 Energy Ball · 56 Psychic · 64 Leech Seed · 72 Heal Pulse · 80 Solarbeam · 88 Future Sight
 
 ### Calyrex (Shadow) — #898
 
 - Type: Psychic / Ghost
-- Ability: As One
+- Ability: As One Spectrier
 - Learnset: 1 Pound · 1 Stomp · 1 Double Kick · 1 Tackle · 1 Take Down · 1 Thrash · 1 Double-Edge · 1 Tail Whip · 1 Disable · 1 Mega Drain · 1 Growth · 1 Confusion · 1 Agility · 1 Confuse Ray · 1 Haze · 1 Shadow Ball · 1 Nasty Plot · 1 Hex · 1 Astral Barrage · 8 Life Dew · 16 Giga Drain · 24 Psyshock · 32 Helping Hand · 40 Grassy Terrain · 40 Psychic Terrain · 48 Energy Ball · 56 Psychic · 64 Leech Seed · 72 Heal Pulse · 80 Solarbeam · 88 Future Sight
 
 ### Zacian (Crowned) — #888
 
 - Type: Fairy / Steel
-- Ability: Intrepid Swd
+- Ability: Intrepid Sword
 - Learnset: 1 Bite · 1 Quick Attack · 1 Metal Claw · 1 Howl · 1 Quick Guard · 1 Sacred Sword · 11 Slash · 22 Swords Dance · 33 Iron Head · 44 Noble Roar · 55 Crunch · 66 Moonblast · 77 Close Combat · 88 Giga Impact
 
 ### Zamazenta (Crowned) — #889
 
 - Type: Fighting / Steel
-- Ability: Dauntless Sh
+- Ability: Dauntless Shield
 - Learnset: 1 Bite · 1 Quick Attack · 1 Metal Claw · 1 Howl · 1 Wide Guard · 11 Slash · 22 Iron Defense · 33 Iron Head · 44 Metal Burst · 55 Crunch · 66 Moonblast · 77 Close Combat · 88 Giga Impact
 
 ### Ogerpon (Wellspring Mask) — #1017
@@ -391,21 +391,21 @@ form also counts the base Pokémon in your Pokédex.
 ### Zygarde (Complete) — #718
 
 - Type: Dragon / Ground
-- Ability: Pressure
+- Ability: Power Construct
 - Learnset: 1 Bind · 1 Bite · 1 Dragonbreath · 1 Bulldoze · 1 Thousand Arrows · 1 Thousand Waves · 1 Core Enforcer · 8 Haze · 16 Dig · 24 Safeguard · 32 Crunch · 40 Dragon Pulse · 48 Land's Wrath · 56 Glare · 64 Sandstorm · 72 Coil · 80 Earthquake · 88 Outrage
 
 ### Floette (Eternal) — #670
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Vine Whip · 1 Tackle · 1 Fairy Wind · 6 Fairy Wind · 10 Lucky Chant · 15 Razor Leaf · 20 Wish · 25 Magical Leaf · 27 Grassy Terrain · 33 Petal Blizzard · 38 Aromatherapy · 43 Misty Terrain · 46 Moonblast · 50 Light Of Ruin · 51 Petal Dance · 58 Solarbeam
 
 ### Floette (Yellow) — #670
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Vine Whip · 1 Tackle · 1 Fairy Wind · 10 Safeguard · 15 Razor Leaf · 20 Wish · 25 Magical Leaf · 27 Grassy Terrain · 33 Petal Blizzard · 38 Synthesis · 43 Misty Terrain · 46 Moonblast · 51 Petal Dance · 58 Solarbeam
 - Evolves: into Florges (Yellow) (use Shiny Stone)
 
@@ -413,7 +413,7 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Vine Whip · 1 Tackle · 1 Fairy Wind · 10 Safeguard · 15 Razor Leaf · 20 Wish · 25 Magical Leaf · 27 Grassy Terrain · 33 Petal Blizzard · 38 Synthesis · 43 Misty Terrain · 46 Moonblast · 51 Petal Dance · 58 Solarbeam
 - Evolves: into Florges (Orange) (use Shiny Stone)
 
@@ -421,7 +421,7 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Vine Whip · 1 Tackle · 1 Fairy Wind · 10 Safeguard · 15 Razor Leaf · 20 Wish · 25 Magical Leaf · 27 Grassy Terrain · 33 Petal Blizzard · 38 Synthesis · 43 Misty Terrain · 46 Moonblast · 51 Petal Dance · 58 Solarbeam
 - Evolves: into Florges (Blue) (use Shiny Stone)
 
@@ -429,7 +429,7 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Vine Whip · 1 Tackle · 1 Fairy Wind · 10 Safeguard · 15 Razor Leaf · 20 Wish · 25 Magical Leaf · 27 Grassy Terrain · 33 Petal Blizzard · 38 Synthesis · 43 Misty Terrain · 46 Moonblast · 51 Petal Dance · 58 Solarbeam
 - Evolves: into Florges (White) (use Shiny Stone)
 
@@ -508,7 +508,7 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Vine Whip · 1 Tackle · 6 Fairy Wind · 10 Safeguard · 15 Razor Leaf · 20 Wish · 22 Magical Leaf · 24 Grassy Terrain · 28 Petal Blizzard · 33 Synthesis · 37 Misty Terrain · 41 Moonblast · 45 Petal Dance · 48 Solarbeam
 - Evolves: into Floette (Yellow) (level 19)
 
@@ -516,7 +516,7 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Vine Whip · 1 Tackle · 6 Fairy Wind · 10 Safeguard · 15 Razor Leaf · 20 Wish · 22 Magical Leaf · 24 Grassy Terrain · 28 Petal Blizzard · 33 Synthesis · 37 Misty Terrain · 41 Moonblast · 45 Petal Dance · 48 Solarbeam
 - Evolves: into Floette (Orange) (level 19)
 
@@ -524,7 +524,7 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Vine Whip · 1 Tackle · 6 Fairy Wind · 10 Safeguard · 15 Razor Leaf · 20 Wish · 22 Magical Leaf · 24 Grassy Terrain · 28 Petal Blizzard · 33 Synthesis · 37 Misty Terrain · 41 Moonblast · 45 Petal Dance · 48 Solarbeam
 - Evolves: into Floette (Blue) (level 19)
 
@@ -532,7 +532,7 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Vine Whip · 1 Tackle · 6 Fairy Wind · 10 Safeguard · 15 Razor Leaf · 20 Wish · 22 Magical Leaf · 24 Grassy Terrain · 28 Petal Blizzard · 33 Synthesis · 37 Misty Terrain · 41 Moonblast · 45 Petal Dance · 48 Solarbeam
 - Evolves: into Floette (White) (level 19)
 
@@ -540,28 +540,28 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Solarbeam · 1 Petal Dance · 1 Safeguard · 1 Synthesis · 1 Wish · 1 Magical Leaf · 1 Grass Knot · 1 Petal Blizzard · 1 Disarming Voice · 1 Grassy Terrain · 1 Misty Terrain · 5 Moonblast
 
 ### Florges (Orange) — #671
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Solarbeam · 1 Petal Dance · 1 Safeguard · 1 Synthesis · 1 Wish · 1 Magical Leaf · 1 Grass Knot · 1 Petal Blizzard · 1 Disarming Voice · 1 Grassy Terrain · 1 Misty Terrain · 5 Moonblast
 
 ### Florges (Blue) — #671
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Solarbeam · 1 Petal Dance · 1 Safeguard · 1 Synthesis · 1 Wish · 1 Magical Leaf · 1 Grass Knot · 1 Petal Blizzard · 1 Disarming Voice · 1 Grassy Terrain · 1 Misty Terrain · 5 Moonblast
 
 ### Florges (White) — #671
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Solarbeam · 1 Petal Dance · 1 Safeguard · 1 Synthesis · 1 Wish · 1 Magical Leaf · 1 Grass Knot · 1 Petal Blizzard · 1 Disarming Voice · 1 Grassy Terrain · 1 Misty Terrain · 5 Moonblast
 
 ### Basculin (White Striped) — #550
@@ -597,7 +597,7 @@ form also counts the base Pokémon in your Pokédex.
 ### Poltchageist (Artisan) — #1012
 
 - Type: Grass / Ghost
-- Ability: Shed Skin
+- Ability: Hospitality
 - Hidden ability: Heatproof
 - Learnset: 1 Stun Spore · 1 Withdraw · 1 Astonish · 6 Absorb · 12 Life Dew · 18 Foul Play · 24 Mega Drain · 30 Hex · 36 Rage Powder · 42 Giga Drain · 48 Shadow Ball · 54 Memento · 60 Leaf Storm
 - Evolves: into Sinistcha (Masterpiece) (use Masterpiece Teacup)
@@ -605,7 +605,7 @@ form also counts the base Pokémon in your Pokédex.
 ### Sinistcha (Masterpiece) — #1013
 
 - Type: Grass / Ghost
-- Ability: Shed Skin
+- Ability: Hospitality
 - Hidden ability: Heatproof
 - Learnset: 1 Stun Spore · 1 Withdraw · 1 Astonish · 1 Matcha Gotcha · 6 Absorb · 12 Life Dew · 18 Foul Play · 24 Mega Drain · 30 Hex · 36 Rage Powder · 42 Strength Sap · 48 Shadow Ball · 54 Memento · 60 Leaf Storm
 
@@ -672,7 +672,7 @@ form also counts the base Pokémon in your Pokédex.
 ### Diglett (Alola) — #50
 
 - Type: Ground / Steel
-- Ability: Sand Veil / Tanglinghair
+- Ability: Sand Veil / Tangling Hair
 - Hidden ability: Sand Force
 - Learnset: 1 Sand-Attack · 1 Metal Claw · 4 Growl · 8 Astonish · 12 Mud-Slap · 16 Bulldoze · 20 Sucker Punch · 24 Iron Head · 28 Sandstorm · 32 Dig · 36 Earth Power · 40 Earthquake · 44 Fissure
 - Evolves: into Dugtrio (Alola) (level 26)
@@ -680,7 +680,7 @@ form also counts the base Pokémon in your Pokédex.
 ### Dugtrio (Alola) — #51
 
 - Type: Ground / Steel
-- Ability: Sand Veil / Tanglinghair
+- Ability: Sand Veil / Tangling Hair
 - Hidden ability: Sand Force
 - Learnset: 1 Sand-Attack · 1 Growl · 1 Tri Attack · 1 Metal Claw · 1 Astonish · 1 Sand Tomb · 1 Night Slash · 12 Mud-Slap · 16 Bulldoze · 20 Sucker Punch · 24 Iron Head · 30 Sandstorm · 36 Dig · 42 Earth Power · 48 Earthquake · 54 Fissure
 
@@ -711,7 +711,7 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Rock / Electric
 - Ability: Magnet Pull / Sturdy
-- Hidden ability: Static
+- Hidden ability: Galvanize
 - Learnset: 1 Tackle · 1 Defense Curl · 4 Charge · 6 Rock Polish · 10 Rollout · 12 Spark · 16 Rock Throw · 18 Smack Down · 22 Thunderpunch · 24 Selfdestruct · 28 Stealth Rock · 30 Rock Blast · 34 Discharge · 36 Explosion · 40 Double-Edge · 42 Stone Edge
 - Evolves: into Graveler (Alola) (level 25)
 
@@ -719,7 +719,7 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Rock / Electric
 - Ability: Magnet Pull / Sturdy
-- Hidden ability: Static
+- Hidden ability: Galvanize
 - Learnset: 1 Tackle · 1 Defense Curl · 1 Charge · 1 Rock Polish · 10 Rollout · 12 Spark · 16 Rock Throw · 18 Smack Down · 22 Thunderpunch · 24 Selfdestruct · 30 Stealth Rock · 34 Rock Blast · 40 Discharge · 44 Explosion · 50 Double-Edge · 54 Stone Edge
 - Evolves: into Golem (Alola) (trade)
 
@@ -727,14 +727,14 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Rock / Electric
 - Ability: Magnet Pull / Sturdy
-- Hidden ability: Static
+- Hidden ability: Galvanize
 - Learnset: 1 Tackle · 1 Defense Curl · 1 Charge · 1 Rock Polish · 1 Heavy Slam · 12 Spark · 16 Rock Throw · 18 Smack Down · 22 Thunderpunch · 24 Selfdestruct · 30 Stealth Rock · 34 Rock Blast · 40 Discharge · 44 Explosion · 50 Double-Edge · 54 Stone Edge
 
 ### Grimer (Alola) — #88
 
 - Type: Poison / Dark
 - Ability: Poison Touch / Gluttony
-- Hidden ability: Trace
+- Hidden ability: Power of Alchemy
 - Learnset: 1 Pound · 1 Poison Gas · 4 Harden · 7 Bite · 12 Disable · 15 Acid Spray · 18 Poison Fang · 21 Minimize · 26 Toxic · 29 Knock Off · 32 Crunch · 37 Screech · 40 Gunk Shot · 43 Acid Armor · 46 Belch · 48 Memento
 - Evolves: into Muk (Alola) (level 38)
 
@@ -742,14 +742,14 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Poison / Dark
 - Ability: Poison Touch / Gluttony
-- Hidden ability: Trace
+- Hidden ability: Power of Alchemy
 - Learnset: 1 Pound · 1 Bite · 1 Harden · 1 Poison Gas · 12 Disable · 15 Acid Spray · 18 Poison Fang · 21 Minimize · 26 Toxic · 29 Knock Off · 32 Crunch · 37 Screech · 40 Gunk Shot · 46 Acid Armor · 52 Belch · 57 Memento
 
 ### Exeggutor (Alola) — #103
 
 - Type: Grass / Dragon
 - Ability: Frisk
-- Hidden ability: Pickup
+- Hidden ability: Harvest
 - Learnset: 1 Absorb · 1 Mega Drain · 1 Leech Seed · 1 Solarbeam · 1 Confusion · 1 Hypnosis · 1 Reflect · 1 Giga Drain · 1 Synthesis · 1 Uproar · 1 Extrasensory · 1 Bullet Seed · 1 Worry Seed · 1 Seed Bomb · 1 Leaf Storm · 1 Wood Hammer · 1 Psyshock · 1 Dragon Hammer
 
 ### Marowak (Alola) — #105
@@ -792,7 +792,7 @@ form also counts the base Pokémon in your Pokédex.
 ### Slowking (Galar) — #199
 
 - Type: Poison / Psychic
-- Ability: Natural Cure / Own Tempo
+- Ability: Curious Medicine / Own Tempo
 - Hidden ability: Regenerator
 - Learnset: 1 Tackle · 1 Growl · 1 Acid · 1 Curse · 1 Swagger · 1 Power Gem · 1 Nasty Plot · 1 Eerie Spell · 9 Yawn · 12 Confusion · 15 Disable · 18 Water Pulse · 21 Headbutt · 24 Zen Headbutt · 27 Amnesia · 30 Surf · 33 Slack Off · 36 Psychic · 39 Psych Up · 42 Rain Dance · 45 Heal Pulse
 
@@ -807,14 +807,14 @@ form also counts the base Pokémon in your Pokédex.
 ### Weezing (Galar) — #110
 
 - Type: Poison / Fairy
-- Ability: Levitate / Neutral. Gas
+- Ability: Levitate / Neutralizing Gas
 - Hidden ability: Misty Surge
 - Learnset: 1 Tackle · 1 Smokescreen · 1 Haze · 1 Smog · 1 Poison Gas · 1 Heat Wave · 1 Defog · 1 Double Hit · 1 Aromatic Mist · 1 Strange Steam · 12 Clear Smog · 16 Assurance · 20 Sludge · 24 Fairy Wind · 28 Selfdestruct · 32 Sludge Bomb · 38 Toxic · 44 Belch · 50 Explosion · 56 Memento · 62 Destiny Bond · 68 Misty Terrain
 
 ### Mr. Mime (Galar) — #122
 
 - Type: Ice / Psychic
-- Ability: Vital Spirit / Screen Clean
+- Ability: Vital Spirit / Screen Cleaner
 - Hidden ability: Ice Body
 - Learnset: 1 Pound · 1 Mimic · 1 Light Screen · 1 Reflect · 1 Protect · 1 Safeguard · 1 Baton Pass · 1 Encore · 1 Rapid Spin · 1 Role Play · 1 Recycle · 1 Copycat · 1 Ice Shard · 1 Misty Terrain · 1 Dazzling Gleam · 12 Confusion · 16 Magic Coat · 20 Icy Wind · 24 Double Kick · 28 Psybeam · 32 Hypnosis · 36 Mirror Coat · 40 Sucker Punch · 44 Freeze-Dry · 48 Psychic · 52 Teeter Dance
 - Evolves: into Mr. Rime (level 42)
@@ -852,7 +852,7 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Dark / Normal
 - Ability: Pickup / Gluttony
-- Hidden ability: Guts
+- Hidden ability: Quick Feet
 - Learnset: 1 Tackle · 1 Leer · 3 Sand-Attack · 6 Lick · 9 Snarl · 12 Headbutt · 15 Baby-Doll Eyes · 18 Pin Missile · 21 Rest · 24 Take Down · 27 Scary Face · 30 Counter · 33 Taunt · 36 Double-Edge
 - Evolves: into Linoone (Galar) (level 20)
 
@@ -860,7 +860,7 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Dark / Normal
 - Ability: Pickup / Gluttony
-- Hidden ability: Guts
+- Hidden ability: Quick Feet
 - Learnset: 1 Sand-Attack · 1 Tackle · 1 Pin Missile · 1 Leer · 1 Lick · 1 Night Slash · 1 Switcheroo · 1 Baby-Doll Eyes · 9 Snarl · 12 Headbutt · 15 Hone Claws · 18 Fury Swipes · 23 Rest · 28 Take Down · 33 Scary Face · 38 Counter · 43 Taunt · 48 Double-Edge
 - Evolves: into Obstagoon (level 35, at night)
 
@@ -1043,103 +1043,103 @@ form also counts the base Pokémon in your Pokédex.
 ### Silvally (Fighting) — #773
 
 - Type: Fighting
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Flying) — #773
 
 - Type: Flying
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Poison) — #773
 
 - Type: Poison
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Ground) — #773
 
 - Type: Ground
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Rock) — #773
 
 - Type: Rock
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Bug) — #773
 
 - Type: Bug
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Ghost) — #773
 
 - Type: Ghost
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Steel) — #773
 
 - Type: Steel
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Fire) — #773
 
 - Type: Fire
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Water) — #773
 
 - Type: Water
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Grass) — #773
 
 - Type: Grass
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Electric) — #773
 
 - Type: Electric
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Psychic) — #773
 
 - Type: Psychic
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Ice) — #773
 
 - Type: Ice
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Dragon) — #773
 
 - Type: Dragon
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Dark) — #773
 
 - Type: Dark
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Silvally (Fairy) — #773
 
 - Type: Fairy
-- Ability: Pressure
+- Ability: Rks System
 - Learnset: 1 Tackle · 1 Bite · 1 Explosion · 1 Scary Face · 1 Imprison · 1 Poison Fang · 1 Aerial Ace · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 1 Multi-Attack · 15 Double Hit · 20 Metal Sound · 25 Crush Claw · 30 Air Slash · 35 Tri Attack · 40 X-Scissor · 45 Crunch · 50 Take Down · 55 Double-Edge · 60 Parting Shot
 
 ### Keldeo (Resolute) — #647
@@ -1175,7 +1175,7 @@ form also counts the base Pokémon in your Pokédex.
 ### Aegislash (Blade) — #681
 
 - Type: Steel / Ghost
-- Ability: Stancechange
+- Ability: Stance Change
 - Learnset: 1 Swords Dance · 1 Tackle · 1 Slash · 1 Fury Cutter · 1 Metal Sound · 1 Aerial Ace · 1 Iron Defense · 1 Power Trick · 1 Night Slash · 1 Shadow Sneak · 1 Iron Head · 1 Head Smash · 1 Autotomize · 1 Retaliate · 1 Sacred Sword · 1 King's Shield
 
 ### Wishiwashi (School) — #746
@@ -1211,7 +1211,7 @@ form also counts the base Pokémon in your Pokédex.
 ### Morpeko (Hangry) — #877
 
 - Type: Electric / Dark
-- Ability: Hunger Swtch
+- Ability: Hunger Switch
 - Learnset: 1 Tail Whip · 1 Thundershock · 5 Leer · 10 Power Trip · 15 Quick Attack · 20 Flatter · 25 Bite · 30 Spark · 35 Torment · 40 Agility · 45 Bullet Seed · 50 Crunch · 55 Aura Wheel · 60 Thrash
 
 ### Cramorant (Gulping) — #845
@@ -1357,6 +1357,12 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Water / Dark
 - Ability: Battle Bond
-- Hidden ability: Color Change
+- Hidden ability: Protean
 - Learnset: 1 Pound · 1 Growl · 1 Water Gun · 1 Quick Attack · 1 Haze · 1 Role Play · 1 Night Slash · 1 Water Shuriken · 10 Lick · 14 Water Pulse · 19 Smokescreen · 23 Shadow Sneak · 28 Spikes · 33 Aerial Ace · 42 Substitute · 49 Extrasensory · 56 Double Team · 68 Hydro Pump
+
+### Terapagos (Terastal) — #1024
+
+- Type: Normal
+- Ability: Tera Shell
+- Learnset: 1 Withdraw · 1 Tri Attack · 1 Rapid Spin · 10 Ancientpower · 20 Headbutt · 30 Protect · 40 Earth Power · 50 Heavy Slam · 60 Tera Starstorm · 70 Double-Edge · 80 Rock Polish · 90 Gyro Ball
 

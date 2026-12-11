@@ -6,21 +6,21 @@
 
 - Type: Grass
 - Ability: Overgrow
-- Hidden ability: Color Change
+- Hidden ability: Protean
 - Learnset: 1 Scratch · 1 Tail Whip · 1 Leafage · 7 Bite · 10 Hone Claws · 13 Magical Leaf · 15 Quick Attack · 17 Seed Bomb · 21 U-Turn · 25 Worry Seed · 28 Slash · 32 Energy Ball · 36 Play Rough
 
 ### #907 Floragato
 
 - Type: Grass
 - Ability: Overgrow
-- Hidden ability: Color Change
+- Hidden ability: Protean
 - Learnset: 1 Scratch · 1 Tail Whip · 1 Leafage · 7 Bite · 10 Hone Claws · 13 Magical Leaf · 15 Quick Attack · 20 Seed Bomb · 24 U-Turn · 28 Worry Seed · 33 Slash · 38 Energy Ball · 42 Play Rough · 46 Leaf Storm
 
 ### #908 Meowscarada
 
 - Type: Grass / Dark
 - Ability: Overgrow
-- Hidden ability: Color Change
+- Hidden ability: Protean
 - Learnset: 1 Scratch · 1 Tail Whip · 1 Leafage · 1 Flower Trick · 7 Bite · 10 Hone Claws · 13 Magical Leaf · 15 Quick Attack · 20 Seed Bomb · 24 U-Turn · 29 Worry Seed · 33 Slash · 38 Night Slash · 42 Energy Ball · 47 Play Rough · 52 Knock Off · 58 Grassy Terrain · 64 Leaf Storm
 
 ### #909 Fuecoco
@@ -75,7 +75,7 @@
 ### #916 Oinkologne
 
 - Type: Normal
-- Ability: Linger Aroma / Gluttony
+- Ability: Lingering Aroma / Gluttony
 - Hidden ability: Thick Fat
 - Learnset: 1 Tackle · 1 Tail Whip · 5 Disarming Voice · 8 Echoed Voice · 12 Mud Shot · 15 Covet · 17 Dig · 23 Headbutt · 26 Take Down · 27 Yawn · 34 Work Up · 38 Uproar · 42 Double-Edge · 48 Earth Power · 54 Belch
 
@@ -138,7 +138,7 @@
 ### #925 Maushold
 
 - Type: Normal
-- Ability: Shell Armor / Cheek Pouch
+- Ability: Friend Guard / Cheek Pouch
 - Hidden ability: Technician
 - Learnset: 1 Pound · 1 Follow Me · 1 Baby-Doll Eyes · 1 Tidy Up · 5 Echoed Voice · 8 Helping Hand · 11 Super Fang · 14 Double Hit · 18 Bullet Seed · 22 Encore · 29 Play Rough · 33 Hyper Voice · 37 Charm · 41 Beat Up · 46 Copycat · 53 Population Bomb
 
@@ -152,7 +152,7 @@
 ### #927 Dachsbun
 
 - Type: Fairy
-- Ability: Well-Baked
+- Ability: Well Baked Body
 - Hidden ability: Aroma Veil
 - Learnset: 1 Tackle · 1 Growl · 3 Lick · 6 Tail Whip · 8 Covet · 11 Bite · 15 Baby-Doll Eyes · 18 Play Rough · 22 Work Up · 29 Baton Pass · 33 Roar · 38 Double-Edge · 42 Charm · 47 Crunch · 53 Last Resort
 
@@ -160,21 +160,21 @@
 
 - Type: Grass / Normal
 - Ability: Early Bird
-- Hidden ability: Pickup
+- Hidden ability: Harvest
 - Learnset: 1 Tackle · 1 Sweet Scent · 5 Absorb · 7 Growth · 10 Razor Leaf · 13 Helping Hand · 16 Flail · 20 Mega Drain · 23 Grassy Terrain · 27 Seed Bomb · 30 Energy Ball · 34 Leech Seed · 38 Terrain Pulse
 
 ### #929 Dolliv
 
 - Type: Grass / Normal
 - Ability: Early Bird
-- Hidden ability: Pickup
+- Hidden ability: Harvest
 - Learnset: 1 Tackle · 1 Sweet Scent · 5 Absorb · 7 Growth · 10 Razor Leaf · 13 Helping Hand · 16 Flail · 20 Mega Drain · 23 Grassy Terrain · 29 Seed Bomb · 34 Energy Ball · 37 Leech Seed · 42 Terrain Pulse
 
 ### #930 Arboliva
 
 - Type: Grass / Normal
 - Ability: Seed Sower
-- Hidden ability: Pickup
+- Hidden ability: Harvest
 - Learnset: 1 Tackle · 1 Safeguard · 1 Sweet Scent · 1 Mirror Coat · 5 Absorb · 7 Growth · 10 Razor Leaf · 13 Helping Hand · 16 Flail · 20 Mega Drain · 23 Grassy Terrain · 29 Seed Bomb · 34 Energy Ball · 39 Leech Seed · 46 Terrain Pulse · 52 Petal Blizzard · 58 Petal Dance
 
 ### #931 Squawkabilly
@@ -187,21 +187,21 @@
 ### #932 Nacli
 
 - Type: Rock
-- Ability: Purify Salt / Sturdy
+- Ability: Purifying Salt / Sturdy
 - Hidden ability: Clear Body
 - Learnset: 1 Tackle · 1 Harden · 5 Rock Throw · 7 Mud Shot · 10 Smack Down · 13 Rock Polish · 16 Headbutt · 20 Iron Defense · 25 Recover · 30 Rock Slide · 33 Stealth Rock · 35 Heavy Slam · 40 Earthquake · 45 Stone Edge
 
 ### #933 Naclstack
 
 - Type: Rock
-- Ability: Purify Salt / Sturdy
+- Ability: Purifying Salt / Sturdy
 - Hidden ability: Clear Body
 - Learnset: 1 Tackle · 1 Harden · 1 Salt Cure · 5 Rock Throw · 7 Mud Shot · 10 Smack Down · 13 Rock Polish · 16 Headbutt · 20 Iron Defense · 30 Recover · 34 Rock Slide · 38 Stealth Rock · 41 Heavy Slam · 45 Earthquake · 51 Stone Edge
 
 ### #934 Garganacl
 
 - Type: Rock
-- Ability: Purify Salt / Sturdy
+- Ability: Purifying Salt / Sturdy
 - Hidden ability: Clear Body
 - Learnset: 1 Tackle · 1 Harden · 1 Block · 1 Rock Blast · 1 Hammer Arm · 1 Wide Guard · 5 Rock Throw · 7 Mud Shot · 10 Rock Tomb · 13 Rock Polish · 16 Headbutt · 24 Salt Cure · 30 Recover · 34 Rock Slide · 40 Stealth Rock · 44 Heavy Slam · 49 Earthquake · 54 Stone Edge · 60 Explosion
 
@@ -236,7 +236,7 @@
 ### #939 Bellibolt
 
 - Type: Electric
-- Ability: Electromorph / Static
+- Ability: Electromorphosis / Static
 - Hidden ability: Damp
 - Learnset: 1 Tackle · 1 Mud-Slap · 1 Slack Off · 7 Thundershock · 11 Water Gun · 17 Charge · 21 Spark · 24 Mud Shot · 25 Flail · 32 Discharge · 36 Weather Ball · 40 Electric Terrain · 45 Sucker Punch · 50 Zap Cannon
 
@@ -299,13 +299,13 @@
 ### #948 Toedscool
 
 - Type: Ground / Grass
-- Ability: Mycelium Mgt
+- Ability: Mycelium Might
 - Learnset: 1 Wrap · 1 Mud-Slap · 4 Absorb · 8 Poisonpowder · 8 Stun Spore · 12 Supersonic · 15 Tackle · 16 Mega Drain · 20 Screech · 24 Mud Shot · 28 Hex · 32 Seed Bomb · 36 Spore · 40 Growth · 44 Giga Drain · 48 Earth Power · 52 Power Whip
 
 ### #949 Toedscruel
 
 - Type: Ground / Grass
-- Ability: Mycelium Mgt
+- Ability: Mycelium Might
 - Learnset: 1 Wrap · 1 Mud-Slap · 1 Reflect Type · 4 Absorb · 8 Poisonpowder · 8 Stun Spore · 12 Supersonic · 15 Tackle · 16 Mega Drain · 20 Screech · 24 Mud Shot · 28 Hex · 34 Seed Bomb · 40 Spore · 44 Growth · 48 Giga Drain · 54 Earth Power · 58 Power Whip
 
 ### #950 Klawf
@@ -326,7 +326,7 @@
 
 - Type: Grass / Fire
 - Ability: Chlorophyll / Insomnia
-- Hidden ability: Speed Boost
+- Hidden ability: Moody
 - Learnset: 1 Leer · 1 Flamethrower · 1 Fire Fang · 1 Leafage · 1 Spicy Extract · 4 Bite · 10 Growth · 13 Razor Leaf · 17 Sunny Day · 21 Bullet Seed · 24 Headbutt · 28 Zen Headbutt · 33 Worry Seed · 38 Crunch · 44 Seed Bomb · 48 Solarbeam · 48 Overheat
 
 ### #953 Rellor
@@ -396,7 +396,7 @@
 
 - Type: Flying / Dark
 - Ability: Big Pecks / Keen Eye
-- Hidden ability: Rock Head
+- Hidden ability: Rocky Payload
 - Learnset: 1 Wing Attack · 1 Leer · 1 Peck · 1 Memento · 1 Hone Claws · 7 Thief · 11 Rock Throw · 16 Whirlwind · 20 Pluck · 24 Torment · 29 Rock Tomb · 36 Payback · 42 Dual Wingbeat · 47 Rock Slide · 53 Knock Off · 60 Parting Shot
 
 ### #963 Finizen
@@ -471,7 +471,7 @@
 
 - Type: Flying / Fighting
 - Ability: Scrappy / Tangled Feet
-- Hidden ability: Trace
+- Hidden ability: Costar
 - Learnset: 1 Peck · 1 Copycat · 5 Double Kick · 9 Detect · 12 Wing Attack · 15 Focus Energy · 18 Low Kick · 21 Feint · 27 Payback · 31 Roost · 35 Air Slash · 39 Mega Kick · 44 Wide Guard · 48 Throat Chop · 54 Brave Bird
 
 ### #974 Cetoddle
@@ -505,7 +505,7 @@
 ### #978 Tatsugiri
 
 - Type: Dragon / Water
-- Ability: Own Tempo
+- Ability: Commander
 - Hidden ability: Storm Drain
 - Learnset: 1 Water Gun · 1 Splash · 6 Harden · 12 Helping Hand · 17 Water Pulse · 23 Soak · 28 Taunt · 34 Memento · 39 Muddy Water · 43 Nasty Plot · 47 Mirror Coat · 52 Dragon Pulse
 
@@ -540,44 +540,44 @@
 ### #983 Kingambit
 
 - Type: Dark / Steel
-- Ability: Defiant / Supreme Lord
+- Ability: Defiant / Supreme Overlord
 - Hidden ability: Pressure
 - Learnset: 1 Scratch · 1 Leer · 1 Fury Cutter · 1 Metal Claw · 1 Metal Burst · 1 Kowtow Cleave · 15 Torment · 20 Scary Face · 25 Assurance · 30 Metal Sound · 35 Slash · 40 Night Slash · 45 Iron Defense · 50 Retaliate · 57 Iron Head · 64 Swords Dance · 71 Guillotine
 
 ### #984 Great Tusk
 
 - Type: Ground / Fighting
-- Ability: Protosynth.
+- Ability: Protosynthesis
 - Learnset: 1 Horn Attack · 1 Defense Curl · 1 Rollout · 1 Sunny Day · 7 Bulldoze · 14 Taunt · 21 Rapid Spin · 28 Brick Break · 35 Stomping Tantrum · 42 Knock Off · 49 Earthquake · 56 Giga Impact · 63 Close Combat · 70 Endeavor · 77 Megahorn · 84 Head Smash · 91 Headlong Rush
 
 ### #985 Scream Tail
 
 - Type: Fairy / Psychic
-- Ability: Protosynth.
+- Ability: Protosynthesis
 - Learnset: 1 Pound · 1 Sing · 1 Disable · 7 Howl · 14 Noble Roar · 21 Bite · 28 Body Slam · 35 Rest · 42 Play Rough · 49 Hyper Voice · 56 Psychic Fangs · 63 Crunch · 70 Wish · 77 Gyro Ball · 84 Perish Song · 91 Boomburst
 
 ### #986 Brute Bonnet
 
 - Type: Grass / Dark
-- Ability: Protosynth.
+- Ability: Protosynthesis
 - Learnset: 1 Absorb · 1 Growth · 1 Astonish · 7 Stun Spore · 14 Mega Drain · 21 Synthesis · 28 Clear Smog · 35 Payback · 42 Thrash · 49 Giga Drain · 56 Sucker Punch · 63 Spore · 70 Ingrain · 77 Rage Powder · 91 Solarbeam
 
 ### #987 Flutter Mane
 
 - Type: Ghost / Fairy
-- Ability: Protosynth.
+- Ability: Protosynthesis
 - Learnset: 1 Confuse Ray · 1 Spite · 1 Astonish · 7 Psybeam · 14 Mean Look · 21 Memento · 28 Wish · 35 Dazzling Gleam · 42 Shadow Ball · 49 Mystical Fire · 56 Power Gem · 63 Psyshock · 70 Phantom Force · 77 Pain Split · 84 Moonblast · 91 Perish Song
 
 ### #988 Slither Wing
 
 - Type: Bug / Fighting
-- Ability: Protosynth.
+- Ability: Protosynthesis
 - Learnset: 1 Gust · 1 Ember · 1 Bug Bite · 7 Poisonpowder · 7 Stun Spore · 14 Flame Charge · 21 Stomp · 28 Low Sweep · 35 Morning Sun · 42 Lunge · 49 Superpower · 56 Bulk Up · 63 Dual Wingbeat · 70 First Impression · 77 Whirlwind · 84 Leech Life · 91 Thrash
 
 ### #989 Sandy Shocks
 
 - Type: Electric / Ground
-- Ability: Protosynth.
+- Ability: Protosynthesis
 - Learnset: 1 Supersonic · 1 Thundershock · 1 Thunder Wave · 1 Electric Terrain · 7 Spark · 14 Bulldoze · 21 Charge Beam · 28 Tri Attack · 35 Screech · 42 Heavy Slam · 49 Metal Sound · 56 Discharge · 63 Earth Power · 70 Mirror Coat · 77 Gravity · 84 Zap Cannon · 91 Magnetic Flux
 
 ### #990 Iron Treads
@@ -619,21 +619,21 @@
 ### #996 Frigibax
 
 - Type: Dragon / Ice
-- Ability: Thermal Exch
+- Ability: Thermal Exchange
 - Hidden ability: Ice Body
 - Learnset: 1 Tackle · 1 Leer · 1 Dragon Tail · 6 Icy Wind · 12 Dragonbreath · 18 Focus Energy · 24 Bite · 29 Ice Fang · 32 Dragon Claw · 36 Take Down · 40 Ice Beam · 44 Crunch · 48 Icicle Crash
 
 ### #997 Arctibax
 
 - Type: Dragon / Ice
-- Ability: Thermal Exch
+- Ability: Thermal Exchange
 - Hidden ability: Ice Body
 - Learnset: 1 Tackle · 1 Leer · 1 Dragon Tail · 6 Icy Wind · 12 Dragonbreath · 18 Focus Energy · 24 Bite · 29 Ice Fang · 40 Take Down · 45 Ice Beam · 50 Crunch · 55 Icicle Crash
 
 ### #998 Baxcalibur
 
 - Type: Dragon / Ice
-- Ability: Thermal Exch
+- Ability: Thermal Exchange
 - Hidden ability: Ice Body
 - Learnset: 1 Tackle · 1 Leer · 1 Ice Shard · 1 Dragon Tail · 1 Breaking Swipe · 1 Glaive Rush · 1 Snowscape · 6 Icy Wind · 12 Dragonbreath · 18 Focus Energy · 24 Bite · 29 Ice Fang · 35 Dragon Claw · 42 Take Down · 48 Ice Beam · 55 Crunch · 62 Icicle Crash
 
@@ -652,31 +652,31 @@
 ### #1001 Wo-Chien
 
 - Type: Dark / Grass
-- Ability: Ruin Tablets
+- Ability: Tablets of Ruin
 - Learnset: 1 Absorb · 1 Spite · 1 Mean Look · 5 Tickle · 10 Payback · 15 Poisonpowder · 15 Stun Spore · 20 Mega Drain · 25 Leech Seed · 30 Growth · 35 Ingrain · 40 Dark Pulse · 45 Giga Drain · 50 Ruination · 55 Foul Play · 60 Power Whip · 65 Grassy Terrain · 70 Knock Off · 75 Leaf Storm
 
 ### #1002 Chien-Pao
 
 - Type: Dark / Ice
-- Ability: Ruin Sword
+- Ability: Sword of Ruin
 - Learnset: 1 Spite · 1 Powder Snow · 1 Mean Look · 5 Icy Wind · 10 Payback · 15 Mist · 15 Haze · 20 Ice Shard · 25 Swords Dance · 30 Snowscape · 35 Night Slash · 40 Dark Pulse · 45 Icicle Crash · 50 Ruination · 55 Sucker Punch · 60 Sacred Sword · 65 Recover · 70 Throat Chop · 75 Sheer Cold
 
 ### #1003 Ting-Lu
 
 - Type: Dark / Ground
-- Ability: Ruin Vessel
+- Ability: Vessel of Ruin
 - Learnset: 1 Spite · 1 Mean Look · 1 Sand Tomb · 5 Spikes · 10 Payback · 15 Stomp · 20 Bulldoze · 25 Whirlwind · 30 Taunt · 35 Thrash · 40 Dark Pulse · 45 Stomping Tantrum · 50 Ruination · 55 Throat Chop · 60 Rock Slide · 65 Memento · 70 Earthquake · 75 Fissure
 
 ### #1004 Chi-Yu
 
 - Type: Dark / Fire
-- Ability: Ruin Beads
+- Ability: Beads of Ruin
 - Learnset: 1 Ember · 1 Spite · 1 Mean Look · 5 Flame Wheel · 10 Payback · 15 Will-O-Wisp · 20 Flame Charge · 25 Incinerate · 30 Confuse Ray · 35 Nasty Plot · 40 Dark Pulse · 45 Lava Plume · 50 Ruination · 55 Bounce · 60 Swagger · 65 Inferno · 70 Memento · 75 Overheat
 
 ### #1005 Roaring Moon
 
 - Type: Dragon / Dark
-- Ability: Protosynth.
+- Ability: Protosynthesis
 - Learnset: 1 Leer · 1 Bite · 1 Focus Energy · 1 Dragonbreath · 7 Incinerate · 14 Headbutt · 21 Scary Face · 28 Dragon Claw · 35 Zen Headbutt · 42 Flamethrower · 49 Night Slash · 56 Dragon Dance · 63 Dragon Rush · 70 Fly · 77 Throat Chop · 84 Roost · 91 Double-Edge
 
 ### #1006 Iron Valiant
@@ -688,19 +688,19 @@
 ### #1007 Koraidon
 
 - Type: Fighting / Dragon
-- Ability: Orichalcum
+- Ability: Orichalcum Pulse
 - Learnset: 1 Sunny Day · 1 Breaking Swipe · 7 Rock Smash · 14 Ancientpower · 21 Drain Punch · 28 Brick Break · 35 Agility · 42 Dragon Claw · 49 Flamethrower · 56 Collision Course · 63 Screech · 70 Counter · 77 Outrage · 84 Close Combat · 91 Flare Blitz · 98 Giga Impact
 
 ### #1008 Miraidon
 
 - Type: Electric / Dragon
-- Ability: Hadron Eng.
+- Ability: Hadron Engine
 - Learnset: 1 Thundershock · 1 Dragonbreath · 1 Electric Terrain · 7 Shock Wave · 14 Charge · 21 Parabolic Charge · 28 Discharge · 35 Agility · 42 Dragon Pulse · 56 Electro Drift · 63 Metal Sound · 70 Mirror Coat · 77 Outrage · 84 Thunder · 91 Overheat · 98 Hyper Beam
 
 ### #1009 Walking Wake
 
 - Type: Water / Dragon
-- Ability: Protosynth.
+- Ability: Protosynthesis
 - Learnset: 1 Leer · 1 Roar · 1 Twister · 1 Aqua Jet · 7 Bite · 14 Water Pulse · 21 Noble Roar · 28 Dragonbreath · 35 Breaking Swipe · 42 Dragon Rush · 56 Hydro Steam · 63 Dragon Pulse · 70 Outrage · 77 Flamethrower · 84 Hydro Pump
 
 ### #1010 Iron Leaves
@@ -712,21 +712,21 @@
 ### #1011 Dipplin
 
 - Type: Grass / Dragon
-- Ability: Sweet Syrup / Gluttony
+- Ability: Supersweet Syrup / Gluttony
 - Hidden ability: Sticky Hold
 - Learnset: 1 Withdraw · 1 Sweet Scent · 1 Recycle · 1 Astonish · 1 Double Hit · 4 Dragon Tail · 8 Growth · 12 Dragonbreath · 16 Protect · 20 Bullet Seed · 28 Syrup Bomb · 32 Dragon Pulse · 36 Recover · 40 Energy Ball · 44 Substitute
 
 ### #1012 Poltchageist
 
 - Type: Grass / Ghost
-- Ability: Shed Skin
+- Ability: Hospitality
 - Hidden ability: Heatproof
 - Learnset: 1 Stun Spore · 1 Withdraw · 1 Astonish · 6 Absorb · 12 Life Dew · 18 Foul Play · 24 Mega Drain · 30 Hex · 36 Rage Powder · 42 Giga Drain · 48 Shadow Ball · 54 Memento · 60 Leaf Storm
 
 ### #1013 Sinistcha
 
 - Type: Grass / Ghost
-- Ability: Shed Skin
+- Ability: Hospitality
 - Hidden ability: Heatproof
 - Learnset: 1 Stun Spore · 1 Withdraw · 1 Astonish · 1 Matcha Gotcha · 6 Absorb · 12 Life Dew · 18 Foul Play · 24 Mega Drain · 30 Hex · 36 Rage Powder · 42 Strength Sap · 48 Shadow Ball · 54 Memento · 60 Leaf Storm
 
@@ -761,26 +761,26 @@
 
 - Type: Steel / Dragon
 - Ability: Stamina / Sturdy
-- Hidden ability: Inner Focus
+- Hidden ability: Stalwart
 - Learnset: 1 Leer · 1 Metal Claw · 1 Electro Shot · 6 Rock Smash · 12 Hone Claws · 18 Metal Sound · 24 Breaking Swipe · 30 Dragon Tail · 36 Iron Defense · 42 Focus Energy · 48 Dragon Claw · 54 Flash Cannon · 60 Metal Burst · 66 Hyper Beam
 
 ### #1019 Hydrapple
 
 - Type: Grass / Dragon
-- Ability: Sweet Syrup / Regenerator
+- Ability: Supersweet Syrup / Regenerator
 - Hidden ability: Sticky Hold
 - Learnset: 1 Withdraw · 1 Sweet Scent · 1 Recycle · 1 Astonish · 1 Fickle Beam · 4 Dragon Tail · 8 Growth · 12 Dragonbreath · 16 Protect · 20 Bullet Seed · 28 Syrup Bomb · 32 Dragon Pulse · 36 Recover · 40 Energy Ball · 44 Substitute · 54 Power Whip
 
 ### #1020 Gouging Fire
 
 - Type: Fire / Dragon
-- Ability: Protosynth.
+- Ability: Protosynthesis
 - Learnset: 1 Stomp · 1 Leer · 1 Sunny Day · 1 Incinerate · 7 Fire Fang · 14 Howl · 21 Bite · 28 Dragon Claw · 35 Crush Claw · 42 Morning Sun · 49 Burning Bulwark · 56 Dragon Rush · 63 Fire Blast · 70 Lava Plume · 77 Outrage · 84 Flare Blitz · 91 Raging Fury
 
 ### #1021 Raging Bolt
 
 - Type: Electric / Dragon
-- Ability: Protosynth.
+- Ability: Protosynthesis
 - Learnset: 1 Stomp · 1 Twister · 1 Sunny Day · 1 Shock Wave · 7 Charge · 14 Dragonbreath · 21 Electric Terrain · 28 Discharge · 35 Dragon Tail · 42 Calm Mind · 49 Thunderclap · 56 Dragon Hammer · 63 Rising Voltage · 70 Dragon Pulse · 77 Zap Cannon · 84 Body Press · 91 Thunder
 
 ### #1022 Iron Boulder
@@ -798,12 +798,12 @@
 ### #1024 Terapagos
 
 - Type: Normal
-- Ability: Pressure
+- Ability: Tera Shift
 - Learnset: 1 Withdraw · 1 Tri Attack · 1 Rapid Spin · 10 Ancientpower · 20 Headbutt · 30 Protect · 40 Earth Power · 50 Heavy Slam · 60 Tera Starstorm · 70 Double-Edge · 80 Rock Polish · 90 Gyro Ball
 
 ### #1025 Pecharunt
 
 - Type: Poison / Ghost
-- Ability: Puppeteer
+- Ability: Poison Puppeteer
 - Learnset: 1 Smog · 1 Poison Gas · 1 Memento · 1 Astonish · 8 Withdraw · 16 Destiny Bond · 24 Fake Tears · 32 Parting Shot · 40 Shadow Ball · 48 Malignant Chain · 56 Toxic · 64 Nasty Plot · 72 Recover
 

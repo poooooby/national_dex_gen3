@@ -8,33 +8,45 @@
 --   hooks (at load)
 --     battle.damage      power and damage: Sheer Force, the type and move-kind boosters, the Ruin
 --                        four, the auras, Stakeout, Supreme Overlord, Fur Coat, Punk Rock, Water
---                        Bubble, Purifying Salt, Shadow Shield, Disguise, Ice Face, Anger Point
+--                        Bubble, Purifying Salt, Shadow Shield, Disguise, Ice Face, Anger Point,
+--                        Analytic, Flare / Toxic Boost, Solar Power, the partner boosters (Battery,
+--                        Power Spot, Steely Spirit, Friend Guard), Ice Scales, Grass Pelt, Tera Shell
 --     battle.crit        Merciless          battle.accuracy   Victory Star, Tangled Feet, Wonder
 --                                                              Skin, No Guard
---     battle.turn_order  Quick Draw, Mycelium Might (Triage: RealAbilities.priorityOf)
---     battle.fainted     Soul-Heart
+--     battle.turn_order  Quick Draw, Mycelium Might (Triage, Gale Wings: RealAbilities.priorityOf)
+--     battle.fainted     Soul-Heart, Receiver, Power of Alchemy, Commander's release
+--     battle.ball_thrown Ball Fetch
 --   engine wraps (on game.ready)
 --     Adapter.new        abilityOf (Neutralizing Gas, Mold Breaker & co.), canApplyStatus (the
---                        status guards, Corrosion), applyHpLoss / sayText (Magic Guard, Overcoat)
---     Damage.calc        Unaware, Scrappy / Mind's Eye, Infiltrator's screens, Refrigerate, Aura
---                        Wheel in Hangry Mode
+--                        status guards, Corrosion), applyHpLoss / sayText (Magic Guard, Overcoat,
+--                        Poison Heal, Magic Bounce's line)
+--     Damage.calc        Unaware, Scrappy / Mind's Eye, Infiltrator's screens, Refrigerate /
+--                        Galvanize / Pixilate, Liquid Voice, Aura Wheel in Hangry Mode
 --     Hit.run            Sheer Force, Skill Link, Infiltrator, Unseen Fist, the priority blockers,
---                        Stance Change, Gulp Missile, Disguise's break, Dancer
+--                        Telepathy, Protean / Libero, Long Reach, Stance Change, Gulp Missile,
+--                        Disguise's break, Dancer
 --     Effects.run        the priority blockers, Good as Gold, Aroma Veil, Overcoat's powder,
---                        Corrosion, Stance Change, Dancer
+--                        Corrosion, Stance Change, Protean / Libero, Dancer
 --     Ctx.accuracyCheck  No Guard, Unaware / Mind's Eye (accuracy and evasion stages)
---     Ab.switchIn        the entry abilities (Download, Forewarn, the surges, Intrepid Sword...)
+--     Ab.switchIn        the entry abilities (Download, Forewarn, the surges, Intrepid Sword,
+--                        Imposter, Tera Shift, Costar, Curious Medicine, Hospitality, Commander...)
 --     Ab.absorb          Well-Baked Body, Earth Eater, Wind Rider
---     Ab.onDamage        the abilities a hit sets off (on either side)
---     Ab.endTurn         Bad Dreams, Slow Start, Hunger Switch, Cud Chew, the form checks
+--     Ab.onDamage        the abilities a hit sets off (on either side; Perish Body, Illusion's
+--                        break), Long Reach's no-contact
+--     Ab.endTurn         Bad Dreams, Slow Start, Hunger Switch, Cud Chew, the form checks, Solar
+--                        Power, Moody, Harvest, Healer
 --     Ab.switchOut       Zero to Hero
---     Ab.runIntimidate   Scrappy, Guard Dog, Full Metal Body, Contrary, Simple
+--     Ab.runIntimidate   Scrappy, Guard Dog, Full Metal Body, Contrary, Simple, Mirror Armor
 --     Secondary.changeStat / withChance   Contrary, Simple, Full Metal Body, Mind's Eye,
---                        Opportunist; Sheer Force
+--                        Opportunist, Mirror Armor; Sheer Force
 --     HeldItems.of / has / normal         Klutz, Unnerve, Gluttony, Gorilla Tactics; Ripen,
---                        Cheek Pouch, Cud Chew
---     Engine.resolveMove Steadfast         Engine.selfHit   (Magic Guard lets confusion hurt)
---     RealAbilities.speedModifiers / priorityOf   Unburden, Slow Start, Surge Surfer; Triage
+--                        Cheek Pouch, Cud Chew, Harvest, Symbiosis
+--     Engine.resolveMove Steadfast, Magic Bounce (the cart's Magic Coat), Commander, the mover
+--                        (Mirror Armor)       Engine.selfHit   (Magic Guard lets confusion hurt)
+--     Engine.resolveTarget                 Stalwart, Propeller Tail
+--     State.makeBattler / new / displayName, Ui.draw      Illusion (looks and name only)
+--     RealAbilities.speedModifiers / priorityOf   Unburden, Slow Start, Surge Surfer, Quick Feet;
+--                        Triage, Gale Wings
 --     the held items' core (src/held/gen3.lua)    Klutz, Unnerve, Gluttony, Ripen, Cheek
 --                        Pouch, Magic Guard for the newer items
 -- Forms that change in battle (Stance Change, Schooling, Shields Down, Zero to Hero, Ice Face)
@@ -55,16 +67,23 @@ local function letters(s) return (tostring(s or ""):upper():gsub("[^%w]", "")) e
 -- never suppressed (Neutralizing Gas, Gastro Acid, Core Enforcer) nor overwritten (Worry Seed,
 -- Simple Beam, Entrainment, Mummy, Skill Swap)
 local PERMANENT = set{ "COMATOSE", "MULTITYPE", "STANCE_CHANGE", "SCHOOLING", "SHIELDS_DOWN", "DISGUISE",
-  "ICE_FACE", "ZERO_TO_HERO", "AS_ONE_GLASTRIER", "AS_ONE_SPECTRIER", "NEUTRALIZING_GAS", "GULP_MISSILE" }
+  "ICE_FACE", "ZERO_TO_HERO", "AS_ONE_GLASTRIER", "AS_ONE_SPECTRIER", "NEUTRALIZING_GAS", "GULP_MISSILE",
+  "POWER_CONSTRUCT", "RKS_SYSTEM", "TERA_SHIFT", "TERA_SHELL", "COMMANDER" }
 -- never set aside by Mold Breaker: those, less Disguise and Ice Face (Mold Breaker gets through
 -- both), plus the three it can't (which Neutralizing Gas does quiet)
 local NO_BREAK = set{ "SHADOW_SHIELD", "PRISM_ARMOR", "FULL_METAL_BODY", "COMATOSE", "MULTITYPE",
   "STANCE_CHANGE", "SCHOOLING", "SHIELDS_DOWN", "ZERO_TO_HERO", "AS_ONE_GLASTRIER", "AS_ONE_SPECTRIER",
-  "NEUTRALIZING_GAS", "GULP_MISSILE" }
+  "NEUTRALIZING_GAS", "GULP_MISSILE", "POWER_CONSTRUCT", "RKS_SYSTEM", "TERA_SHIFT", "COMMANDER" }
 -- never copied or replaced (Mummy, Wandering Spirit)
 local FIXED = set{ "MULTITYPE", "STANCE_CHANGE", "SCHOOLING", "SHIELDS_DOWN", "DISGUISE", "ICE_FACE",
   "ZERO_TO_HERO", "COMATOSE", "AS_ONE_GLASTRIER", "AS_ONE_SPECTRIER", "GULP_MISSILE", "MUMMY",
-  "LINGERING_AROMA", "NEUTRALIZING_GAS", "TRACE", "WONDER_GUARD", "FORECAST", "HUNGER_SWITCH" }
+  "LINGERING_AROMA", "NEUTRALIZING_GAS", "TRACE", "WONDER_GUARD", "FORECAST", "HUNGER_SWITCH",
+  "POWER_CONSTRUCT", "RKS_SYSTEM", "TERA_SHIFT", "TERA_SHELL", "COMMANDER", "ILLUSION", "IMPOSTER" }
+-- never taken over from a fainted partner (Receiver, Power of Alchemy)
+local NO_RECEIVE = set{ "RECEIVER", "POWER_OF_ALCHEMY", "FLOWER_GIFT", "ZEN_MODE", "BATTLE_BOND" }
+-- the -ate abilities: Normal moves of another type, 1.2x
+local ATE = { REFRIGERATE = "ICE", GALVANIZE = "ELECTRIC", PIXILATE = "FAIRY", AERILATE = "FLYING" }
+local DONDOZO = 977 + 64                       -- Commander's partner, by its slot (dex + 64)
 local MOLD = set{ "MOLD_BREAKER", "TURBOBLAZE", "TERAVOLT", "MYCELIUM_MIGHT" }
 local MOLD_MOVES = set{ "SUNSTEELSTRIKE", "MOONGEISTBEAM", "PHOTONGEYSER", "MENACINGMOONRAZEMAELSTROM" }
 -- another mod's moves that ignore abilities, by number (More.addMoldMove: G-Max Drum Solo ...)
@@ -88,6 +107,7 @@ local FORM = {
   CORE = { atk = 100, def = 60, spa = 100, spd = 60, spe = 120 },      -- Minior
   HERO = { atk = 160, def = 97, spa = 106, spd = 87, spe = 100 },      -- Palafin
   NOICE = { atk = 80, def = 70, spa = 65, spd = 50, spe = 130 },       -- Eiscue
+  TERASTAL = { atk = 95, def = 110, spa = 105, spd = 110, spe = 85 },  -- Terapagos
 }
 local INDIRECT_BEFORE = set{ "STRINGID_PKMNBUFFETEDBYSANDSTORM", "STRINGID_PKMNPELTEDBYHAIL",
   "STRINGID_PKMNHURTBYPOISON", "STRINGID_PKMNHURTBYBURN", "STRINGID_PKMNLOCKEDINNIGHTMARE",
@@ -432,7 +452,7 @@ function More.hooks(mod)
     return nextFn(a, aMove, b, bMove, tctx)
   end)
 
-  -- Soul-Heart: any faint
+  -- Soul-Heart: any faint; Receiver / Power of Alchemy: the partner's
   mod.events:on("battle.fainted", function(ev)
     local C = ctx()
     local ad = adapter()
@@ -442,7 +462,44 @@ function More.hooks(mod)
         if x ~= ev.battler and ad:hp(x) > 0 and C.ab(ad, x) == "SOUL_HEART" then C.stat(ad, x, "spAtk", 1) end
       end
     end)
+    pcall(More.partnerFainted, C, ad, ev.battler)
   end)
+
+  -- Ball Fetch: the first Poke Ball that fails, picked up by a Pokemon holding nothing
+  mod.events:on("battle.ball_thrown", function(ev)
+    local C = ctx()
+    local ad = adapter()
+    if not (C and ad and ad._st and type(ev) == "table") or ev.caught then return end
+    pcall(function()
+      local st = ad._st
+      local ball = tonumber(ev.ballId) or 0
+      if st.__ndxAbFetched or ball <= 0 then return end
+      for _, x in ipairs(ad:activeBattlers() or {}) do
+        if x.side == "player" and ad:hp(x) > 0 and C.ab(ad, x) == "BALL_FETCH" and C.item(x) == 0 then
+          st.__ndxAbFetched = true
+          C.setItem(x, ball)
+          C.say(ad, "%s found a %s!", C.who(ad, x), C.itemName(ball))
+          return
+        end
+      end
+    end)
+  end)
+end
+
+-- a partner fainted: Receiver and Power of Alchemy take its ability; Commander lets go
+function More.partnerFainted(C, ad, fainted)
+  local okP, p = pcall(ad.partnerOf, ad, fainted)
+  if not (okP and type(p) == "table" and p ~= fainted and ad:hp(p) > 0) then return end
+  if p.__ndxAbCommanding == fainted then
+    p.__ndxAbCommanding, p.semiInvulnerable = nil, nil
+  end
+  local k = C.ab(ad, p)
+  if k ~= "RECEIVER" and k ~= "POWER_OF_ALCHEMY" then return end
+  local raw = ad.__ndxRawAbility
+  local gone = raw and raw(ad, fainted) or C.ab(ad, fainted)
+  if not gone or FIXED[gone] or NO_RECEIVE[gone] or PERMANENT[gone] then return end
+  C.setAbility(p, gone)
+  C.say(ad, "%s's %s took on %s!", C.who(ad, p), C.nameOf(k), C.nameOf(gone))
 end
 
 -- ------------------------------------------------------------------ the damage hook
@@ -477,7 +534,21 @@ function More.damage(C, ad, c, dmg, info)
   if ua == "TRANSISTOR" and mt == ID.ELECTRIC then m = m * 1.3 end
   if ua == "DRAGONS_MAW" and mt == ID.DRAGON then m = m * 1.5 end
   if ua == "WATER_BUBBLE" and mt == ID.WATER then m = m * 2 end
-  if ua == "REFRIGERATE" and u.__ndxAbRefrigerated then m = m * 1.2 end
+  if ATE[ua or ""] and u.__ndxAbRefrigerated then m = m * 1.2 end
+  if ua == "ROCKY_PAYLOAD" and mt == ID.ROCK then m = m * 1.5 end
+  if ua == "FLARE_BOOST" and not phys and ad:status(u) == "BRN" then m = m * 1.5 end
+  if ua == "TOXIC_BOOST" and phys and (ad:status(u) == "PSN" or ad:status(u) == "TOX") then m = m * 1.5 end
+  if ua == "SOLAR_POWER" and not phys and C.weather(ad) == "SUN" then m = m * 1.5 end
+  -- Analytic: the target already moved this turn (or came in)
+  if ua == "ANALYTIC" and t ~= u and ad._st and (t.__ndxMovedTurn == ad._st.turn or t.__ndxAbEntered == ad._st.turn) then
+    m = m * 1.3
+  end
+  -- the partner's: Steely Spirit (its own too), Power Spot, Battery
+  local up = C.partner(ad, u)
+  local pa = up and C.ab(ad, up)
+  if mt == ID.STEEL and (ua == "STEELY_SPIRIT" or pa == "STEELY_SPIRIT") then m = m * 1.5 end
+  if pa == "POWER_SPOT" then m = m * 1.3 end
+  if pa == "BATTERY" and not phys then m = m * 1.3 end
   if ua == "GORILLA_TACTICS" and phys then m = m * 1.5 end
   if ua == "DEFEATIST" and ad:hp(u) * 2 <= ad:maxHp(u) then m = m * 0.5 end
   if ua == "SLOW_START" and phys and (u.__ndxAbSlowStart or 0) > 0 then m = m * 0.5 end
@@ -513,6 +584,15 @@ function More.damage(C, ad, c, dmg, info)
     if ta == "WATER_BUBBLE" and mt == ID.FIRE then m = m * 0.5 end
     if ta == "PURIFYING_SALT" and mt == ID.GHOST then m = m * 0.5 end
     if ta == "SHADOW_SHIELD" and ad:hp(t) >= ad:maxHp(t) then m = m * 0.5 end
+    if ta == "ICE_SCALES" and not phys then m = m * 0.5 end
+    if ta == "GRASS_PELT" and phys and C.terrain(ad) == "GRASSY" then m = m / 1.5 end
+    if C.ab(ad, C.partner(ad, t)) == "FRIEND_GUARD" then m = m * 0.75 end
+    -- Tera Shell (Terastal Terapagos, after Tera Shift; without the form's slot it keeps Tera
+    -- Shift's name): every hit at full HP is not very effective
+    if (ta == "TERA_SHELL" or (ta == "TERA_SHIFT" and t.__ndxAbTeraShell)) and ad:hp(t) >= ad:maxHp(t)
+        and (tonumber(info.effectiveness) or 1) > 0.5 then
+      m = m * 0.5 / (tonumber(info.effectiveness) or 1)
+    end
     if not phys and (ta == "FLOWER_GIFT" or C.ab(ad, C.partner(ad, t)) == "FLOWER_GIFT")
         and C.weather(ad) == "SUN" then
       m = m / 1.5                                   -- and its Sp. Def (the partner's too)
@@ -560,6 +640,8 @@ function More.install(opts)
         local name = of(self, b)
         local X = hub.C
         if not (X and name and b) then return name end
+        -- Stalwart / Propeller Tail: no Lightning Rod draws their move
+        if hub.noRod and name == "LIGHTNING_ROD" then return nil end
         local st = self._st
         if st then
           local mb = st.__ndxAbMold
@@ -619,6 +701,15 @@ function More.install(opts)
             local goggles = WEATHER_CHIP[id] and heldKind(b) == "safetyGoggles"
             -- snow (Snowscape, Chilly Reception, Snow Warning) is the cart's hail without the chip
             if id == "STRINGID_PKMNPELTEDBYHAIL" and self._st and self._st.__ndxSnow then goggles = true end
+            -- Poison Heal: poison restores 1/8 of its HP instead
+            if id == "STRINGID_PKMNHURTBYPOISON" and k == "POISON_HEAL" and not hub.allowLoss then
+              b.__ndxAbSkipLoss = true
+              if self:hp(b) > 0 and self:hp(b) < self:maxHp(b) then
+                self:heal(b, math.max(1, math.floor(self:maxHp(b) / 8)))
+                X.say(self, "%s's POISON HEAL restored its HP a little!", X.who(self, b))
+              end
+              return nil
+            end
             if INDIRECT_BEFORE[id] and (k == "MAGIC_GUARD" or ((k == "OVERCOAT" or goggles) and WEATHER_CHIP[id])) and not hub.allowLoss then
               b.__ndxAbSkipLoss = true
               return nil
@@ -628,6 +719,13 @@ function More.install(opts)
               return nil
             end
             if id == "STRINGID_PKMNPERISHCOUNTFELL" then b.__ndxAbAllowLoss = true end
+          end
+          -- Magic Bounce's bounce, said as the ability's
+          local by = hub.bounceBy
+          if id == "STRINGID_PKMNMOVEBOUNCED" and type(by) == "table" and by.expMagicCoat == nil then
+            hub.bounceBy = nil
+            X.say(self, "%s bounced the %s back!", X.who(self, by), tostring(fill.currentMove or "move"))
+            return nil
           end
         end
         return sayText(self, id, fill)
@@ -659,6 +757,8 @@ function More.install(opts)
       local who = user
       if type(who) ~= "table" and X.State and X.State.occupant then who = safe(X.State.occupant, st, user) end
       if type(who) ~= "table" then return resolve(user, target, moveId, slot, ad, st, out, o, ...) end
+      -- Commander: Tatsugiri inside Dondozo's mouth does nothing
+      if who.__ndxAbCommanding and ad:hp(who.__ndxAbCommanding) > 0 and not (o and o.called) then return nil end
       local flinched = who.flinched
       local prev = st.__ndxAbMold
       local k = X.ab(ad, who)
@@ -673,12 +773,58 @@ function More.install(opts)
         end)
         if okK and ((key and MOLD_MOVES[key]) or (num and MOLD_NUMS[num])) then st.__ndxAbMold = { user = who } end
       end
+      -- Magic Bounce: the cart's Magic Coat, standing ready for this move
+      local bouncer
+      pcall(function()
+        local tgt = target
+        -- (a side or slot, as for the user)
+        if type(tgt) ~= "table" and tgt ~= nil and X.State and X.State.occupant then tgt = safe(X.State.occupant, st, tgt) end
+        if type(tgt) ~= "table" and tonumber(tgt) and X.State and X.State.battler then tgt = X.State.battler(st, tonumber(tgt)) end
+        if type(tgt) == "table" and tgt ~= who and tgt.side ~= who.side and not tgt.expMagicCoat
+            and ad:hp(tgt) > 0 and X.ab(ad, tgt) == "MAGIC_BOUNCE" then
+          tgt.expMagicCoat, bouncer = true, tgt
+        end
+      end)
+      local prevBounce, prevMover = hub.bounceBy, hub.mover
+      hub.bounceBy, hub.mover = bouncer or prevBounce, who
       local r = { pcall(resolve, user, target, moveId, slot, ad, st, out, o, ...) }
       st.__ndxAbMold = prev
+      hub.mover = prevMover
+      if bouncer then
+        if bouncer.expMagicCoat == true then bouncer.expMagicCoat = nil end
+        hub.bounceBy = prevBounce
+      end
       if not r[1] then error(r[2], 0) end
       if flinched and not who.flinched and ad:hp(who) > 0 and X.ab(ad, who) == "STEADFAST" then
         pcall(X.stat, ad, who, "speed", 1)
       end
+      return (unpack or table.unpack)(r, 2)
+    end
+  end
+
+  -- Stalwart / Propeller Tail: their moves go where they were aimed (no Follow Me, no Lightning
+  -- Rod; src/abilities.lua's Storm Drain already lets them be)
+  if type(Engine.resolveTarget) == "function" and not Engine.__ndxAbMoreTarget then
+    Engine.__ndxAbMoreTarget = true
+    local resolveTarget = Engine.resolveTarget
+    Engine.resolveTarget = function(st, ad, attacker, moveId, chosenId, info, ...)
+      local X = hub.C
+      local k = X and type(ad) == "table" and type(attacker) == "table" and st and st.double and X.ab(ad, attacker)
+      if k ~= "STALWART" and k ~= "PROPELLER_TAIL" then
+        return resolveTarget(st, ad, attacker, moveId, chosenId, info, ...)
+      end
+      local side = ad:foeSide(attacker)
+      local fmId, fm
+      if side then
+        fmId, fm = side.expFollowMeId, side.expFollowMe
+        side.expFollowMeId, side.expFollowMe = nil, nil
+      end
+      local noRod = hub.noRod
+      hub.noRod = true
+      local r = { pcall(resolveTarget, st, ad, attacker, moveId, chosenId, info, ...) }
+      hub.noRod = noRod
+      if side then side.expFollowMeId, side.expFollowMe = fmId, fm end
+      if not r[1] then error(r[2], 0) end
       return (unpack or table.unpack)(r, 2)
     end
   end
@@ -728,11 +874,14 @@ function More.install(opts)
           opt("reflect", false)
           opt("lightScreen", false)
         end
-        -- Refrigerate: Normal moves become Ice
-        if ua == "REFRIGERATE" and mtype == ID.NORMAL and (tonumber(move and move.power) or 0) > 0 then
-          opt("moveType", ID.ICE)
+        -- Refrigerate, Galvanize, Pixilate: Normal moves become Ice / Electric / Fairy
+        local ate = ATE[ua or ""] and ID[ATE[ua]]
+        if ate and mtype == ID.NORMAL and (tonumber(move and move.power) or 0) > 0 then
+          opt("moveType", ate)
           attacker.__ndxAbRefrigerated = true
         end
+        -- Liquid Voice: sound moves become Water
+        if ua == "LIQUID_VOICE" and ID.WATER and X.flag("sound", move, tonumber(moveId)) then opt("moveType", ID.WATER) end
         -- Aura Wheel in Hangry Mode
         if attacker.__ndxAbHangry and X.moveKey(move) == "AURAWHEEL" then opt("moveType", ID.DARK) end
       end)
@@ -823,6 +972,24 @@ function More.install(opts)
       C.form(ad, user, "AEGISLASH_BLADE", FORM.BLADE, "Changed to Blade Forme!")
     end
   end
+  -- Protean / Libero: the user becomes its move's type, once each time it comes in
+  local function protean(ad, user, move, mtype)
+    local k = ab(ad, user)
+    if (k ~= "PROTEAN" and k ~= "LIBERO") or user.__ndxAbProtean or user.transformed then return end
+    mtype = tonumber(mtype) or tonumber(move and move.type)
+    if not mtype or (user.type1 == mtype and (user.type2 == nil or user.type2 == mtype)) then return end
+    user.__ndxAbProtean = true
+    user.type1, user.type2 = mtype, nil
+    local okN, tn = pcall(C.Types.name, mtype)
+    say(ad, "%s transformed into the %s type!", who(ad, user), okN and tn and tostring(tn):upper() or "NEW")
+  end
+  -- Telepathy: its partner's attacks miss it
+  local function telepathy(ad, user, target, move)
+    if not (target and target ~= user and target.side == user.side and not C.isStatusMove(move)) then return false end
+    if ab(ad, target) ~= "TELEPATHY" then return false end
+    say(ad, "%s avoids attacks by its ally Pokemon!", who(ad, target))
+    return true
+  end
   -- Dancer: another Pokemon's dance, danced again
   local function dance(ad, user, num, M)
     if hub.dancing or not (C.flag("dance", nil, num)) then return end
@@ -886,6 +1053,9 @@ function More.install(opts)
       local num = tonumber(M.mnum)
       local ua = X.ab(ad, user)
       local okB, blocked = pcall(priorityBlocked, ad, user, target, M.move)
+      if not (okB and blocked) then
+        okB, blocked = pcall(telepathy, ad, user, target, M.move)
+      end
       if okB and blocked then
         if M.attackString then M:attackString() end
         if M.ppReduce then M:ppReduce() end
@@ -894,6 +1064,7 @@ function More.install(opts)
         return
       end
       pcall(stance, ad, user, M.move, num)
+      pcall(protean, ad, user, M.move, M.moveType)
       local st = ad._st
       local restore = {}
       pcall(function()
@@ -931,6 +1102,15 @@ function More.install(opts)
             if multi then M.effect = X.EffectIds.HIT or 0 end
             restore[#restore + 1] = function() M.move, M.effect = mv, e0 end
           end
+        end
+        -- Long Reach: its moves make no contact
+        if ua == "LONG_REACH" and type(M.move) == "table" and contact(M.move) then
+          local mv = M.move
+          local copy = {}
+          for k, v in pairs(mv) do copy[k] = v end
+          copy.flags = (tonumber(mv.flags) or 0) - 1
+          M.move = copy
+          restore[#restore + 1] = function() if M.move == copy then M.move = mv end end
         end
         -- Infiltrator: through a Substitute
         if ua == "INFILTRATOR" and target and target ~= user and (target.substituteHP or 0) > 0 then
@@ -1014,6 +1194,15 @@ function More.install(opts)
           if flags.allowPtr then say(ad, "%s's %s prevents stat loss!", X.who(ad, b), X.nameOf(k)) end
           return "blocked"
         end
+        -- Mirror Armor: the drop goes back to the Pokemon whose move it was
+        local mover = hub.mover
+        if k == "MIRROR_ARMOR" and type(mover) == "table" and mover ~= b and mover.side ~= b.side and ad:hp(mover) > 0 then
+          say(ad, "%s's MIRROR ARMOR reflected the stat drop!", X.who(ad, b))
+          busy = true
+          local okM, res = pcall(changeStat, ad, mover, statName, delta, { allowPtr = true })
+          busy = false
+          return okM and res or "blocked"
+        end
       end
       local res = changeStat(ad, b, statName, delta, flags, ...)
       if res == "worked" and delta > 0 and not busy then
@@ -1071,6 +1260,7 @@ function More.install(opts)
         end
       end
       pcall(stance, ad, user, mv, num)
+      if X.isStatusMove(mv) then pcall(protean, ad, user, mv) end
       -- self costs (Substitute, Belly Drum, Curse) still hurt a Magic Guard Pokemon
       local allow = hub.allowLoss
       hub.allowLoss = true
@@ -1136,6 +1326,116 @@ function More.install(opts)
       return switchIn(st, ad, b, o, ...)
     end
   end
+  -- Illusion: it comes in looking like the last Pokemon in its party that can battle, under that
+  -- one's name. Only what is SHOWN changes: the battler keeps its own species (its stats, Exp.,
+  -- items and ability go by it); its name comes from State.displayName and its picture's species
+  -- is lent for the battle screen's draw. A damaging hit ends it (More.afterHit).
+  local State = C.State
+  if State and type(State.makeBattler) == "function" and type(State.new) == "function" and not State.__ndxAbIllusion then
+    State.__ndxAbIllusion = true
+    local function keyOf(b)
+      local X = hub.C
+      local RA = X and X.RA
+      if RA and RA.keyOf then
+        local ok, k = pcall(RA.keyOf, b)
+        if ok and k then return k end
+      end
+      local a = b.ability or (b.mon and b.mon.ability)
+      if type(a) == "string" and a ~= "" then return (a:upper():gsub("%s+", "_")) end
+      local id = tonumber(a)
+      return id and Adapter.ABILITY_BY_ID and Adapter.ABILITY_BY_ID[id] or nil
+    end
+    local function disguise(st, b)
+      if not (hub.on and type(st) == "table" and type(b) == "table" and b.mon) or b.__ndxAbIllusion ~= nil then return end
+      if keyOf(b) ~= "ILLUSION" then return end
+      local party = b.side == "player" and st.playerParty or st.foeParty
+      if type(party) ~= "table" then return end
+      for i = #party, 1, -1 do
+        local m = party[i]
+        if type(m) == "table" and (tonumber(m.hp) or 0) > 0 and not m.isEgg then
+          if i == (tonumber(b.partyIndex) or 1) then return end
+          local sp = tonumber(m.species or m.speciesId)
+          if not sp then return end
+          local name = m.nickname
+          if not name or name == "" then
+            local okN, n = pcall(C.Pokemon.name, sp)
+            name = okN and n or "POKeMON"
+          end
+          b.__ndxAbIllusion = { species = sp, name = name }
+          st.__ndxAbIllusionOn = true
+          return
+        end
+      end
+    end
+    local okBattle, Battle = pcall(require, "src.core.game3.battle")
+    local make, newState = State.makeBattler, State.new
+    State.makeBattler = function(mon, side, o, ...)
+      local b = make(mon, side, o, ...)
+      if hub.on then
+        local st = type(o) == "table" and o.st or nil
+        if not st then
+          -- in a running battle: its state, if this Pokemon is from its party
+          local cur = okBattle and Battle._adapter and Battle._adapter._st
+          local party = cur and (side == "player" and cur.playerParty or cur.foeParty)
+          if type(party) == "table" and type(o) == "table" and party[tonumber(o.partyIndex) or 0] == mon then st = cur end
+        end
+        if st then pcall(disguise, st, b) end
+      end
+      return b
+    end
+    State.new = function(...)
+      local st = newState(...)
+      if hub.on and type(st) == "table" then
+        pcall(disguise, st, st.player)
+        pcall(disguise, st, st.enemy)
+        if type(st.battlers) == "table" then
+          for i = 0, 3 do pcall(disguise, st, st.battlers[i]) end
+        end
+      end
+      return st
+    end
+    local displayName = State.displayName
+    State.displayName = function(b, ...)
+      local ill = type(b) == "table" and b.__ndxAbIllusion
+      if ill then return ill.name end
+      return displayName(b, ...)
+    end
+    -- the picture: the disguise's species while the battle screen draws (no garbage per frame:
+    -- nothing to do unless this battle has an illusion)
+    local okUi, Ui = pcall(require, "src.core.game3.battle.ui")
+    if okUi and type(Ui) == "table" then More._ui = Ui end
+    if okUi and type(Ui) == "table" and type(Ui.draw) == "function" then
+      local draw = Ui.draw
+      local saved = {}
+      local okAnim, A = pcall(require, "src.core.game3.battle.anim")
+      if not okAnim then A = nil end
+      local function lend(b)
+        local ill = type(b) == "table" and b.__ndxAbIllusion
+        if ill and saved[b] == nil and not b.expTransform then
+          saved[b] = b.species
+          b.species = ill.species
+        end
+      end
+      Ui.draw = function(...)
+        local ad = okBattle and Battle._adapter
+        local st = ad and ad._st
+        if not (st and st.__ndxAbIllusionOn) then return draw(...) end
+        lend(st.player)
+        lend(st.enemy)
+        local bs = st.battlers
+        if type(bs) == "table" then for i = 0, 3 do lend(bs[i]) end end
+        local pres = A and A._present
+        if type(pres) == "table" then for _, p in pairs(pres) do lend(type(p) == "table" and p.shown or nil) end end
+        local ok, e = pcall(draw, ...)
+        for b, sp in pairs(saved) do
+          b.species = sp
+          saved[b] = nil
+        end
+        if not ok then error(e, 0) end
+      end
+    end
+  end
+
   -- Trace: what can't be copied isn't seen (the cart copies anything but Wonder Guard)
   if type(Ab.runTrace) == "function" and not Ab.__ndxAbMoreTrace then
     Ab.__ndxAbMoreTrace = true
@@ -1216,6 +1516,10 @@ function More.install(opts)
               stat(ad, b, "spAtk", 2, { user = true })
             elseif k == "RATTLED" then
               stat(ad, b, "speed", 1, { user = true })
+            elseif k == "MIRROR_ARMOR" and pending and pending ~= b and ad:hp(pending) > 0 then
+              b.stages.attack = was
+              say(ad, "%s's MIRROR ARMOR reflected the stat drop!", who(ad, b))
+              stat(ad, pending, "attack", -1, { allowPtr = true })
             end
           end
         end
@@ -1275,17 +1579,33 @@ function More.install(opts)
       local st = type(M) == "table" and M.adapter and M.adapter._st
       local mold = st and st.__ndxAbMold
       if mold then st.__ndxAbMold = nil end
+      -- Long Reach: no contact for the abilities that react to it (Rough Skin, Static...)
+      local mv = type(M) == "table" and M.move
+      if X and type(mv) == "table" and contact(mv) and M.user and X.ab(M.adapter, M.user) == "LONG_REACH" then
+        local copy = {}
+        for k, v in pairs(mv) do copy[k] = v end
+        copy.flags = (tonumber(mv.flags) or 0) - 1
+        M.move = copy
+      else
+        mv = nil
+      end
       local okR, r = pcall(onDamage, M, ...)
+      local function back()
+        if mv and type(M.move) == "table" and M.move.flags == (tonumber(mv.flags) or 0) - 1 then M.move = mv end
+      end
       if not X or type(M) ~= "table" then
+        back()
         if mold then st.__ndxAbMold = mold end
         if not okR then error(r, 0) end
         return r
       end
       if not okR then
+        back()
         if mold then st.__ndxAbMold = mold end
         error(r, 0)
       end
       local okM, acted = pcall(More.afterHit, X, M)
+      back()
       if mold then st.__ndxAbMold = mold end
       if okM then return acted or r end
       return r
@@ -1398,6 +1718,7 @@ function More.install(opts)
         A:heal(b, math.floor(A:maxHp(b) / 3))
         say(A.ad, "%s's CHEEK POUCH restored its HP!", who(A.ad, b))
       end
+      if A and A.ad and type(b) == "table" then pcall(More.symbiosis, C, A.ad, b) end
     end)
   end
 
@@ -1411,6 +1732,9 @@ function More.install(opts)
       if k == "UNBURDEN" and (b.__ndxAbItemAtEntry or 0) > 0 and (tonumber(b.item) or 0) == 0 then return 2 end
       if k == "SLOW_START" and (b.__ndxAbSlowStart or 0) > 0 then return 0.5 end
       if k == "SURGE_SURFER" and X.terrain(ad) == "ELECTRIC" then return 2 end
+      -- Quick Feet: 1.5x with a status problem, and paralysis doesn't slow it (the cart's Speed
+      -- already took the quarter off)
+      if k == "QUICK_FEET" and ad:status(b) then return ad:status(b) == "PAR" and 6 or 1.5 end
       return 1
     end
     if type(RA.priorityOf) == "function" and not RA.__ndxAbMoreTriage then
@@ -1419,7 +1743,12 @@ function More.install(opts)
       RA.priorityOf = function(ad, b, mv)
         local p = priorityOf(ad, b, mv)
         local X = hub.C
-        if X and ad and b and X.ab(ad, b) == "TRIAGE" and HEALING[X.moveKey(mv)] then p = p + 3 end
+        if X and ad and b then
+          local k = X.ab(ad, b)
+          if k == "TRIAGE" and HEALING[X.moveKey(mv)] then p = p + 3 end
+          -- Gale Wings: Flying moves first while at full HP
+          if k == "GALE_WINGS" and tonumber(mv and mv.type) == ID.FLYING and ad:hp(b) >= ad:maxHp(b) then p = p + 1 end
+        end
         return p
       end
     end
@@ -1545,6 +1874,58 @@ function More.onEntry(C, ad, b)
   if k == "FLOWER_GIFT" then More.flowerForm(C, ad, b) end
   if k == "MULTITYPE" then More.plateType(C, ad, b) end
   if k == "MIMICRY" then More.mimicry(C, ad, b) end
+  if k == "IMPOSTER" and foe and ad:hp(foe) > 0 and not b.transformed and not foe.transformed
+      and not foe.semiInvulnerable and (foe.substituteHP or 0) <= 0 and not foe.__ndxAbIllusion then
+    local okS, Special = pcall(C.require, "src.core.game3.battle.effects.special")
+    if okS and Special.transform then
+      local ok = pcall(Special.transform, { adapter = ad, user = b, target = foe })
+      return ok
+    end
+  end
+  if k == "TERA_SHIFT" and not b.__ndxAbTeraShell then
+    -- Terapagos' Terastal Form (slot TERAPAGOS_TERASTAL: picture, stats, HP, Tera Shell) for the
+    -- rest of the battle; the line once (a battle form comes back on with it when it returns)
+    b.__ndxAbTeraShell = true
+    C.form(ad, b, "TERAPAGOS_TERASTAL", FORM.TERASTAL,
+      once("tera") and ("%s transformed into its Terastal Form!"):format(who(ad, b)) or nil, "battle")
+    return true
+  end
+  local partner = C.partner(ad, b)
+  if partner and k == "COSTAR" then
+    local any = false
+    for s, v in pairs(partner.stages or {}) do
+      if b.stages and b.stages[s] ~= v then b.stages[s] = v; any = true end
+    end
+    if any then say(ad, "%s copied its partner's stat changes!", who(ad, b)) end
+    return any
+  end
+  if partner and k == "CURIOUS_MEDICINE" then
+    local any = false
+    for s, v in pairs(partner.stages or {}) do
+      if v ~= 0 then partner.stages[s] = 0; any = true end
+    end
+    if any then say(ad, "%s's stat changes were removed!", who(ad, partner)) end
+    return any
+  end
+  if partner and k == "HOSPITALITY" and ad:hp(partner) < ad:maxHp(partner) then
+    ad:heal(partner, math.max(1, math.floor(ad:maxHp(partner) / 4)))
+    say(ad, "%s drank down all the matcha that %s made!", who(ad, partner), who(ad, b))
+    return true
+  end
+  -- Commander: Tatsugiri beside a Dondozo (either one coming in) goes into its mouth
+  if partner then
+    local tatsu, dozo
+    if k == "COMMANDER" and tonumber(partner.species) == DONDOZO then tatsu, dozo = b, partner
+    elseif tonumber(b.species) == DONDOZO and C.ab(ad, partner) == "COMMANDER" then tatsu, dozo = partner, b end
+    if tatsu and not dozo.__ndxAbCommanded and not tatsu.__ndxAbCommanding then
+      -- Dondozo's stats rise two stages each; Tatsugiri can't be hit or act while it stands
+      dozo.__ndxAbCommanded = tatsu
+      tatsu.__ndxAbCommanding, tatsu.semiInvulnerable = dozo, "VANISHED"
+      say(ad, "%s was swallowed by %s and became its commander!", who(ad, tatsu), who(ad, dozo))
+      for _, s in ipairs({ "attack", "defense", "spAtk", "spDef", "speed" }) do stat(ad, dozo, s, 2, { user = true }) end
+      return true
+    end
+  end
   if k == "SLOW_START" then
     b.__ndxAbSlowStart = 5
     say(ad, "%s can't get it going!", who(ad, b))
@@ -1757,6 +2138,18 @@ function More.afterHit(C, M)
   local did = false
   local ID = C.ID
   -- the target's
+  if target.__ndxAbIllusion then
+    -- a damaging hit breaks the illusion
+    More.illusionOff(target)
+    if tUp then say(ad, "%s's illusion wore off!", who(ad, target)) end
+    did = true
+  end
+  if ta == "PERISH_BODY" and touched and uUp and tUp and not user.expPerishTurns then
+    user.expPerishTurns, user.perishSong = 3, true
+    if not target.expPerishTurns then target.expPerishTurns, target.perishSong = 3, true end
+    say(ad, "Both Pokemon will faint in three turns!")
+    did = true
+  end
   if ta == "INNARDS_OUT" and not tUp and uUp then
     ad:applyHpLoss(user, math.max(1, hp0))
     say(ad, "%s was hurt by %s's INNARDS OUT!", who(ad, user), who(ad, target))
@@ -1928,7 +2321,52 @@ function More.endOfTurn(C, ad, b)
       return true
     end
   end
+  -- Commander: Tatsugiri stays hidden while its Dondozo stands
+  if b.__ndxAbCommanding then
+    local dozo, here = b.__ndxAbCommanding, false
+    for _, x in ipairs(ad:activeBattlers() or {}) do if x == dozo and ad:hp(x) > 0 then here = true end end
+    if here then b.semiInvulnerable = "VANISHED" else b.__ndxAbCommanding, b.semiInvulnerable = nil, nil end
+  end
   if k == "FLOWER_GIFT" then More.flowerForm(C, ad, b) end
+  if k == "SOLAR_POWER" and C.weather(ad) == "SUN" then
+    ad:applyHpLoss(b, math.max(1, math.floor(ad:maxHp(b) / 8)))
+    say(ad, "%s was hurt by its SOLAR POWER!", who(ad, b))
+    return true
+  end
+  if k == "MOODY" and b.stages then
+    -- one stat (not accuracy or evasion) up two stages, another down one
+    local STATS = { "attack", "defense", "spAtk", "spDef", "speed" }
+    local ups, downs = {}, {}
+    for _, s in ipairs(STATS) do
+      if (b.stages[s] or 0) < 6 then ups[#ups + 1] = s end
+      if (b.stages[s] or 0) > -6 then downs[#downs + 1] = s end
+    end
+    local up = #ups > 0 and ups[ad:roll(1, #ups)] or nil
+    if up then C.stat(ad, b, up, 2, { user = true }) end
+    local left = {}
+    for _, s in ipairs(downs) do if s ~= up then left[#left + 1] = s end end
+    if #left > 0 then C.stat(ad, b, left[ad:roll(1, #left)], -1, { user = true, certain = true }) end
+    return up ~= nil or #left > 0
+  end
+  if k == "HARVEST" and b.__ndxAbHarvest and C.item(b) == 0 and (C.weather(ad) == "SUN" or ad:roll(1, 2) == 1) then
+    local item = b.__ndxAbHarvest
+    b.__ndxAbHarvest = nil
+    C.setItem(b, item)
+    say(ad, "%s harvested one %s!", who(ad, b), C.itemName(item))
+    return true
+  end
+  if k == "HEALER" then
+    local p = C.partner(ad, b)
+    if p and ad:status(p) and ad:roll(1, 10) <= 3 then
+      ad:clearStatus(p)
+      if C.State and C.State.partyMon then
+        local pm = safe(C.State.partyMon, p)
+        if pm then pm.status = nil end
+      end
+      say(ad, "%s's HEALER cured %s's status problem!", who(ad, b), who(ad, p))
+      return true
+    end
+  end
   if k == "BAD_DREAMS" then
     local any = false
     for _, x in ipairs(C.foes(ad, b)) do
@@ -1999,8 +2437,12 @@ end
 
 -- after the cart's berry code ran (HeldItems.normal): Ripen, Cheek Pouch, Cud Chew
 function More.ateBerry(C, ad, b, item, hp0, stages0)
-  if item == 0 or (tonumber(b.item) or 0) ~= 0 or not C.isBerry(item) then return end
+  if item == 0 or (tonumber(b.item) or 0) ~= 0 then return end
+  -- any held item used up: a Symbiosis partner hands over its own
+  More.symbiosis(C, ad, b)
+  if not C.isBerry(item) then return end
   local k = C.ab(ad, b)
+  if k == "HARVEST" then b.__ndxAbHarvest = item end
   if k == "RIPEN" then
     local healed = ad:hp(b) - hp0
     if healed > 0 then ad:heal(b, healed) end
@@ -2014,6 +2456,26 @@ function More.ateBerry(C, ad, b, item, hp0, stages0)
   elseif k == "CUD_CHEW" and not b.__ndxAbCud and ad._st then
     b.__ndxAbCud = { item = item, turn = ad._st.turn or 0 }
   end
+end
+
+-- Illusion: the disguise ends (for the rest of this time in battle)
+function More.illusionOff(b)
+  b.__ndxAbIllusion = false
+  -- the battle menu's "What will ... do?" is kept per Pokemon: ask for it anew
+  local Ui = More._ui
+  if type(Ui) == "table" then Ui._promptFor, Ui._promptText = nil, nil end
+end
+
+-- Symbiosis: b's item was used up; a partner with Symbiosis passes it its own
+function More.symbiosis(C, ad, b)
+  if ad:hp(b) <= 0 or C.item(b) ~= 0 then return false end
+  local p = C.partner(ad, b)
+  if not (p and C.ab(ad, p) == "SYMBIOSIS" and C.item(p) > 0) then return false end
+  local item = C.item(p)
+  C.setItem(p, 0)
+  C.setItem(b, item)
+  C.say(ad, "%s shared its %s with %s using SYMBIOSIS!", C.who(ad, p), C.itemName(item), C.who(ad, b))
+  return true
 end
 
 -- a move of another mod's that ignores the target's abilities (as Sunsteel Strike), by its number

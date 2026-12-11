@@ -277,6 +277,12 @@ return function(core, opts)
     -- Multiscale, Shadow Shield: half at full HP
     local ta = abilityOf(A, t)
     if (ta == "MULTISCALE" or ta == "SHADOWSHIELD") and A:hp(t) >= A:maxHp(t) then k = k * 0.5 end
+    -- Tera Shell: at full HP every hit lands as "not very effective" (the type multiplier, x10 here,
+    -- becomes 5)
+    if ta == "TERASHELL" and A:hp(t) >= A:maxHp(t) then
+      local eff = A:effectiveness(mt, t) or 10
+      if eff > 5 then k = k * 5 / eff end
+    end
     return k
   end)
   core:on("speed", function(s, A, b)

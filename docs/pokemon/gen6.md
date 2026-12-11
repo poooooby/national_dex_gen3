@@ -48,21 +48,21 @@
 
 - Type: Water
 - Ability: Torrent
-- Hidden ability: Color Change
+- Hidden ability: Protean
 - Learnset: 1 Pound · 1 Growl · 5 Water Gun · 8 Quick Attack · 10 Lick · 14 Water Pulse · 18 Smokescreen · 21 Round · 25 Fling · 29 Smack Down · 35 Substitute · 39 Bounce · 43 Double Team · 48 Hydro Pump
 
 ### #657 Frogadier
 
 - Type: Water
 - Ability: Torrent
-- Hidden ability: Color Change
+- Hidden ability: Protean
 - Learnset: 1 Pound · 1 Growl · 1 Water Gun · 8 Quick Attack · 10 Lick · 14 Water Pulse · 19 Smokescreen · 23 Round · 28 Fling · 33 Smack Down · 40 Substitute · 45 Bounce · 50 Double Team · 56 Hydro Pump
 
 ### #658 Greninja
 
 - Type: Water / Dark
 - Ability: Torrent
-- Hidden ability: Color Change
+- Hidden ability: Protean
 - Learnset: 1 Pound · 1 Growl · 1 Water Gun · 1 Quick Attack · 1 Haze · 1 Role Play · 1 Night Slash · 1 Water Shuriken · 10 Lick · 14 Water Pulse · 19 Smokescreen · 23 Shadow Sneak · 28 Spikes · 33 Aerial Ace · 42 Substitute · 49 Extrasensory · 56 Double Team · 68 Hydro Pump
 
 ### #659 Bunnelby
@@ -83,42 +83,42 @@
 
 - Type: Normal / Flying
 - Ability: Big Pecks
-- Hidden ability: Early Bird
+- Hidden ability: Gale Wings
 - Learnset: 1 Growl · 1 Peck · 5 Quick Attack · 10 Ember · 15 Flail · 20 Acrobatics · 25 Agility · 30 Aerial Ace · 35 Tailwind · 40 Steel Wing · 45 Roost · 50 Fly
 
 ### #662 Fletchinder
 
 - Type: Fire / Flying
 - Ability: Flame Body
-- Hidden ability: Early Bird
+- Hidden ability: Gale Wings
 - Learnset: 1 Growl · 1 Ember · 1 Peck · 1 Quick Attack · 1 Feint · 1 Flame Charge · 15 Flail · 22 Acrobatics · 29 Agility · 36 Aerial Ace · 43 Tailwind · 50 Steel Wing · 57 Roost · 64 Fly
 
 ### #663 Talonflame
 
 - Type: Fire / Flying
 - Ability: Flame Body
-- Hidden ability: Early Bird
+- Hidden ability: Gale Wings
 - Learnset: 1 Growl · 1 Ember · 1 Peck · 1 Quick Attack · 1 Feint · 1 Flare Blitz · 1 Flame Charge · 15 Flail · 22 Acrobatics · 29 Agility · 38 Aerial Ace · 47 Tailwind · 56 Steel Wing · 65 Roost · 74 Fly · 83 Brave Bird
 
 ### #664 Scatterbug
 
 - Type: Bug
 - Ability: Shield Dust / Compoundeyes
-- Hidden ability: Shell Armor
+- Hidden ability: Friend Guard
 - Learnset: 1 Tackle · 1 String Shot · 6 Stun Spore · 15 Bug Bite
 
 ### #665 Spewpa
 
 - Type: Bug
 - Ability: Shed Skin
-- Hidden ability: Shell Armor
+- Hidden ability: Friend Guard
 - Learnset: 1 Harden · 1 Protect
 
 ### #666 Vivillon
 
 - Type: Bug / Flying
 - Ability: Shield Dust / Compoundeyes
-- Hidden ability: Shell Armor
+- Hidden ability: Friend Guard
 - Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
 
 ### #667 Litleo
@@ -139,35 +139,35 @@
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Vine Whip · 1 Tackle · 6 Fairy Wind · 10 Safeguard · 15 Razor Leaf · 20 Wish · 22 Magical Leaf · 24 Grassy Terrain · 28 Petal Blizzard · 33 Synthesis · 37 Misty Terrain · 41 Moonblast · 45 Petal Dance · 48 Solarbeam
 
 ### #670 Floette
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Vine Whip · 1 Tackle · 1 Fairy Wind · 10 Safeguard · 15 Razor Leaf · 20 Wish · 25 Magical Leaf · 27 Grassy Terrain · 33 Petal Blizzard · 38 Synthesis · 43 Misty Terrain · 46 Moonblast · 51 Petal Dance · 58 Solarbeam
 
 ### #671 Florges
 
 - Type: Fairy
 - Ability: Flower Veil
-- Hidden ability: Pickup
+- Hidden ability: Symbiosis
 - Learnset: 1 Solarbeam · 1 Petal Dance · 1 Safeguard · 1 Synthesis · 1 Wish · 1 Magical Leaf · 1 Grass Knot · 1 Petal Blizzard · 1 Disarming Voice · 1 Grassy Terrain · 1 Misty Terrain · 5 Moonblast
 
 ### #672 Skiddo
 
 - Type: Grass
 - Ability: Sap Sipper
-- Hidden ability: Overgrow
+- Hidden ability: Grass Pelt
 - Learnset: 1 Tackle · 1 Growth · 7 Vine Whip · 9 Tail Whip · 12 Leech Seed · 13 Razor Leaf · 16 Worry Seed · 20 Synthesis · 22 Take Down · 26 Bulldoze · 30 Seed Bomb · 34 Bulk Up · 38 Double-Edge · 42 Horn Leech · 45 Leaf Blade
 
 ### #673 Gogoat
 
 - Type: Grass
 - Ability: Sap Sipper
-- Hidden ability: Overgrow
+- Hidden ability: Grass Pelt
 - Learnset: 1 Vine Whip · 1 Tackle · 1 Tail Whip · 1 Growth · 1 Earthquake · 1 Aerial Ace · 12 Leech Seed · 13 Razor Leaf · 16 Worry Seed · 20 Synthesis · 22 Take Down · 26 Bulldoze · 30 Seed Bomb · 34 Bulk Up · 40 Double-Edge · 47 Horn Leech · 55 Leaf Blade · 58 Milk Drink
 
 ### #674 Pancham
@@ -219,7 +219,7 @@
 ### #681 Aegislash
 
 - Type: Steel / Ghost
-- Ability: Stancechange
+- Ability: Stance Change
 - Learnset: 1 Swords Dance · 1 Tackle · 1 Slash · 1 Fury Cutter · 1 Metal Sound · 1 Aerial Ace · 1 Iron Defense · 1 Power Trick · 1 Night Slash · 1 Shadow Sneak · 1 Iron Head · 1 Head Smash · 1 Autotomize · 1 Retaliate · 1 Sacred Sword · 1 King's Shield
 
 ### #682 Spritzee
@@ -295,27 +295,27 @@
 ### #692 Clauncher
 
 - Type: Water
-- Ability: Megalauncher
+- Ability: Mega Launcher
 - Learnset: 1 Water Gun · 1 Splash · 10 Flail · 15 Aqua Jet · 20 Smack Down · 25 Hone Claws · 30 Water Pulse · 35 Swords Dance · 40 Aura Sphere · 45 Bounce · 50 Muddy Water · 55 Crabhammer
 
 ### #693 Clawitzer
 
 - Type: Water
-- Ability: Megalauncher
+- Ability: Mega Launcher
 - Learnset: 1 Water Gun · 1 Splash · 1 Flail · 1 Dark Pulse · 1 Dragon Pulse · 1 Heal Pulse · 15 Aqua Jet · 20 Smack Down · 25 Hone Claws · 30 Water Pulse · 35 Swords Dance · 42 Aura Sphere · 49 Bounce · 56 Muddy Water · 63 Crabhammer
 
 ### #694 Helioptile
 
 - Type: Electric / Normal
 - Ability: Dry Skin / Sand Veil
-- Hidden ability: Chlorophyll
+- Hidden ability: Solar Power
 - Learnset: 1 Tail Whip · 1 Mud-Slap · 4 Pound · 8 Thundershock · 12 Quick Attack · 16 Charge · 20 Bulldoze · 24 Volt Switch · 28 Parabolic Charge · 32 Thunder Wave · 36 Thunderbolt · 40 Electrify · 44 Thunder
 
 ### #695 Heliolisk
 
 - Type: Electric / Normal
 - Ability: Dry Skin / Sand Veil
-- Hidden ability: Chlorophyll
+- Hidden ability: Solar Power
 - Learnset: 1 Pound · 1 Tail Whip · 1 Thundershock · 1 Thunderbolt · 1 Thunder Wave · 1 Thunder · 1 Quick Attack · 1 Mud-Slap · 1 Charge · 1 Discharge · 1 Volt Switch · 1 Bulldoze · 1 Parabolic Charge · 1 Electrify · 1 Eerie Impulse
 
 ### #696 Tyrunt
@@ -350,7 +350,7 @@
 
 - Type: Fairy
 - Ability: Cute Charm
-- Hidden ability: Hustle
+- Hidden ability: Pixilate
 - Learnset: 1 Tackle · 1 Take Down · 1 Double-Edge · 1 Tail Whip · 1 Bite · 1 Growl · 1 Charm · 1 Baton Pass · 1 Helping Hand · 1 Covet · 1 Copycat · 1 Disarming Voice · 5 Sand-Attack · 10 Quick Attack · 15 Baby-Doll Eyes · 20 Swift · 25 Light Screen · 30 Draining Kiss · 35 Misty Terrain · 40 Skill Swap · 45 Psych Up · 50 Moonblast · 55 Last Resort
 
 ### #701 Hawlucha
@@ -406,14 +406,14 @@
 
 - Type: Ghost / Grass
 - Ability: Natural Cure / Frisk
-- Hidden ability: Pickup
+- Hidden ability: Harvest
 - Learnset: 1 Tackle · 1 Astonish · 4 Branch Poke · 8 Leech Seed · 12 Confuse Ray · 16 Will-O-Wisp · 20 Hex · 24 Growth · 28 Horn Leech · 32 Curse · 36 Phantom Force · 40 Ingrain · 44 Wood Hammer · 48 Destiny Bond · 52 Forest's Curse
 
 ### #709 Trevenant
 
 - Type: Ghost / Grass
 - Ability: Natural Cure / Frisk
-- Hidden ability: Pickup
+- Hidden ability: Harvest
 - Learnset: 1 Tackle · 1 Leech Seed · 1 Astonish · 1 Shadow Claw · 1 Branch Poke · 12 Confuse Ray · 16 Will-O-Wisp · 20 Hex · 24 Growth · 28 Horn Leech · 32 Curse · 36 Phantom Force · 40 Ingrain · 44 Wood Hammer · 48 Destiny Bond · 52 Forest's Curse
 
 ### #710 Pumpkaboo

@@ -21,6 +21,9 @@
 --   rage     trembles in a dark flush                                       Morpeko, Darmanitan
 --   gulp     ducks down and bobs back up                                    Cramorant
 --   sink     sinks into shadow and rises out of it again                    Giratina
+--   tera     whitens, crystals close round it and shake, a flash, and the new form stands in the
+--            crystals' shards with a rainbow shine                         Terapagos (Tera Shift)
+--            (pictures: Fx.teraLayers; only a screen with them draws more than the pose)
 --
 -- A way back (the form ending) plays the same effect with `grow` turned round.
 local Fx = {}
@@ -54,19 +57,20 @@ Fx.KINDS = {
   rage    = { frames = 44, swap = 0.50, sound = "rumble" },
   gulp    = { frames = 30, swap = 0.50, sound = "gulp" },
   sink    = { frames = 64, swap = 0.50, sound = "dark" },
+  tera    = { frames = 124, swap = 0.55, sound = "tera" },
 }
 -- A cue's sound on each engine, by the engine's own names: FireRed to Emerald's sound effects
 -- (a name a game lacks plays nothing), Red to Yellow's and Gold to Crystal's.
 Fx.SOUNDS = {
   gen3 = { shimmer = "SE_M_MORNING_SUN", bloom = "SE_M_SWEET_SCENT", charge = "SE_M_CHARGE", whoosh = "SE_M_RAZOR_WIND",
     zap = "SE_M_THUNDER_WAVE", pulse = "SE_M_REFLECT", crack = "SE_ICE_BREAK", snap = "SE_M_DOUBLE_SLAP",
-    rumble = "SE_M_STRENGTH", gulp = "SE_M_BUBBLE", dark = "SE_M_NIGHTMARE" },
+    rumble = "SE_M_STRENGTH", gulp = "SE_M_BUBBLE", dark = "SE_M_NIGHTMARE", tera = "SE_SHINY" },
   gen1 = { shimmer = "Shooting_Star", bloom = "Heal_HP", charge = "Intro_Crash", whoosh = "Intro_Whoosh",
     zap = "Tink", pulse = "Shooting_Star", crack = "Tink", snap = "Tink", rumble = "Collision", gulp = "Shrink",
-    dark = "Shrink" },
+    dark = "Shrink", tera = "Shooting_Star" },
   gen2 = { shimmer = "Sfx_Kinesis", bloom = "Sfx_Potion", charge = "Sfx_MegaKick", whoosh = "Sfx_IntroWhoosh",
     zap = "Sfx_Kinesis", pulse = "Sfx_Kinesis", crack = "Sfx_BallPoof", snap = "Sfx_Pound", rumble = "Sfx_Strength",
-    gulp = "Sfx_Surf", dark = "Sfx_WarpTo" },
+    gulp = "Sfx_Surf", dark = "Sfx_WarpTo", tera = "Sfx_Kinesis" },
 }
 Fx.DEFAULT = { "glow", colour = WHITE }
 Fx.SPARKS = 10
@@ -216,6 +220,88 @@ function POSE.sink(s, u, v, new, p)
   local d = new and (1 - smooth(v / 0.8)) or smooth(u / s.swap)
   p.tint, p.alpha, p.oy = min(1, d * 1.6), 1 - d, 18 * d
   p.sy = 1 - 0.60 * d
+end
+
+-- (white, hidden in the crystals once they close, out of the flash white and settling)
+function POSE.tera(s, u, v, new, p, frame)
+  if new then
+    p.tint = 1 - smooth(v / 0.35)
+    local k = 1 + 0.08 * sin(pi * min(1, v * 2.5)) * (1 - v)
+    p.sx, p.sy = k, k
+  else
+    p.tint = smooth(frame / 18)
+    if frame >= Fx.TERA.closed then p.alpha = 0 end
+  end
+end
+
+-- Tera Shift's effect, frame by frame (60 a second; the change at frame 68, the flash's peak)
+Fx.TERA = {
+  icon = { 4, 34 },                 -- the Tera jewel: in, then grows and fades
+  crystals = { 22, 28, 34 },        -- each cluster pops in (the third, second, first picture)
+  closed = 40,                      -- the picture is hidden in them from here
+  flash = { 54, 68, 84 },           -- white: rising, full (the change), gone
+  shards = 10, shine = { 68, 120 }, pulse = { 68, 104 },
+  sounds = { { 4, "start" }, { 22, "crystal" }, { 28, "crystal" }, { 34, "crystal" }, { 66, "burst" } },
+}
+
+-- Where Tera Shift's pictures stand on a frame, into `out` (scales are against the pictures'
+-- Essentials size; offsets in Essentials pixels from the battler's middle):
+--   iconK, iconA        the jewel          crystal[1..3] = k, a (0: not out)   shake (x offset)
+--   flash               white over the screen, 0..1
+--   shineK, shineA, shineRot           pulseK, pulseA
+function Fx.teraLayers(spec, frame, out)
+  local T, o = Fx.TERA, out or { crystal = {} }
+  local c = o.crystal or {}
+  o.crystal = c
+  local i0, i1 = T.icon[1], T.icon[2]
+  if frame >= i0 and frame < i1 then
+    local w = (frame - i0) / (i1 - i0)
+    o.iconK, o.iconA = 1 + smooth((w - 0.3) / 0.7), min(1, w * 5) * (1 - smooth((w - 0.3) / 0.7))
+  else
+    o.iconK, o.iconA = 1, 0
+  end
+  local swap = spec.swapFrame
+  for i = 1, 3 do
+    local at = T.crystals[4 - i]
+    if frame >= at and frame < swap then
+      -- (a pop: in a little big, settling)
+      local w = clamp((frame - at) / 6)
+      c[i] = w < 0.6 and (w / 0.6) * 1.2 or 1.2 - 0.2 * ((w - 0.6) / 0.4)
+    else
+      c[i] = 0
+    end
+  end
+  o.shake = (frame >= T.closed and frame < swap) and ((frame % 2 == 0) and 2 or -2) or 0
+  local f0, f1, f2 = T.flash[1], T.flash[2], T.flash[3]
+  if frame >= f0 and frame < f1 then o.flash = smooth((frame - f0) / (f1 - f0))
+  elseif frame >= f1 and frame < f2 then o.flash = 1 - smooth((frame - f1) / (f2 - f1))
+  else o.flash = 0 end
+  local s0, s1 = T.shine[1], T.shine[2]
+  if frame >= s0 and frame < s1 then
+    local w = (frame - s0) / (s1 - s0)
+    o.shineK, o.shineA, o.shineRot = 0.7 + 0.6 * w, 1 - smooth((w - 0.35) / 0.65), w * 0.6
+  else
+    o.shineK, o.shineA, o.shineRot = 1, 0, 0
+  end
+  local p0, p1 = T.pulse[1], T.pulse[2]
+  if frame >= p0 and frame < p1 then
+    local w = (frame - p0) / (p1 - p0)
+    o.pulseK, o.pulseA = 0.5 + 3.5 * (1 - (1 - w) * (1 - w)), 1 - w
+  else
+    o.pulseK, o.pulseA = 1, 0
+  end
+  return o
+end
+
+-- Shard `i` (1..Fx.TERA.shards) of the crystals breaking: dx, dy (Essentials pixels from the
+-- middle), turn, scale, opacity; nil when not out
+function Fx.teraShard(spec, frame, i)
+  local f = frame - spec.swapFrame
+  if f < 0 or f >= 40 then return nil end
+  local t = f / 40
+  local a = i * 2.39996 + 0.4
+  local r = 60 + 200 * (1 - (1 - t) * (1 - t))
+  return cos(a) * r, sin(a) * r * 0.75 + 220 * t * t, a + t * (3 + i % 3), 0.22 + 0.06 * (i % 4), 1 - smooth((t - 0.5) / 0.5)
 end
 
 function Fx.pose(spec, frame, out)

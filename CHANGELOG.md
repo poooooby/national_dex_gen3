@@ -5,6 +5,8 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [1.23.2] - 2026-12-10
+
 ### Added
 
 - **The WoobleDex Pokédex** online (https://poooooby.github.io/national_dex_gen3/pokedex/): one
@@ -13,9 +15,33 @@ All notable changes to this mod are documented here, in
   turns it back, where its item is sold and for how much, and whether it turns up in the wild;
   Rotom and Furfrou show their catalogue and magazine. The Learnsets and Evolutions pages now open
   it, and the README starts with it.
+- **The last 40 newer abilities work on FireRed to Emerald**, so every Pokémon has its own ability
+  and hidden ability there instead of a Gen 3 stand-in. Charmander's hidden ability is Solar Power, not
+  Chlorophyll. The list: Analytic, Ball Fetch, Battery, Commander, Costar, Curious Medicine, Flare Boost,
+  Friend Guard, Gale Wings, Galvanize, Grass Pelt, Harvest, Hospitality, Ice Scales, Illusion,
+  Imposter, Libero, Liquid Voice, Long Reach, Magic Bounce, Mirror Armor, Moody, Perish Body,
+  Pixilate, Poison Heal, Power Construct, Power of Alchemy, Power Spot, Propeller Tail, Protean, Quick
+  Feet, Receiver, RKS System, Rocky Payload, Solar Power, Stalwart, Steely Spirit, Symbiosis, Tera
+  Shift and Toxic Boost. Healer and Telepathy now work in double battles. A Pokémon given its hidden
+  ability with an Ability Patch before this update gets the real one the next time the save loads.
+- **Honey** on FireRed to Emerald. A Pokémon with Honey Gather that holds nothing may find one
+  after a won battle (a 5% chance per 10 levels), and using it from the Bag draws out a wild Pokémon,
+  as Sweet Scent does.
+- **Terapagos's Terastal Form** on FireRed to Emerald. Tera Shift turns Terapagos into it as it enters
+  battle, with an effect from Lucidious89's [DBK] Terastallization plugin: the Tera jewel, three
+  crystal clusters closing round it, a flash, then the new form in a rainbow shine. It has its own
+  stats (HP 95) and the Tera Shell ability, which makes every hit "not very effective" at full HP. It
+  goes back to its Normal Form when the battle ends. Terastallization itself is not added.
+
+### Changed
+
+- **Ability names on the Pokédex pages are spelled out in full** (Rocky Payload, Water Compaction),
+  not cut to the 12 letters the summary screen has room for.
 
 ### Fixed
 
+- **A form with HP of its own (Zygarde's Complete Forme, Terapagos's Terastal Form) shows its new HP
+  in the HP box as it changes**, not the old numbers until the next hit.
 - **The evolution guide no longer lists Rotom's appliances among the wild forms**: Rotom changes
   appliance with the Rotom Catalog.
 

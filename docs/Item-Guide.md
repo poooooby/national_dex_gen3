@@ -832,6 +832,7 @@ a game's own held items too.
 | Dragn Memory | ₽3000 | 0 | Makes SILVALLY a Dragon type. |
 | Dark Memory | ₽3000 | 0 | Makes SILVALLY a Dark type. |
 | Fairy Memory | ₽3000 | 0 | Makes SILVALLY a Fairy type. |
+| Honey | ₽300 | 0 | Sweet honey that lures wild POKeMON. |
 
 ## By store
 

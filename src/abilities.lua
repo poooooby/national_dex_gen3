@@ -25,8 +25,8 @@
 --       changeStat          BIG_PECKS, FLOWER_VEIL, DEFIANT, COMPETITIVE
 --       Status moves        LEAF_GUARD, SWEET_VEIL, FLOWER_VEIL (a status from a move's side
 --                           effect is not blocked: that check is local to the engine)
---     HEALER, TELEPATHY and HONEY_GATHER have no effect here, not even in a double battle (no
---     HONEY in Gen 3); a held Booster Energy (src/held/gen3.lua) also starts PROTOSYNTHESIS / QUARK_DRIVE
+--     HEALER and TELEPATHY are src/abilities_more.lua's, HONEY_GATHER src/honey.lua's (after a won
+--     battle); a held Booster Energy (src/held/gen3.lua) also starts PROTOSYNTHESIS / QUARK_DRIVE
 --   The rest of the newer abilities are src/abilities_more.lua's
 -- An ability whose wrap target is missing is not installed, and its Pokemon keep the closest
 -- Gen 3 ability. Every addition runs protected: an error falls back to the engine's own result.
@@ -55,7 +55,8 @@ local BALL_BOMB = set{ "BARRAGE", "EGG_BOMB", "SHADOW_BALL", "SLUDGE_BOMB", "ZAP
   "ELECTRO_BALL", "POLLEN_PUFF", "BEAK_BLAST", "PYRO_BALL", "ROCK_BLAST", "SYRUP_BOMB" }
 
 -- the abilities that have no effect here (installed for their name and text)
-local QUIET = set{ "HEALER", "TELEPATHY", "HONEY_GATHER" }
+-- (nothing to do in a battle: their effects are elsewhere)
+local QUIET = set{ "HONEY_GATHER" }
 
 local function safe(fn, ...)
   local ok, a, b = pcall(fn, ...)
@@ -420,6 +421,8 @@ function RealAbilities.install(opts)
     if not (pair[2] and pair[2] ~= 0) then slot = 0 end
     return r[(slot % 2) + 1]
   end
+  -- a battler's newer ability without a battle's adapter (Illusion is decided as it is built)
+  RealAbilities.keyOf = realFor
 
   if not Adapter.__nationalDexAbilities then
     Adapter.__nationalDexAbilities = true

@@ -224,8 +224,30 @@ function H.install(opts)
       local mon = type(ev) == "table" and ev.mon
       if mon then pcall(H.apply, mon) end
     end)
+    -- a save from before a hidden ability became real (Charmander's Solar Power was Chlorophyll):
+    -- its patched Pokemon get the one they have now
+    mod.events:on("save.loaded", function() pcall(H.refreshAll) end)
   end
   return true
+end
+
+-- every patched Pokemon in the party and the PC, put right (H.apply)
+function H.refreshAll()
+  local Runtime = req("src.core.game3.runtime")
+  local ok, s = pcall(function() return Runtime and Runtime.getSession and Runtime.getSession() end)
+  if not (ok and type(s) == "table") then return 0 end
+  local n = 0
+  local function each(list)
+    for _, mon in pairs(type(list) == "table" and list or {}) do
+      if type(mon) == "table" and H.has(mon) and H.apply(mon) then n = n + 1 end
+    end
+  end
+  each(s.party)
+  local boxes = type(s.storage) == "table" and s.storage.boxes
+  for _, box in pairs(type(boxes) == "table" and boxes or {}) do
+    if type(box) == "table" then each(box.mons) end
+  end
+  return n
 end
 
 H._state = state

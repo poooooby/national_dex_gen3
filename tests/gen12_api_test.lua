@@ -37,7 +37,7 @@ for _, version in ipairs(H.versions()) do
   T.eq(api.slotOf("LUCARIO"), 512, version .. ": slotOf by id")
   T.eq(api.slotOf(448), 512, version .. ": slotOf by dex number")
   T.eq(api.idOfSlot(512), "LUCARIO", version .. ": idOfSlot")
-  T.eq(#api.listForms(), 198, version .. ": listForms")
+  T.eq(#api.listForms(), 199, version .. ": listForms")
   T.eq(api.baseDexOf("VULPIX_ALOLA"), 37, version .. ": a form shows its base's number")
   T.check(#api.formsOf("ROTOM") >= 5, version .. ": formsOf Rotom")
 

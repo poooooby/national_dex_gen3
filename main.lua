@@ -142,6 +142,9 @@ return function(mod)
   -- optional: without it the newer held items are not in the game (src/held/gen3.lua)
   local HeldItems = loadSibling(mod, "src/held/gen3.lua")
   if HeldItems then HeldItems.hooks(mod) end
+  -- Honey (src/honey.lua, a row of the held items): used from the Bag, and Honey Gather
+  local Honey = HeldItems and loadSibling(mod, "src/honey.lua")
+  if Honey then pcall(Honey.hooks, mod, require) end
   -- optional: without it the overworld keeps the game's own look at every hour
   local DayNight = loadSibling(mod, "src/day_night.lua")
   -- optional: without it the PC keeps the game's 14 boxes
@@ -467,6 +470,11 @@ return function(mod)
         flags = read("data/move_flags.lua"), abilities = RealAbilities })
       if not okHe then mod.log:warn("held items have no effects: %s", tostring(heErr)) end
       mod.exports._held = { module = HeldItems, state = heldState }
+      if Honey then
+        local okHo, doneHo, whyHo = pcall(Honey.install, { mod = mod, require = require,
+          keyOf = function(b) return RealAbilities and RealAbilities.keyOf and RealAbilities.keyOf(b) or nil end })
+        if not (okHo and doneHo) then mod.log:warn("Honey Gather is off: %s", tostring(okHo and whyHo or doneHo)) end
+      end
     end
     -- the rest of the newer abilities (src/abilities_more.lua): after the abilities, field moves
     -- and held items, whose wraps and hooks it adds to
@@ -600,7 +608,14 @@ return function(mod)
       if not (okF and doneF) then mod.log:warn("form changes never turn back: %s", tostring(okF and whyF or doneF)) end
       if FormBattle then
         if FormFx then
-          local okX, doneX, whyX = pcall(FormFx.install, { require = require, Fx = FormFxCore, reveal = FormBattle.reveal, log = mod.log })
+          -- (Tera Shift's pictures, and the animation pack's sounds where it has them)
+          local function packSound(id)
+            local okT, AT = pcall(require, "src.core.game3.battle.anim_tasks")
+            local st = okT and type(AT) == "table" and rawget(AT, "__ndxEss") or nil
+            return st ~= nil and EssAnims ~= nil and EssAnims.playSound(st, id, require) or false
+          end
+          local okX, doneX, whyX = pcall(FormFx.install, { require = require, Fx = FormFxCore, reveal = FormBattle.reveal, log = mod.log,
+            path = mod.path, tera = read("data/tera_fx.lua"), packSound = essData and packSound or nil })
           if not (okX and doneX) then
             mod.log:warn("form changes play no effect in battle: %s", tostring(okX and whyX or doneX))
           end

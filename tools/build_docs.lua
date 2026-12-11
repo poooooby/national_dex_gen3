@@ -506,6 +506,13 @@ end
 local realAbilities = load("data/abilities.lua")
 local realBySlug = {}
 for _, d in ipairs(realAbilities.defs or {}) do realBySlug[d.slug] = d end
+-- an added ability's name in full: the game's own spelling unless the summary screen's 12 letters
+-- shortened it ("ROCKYPAYLOAD", "POWER CONST."), then the name spelled out from its slug
+local function abilityTitle(d)
+  local function words(x) return (tostring(x):lower():gsub("-", " "):gsub("[^%a ]", ""):gsub("%s+", " ")) end
+  if words(d.name) == words(d.slug) then return title(d.name) end
+  return (title((d.slug:gsub("-", " "))):gsub(" Of ", " of "))
+end
 
 local function abilityText(r)
   local names, seen = {}, {}
@@ -515,8 +522,8 @@ local function abilityText(r)
   if anyReal then
     for _, s in ipairs(slots) do
       local d = realBySlug[s[1]]
-      local n = d and d.name or abilityNames[s[2]]
-      if n and not seen[n] then seen[n] = true; names[#names + 1] = title(n) end
+      local n = d and abilityTitle(d) or (abilityNames[s[2]] and title(abilityNames[s[2]]))
+      if n and not seen[n] then seen[n] = true; names[#names + 1] = n end
     end
     return join(names, " / ")
   end
@@ -533,8 +540,14 @@ local function hiddenText(dex, formId)
   e = e or (realAbilities.hidden and realAbilities.hidden[dex])
   if not e then return nil end
   local d = realBySlug[e[1]]
-  local n = d and d.name or ((tonumber(e[2]) or 0) > 0 and abilityNames[e[2]])
-  return n and title(n) or nil
+  if d then return abilityTitle(d) end
+  local stand = (tonumber(e[2]) or 0) > 0 and abilityNames[e[2]] and title(abilityNames[e[2]]) or nil
+  -- a newer ability FireRed to Emerald don't run (Solar Power): its own name, and the closest Gen 3
+  -- ability the Ability Patch gives there (Red to Crystal run them all)
+  local own = tostring(e[1]):gsub("-", " "):gsub("(%a)(%a*)", function(a, b) return a:upper() .. b end)
+    :gsub(" Of ", " of ")
+  if stand and own:lower():gsub("[^%a]", "") ~= stand:lower():gsub("[^%a]", "") then return own .. " (" .. stand .. " on FireRed to Emerald)" end
+  return stand or (own .. " (Red to Crystal only)")
 end
 local function hiddenOf(r) return hiddenText(r.baseDex or r.dex, r.baseSpecies and r.id or nil) end
 
@@ -859,10 +872,9 @@ out("docs/Move-Guide.md", M)
 local A = {
   "# Added Abilities",
   "",
-  "Abilities from later generations that work in battle here. The dozen that need a partner beside",
-  "you (Battery, Power Spot, Friend Guard, Commander, Receiver, Hospitality, Curious Medicine) or",
-  "act on nothing these games have (Ball Fetch, Illusion, RKS System, Power Construct, Tera Shift)",
-  "are a similar ability that works instead (on FireRed to Emerald, the one each Pokémon's page shows).",
+  "Abilities from later generations that work here: every one a Pokémon in these games can have. The",
+  "ones that act on a partner (Battery, Power Spot, Friend Guard, Commander, Receiver, Hospitality,",
+  "Healer...) work in double battles, and Honey Gather finds Honey after a battle.",
   "The summary screen has room for one short line, so **What it does** below is the full effect, with",
   "every number and anything that works differently from the newer games. These games decide physical",
   "or special by a move's type, unless the **Move Split** option is on.",
@@ -874,7 +886,7 @@ local sortedAbilities = {}
 for _, d in ipairs(realAbilities.defs or {}) do sortedAbilities[#sortedAbilities + 1] = d end
 table.sort(sortedAbilities, function(a, b) return a.name < b.name end)
 for _, d in ipairs(sortedAbilities) do
-  A[#A + 1] = string.format("| %s | %s | %s |", title((d.slug:gsub("-", " "))), d.text, d.detail or d.text)
+  A[#A + 1] = string.format("| %s | %s | %s |", abilityTitle(d), d.text, d.detail or d.text)
 end
 out("docs/Ability-Guide.md", A)
 
@@ -1334,6 +1346,7 @@ do
     MIMIKYU_BUSTED = { "In battle, when a move hits its disguise (Disguise)", "when the battle ends" },
     ZYGARDE_COMPLETE = { "In battle, at half its HP or less at the end of a turn (Power Construct), with Complete Forme's much higher HP on FireRed to Emerald", "when the battle ends" },
     GRENINJA_ASH = { "In battle: a Greninja given Ash's Cap (Battle Bond) that knocks a foe out while the battle goes on (never against a wild Pokémon). Its Water Shuriken then has 20 power and hits three times", "when the battle ends" },
+    TERAPAGOS_TERASTAL = { "In battle, as soon as it comes in (Tera Shift), in a burst of crystal on FireRed to Emerald; its HP rises too and its ability becomes Tera Shell", "when the battle ends" },
   }
   local function list(words, last)
     if #words <= 1 then return words[1] or "" end

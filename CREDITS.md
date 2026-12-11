@@ -53,6 +53,10 @@ ships are fan-made, and the credits below belong to their authors.
     contributions by **Toxillian**, **QuahogTheCreator**, **Lcorp** and **Shashu-Greninja**;
   - their sound effects (`assets/ess/se/`) include **BellBlitzKing**'s *Pokemon Sound Effects
     Pack: Gen 1 to Gen 7 - All Attacks SFX*. Thank you.
+- The crystals, jewel, shine and shards of Terapagos's Terastal Form effect (`assets/forms/tera.png`)
+  come from **Lucidious89**'s **[DBK] Terastallization** plugin for Pokémon Essentials
+  (<https://lucidious89-tutorials.gitbook.io/deluxe-battle-kit-tutorial/deluxe-battle-kit-for-v21.1/add-on-tutorials/terastallization>),
+  packed at half size for Tera Shift's form change. Thank you.
 
 ## Battle data for other mods
 

@@ -26,9 +26,9 @@ local api = run.loader.exports.national_dex_gen3
 -- ------- registration
 
 local forms = api.listForms()
-T.eq(#forms, 198, "198 alternate forms are registered")
+T.eq(#forms, 199, "199 alternate forms are registered")
 T.eq(forms[1].slot, 1090, "the first form is slot 1090")
-T.eq(forms[#forms].slot, 1287, "the last is 1287")
+T.eq(forms[#forms].slot, 1288, "the last is 1288")
 local seen, ordered = {}, true
 for i, f in ipairs(forms) do
   if seen[f.slot] or f.slot ~= 1089 + i then ordered = false end
@@ -85,7 +85,7 @@ T.check(type(api.registerOwned) == "function" and api.registerOwned(nil) == 0, "
 
 local real = require("src.core.game3.battle.adapter").ABILITY_BY_ID
 local bad = 0
-for slot = 1090, 1287 do
+for slot = 1090, 1288 do
   local pair = P._abilities[slot] or {}
   for _, id in ipairs({ pair[1] or 0, pair[2] or 0 }) do
     local cart = id >= 1 and id <= 77 and id ~= 76

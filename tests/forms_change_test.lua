@@ -971,6 +971,16 @@ do
     and Pokemon.abilityName(bulba.ability) == "CHLOROPHYLL", "and on again")
   local pairAfter = Pokemon.abilities(1)
   T.check(pairBefore[1] == pairAfter[1] and pairBefore[2] == pairAfter[2], "the species' own abilities are untouched")
+  -- a save from before Solar Power was real: its patched Charmander held a cart ability (the
+  -- stand-in), and gets Solar Power as the save loads
+  local char = shaymin({ species = 4, speciesId = 4 })
+  session.party = { char, able }
+  T.check(useItem("ability-patch", char), "the Patch on Charmander")
+  T.eq(Pokemon.abilityName(char.ability), "SOLAR POWER", "Charmander's hidden ability is Solar Power")
+  local stand = Pokemon.abilityId(1, 0)
+  char.ability, char.abilityId = stand, stand
+  run.loader.events:emit("save.loaded", {})
+  T.eq(Pokemon.abilityName(char.ability), "SOLAR POWER", "an old save's stand-in becomes Solar Power on load")
   -- nothing to give: no effect, nothing used up
   local egg = mon("DARMANITAN", { isEgg = true })
   T.check(not useItem("ability-patch", egg), "not on an Egg")

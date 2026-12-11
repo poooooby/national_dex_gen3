@@ -418,6 +418,9 @@ FORMS += [(f"FURFROU_{s}", "FURFROU", s, "furfrou") for s in TRIMS]
 # Ash-Greninja: a Greninja with Battle Bond after it knocks a foe out (BATTLE_ONLY). Battle Bond
 # is no species' ability: Ash's Cap (data/form_changes.lua) puts it on one Greninja.
 FORMS += [("GRENINJA_ASH", "GRENINJA", "ASH", "greninja-ash")]
+# Terapagos' Terastal Form (BATTLE_ONLY, 2026-12-10): Tera Shift turns it into this as it comes in.
+# Only the ability's form: Terastallization itself (and the Stellar Form) is not in these games.
+FORMS += [("TERAPAGOS_TERASTAL", "TERAPAGOS", "TERASTAL", "terapagos-terastal")]
 
 # A form's one type when PokeAPI has no variety for it (lower case, PokeAPI's spelling).
 FORM_TYPES = {f"{base}_{t}": [t.lower()] for base in ("ARCEUS", "SILVALLY") for t in TYPE_FORMS}
@@ -426,8 +429,8 @@ FORM_TYPES = {f"{base}_{t}": [t.lower()] for base in ("ARCEUS", "SILVALLY") for 
 BATTLE_ONLY = {"AEGISLASH_BLADE", "WISHIWASHI_SCHOOL", "MINIOR_RED", "PALAFIN_HERO", "EISCUE_NOICE",
                "MIMIKYU_BUSTED", "DARMANITAN_ZEN", "DARMANITAN_GALAR_ZEN", "MORPEKO_HANGRY",
                "CRAMORANT_GULPING", "CRAMORANT_GORGING", "CHERRIM_SUNSHINE", "MELOETTA_PIROUETTE",
-               "GRENINJA_ASH"}
+               "GRENINJA_ASH", "TERAPAGOS_TERASTAL"}
 
-assert len(FORMS) == 128 + 34 + 5 + 13 + 2 + 6 + 9 + 1, len(FORMS)
+assert len(FORMS) == 128 + 34 + 5 + 13 + 2 + 6 + 9 + 1 + 1, len(FORMS)
 assert len({f[0] for f in FORMS}) == len(FORMS), "duplicate form id"
 assert FIRST_FORM_SLOT + len(FORMS) - 1 < SLOT_CAP

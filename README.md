@@ -36,14 +36,16 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 
 ### Core Mechanics
 
-- 🆕 **Every Pokémon, #1–1025**, plus [128 alternate forms](docs/Form-Guide.md)
+- 🆕 **Every Pokémon, #1–1025**, plus [199 alternate forms](docs/Form-Guide.md)
 - 🌱 **[The Generation X starters](docs/pokemon/gen10.md)**: Browt, Pombon and Gecqua, with evolutions of
   WoobleDex's own: Brumpeak and Bushawk (Grass / Ground), Bonshin and Baronguard (Fire / Fairy),
   Tailash and Shengong (Water / Psychic). They evolve at 16 and 36
 - 🔄 **[Every evolution](docs/Evolution-Guide.md)**, including newer ones for the originals
 - 🌸 **[Form changes](docs/Evolution-Guide.md#form-changes)**: Shaymin's Gracidea, the Therian Formes, Rotom's
   appliances, Hoopa Unbound, the Kyurem, Necrozma and Calyrex fusions, Arceus's Plates, Silvally's Memories,
-  Giratina's Origin Forme, and battle forms such as Aegislash's Blade Forme. An Ability Patch
+  Giratina's Origin Forme, and battle forms such as Aegislash's Blade Forme. On FireRed to
+  Emerald, Terapagos takes its Terastal Form as it enters battle, bursting out of a shell of crystal.
+  An Ability Patch
   gives a Pokémon its hidden ability. Deerling follows
   the seasons, Burmy wears the ground it battles on and Furfrou gets its trims. Each change has its own
   effect ✨ on every game: Hoopa swells out of a pink glow, Aegislash swaps stance in one quick step
@@ -56,6 +58,8 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 
 - 🏪 **Vending machines** in the department store sell [the new items](docs/Item-Guide.md) and [TMs](docs/TM-Guide.md)
 - 🎒 **Modern held items**, evolution items, Linking Cord, Exp. Candies and the form-change items
+- 🍯 **Honey** on FireRed to Emerald: a Pokémon with Honey Gather may find some after a battle, and
+  using it from the Bag draws out a wild Pokémon, like Sweet Scent
 - 🍓 **EV-lowering berries** (Pomeg, Kelpsy, Qualot, Hondew, Grepa, Tamato) lower an EV and raise friendship in every Gen 3 game
 
 ### In Battle
@@ -166,7 +170,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 
 - **WoobleDex was once called National Dex Gen 3.** Saves and settings carry over.
 - **On Red to Crystal it replaces the original National Dex mod.** Turn that one off.
-- **WoobleDex adds no wild encounters.** Pair it with WoobleSpawns to meet the new Pokémon and forms in the wild. There are no Megas or Gigantamax forms.
+- **WoobleDex adds no wild encounters.** Pair it with WoobleSpawns to meet the new Pokémon and forms in the wild. There are no Megas or Gigantamax forms, and only Terapagos Terastallizes, through its own ability.
 - **A few evolutions are adapted** where the game can't check a condition ([details](docs/Evolution-Guide.md)).
 - **The Generation X starters are made up beyond what has been shown.** Only Browt, Pombon and Gecqua
   are real so far: their evolutions, stats, moves and Pokédex entries are WoobleDex's own, and they
@@ -187,6 +191,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
   and Drake Baku) and the Gen 9 Animation Project (led by KRLW890 and Nut0066, with Toxillian,
   QuahogTheCreator, Lcorp and Shashu-Greninja); sounds from BellBlitzKing's Pokemon Sound Effects
   Pack: Gen 1 to Gen 7 - All Attacks SFX
+- Terapagos's Terastal effect from Lucidious89's [[DBK] Terastallization](https://lucidious89-tutorials.gitbook.io/deluxe-battle-kit-tutorial/deluxe-battle-kit-for-v21.1/add-on-tutorials/terastallization) plugin
 - Move and item facts from [Pokémon Showdown](https://github.com/smogon/pokemon-showdown)
 - Cries and item sprites: see [CREDITS.md](CREDITS.md)
 

@@ -13,7 +13,7 @@ the originals and forms included: moves, evolutions, forms and how to get them, 
 
 ## How to read the entries
 
-- **Ability.** 180 newer abilities work for real ([the list](Ability-Guide.md));
+- **Ability.** 221 newer abilities work for real ([the list](Ability-Guide.md));
   any other is the closest Gen 3 ability (for example Simple becomes Own Tempo), which the
   Pokémon shows and acts like. A second name is its second ability slot.
 - **Hidden ability.** The one an Ability Patch gives it ([Item Guide](Item-Guide.md)).
