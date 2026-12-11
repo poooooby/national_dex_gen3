@@ -21,6 +21,7 @@
   --tc: #6a7bd6;
 }
 * { box-sizing: border-box; }
+[hidden] { display: none !important; }
 html, body { margin: 0; }
 html { overflow-x: hidden; }
 main > *, .card, .panel { min-width: 0; }
@@ -115,14 +116,18 @@ select {
 .count { padding: 6px 12px; font: 500 12px var(--pixel); letter-spacing: .08em; color: var(--muted); border-bottom: 2px solid var(--line); display: flex; justify-content: space-between; }
 .rows { overflow-y: auto; flex: 1; scrollbar-color: var(--line2) var(--sunk); }
 .row {
-  display: grid; grid-template-columns: 44px 1fr; gap: 10px; align-items: center; width: 100%; text-align: left;
-  padding: 4px 12px 4px 8px; background: none; border: 0; border-bottom: 1px solid rgba(52, 68, 143, .35); cursor: pointer;
+  display: grid; grid-template-columns: 56px minmax(0, 1fr); gap: 8px; align-items: center; width: 100%; text-align: left;
+  padding: 2px 12px 2px 6px; background: none; border: 0; border-bottom: 1px solid rgba(52, 68, 143, .35); cursor: pointer;
 }
 .row:hover { background: var(--panel2); }
 .row.sel { background: linear-gradient(90deg, rgba(255, 79, 139, .22), rgba(255, 79, 139, .04)); box-shadow: inset 4px 0 0 var(--pink); }
-.thumb { width: 44px; height: 44px; display: grid; place-items: center; overflow: hidden; }
-.thumb img { width: 64px; height: 64px; object-fit: contain; flex: none; image-rendering: auto; }
-.row .nm { display: block; font-weight: 600; font-size: 14px; line-height: 1.25; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.thumb { width: 56px; height: 56px; display: grid; place-items: center; }
+.thumb img { width: 56px; height: 56px; object-fit: contain; flex: none; image-rendering: auto; }
+.row .nm { display: block; font-weight: 600; font-size: 14px; line-height: 1.4; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+/* ♀ / ♂ in a name: a symbol font, never the colour emoji iPhones fall back to */
+.sx { font-family: "Segoe UI Symbol", "Apple Symbols", "Noto Sans Symbols 2", "DejaVu Sans", "Arial Unicode MS", sans-serif; font-weight: 700; font-style: normal; font-variant-emoji: text; line-height: 1; margin-left: .08em; }
+.sx.f { color: #ff8ab4; }
+.sx.m { color: #6fb8ff; }
 .row .meta { display: flex; gap: 6px; align-items: center; font: 500 11px var(--pixel); color: var(--muted); letter-spacing: .06em; }
 .row .dots { display: inline-flex; gap: 3px; }
 .row .dots i { width: 8px; height: 8px; display: block; border: 1px solid rgba(0, 0, 0, .5); }
@@ -459,6 +464,15 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     if (text != null) e.textContent = text;
     return e;
   }
+  // a Pokémon's name, its ♀ / ♂ drawn as a text symbol (an iPhone would draw a clipped emoji)
+  function nameEl(tag, cls, name) {
+    var e = el(tag, cls);
+    String(name).split(/([♀♂])/).forEach(function (part) {
+      if (part === "♀" || part === "♂") e.appendChild(el("span", "sx " + (part === "♀" ? "f" : "m"), part + "\uFE0E"));
+      else if (part) e.appendChild(document.createTextNode(part));
+    });
+    return e;
+  }
   function add(parent) { for (var i = 1; i < arguments.length; i++) if (arguments[i]) parent.appendChild(typeof arguments[i] === "string" ? document.createTextNode(arguments[i]) : arguments[i]); return parent; }
   function pad(d) { return ("000" + d).slice(-4); }
   function price(p) { return p ? "₽" + Number(p).toLocaleString("en-US") : ""; }
@@ -585,7 +599,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
       var th = el("span", "thumb"); th.appendChild(spriteImg(m)); b.appendChild(th);
       var txt = el("span");
       txt.style.minWidth = "0";
-      txt.appendChild(el("span", "nm", m.n));
+      txt.appendChild(nameEl("span", "nm", m.n));
       var meta = el("span", "meta");
       meta.appendChild(el("span", null, "#" + pad(m.d)));
       var dots = el("span", "dots");
@@ -651,7 +665,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     b.type = "button";
     b.appendChild(spriteImg(m));
     var t = el("span", "t");
-    t.appendChild(el("b", null, m.n));
+    t.appendChild(nameEl("b", null, m.n));
     t.appendChild(el("small", null, "#" + pad(m.d)));
     b.appendChild(t);
     if (!cur) b.addEventListener("click", function () { go(m.k); });
@@ -874,7 +888,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
       pic.addEventListener("click", function () { go(x.k, "overview"); });
       head.appendChild(pic);
       var hd = el("div"); hd.style.minWidth = "0";
-      var h4 = el("h4"), nb = el("button", null, x.n); nb.type = "button";
+      var h4 = el("h4"), nb = nameEl("button", null, x.n); nb.type = "button";
       nb.addEventListener("click", function () { go(x.k, "overview"); });
       h4.appendChild(nb); hd.appendChild(h4);
       var ty = el("div", "types"); x.t.forEach(function (t) { ty.appendChild(typeChip(t)); }); hd.appendChild(ty);
@@ -1023,7 +1037,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     if (m.fm && m.fm.w) no.appendChild(el("span", "badge wild", "Wild"));
     if (m.d > 1025) no.appendChild(el("span", "badge reg", "Generation X"));
     info.appendChild(no);
-    info.appendChild(el("h2", null, m.n));
+    info.appendChild(nameEl("h2", null, m.n));
     var ty = el("div", "types"); m.t.forEach(function (t) { ty.appendChild(typeChip(t)); }); info.appendChild(ty);
     var dl = el("dl", "facts");
     dl.appendChild(el("dt", null, "Ability"));
@@ -1125,7 +1139,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
       var b = el("button", "feat"); b.type = "button";
       b.style.setProperty("--tc", TYPE_COLORS[m.t[0]] || "#6a7bd6");
       b.appendChild(spriteImg(m));
-      b.appendChild(el("b", null, m.n));
+      b.appendChild(nameEl("b", null, m.n));
       b.appendChild(el("small", null, kindLabel(m) || ""));
       b.addEventListener("click", function () { go(k, "forms"); });
       fg.appendChild(b);
