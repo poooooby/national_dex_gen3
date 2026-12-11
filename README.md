@@ -49,7 +49,7 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
   gives a Pokémon its hidden ability. Deerling follows
   the seasons, Burmy wears the ground it battles on and Furfrou gets its trims. Each change has its own
   effect ✨ on every game: Hoopa swells out of a pink glow, Aegislash swaps stance in one quick step
-- ⚔️ **[Every newer move](docs/Move-Guide.md)** works for real
+- ⚔️ **[Every newer move](docs/Move-Guide.md)** works for real, apart from a handful that need something the game can't do (acting out of turn, or swapping places in a double battle), which use the closest move instead
 - 🧬 **[Every newer ability](docs/Ability-Guide.md)** works for real
 - 🧚 **[The Fairy type](docs/Fairy-Guide.md)** and today's type chart
 - 📖 **The in-game Pokédex runs to #1034**, with a FORMS page for alternate forms that says how each changing form is reached
