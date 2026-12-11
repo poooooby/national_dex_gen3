@@ -200,3 +200,5 @@ tests/cry_idle_test.lua
 tests/hook_slot_test.lua
 tests/exp_candies_test.lua
 tests/schema_patch_test.lua
+tests/gen12_shedinja_test.lua
+docs/plans/gen12-successor.md
