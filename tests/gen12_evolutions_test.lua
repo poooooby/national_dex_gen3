@@ -191,6 +191,13 @@ local function gen1(version)
   T.eq(levelUp(primeape), nil, version .. ": after Rage Fist x 19 (and another move)")
   Runtime.emit("battle.move_used", { user = { mon = primeape }, moveId = "RAGE_FIST" })
   T.eq(levelUp(primeape), "ANNIHILAPE", version .. ": after Rage Fist x 20")
+  -- White-Striped Basculin: 294 HP of recoil taken (counted by the battles: gen12_mech_test)
+  local basculin = mon("BASCULIN_WHITE_STRIPED", 30, lowDvs(15, 15))
+  T.eq(levelUp(basculin), nil, version .. ": White-Striped Basculin with no recoil taken")
+  basculin.extra = { national_dex_gen3 = { recoilTaken = 293 } }
+  T.eq(levelUp(basculin), nil, version .. ": ... with 293")
+  basculin.extra.national_dex_gen3.recoilTaken = 294
+  T.eq(levelUp(basculin), "BASCULEGION", version .. ": ... with 294 -> Basculegion")
 
   -- on sale: the EVO EXPRESS machine (Celadon 4F)
   local sells = machineStock(run, data)
@@ -220,6 +227,12 @@ local function gen2(version)
   local run = H.load(version)
   for i = 1, math.min(5, #run.errors) do print("load error: " .. tostring(run.errors[i])) end
   T.eq(#run.errors, 0, version .. ": loads clean")
+  -- (the game's own clock, whatever Clock Source the options file on this machine says)
+  local modOpts = run.loader.modOptions
+  if modOpts then
+    modOpts.national_dex_gen3 = modOpts.national_dex_gen3 or {}
+    modOpts.national_dex_gen3.clock_source = "game"
+  end
   local data = run.data
   local Mon = require("src.battle.gen2.Mon")
   local Evolution = require("src.core.gen2.Evolution")
@@ -291,6 +304,10 @@ local function gen2(version)
   T.eq(check(primeape), nil, version .. ": after Rage Fist x 19")
   Runtime.emit("battle.move_used", { user = { mon = primeape }, moveId = "RAGE_FIST" })
   T.eq(check(primeape), "ANNIHILAPE", version .. ": after Rage Fist x 20")
+  local basculin = mon("BASCULIN_WHITE_STRIPED", 30, lowDvs(0, 0))
+  T.eq(check(basculin), nil, version .. ": White-Striped Basculin with no recoil taken")
+  basculin.extra = { national_dex_gen3 = { recoilTaken = 294 } }
+  T.eq(check(basculin), "BASCULEGION_FEMALE", version .. ": ... a female one with 294 -> Basculegion")
 
   -- the items are held (hold / trade) or used (stone), and sold by the EVO EXPRESS machine
   local sells = machineStock(run, data)

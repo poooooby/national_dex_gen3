@@ -13,10 +13,13 @@
 -- trapped skipCharge hazardImmune weatherImmune weatherTurns screenTurns terrainTurns drainHeal
 -- afterMove missed damageDealt switchedIn endTurn beforeMove statusInflicted battleEnded.
 --
--- Left to the game or not modelled: Exp. Share / Macho Brace / Power items' growth, Soothe Bell,
--- Luck Incense, Pure Incense and Destiny Knot outside battle, Binding Band, Loaded Dice on a
--- game's own multi-strike moves, Grip Claw on Red (Gen 1's Wrap), Booster Energy on Red and
--- Gold (no Protosynthesis or Quark Drive there).
+-- Binding Band is the "trapDamage" fold, which each game's bind asks (Red's Wrap as it starts,
+-- here; Gold's Battle:tickWrap, src/gen12/battle/gold.lua; Gen 3's partial-trap chip,
+-- src/held/gen3.lua).
+-- Left to the game or not modelled here: Exp. Share / Macho Brace / Power items' growth, Soothe
+-- Bell, Pure Incense and Destiny Knot outside
+-- battle (the Day Cares: src/gen12/breeding_red.lua / breeding_gold.lua, src/breeding.lua), Loaded
+-- Dice on a game's own multi-strike moves.
 
 return function(core, opts)
   local byId = opts.byId or {}
@@ -220,6 +223,12 @@ return function(core, opts)
   end)
   core:on("noFlinch", function(A, b) if kind(A, b, "covertCloak") then return true end end)
   core:on("hazardImmune", function(A, b) if kind(A, b, "heavyDutyBoots") then return true end end)
+  -- Binding Band: a bind's damage each turn by its holder, 1/6 of the target's HP for 1/8 (4/3 of
+  -- whatever the game's own share is: Red's first hit, Gold's 1/16, Gen 3's 1/16)
+  core:on("trapDamage", function(n, A, trapper)
+    if trapper and kind(A, trapper, "bindingBand") then return n * 4 / 3 end
+    return n
+  end)
   core:on("weatherImmune", function(A, b) if kind(A, b, "safetyGoggles") then return true end end)
   core:on("ignoresWeather", function(A, b) if kind(A, b, "utilityUmbrella") then return true end end)
   core:on("noContact", function(A, u) if kind(A, u, "protectivePads") then return true end end)
@@ -254,6 +263,9 @@ return function(core, opts)
       end
     end
     A:field().heldSnap = snap
+    -- (Red: was the user already binding, before this move? Grip Claw and Binding Band act on a
+    -- bind this move starts)
+    if A.gen == 1 then A:vol(u).bindingBefore = u.trappingTurns ~= nil end
     return nil
   end)
   -- the Choice items: one move until the holder leaves (Encore's way: another choice becomes it)
@@ -329,6 +341,12 @@ return function(core, opts)
       end
     end
     vu.lifeOrbHit = nil
+    -- a bind this move starts on Red (Gen 1's Wrap: the user's turns, the first hit's damage each
+    -- turn): Grip Claw gives it the most turns (4 more), Binding Band each turn's damage 4/3
+    if A.gen == 1 and t and t ~= u and u.trappingTurns and not A:vol(u).bindingBefore and A:hp(t) > 0 then
+      if kind(A, u, "gripClaw") then u.trappingTurns = math.max(u.trappingTurns, 4) end
+      if u.trapDamage then u.trapDamage = math.max(1, math.floor(core:fold("trapDamage", u.trapDamage, A, u, t))) end
+    end
     -- Grip Claw: a bind lasts 7 turns (Gold's wrap count, Gen 3's trap turns)
     if t and t ~= u and A:hp(t) > 0 and kind(A, u, "gripClaw") then
       if A.gen == 2 and A.battle.volatile then
@@ -576,8 +594,12 @@ return function(core, opts)
       end
     end
     A:vol(b).choiceLock = nil
-    -- Luck Incense (Gold): the prize money doubles, as its own Amulet Coin does once sent out
-    if A.gen == 2 and A:sideName(b) == "player" and kind(A, b, "money") then A.battle.amuletCoin = true end
+    -- Luck Incense: the prize money doubles, as the Amulet Coin does once sent out (Gold's own
+    -- flag; Red: src/gen12/mech/held.lua's core.doublePrize, shared with its Amulet Coin)
+    if A.gen ~= 3 and A:sideName(b) == "player" and kind(A, b, "money") then
+      if A.gen == 2 then A.battle.amuletCoin = true
+      elseif A.gen == 1 and core.doublePrize then core.doublePrize(A) end
+    end
     -- Booster Energy: Protosynthesis / Quark Drive without the sun or Electric Terrain
     local be, beid = kind(A, b, "boosterEnergy")
     if be and core.boosterReady and core.boosterReady(A, b) then
@@ -585,7 +607,7 @@ return function(core, opts)
       -- (Gen 3's battler is the battle's own; Red's and Gold's may be the party Pokemon itself)
       if A.gen == 3 then b.__ndxBooster = true else A:vol(b).booster = true end
       say(A, "%s used its %s to activate its %s!", A:name(b), named(A, beid),
-        (core.abilityOf(A, b) == "QUARK_DRIVE") and "Quark Drive" or "Protosynthesis")
+        (core.abilityOf(A, b) == "QUARK_DRIVE" or core.abilityOf(A, b) == "QUARKDRIVE") and "Quark Drive" or "Protosynthesis")
     end
   end)
 

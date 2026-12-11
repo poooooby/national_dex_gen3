@@ -585,6 +585,12 @@ return function(mod)
       DexPatch.install(patchOpts)
     end
     Breeding.install(manaphySlot, phioneSlot)
+    -- (the Destiny Knot: whichever item holds that id here, ours or another mod's)
+    Breeding.installKnot(function(m)
+      local r = type(m) == "table" and heldState and heldState.byId and heldState.byId.DESTINY_KNOT
+      local raw = type(m) == "table" and (m.item or m.heldItem)
+      return r ~= nil and raw ~= nil and tonumber(raw) == tonumber(r.index)
+    end)
     -- (one icon source for every item drawn here: ItemArt wraps the Bag once)
     ItemArt.install(mod, read, function()
       local all = {}

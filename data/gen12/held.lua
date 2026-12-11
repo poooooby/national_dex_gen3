@@ -16,6 +16,7 @@
 --             Lucky Punch, the Stick)
 --   berserk   on entry: Attack +2 and confusion, then it is used up
 --   everstone, escape   out of battle (no evolution; a sure escape from a wild battle)
+--   money     sent out by the player: a trainer's prize money doubles (once a battle)
 return {
   { id = "BERRY", name = "BERRY", price = 100, effect = "heal", param = 10 },
   { id = "GOLD_BERRY", name = "GOLD BERRY", price = 400, effect = "heal", param = 30 },
@@ -56,4 +57,5 @@ return {
   { id = "BERSERK_GENE", name = "BERSERK GENE", price = 1000, effect = "berserk" },
   { id = "EVERSTONE", name = "EVERSTONE", price = 1000, effect = "everstone" },
   { id = "SMOKE_BALL", name = "SMOKE BALL", price = 1000, effect = "escape" },
+  { id = "AMULET_COIN", name = "AMULET COIN", price = 10000, effect = "money" },
 }

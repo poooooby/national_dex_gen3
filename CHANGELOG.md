@@ -5,6 +5,49 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Added
+
+- **Terapagos's Terastal Form on Red to Crystal.** Tera Shift works there as it does on FireRed to
+  Emerald: Terapagos takes the form as it comes into battle, in the same crystals and sounds, with
+  its own HP and Tera Shell.
+- **Me First, Bestow and Teatime work for real on FireRed to Emerald**, with their Gen 9 Move
+  Animation Project animations on every game. Me First uses the foe's chosen attack first at 1.5x,
+  Bestow hands the user's item to a foe holding none, and Teatime has every Pokémon in battle eat its
+  Berry. The Pokémon that learn them (Buizel, Croagunk, Pachirisu, Pidove, Polteageist and others)
+  now learn them instead of a stand-in.
+- **Honey on Red to Crystal**: Honey Gather finds it after a battle and using it from the Bag draws
+  out a wild Pokémon, as on FireRed to Emerald.
+- **Five more real abilities on Red to Crystal**: Illusion (the Pokémon looks like the last one in its
+  party until a hit breaks it), Imposter, Corrosion, Ball Fetch and Honey Gather, in place of a
+  stand-in.
+- **Basculin evolves into Basculegion on Red to Crystal** after taking 294 recoil damage, as today.
+- **Manaphy lays a Phione Egg on Gold, Silver and Crystal**, and a parent holding a **Destiny Knot**
+  passes on more of its stats there and on FireRed to Emerald (five IVs instead of three).
+- **More held items do their job everywhere**: the Binding Band powers up binding moves on every
+  game, the Grip Claw makes them last longer on Red, Blue and Yellow, the Amulet Coin (sold there) and
+  the Luck Incense double a trainer's prize money on Red, Blue and Yellow, and the Power items add 8
+  effort points to their stat on FireRed to Emerald instead of doubling them all like the Macho Brace.
+- **OmniUI on Red to Crystal**: type badges and Stat Hints sit on its battle cards, and its move
+  labels follow Move Split and the Fairy type, as on FireRed to Emerald.
+
+### Changed
+
+- **Zygarde's Complete Forme and Silvally keep their own abilities on Red to Crystal** (Power
+  Construct and RKS System), not Pressure.
+- **Clock Source works on Gold, Silver and Crystal too**: time-of-day evolutions and night-time forms
+  follow the game's own clock or your device's, as you choose. The setting is shared with Ruby,
+  Sapphire and Emerald.
+
+### Fixed
+
+- **Forms with HP of their own get it on Red to Crystal too.** Zygarde's Complete Forme raises its max
+  HP and its HP as it changes, and both go back after the battle.
+- **A form taken as a battle starts comes after "Go!" on Red to Crystal.** Terapagos, a schooling
+  Wishiwashi or a Crowned Zacian came out of its Poké Ball already changed (Gold) or changed before
+  it was sent out (Red); now it comes out as itself and changes in front of you.
+- **Booster Energy says "Quark Drive"** for a Quark Drive Pokémon on Red to Crystal, not
+  "Protosynthesis".
+
 ## [1.23.2] - 2026-12-10
 
 ### Added

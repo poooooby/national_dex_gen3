@@ -1346,7 +1346,7 @@ do
     MIMIKYU_BUSTED = { "In battle, when a move hits its disguise (Disguise)", "when the battle ends" },
     ZYGARDE_COMPLETE = { "In battle, at half its HP or less at the end of a turn (Power Construct), with Complete Forme's much higher HP on FireRed to Emerald", "when the battle ends" },
     GRENINJA_ASH = { "In battle: a Greninja given Ash's Cap (Battle Bond) that knocks a foe out while the battle goes on (never against a wild Pokémon). Its Water Shuriken then has 20 power and hits three times", "when the battle ends" },
-    TERAPAGOS_TERASTAL = { "In battle, as soon as it comes in (Tera Shift), in a burst of crystal on FireRed to Emerald; its HP rises too and its ability becomes Tera Shell", "when the battle ends" },
+    TERAPAGOS_TERASTAL = { "In battle, as soon as it comes in (Tera Shift), in a burst of crystal; its HP rises too and its ability becomes Tera Shell", "when the battle ends" },
   }
   local function list(words, last)
     if #words <= 1 then return words[1] or "" end

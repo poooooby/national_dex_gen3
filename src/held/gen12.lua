@@ -13,6 +13,8 @@ local Held = {}
 local function norm(s) return (tostring(s or ""):upper():gsub("[^%w]", "")) end
 -- held items this mod registers as evolution items (src/gen12/items.lua) before these
 Held.ALSO = { RAZOR_CLAW = true, RAZOR_FANG = true }
+-- held items used from Gold's Pack too (Honey: src/gen12/honey.lua), by their field-menu kind
+Held.FIELD = { HONEY = "ITEMMENU_CLOSE" }
 
 -- opts: { mod, generation, rows, log }
 function Held.register(opts)
@@ -35,7 +37,7 @@ function Held.register(opts)
       local rec = { id = row.id, name = row.name, price = row.price }
       if gen == 2 then
         rec.pocket, rec.canToss, rec.canSelect = "ITEM", true, false
-        rec.battleMenu, rec.fieldMenu = "ITEMMENU_NOUSE", "ITEMMENU_NOUSE"
+        rec.battleMenu, rec.fieldMenu = "ITEMMENU_NOUSE", Held.FIELD[row.id] or "ITEMMENU_NOUSE"
         rec.heldEffect, rec.heldParameter = "HELD_NONE", 0
         rec.description = row.desc2
         rec.index = row.index

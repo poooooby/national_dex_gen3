@@ -40,9 +40,7 @@ return function(core, opts)
     HOSPITALITY = "SHEDSKIN", HEALER = "SHEDSKIN", PLUS = "LIGHTNINGROD", MINUS = "VOLTABSORB",
     COMMANDER = "STORMDRAIN", RECEIVER = "TRACE", POWEROFALCHEMY = "TRACE", COSTAR = "TRACE",
     TELEPATHY = "OBLIVIOUS", SYMBIOSIS = "PICKUP", CURIOUSMEDICINE = "NATURALCURE",
-    PROPELLERTAIL = "SWIFTSWIM", STALWART = "INNERFOCUS", BALLFETCH = "PICKUP", HONEYGATHER = "PICKUP",
-    ILLUSION = "COLORCHANGE", POWERCONSTRUCT = "PRESSURE", RKSSYSTEM = "PRESSURE", TERASHIFT = "PRESSURE",
-    CORROSION = "POISONPOINT", IMPOSTER = "LIMBER" }
+    PROPELLERTAIL = "SWIFTSWIM", STALWART = "INNERFOCUS" }
   core.ABILITY_SWAP = SWAP
   -- Has an Ability Patch been used on this Pokemon? Its hidden ability then stands in for the one
   -- its DVs pick (saved with it: mon.extra.national_dex_gen3.hiddenAbility).
@@ -279,7 +277,8 @@ return function(core, opts)
     if (ta == "MULTISCALE" or ta == "SHADOWSHIELD") and A:hp(t) >= A:maxHp(t) then k = k * 0.5 end
     -- Tera Shell: at full HP every hit lands as "not very effective" (the type multiplier, x10 here,
     -- becomes 5)
-    if ta == "TERASHELL" and A:hp(t) >= A:maxHp(t) then
+    -- (Tera Shift: once its Terastal Form is on; where the form cannot be shown, the flag alone)
+    if (ta == "TERASHELL" or (ta == "TERASHIFT" and A:vol(t).teraShell)) and A:hp(t) >= A:maxHp(t) then
       local eff = A:effectiveness(mt, t) or 10
       if eff > 5 then k = k * 5 / eff end
     end

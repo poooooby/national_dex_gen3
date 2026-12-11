@@ -77,7 +77,7 @@ move stays as it is. A **—** for power is a move whose damage is worked out an
 
 ## Added moves
 
-The 421 moves from later generations that work in battle here. Pokémon learn them by
+The 424 moves from later generations that work in battle here. Pokémon learn them by
 level-up, as egg moves or from [TMs](TM-Guide.md). The few left (moves that need a partner to act out
 of turn, such as After You and Instruct) are swapped for the closest original move. **Kind** is
 physical or special by the move's type, as these games do; **Move Split** is what the move is
@@ -115,6 +115,7 @@ with that option on.
 | Behemoth Bash | Steel | Physical | Physical | 100 | 100 | 5 | The user becomes a mighty shield and slams the foe. |
 | Behemoth Blade | Steel | Physical | Physical | 100 | 100 | 5 | The user becomes a mighty sword and cuts the foe. |
 | Belch | Poison | Physical | Special | 120 | 90 | 10 | The user lets out a damaging belch at the target. |
+| Bestow | Normal | Status | Status | — | — | 15 | Gives the user's held item to the foe. |
 | Bitter Blade | Fire | Special | Physical | 90 | 100 | 10 | Slashes with bitter fire. Heals half the damage. |
 | Bitter Malice | Ghost | Physical | Special | 75 | 100 | 10 | Spine-chilling resentment. Lowers the foe's ATTACK. |
 | Bleakwind Storm | Flying | Physical | Special | 100 | 80 | 10 | A cold, brutal wind. It may lower the foe's SPEED. |
@@ -314,6 +315,7 @@ with that option on.
 | Make It Rain | Steel | Physical | Special | 120 | 100 | 5 | The user attacks by throwing out a mass of coins. |
 | Malignant Chain | Poison | Physical | Special | 100 | 100 | 5 | Wraps the foe in a toxic chain. It may badly poison. |
 | Matcha Gotcha | Grass | Special | Special | 80 | 90 | 15 | The user fires a blast of tea that it mixed. |
+| Me First | Normal | Status | Status | — | — | 20 | Uses the foe's chosen attack first, 1.5x as strong. |
 | Metal Burst | Steel | Physical | Physical | — | 100 | 10 | Strikes back with 1.5 times the damage taken this turn. |
 | Meteor Assault | Fighting | Physical | Physical | 150 | 100 | 5 | The user attacks wildly with its thick leek. |
 | Mighty Cleave | Rock | Physical | Physical | 95 | 100 | 5 | Cleaves the foe with the light from its head. |
@@ -463,6 +465,7 @@ with that option on.
 | Take Heart | Psychic | Status | Status | — | — | 10 | Cures its status. Raises SP. ATK and SP. DEF. |
 | Tar Shot | Rock | Status | Status | — | 100 | 15 | Pours tar. Lowers SPEED and makes FIRE moves hurt more. |
 | Tearful Look | Normal | Status | Status | — | — | 20 | Gets teary. Lowers the foe's ATTACK and SP. ATK. |
+| Teatime | Normal | Status | Status | — | — | 10 | Every POKeMON in battle eats its held Berry. |
 | Techno Blast | Normal | Physical | Special | 120 | 100 | 5 | The user fires a beam of light at its target. |
 | Tera Starstorm | Normal | Physical | Special | 120 | 100 | 5 | Fires the energy of crystals at the foe. |
 | Terrain Pulse | Normal | Physical | Special | 50 | 100 | 10 | The user utilizes the power of the terrain to attack. |

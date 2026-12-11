@@ -321,6 +321,9 @@ DESCRIPTIONS = {
     "ELECTRIFY": "Makes the foe's next move an ELECTRIC move.",
     "CORE_ENFORCER": "Removes the ability of a foe that already moved.",
     "STUFF_CHEEKS": "Eats its held Berry. Sharply raises DEFENSE.",
+    "ME_FIRST": "Uses the foe's chosen attack first, 1.5x as strong.",
+    "BESTOW": "Gives the user's held item to the foe.",
+    "TEATIME": "Every POKeMON in battle eats its held Berry.",
     "PSYCHO_SHIFT": "Passes the user's status problem to the foe.",
     "FLOWER_SHIELD": "Raises the DEFENSE of every GRASS type in battle.",
     "REVIVAL_BLESSING": "Revives a fainted ally with half its HP.",
@@ -611,6 +614,11 @@ MANUAL: dict[str, dict[str, Any]] = {
     "tidy-up": {"extra": {"kind": "status", "self": {"attack": 1, "speed": 1}, "chance": 100}},
     "victory-dance": {"extra": {"kind": "status", "self": {"attack": 1, "defense": 1, "speed": 1}, "chance": 100}},
     "spicy-extract": {"extra": {"kind": "status", "foe": {"attack": 2, "defense": -2}, "chance": 100}},
+    # (src/move_field.lua: Me First is the cart's Mirror Move handed the foe's chosen attack, as
+    # Copycat is; src/move_rules.lua: Bestow and Teatime)
+    "me-first": {"like": "MIRROR MOVE", "rule": "ME_FIRST", "target": "selected-pokemon"},
+    "bestow": {"rule": "BESTOW"},
+    "teatime": {"rule": "TEATIME", "target": "user"},
 }
 
 

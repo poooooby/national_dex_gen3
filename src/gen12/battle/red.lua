@@ -311,10 +311,14 @@ end
 -- ------------------------------------------------------------------ text
 function RedA:text(fmt, ...) return Red.wrap(self.Strings(fmt, ...)) end
 -- a line of battle text: into the record's collected messages while one is being built, else
--- straight onto the queue
+-- straight onto the queue (after the current row; while the battle's opening rows are still
+-- queued and none has run, after them: "Go! X!" first, then the entry lines)
 function RedA:say(text)
   local sink = rawget(self, "sinkList")
-  if sink then sink[#sink + 1] = text else self.battle:sayNext(text) end
+  if sink then sink[#sink + 1] = text
+  elseif self.battle.nextInsert == nil and type(self.battle.queue) == "table" then
+    table.insert(self.battle.queue, { text = text })
+  else self.battle:sayNext(text) end
 end
 function RedA:sink() self.sinkList = {} end
 function RedA:unsink() local s = self.sinkList or {}; self.sinkList = nil; return s end
@@ -435,6 +439,56 @@ end
 function RedA:recoil(u, n)
   if self.core.hooks.noRecoil and self.core:ask("noRecoil", self, u) then return end
   self.battle:applyRecoil(u, math.max(1, math.floor(n)))
+end
+-- become a copy of the target as Transform makes it (Imposter): Red's own, picture swap and line
+-- queued after the row running (while the battle's opening rows are still queued, after them).
+-- Whether it could: not onto a Substitute, nor a copy onto a copy
+function RedA:canTransform(u, t)
+  return not (t.substituteHP or t.invulnerable or self:vol(t).transformed or self:vol(u).transformed)
+end
+function RedA:transform(u, t)
+  local bt = self.battle
+  local opening = bt.nextInsert == nil and type(bt.queue) == "table"
+  if opening then bt.nextInsert = #bt.queue end
+  local ok, lines = pcall(self.MoveEffects.primary.TRANSFORM_EFFECT, bt, u, t)
+  if opening then bt.nextInsert = nil end
+  if not ok then error(lines, 0) end
+  self:vol(u).transformed = true
+  for _, line in ipairs(lines or {}) do self:say(line) end
+  return true
+end
+-- Illusion: the battler shown and named as another party Pokemon (`as`) until undisguise. The
+-- name is the battler's own (b.name: every line and the HUD read it), the picture its sprite;
+-- the battle's opening rows, queued with the real name, are reworded
+local function plain(s) return (s:gsub("[%%%^%$%(%)%.%[%]%*%+%-%?]", "%%%0")) end
+function RedA:disguise(b, as)
+  local v = self:vol(b)
+  local bt = self.battle
+  local def = type(as) == "table" and bt.data.pokemon[as.species]
+  if v.illusion or not def then return false end
+  local name = as.nickname or def.name or tostring(as.species)
+  local real = b.name
+  v.illusion = { sprite = b.sprite, name = real }
+  b.name = name
+  b.sprite = bt:speciesSprite(as.species, b.isPlayer) or b.sprite
+  if bt.nextInsert == nil and type(bt.queue) == "table" and type(real) == "string" and real ~= "" then
+    for _, row in ipairs(bt.queue) do
+      if type(row.text) == "string" then row.text = row.text:gsub(plain(real), (name:gsub("%%", "%%%%"))) end
+    end
+  end
+  return true
+end
+-- the disguise off: the real name now, the picture as the line `fmt` (its %s the real name) shows
+function RedA:undisguise(b, fmt)
+  local v = self:vol(b)
+  local was = v.illusion
+  if not was then return false end
+  v.illusion = nil
+  b.name = was.name
+  local bt = self.battle
+  if bt.nextInsert ~= nil then bt:actNext(function() b.sprite = was.sprite end) else b.sprite = was.sprite end
+  if fmt then self:say(self:text(fmt, self:name(b))) end
+  return true
 end
 
 -- ------------------------------------------------------------------ the record a mechanic becomes
@@ -598,25 +652,58 @@ function Red.installSeams(mod, deps)
         local ok, r = pcall(sHub.gate, battle, target, status, opts or {})
         if ok and r then return {} end
       end
+      -- (the types the game's own checks see for this one call: Corrosion poisons a Poison type)
+      local types = sHub.typesFor and battle and target and not target.mon.status
+        and select(2, pcall(sHub.typesFor, battle, target, status, opts or {})) or nil
+      if type(types) == "table" then
+        local had = target.curTypes
+        target.curTypes = types
+        local r = { pcall(inflict, battle, target, status, opts) }
+        target.curTypes = had
+        if not r[1] then error(r[2], 0) end
+        return r[2]
+      end
       return inflict(battle, target, status, opts)
     end
   end
+  -- who is giving the status: opts.from, else (Red's own moves name no source) the battler whose
+  -- move is landing on this one; false = nobody
+  local function sourceOf(battle, target, opts)
+    if opts.from ~= nil then return opts.from or nil end
+    local cur = rawget(battle, "__ndxCur")
+    if cur and cur.target == target and cur.user ~= target then return cur.user end
+    return nil
+  end
+  local function corrodes(A, src) return src and core.hooks.corrodes and core:ask("corrodes", A, src) and true or false end
   sHub.gate = function(battle, target, status, opts)
-    if not core.hooks.blockStatus then return nil end
     local A = Red.adapter(battle, deps)
+    local src = sourceOf(battle, target, opts)
+    -- a Steel type is never poisoned (Red's own poison knows only the Poison type; refused as it
+    -- refuses a Poison type), but by Corrosion
+    if status == "PSN" and A:hasType(target, "STEEL") and not corrodes(A, src) then return true end
+    if not core.hooks.blockStatus then return nil end
     local s = (status == "PSN" and opts.toxic) and "TOX" or status
-    if opts.from == nil then
-      -- Red's own moves name no source: the battler whose move is landing on this one
-      local cur = rawget(battle, "__ndxCur")
-      if cur and cur.target == target and cur.user ~= target then
-        local o = {}
-        for k, v in pairs(opts) do o[k] = v end
-        o.from, opts = cur.user, o
-      end
+    if opts.from == nil and src then
+      local o = {}
+      for k, v in pairs(opts) do o[k] = v end
+      o.from, opts = src, o
     end
     local r = core:ask("blockStatus", A, target, s, opts)
     if type(r) == "string" and r ~= "" and not opts.secondary then A:say(r) end
     return r
+  end
+  sHub.typesFor = function(battle, target, status, opts)
+    if status ~= "PSN" then return nil end
+    local A = Red.adapter(battle, deps)
+    if not (A:hasType(target, "POISON") and corrodes(A, sourceOf(battle, target, opts))) then return nil end
+    local Types = deps.types
+    local poison = Types and Types.cartId("POISON") or "POISON"
+    local out = {}
+    for _, t in ipairs(target.curTypes or {}) do
+      if t ~= poison and t ~= "POISON" then out[#out + 1] = t end
+    end
+    if #out == 0 then out[1] = "NORMAL" end
+    return out
   end
 
   -- who moves first: priority and Speed as the field and abilities change them (Core:order)
@@ -772,11 +859,18 @@ function Red.installSeams(mod, deps)
         local ok, yes = pcall(rHub.skip, self, user)
         if ok and yes then return end
       end
-      return applyRecoil(self, user, recoil, ...)
+      local before = type(user) == "table" and type(user.mon) == "table" and user.mon.hp
+      local r = applyRecoil(self, user, recoil, ...)
+      if rHub.taken and tonumber(before) then pcall(rHub.taken, self, user, before - (user.mon.hp or 0)) end
+      return r
     end
   end
   rHub.skip = function(battle, user)
     return core.hooks.noRecoil and core:ask("noRecoil", Red.adapter(battle, deps), user) or false
+  end
+  -- the recoil a Pokemon took (core "recoilTaken": White-Striped Basculin counts it)
+  rHub.taken = function(battle, user, n)
+    if n > 0 and core.hooks.recoilTaken then core:fire("recoilTaken", Red.adapter(battle, deps), user, n) end
   end
   hub.afterMove = function(battle, user, target, moveId)
     if core.hooks.afterMove then core:fire("afterMove", Red.adapter(battle, deps), user, target, moveId) end

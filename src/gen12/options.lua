@@ -1,12 +1,27 @@
 -- The Mod Manager options on Gen 1 / Gen 2 (the manifest's options_schema is Gen 3's). The keys
 -- are the Gen 3 ones, so an option means the same thing on every game. Labels: 14 characters.
 -- Options.forGeneration(gen) -> the list this game shows (Day & Night is Red / Blue / Yellow's
--- only: Gold / Silver / Crystal have their own day and night). A row's `byGeneration` replaces
+-- only: Gold / Silver / Crystal have their own day and night; Clock Source is on both, Red's
+-- always the device's). A row's `byGeneration` replaces
 -- fields for one generation (the Bigger PC's box count).
 
 local Options = {}
 
 Options.ROWS = {
+  {
+    key = "clock_source",
+    label = "Clock Source",
+    type = "choice",
+    default = "game",
+    choices = {
+      { "In-game", "game" },
+      { "Device", "device" },
+    },
+    description = "Which clock the time of day comes from for the time-of-day evolutions (Midnight Lycanroc, the night and day Alcremie creams, Budew, Riolu, Chingling and Snom) and the forms that change at night. Red, Blue and Yellow have no clock of their own and always use the real time on your device, as does Day & Night.",
+    byGeneration = { [2] = {
+      description = "Which clock the time of day comes from for the time-of-day evolutions (Midnight Lycanroc, the night and day Alcremie creams, Budew, Riolu, Chingling and Snom) and the forms that change at night. In-game is the game's own clock, the one you set; Device is the real time on your device. The game's own day and night look always follows its clock.",
+    } },
+  },
   {
     key = "modern_moves",
     label = "Modern Moves",

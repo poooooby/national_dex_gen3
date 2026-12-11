@@ -29,6 +29,11 @@ return function(mod, loadSibling)
     local ok, value = pcall(options.get, options, key)
     return not ok or value ~= false
   end
+  -- Clock Source: "game" (Gold's own clock) or "device"; Red has no clock and always uses the device
+  local function clockSource()
+    local ok, value = pcall(options.get, options, "clock_source")
+    return ok and value == "device" and "device" or "game"
+  end
   -- per-frame hooks held only while they have work (src/hook_slot.lua; without it, held for good)
   local HookSlot = loadSibling(mod, "src/hook_slot.lua")
   -- Red's battle.overlay: one wrap per priority for all of WoobleDex's draws there (the engine's call
@@ -119,6 +124,12 @@ return function(mod, loadSibling)
           mod.exports._heldModern = held
           local Outside = loadSibling(mod, "src/held/outside.lua")
           if Outside then pcall(Outside.install, { mod = mod, generation = generation, log = mod.log }) end
+          -- Honey from the Bag: Sweet Scent's encounter (src/gen12/honey.lua)
+          local HoneyUse = held.byId.HONEY and loadSibling(mod, "src/gen12/honey.lua")
+          if HoneyUse then
+            local okY, errY = pcall(HoneyUse.install, { mod = mod, generation = generation, require = require })
+            if not okY then mod.log:warn("Honey cannot be used: %s", tostring(errY)) end
+          end
           mod.log:info("held items: %d newer ones registered", #held.registered)
         else
           mod.log:warn("held items are off: %s", tostring(held))
@@ -271,6 +282,14 @@ return function(mod, loadSibling)
         else mod.log:warn("breeding is off: %s", tostring(errB)) end
       end
     end
+    -- Gold: Manaphy's Phione EGG and the Destiny Knot (src/gen12/breeding_gold.lua)
+    if generation == 2 then
+      local BreedGold = loadSibling(mod, "src/gen12/breeding_gold.lua")
+      if BreedGold then
+        local okG, errG = pcall(BreedGold.install, { require = require })
+        if not okG then mod.log:warn("Gold breeding extras are off: %s", tostring(errG)) end
+      end
+    end
   end
 
   -- the evolution items the cart lacks (sold in one shop), then every evolution: this mod's
@@ -296,9 +315,9 @@ return function(mod, loadSibling)
         return evoState.useGen2(c)
       end })
     evoState = Evolutions.install({ mod = mod, generation = generation, require = require,
-      conditional = Conditional, clock = Clock, species = speciesState, crossgen = crossgen,
+      conditional = Conditional, clock = Clock, clockSource = clockSource, species = speciesState, crossgen = crossgen,
       cartIdOf = speciesState.cartIdOf, itemId = itemState.id, direct = directMove,
-      log = mod.log })
+      core = mod.exports._mech and mod.exports._mech.core, log = mod.log })
     local shop = vendingOn and "the EVO EXPRESS machine" or Items.stock(mod, generation, itemState, mod.log)
     mod.log:info("evolutions: %d rows (%d steps not possible here); %d items, sold at %s",
       evoState.added, evoState.dropped, #itemState.registered, tostring(shop))
@@ -482,12 +501,25 @@ return function(mod, loadSibling)
       local FormFx = FormFxCore and loadSibling(mod, "src/forms/fx_gb.lua") or nil
       local FormScene = FormFx and loadSibling(mod, "src/forms/scene.lua") or nil
       formState = FormHost.new({ mod = mod, generation = generation, require = require, core = FormCore,
-        data = formData, clock = Clock, log = mod.log, moveId = directMove, fx = FormFx })
+        data = formData, clock = Clock, clockSource = clockSource, log = mod.log, moveId = directMove, fx = FormFx })
       formState.register()
       formState.install()
       if FormFx then
+        -- (Tera Shift's pictures, and the animation pack's sounds where it has them, at the
+        -- game's sound volume)
+        local EssCore = loadSibling(mod, "src/ess_core.lua")
+        local function packSound(id)
+          local st = mod.exports._ess
+          if not (EssCore and st) then return false end
+          local g = formState.game and formState.game()
+          local o = g and (generation == 1 and g.save and g.save.options or g.options)
+          local level = math.max(0, math.min(7, tonumber(o and o.sfxVol) or 7)) / 7
+          local okR, Sound = pcall(require, "src.core.Sound")
+          local rate = okR and type(Sound) == "table" and Sound.rate and tonumber(Sound.rate()) or 1
+          return EssCore.playSound(st, id, level, rate, false)
+        end
         pcall(FormFx.install, { mod = mod, require = require, Fx = FormFxCore, generation = generation, log = mod.log,
-          game = formState.game })
+          game = formState.game, path = mod.path, tera = loadSibling(mod, "data/tera_fx.lua"), packSound = packSound })
         if HookSlot and FormScene then
           pcall(FormFx.installScene, { mod = mod, Slot = HookSlot, Scene = FormScene, game = formState.game })
         end
@@ -594,6 +626,7 @@ return function(mod, loadSibling)
   -- layer keeps them (its adapter is cached on the battle)
   local Hints = loadSibling(mod, "src/gen12/stat_hints.lua")
   local HintCore = Hints and loadSibling(mod, "src/stat_hints.lua")
+  local hintState                        -- the live Stat Hints state (OmniUI's cards read it)
   if Hints and HintCore then
     local function stage(battle, battler, key)
       local mech = mod.exports._mech
@@ -609,25 +642,40 @@ return function(mod, loadSibling)
     end
     if generation == 1 then
       local hints = Hints.install(hintOpts(nil))
+      hintState = hints
       if hints then
         overlay(OVERLAY_PRIORITY)(Hints.overlayHook(hints))
       end
     else
       mod.events:on("game.ready", function(ev)
         local game = ev and ev.game or mod.game
-        pcall(Hints.install, hintOpts(game and game.data))
+        local ok, st = pcall(Hints.install, hintOpts(game and game.data))
+        if ok and st then hintState = st end
       end, 1)
     end
   end
 
   -- OmniUI (optional): its registries outlive a game switch, so the Gen 3 DYNAMAX Summary tab
-  -- (src/omni.lua) comes off here
+  -- (src/omni.lua) comes off here; the type badges, Stat Hints and move classes go on its battle
+  -- cards (src/gen12/omni.lua)
   local OmniBridge = loadSibling(mod, "src/omni.lua")
+  local Omni12 = OmniBridge and loadSibling(mod, "src/gen12/omni.lua")
   if OmniBridge then
-    mod.events:on("game.ready", function()
+    local readyGame
+    mod.events:on("game.ready", function(ev)
+      readyGame = ev and ev.game or readyGame
       pcall(function()
         local found = type(mod.find) == "function" and mod.find("omni_ui") or nil
-        OmniBridge.uninstallTab(type(found) == "table" and found.exports or nil)
+        local api = type(found) == "table" and found.exports or nil
+        OmniBridge.uninstallTab(api)
+        if Omni12 and api then
+          local ok, err = pcall(Omni12.install, api, { require = require, generation = generation,
+            layout = OmniBridge, badges = Badges, colors = Glyphs and Glyphs.COLORS, chips = HintCore,
+            hints = function() return hintState end, option = option,
+            game = function() return readyGame or mod.game end,
+            mech = function() return mod.exports._mech end })
+          if not ok then mod.log:warn("OmniUI cards: %s", tostring(err)) end
+        end
       end)
     end)
   end

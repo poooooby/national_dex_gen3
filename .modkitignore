@@ -189,5 +189,8 @@ tests/type_icons_test.lua
 tools/build_tera_fx.py
 tests/honey_test.lua
 tests/drivers/tera_probe.lua
+tests/drivers/gen12_tera_probe.lua
 tests/drivers/illusion_probe.lua
 tests/drivers/abilities_last_probe.lua
+tests/gen12_omni_test.lua
+tests/drivers/gen12_colour_probe.lua

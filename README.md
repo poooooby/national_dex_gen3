@@ -43,8 +43,8 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 - 🔄 **[Every evolution](docs/Evolution-Guide.md)**, including newer ones for the originals
 - 🌸 **[Form changes](docs/Evolution-Guide.md#form-changes)**: Shaymin's Gracidea, the Therian Formes, Rotom's
   appliances, Hoopa Unbound, the Kyurem, Necrozma and Calyrex fusions, Arceus's Plates, Silvally's Memories,
-  Giratina's Origin Forme, and battle forms such as Aegislash's Blade Forme. On FireRed to
-  Emerald, Terapagos takes its Terastal Form as it enters battle, bursting out of a shell of crystal.
+  Giratina's Origin Forme, and battle forms such as Aegislash's Blade Forme. Terapagos takes its
+  Terastal Form as it enters battle, bursting out of a shell of crystal.
   An Ability Patch
   gives a Pokémon its hidden ability. Deerling follows
   the seasons, Burmy wears the ground it battles on and Furfrou gets its trims. Each change has its own
@@ -58,8 +58,8 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 
 - 🏪 **Vending machines** in the department store sell [the new items](docs/Item-Guide.md) and [TMs](docs/TM-Guide.md)
 - 🎒 **Modern held items**, evolution items, Linking Cord, Exp. Candies and the form-change items
-- 🍯 **Honey** on FireRed to Emerald: a Pokémon with Honey Gather may find some after a battle, and
-  using it from the Bag draws out a wild Pokémon, like Sweet Scent
+- 🍯 **Honey**: a Pokémon with Honey Gather may find some after a battle, and using it from the Bag
+  draws out a wild Pokémon, like Sweet Scent
 - 🍓 **EV-lowering berries** (Pomeg, Kelpsy, Qualot, Hondew, Grepa, Tamato) lower an EV and raise friendship in every Gen 3 game
 
 ### In Battle
@@ -135,7 +135,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 
 | Option | Choices | Default | What it does |
 |---|---|---|---|
-| **Clock Source** | In-game / Device | In-game | Ruby, Sapphire and Emerald only: which clock Day & Night and time-of-day evolutions use (FireRed, LeafGreen, Red, Blue and Yellow always use the device; Gold, Silver and Crystal their own) |
+| **Clock Source** | In-game / Device | In-game | Games with a clock (Ruby, Sapphire, Emerald, Gold, Silver and Crystal): which clock time-of-day evolutions and night-time forms use, and Day & Night on Ruby to Emerald (FireRed, LeafGreen, Red, Blue and Yellow always use the device) |
 | **National Dex** | On / Off | Off | FireRed to Emerald only: unlocks the National Pokédex from the start (Red to Crystal list every Pokémon already) |
 | **Day & Night** | On / Off | On | Tints the outdoors for morning, evening and night (not in Gold, Silver and Crystal, which have their own) |
 | **Modern Moves** | On / Off | On | The original Pokémon learn moves as they do today; nothing they know is lost when off |
@@ -162,7 +162,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 - 🌿 [Wilds of Hoenn](https://github.com/poooooby/wilds-of-hoenn): Pokémon roaming the overworld
 - 🔍 [WoobleView](https://github.com/poooooby/gen3-hd-sprites): true-to-size battles, with the Stat Hints placed to match
 - 💎 [Facets](https://github.com/ElvieBlooms/facets): type badges and Stat Hints follow its battle boxes
-- 🖥️ [OmniUI](https://github.com/1Jamie/omni_ui) (0.5.2 or later is best): on FireRed to Emerald, type badges and Stat Hints sit on its battle cards (all four in doubles), its Summary gets a **Dynamax** tab, its PC shows the G-MAX mark, and its move labels follow Move Split
+- 🖥️ [OmniUI](https://github.com/1Jamie/omni_ui) (0.5.2 or later is best): type badges and Stat Hints sit on its battle cards (all four in doubles) and its move labels follow Move Split, on every game; on FireRed to Emerald its Summary also gets a **Dynamax** tab and its PC shows the G-MAX mark
 - 🏆 **Recomp Achievements**: shows WoobleDex's achievements
 - 🎁 [Event Distributions](https://github.com/CapnJames95/gen1recomp-event-distributions): event gifts arrive as usual
 

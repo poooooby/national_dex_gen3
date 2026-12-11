@@ -396,6 +396,110 @@ for _, version in ipairs(H.versions()) do
   core:fire("switchedIn", w.A, { battler = w.battler("enemy"), previous = w.battler("player") })
   T.eq(w.mon("player").hp, 1 + math.floor(max * 0.3333), version .. ": Regenerator heals a third as it leaves")
 
+  -- Corrosion, Imposter, Illusion, Ball Fetch, Honey Gather (src/gen12/mech/abilities_more.lua)
+  local function give(x, side, id) x.A:vol(x.battler(side)).ability = id end
+  w = sim.fresh({ mine = "GRIMER", foe = "MAGNEMITE" })
+  w.use("TOXIC")
+  T.eq(w.status("enemy"), nil, version .. ": Toxic does not poison a Steel type")
+  w = sim.fresh({ mine = "GRIMER", foe = "MAGNEMITE" })
+  give(w, "player", "CORROSION")
+  w.use("TOXIC")
+  T.check(w.status("enemy") == "TOX" or w.status("enemy") == "PSN", version .. ": Corrosion poisons a Steel type ("
+    .. tostring(w.status("enemy")) .. ")")
+  w = sim.fresh({ mine = "GRIMER", foe = "EKANS" })
+  give(w, "player", "CORROSION")
+  w.use("TOXIC")
+  T.check(w.status("enemy") ~= nil, version .. ": ... and a Poison type")
+  w = sim.fresh({ mine = "DITTO", foe = "PIKACHU" })
+  give(w, "player", "IMPOSTER")
+  core:fire("switchedIn", w.A, { battler = w.battler("player") })
+  w.flush()
+  T.check(w.A:hasType(w.battler("player"), "ELECTRIC"), version .. ": Imposter: Ditto comes in as the foe")
+  local knows = false
+  for _, mv in ipairs(w.A:moves(w.battler("player"))) do if mv.id == w.A:moves(w.battler("enemy"))[1].id then knows = true end end
+  T.check(knows, version .. ": ... with its moves")
+  w = sim.fresh({ mine = "ZORUA", party = { "PIDGEY" }, foe = "RATTATA" })
+  give(w, "player", "ILLUSION")
+  core:fire("switchedIn", w.A, { battler = w.battler("player") })
+  T.check(w.A:name(w.battler("player")):find("PIDGEY") ~= nil, version .. ": Illusion: Zorua goes by the last Pokemon's name ("
+    .. w.A:name(w.battler("player")) .. ")")
+  w.use("TACKLE", "enemy")
+  w.flush()
+  T.check(w.A:name(w.battler("player")):find("ZORUA") ~= nil, version .. ": ... until a hit")
+  local woreOff = false
+  for _, t in ipairs(w.texts()) do if t:gsub("\n", " "):find("illusion wore off") then woreOff = true end end
+  T.check(woreOff, version .. ": ... which says so")
+  w = sim.fresh({ mine = "ZORUA", foe = "RATTATA" })
+  give(w, "player", "ILLUSION")
+  core:fire("switchedIn", w.A, { battler = w.battler("player") })
+  T.check(w.A:name(w.battler("player")):find("ZORUA") ~= nil, version .. ": ... nobody to pass for when it is alone")
+  w = sim.fresh({ mine = "RATTATA", foe = "PIDGEY" })
+  give(w, "player", "BALLFETCH")
+  core.lastAdapter = w.A
+  require("src.mods.Runtime").emit("battle.ball_thrown", { battle = w.battle, ball = "POKE_BALL", caught = false })
+  w.endTurn()
+  T.eq(w.A:item(w.battler("player")), "POKE_BALL", version .. ": Ball Fetch picks up the ball that missed")
+  w = sim.fresh({ mine = "COMBEE", foe = "PIDGEY", level = 100 })
+  first(w, "player")
+  T.eq(core.abilityForMon(data.pokemon.COMBEE, w.mon("player").dvs, w.mon("player")), "HONEYGATHER",
+    version .. ": Combee has Honey Gather")
+  -- recoil taken, counted for White-Striped Basculin (src/gen12/evolutions.lua)
+  for _, move in ipairs({ "DOUBLE_EDGE", "WAVE_CRASH" }) do
+    local xb = sim.fresh({ mine = "BASCULIN_WHITE_STRIPED", foe = "SNORLAX", level = 50 })
+    local hp0 = xb.hp("player")
+    xb.use(move)
+    xb.flush()
+    local bagB = xb.mon("player").extra and xb.mon("player").extra.national_dex_gen3
+    T.check(bagB and (bagB.recoilTaken or 0) > 0 and bagB.recoilTaken == hp0 - xb.hp("player"),
+      version .. ": the recoil " .. move .. " costs is counted (" .. tostring(bagB and bagB.recoilTaken) .. ")")
+  end
+  w = sim.fresh({ mine = "COMBEE", foe = "PIDGEY", level = 100 })
+  first(w, "player")
+  w.mon("player").hp = 0
+  core:fire("battleEnded", w.A, { battle = w.battle, result = "win" })
+  T.eq(w.A:item(w.battler("player")), "HONEY", version .. ": Honey Gather finds Honey after a battle, fainted too")
+  -- Honey from the Bag (src/gen12/honey.lua): Gold offers USE; Red rolls the step's encounter, sure
+  local HoneyUse = H.module("src/gen12/honey.lua")
+  if gen == 2 then
+    T.eq(data.items.HONEY and data.items.HONEY.fieldMenu, "ITEMMENU_CLOSE", version .. ": Honey can be used from the Pack")
+  end
+  do
+    local rolled
+    local cell = { grass = true }
+    local ow = { player = { cellX = 1, cellY = 1 }, map = { id = "ROUTE_1",
+      isGrassCell = function() return cell.grass end, isWaterCell = function() return false end, def = {} },
+      rollEncounter = function(_, def, terrain)
+        rolled = terrain
+        return (def.grass.rate > 255) and { species = def.grass.slots[1].species, level = 3 } or nil
+      end }
+    local fake = { encounters = { ROUTE_1 = { grass = { rate = 1, slots = { { species = "PIDGEY", level = 3 } } } } }, field = {} }
+    local enc = HoneyUse.redRoll(ow, fake)
+    T.check(enc and enc.species == "PIDGEY" and rolled == "grass", version .. ": Honey: a wild Pokemon in the grass, every time")
+    cell.grass = false
+    T.eq(HoneyUse.redRoll(ow, fake), nil, version .. ": ... none off it")
+  end
+  -- Gold's Day Care (src/gen12/breeding_gold.lua): Manaphy's Phione EGG, the Destiny Knot
+  if gen == 2 then
+    local Breeding = require("src.core.gen2.Breeding")
+    local Mon = require("src.battle.gen2.Mon")
+    local manaphy, ditto = Mon.new(data, "MANAPHY", 50), Mon.new(data, "DITTO", 50)
+    T.eq((Breeding.eggSpecies(data, manaphy, ditto)), "PHIONE", version .. ": Manaphy lays a Phione EGG")
+    local a, b = Mon.new(data, "PIDGEY", 30), Mon.new(data, "DITTO", 30)
+    a.dvs = { attack = 13, defense = 13, speed = 13, special = 13 }
+    b.dvs = { attack = 11, defense = 11, speed = 11, special = 11 }
+    a.item = "DESTINY_KNOT"
+    local passed = 0
+    for _ = 1, 8 do
+      local egg = Breeding.makeEgg(data, a, b, {})
+      local n = 0
+      for _, k in ipairs({ "attack", "defense", "speed", "special" }) do
+        if egg.dvs[k] == 13 or egg.dvs[k] == 11 then n = n + 1 end
+      end
+      if n >= 3 and egg.hp == 0 and egg.dvs.hp == Mon.hpDV(egg.dvs) then passed = passed + 1 end
+    end
+    T.eq(passed, 8, version .. ": a Destiny Knot passes three DVs on, every EGG")
+  end
+
   -- physical / special by the move (option move_split, src/gen12/mech/split.lua)
   local opts = sim.run.loader.modOptions
   opts.national_dex_gen3 = opts.national_dex_gen3 or {}
@@ -474,6 +578,41 @@ for _, version in ipairs(H.versions()) do
   hp = w.hp("enemy")
   w.use("WATER_GUN")
   T.check(hp - w.hp("enemy") < d1 and w.A:item(w.battler("enemy")) == nil, version .. ": Passho Berry halves a super-effective Water hit")
+  -- Binding Band: a bind's damage 1/8 -> 1/6 (the fold each game's bind asks); Grip Claw: Red's
+  -- Wrap lasts its longest
+  w = sim.fresh({ mine = "ARBOK", foe = "SNORLAX", level = 50 })
+  give(w, "player", "BINDING_BAND")
+  T.eq(core:fold("trapDamage", 30, w.A, w.battler("player"), w.battler("enemy")), 40, version .. ": Binding Band: binds hurt 4/3 more")
+  give(w, "player", nil)
+  T.eq(core:fold("trapDamage", 30, w.A, w.battler("player"), w.battler("enemy")), 30, version .. ": ... only when held")
+  if gen == 1 then
+    w = sim.fresh({ mine = "ARBOK", foe = "SNORLAX", level = 50 })
+    give(w, "player", "GRIP_CLAW")
+    w.use("WRAP")
+    local u = w.battler("player")
+    local plain = sim.fresh({ mine = "ARBOK", foe = "SNORLAX", level = 50 })
+    plain.use("WRAP")
+    local pu = plain.battler("player")
+    T.check((u.trappingTurns or 0) >= 3 and (u.trappingTurns or 0) > (pu.trappingTurns or 0),
+      version .. ": Grip Claw: Wrap lasts its longest (" .. tostring(u.trappingTurns) .. " vs " .. tostring(pu.trappingTurns) .. ")")
+  end
+  -- the prize money: Luck Incense (and Red's Amulet Coin) double a trainer's prize, once
+  for _, id in ipairs(gen == 1 and { "LUCK_INCENSE", "AMULET_COIN" } or { "LUCK_INCENSE" }) do
+    w = sim.fresh()
+    give(w, "player", id)
+    w.A.battle.trainer = { baseMoney = 30 }
+    w.A.battle.amuletCoin, w.A.battle.__ndxPrizeDoubled = nil, nil
+    core:fire("switchedIn", w.A, { battler = w.battler("player") })
+    core:fire("switchedIn", w.A, { battler = w.battler("player") })
+    if gen == 1 then
+      T.eq(w.A.battle.trainer.baseMoney, 60, version .. ": " .. id .. " doubles a trainer's prize, once")
+    else
+      T.eq(w.A.battle.amuletCoin, true, version .. ": " .. id .. " doubles a trainer's prize")
+    end
+  end
+  if gen == 1 then
+    T.check(data.items.AMULET_COIN ~= nil, version .. ": the Amulet Coin is a Red item")
+  end
 
   -- outside the moves (src/held/outside.lua): experience, stat experience, encounters, friendship
   do
@@ -668,6 +807,8 @@ for _, version in ipairs(H.versions()) do
     w = sim.fresh({ mine = "PORYGON", foe = "SNORLAX" })
     as(w, "player", "DOWNLOAD")
     w.A:vol(w.battler("player")).abilityEntered = nil
+    -- (its own ability, by its DVs, may have been Download as the battle began)
+    w.A:setStage(w.battler("player"), "attack", 0); w.A:setStage(w.battler("player"), "spAtk", 0)
     core:fire("switchedIn", w.A, { battler = w.battler("player") })
     T.eq(w.stage("player", "attack") + w.stage("player", "spAtk"), 1, version .. ": Download raises one stat")
     w = sim.fresh({ mine = "RATTATA", foe = "RATTATA", level = 40 })

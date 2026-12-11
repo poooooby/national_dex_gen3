@@ -8,7 +8,7 @@
 --                       asks Outside.friendshipBoost, src/gen12/evolutions.lua)
 --   encounter.roll      Pure Incense on the first healthy Pokemon: a third of the wild
 --                       encounters do not happen
--- The Luck Incense (Gold's prize money) is src/held/effects.lua's, on switching in.
+-- The Luck Incense (prize money, Red and Gold) is src/held/effects.lua's, on switching in.
 
 local Outside = {}
 

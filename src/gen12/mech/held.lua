@@ -42,6 +42,18 @@ return function(core, opts)
   -- Sticky Hold: a foe's move cannot take the item
   local function locked(A, b) return core.hooks.itemLocked and core:ask("itemLocked", A, b) or false end
 
+  -- Red's prize money doubled once a battle (the Amulet Coin, the Luck Incense; they don't stack):
+  -- the payout reads trainer.baseMoney, so the battle's trainer becomes a copy that pays double
+  -- (a proxy: the trainer record itself is the game's data and stays as it is)
+  function core.doublePrize(A)
+    local bt = A.battle
+    local tr = bt and bt.trainer
+    if type(tr) ~= "table" or bt.__ndxPrizeDoubled then return false end
+    bt.__ndxPrizeDoubled = true
+    bt.trainer = setmetatable({ baseMoney = (tonumber(tr.baseMoney) or 0) * 2 }, { __index = tr })
+    return true
+  end
+
   -- ------------------------------------------------------------------ Red's held items
   if gen == 1 then
     local function row(A, b) local id = itemOf(A, b); return id and held[id], id end
@@ -141,6 +153,8 @@ return function(core, opts)
     core:on("switchedIn", function(A, ev)
       local b = ev.battler
       local r = b and row(A, b)
+      -- the Amulet Coin: the player's Pokemon sent out holding it doubles a trainer's prize
+      if r and r.effect == "money" and A:sideName(b) == "player" then core.doublePrize(A) end
       if r and r.effect == "berserk" then
         eat(A, b)
         A:stages(b, { attack = 2 })

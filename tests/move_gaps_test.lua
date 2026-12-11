@@ -545,4 +545,72 @@ do
   T.check(snowy < plain, "snow: an Ice type takes less from a physical hit (" .. snowy .. " / " .. plain .. ")")
 end
 
+-- ------- Me First: the foe's chosen attack, first and 1.5x as strong; nothing to take, it fails
+do
+  local function chose(st, b, move)
+    st.chosen = st.chosen or {}
+    st.chosen[State.idOf(b)] = { kind = "move", move = move, slot = 1 }
+  end
+  local st, ad = battle()
+  chose(st, st.enemy, 129)                                                -- SWIFT (never misses)
+  local hp = st.enemy.mon.hp
+  T.eq(use(st, ad, "ME_FIRST"), nil, "Me First runs to the end")
+  T.check(st.enemy.mon.hp < hp, "Me First: the foe's Swift hits it first")
+  T.eq(st.player.__ndxMeFirst, nil, "... and the boost is gone after")
+  -- the 1.5x, with no damage roll
+  local Damage = require("src.core.game3.battle.damage")
+  local function tackle()
+    return (Damage.calc(st.player, st.enemy, Moves.get(33), { adapter = ad, noRandom = true, forceCrit = false }))
+  end
+  local plain = tackle()
+  st.player.__ndxMeFirst = st.turn
+  local boosted = tackle()
+  st.player.__ndxMeFirst = nil
+  T.eq(boosted, math.max(1, math.floor(plain * 1.5)), "Me First: 1.5x (" .. plain .. ")")
+  local st2, ad2 = battle()
+  chose(st2, st2.enemy, 45)                                               -- GROWL
+  hp = st2.enemy.mon.hp
+  use(st2, ad2, "ME_FIRST")
+  T.eq(st2.enemy.mon.hp, hp, "Me First fails against a status move")
+  T.eq(st2.player.stages.attack or 0, 0, "... and uses nothing")
+  local st3, ad3 = battle()
+  chose(st3, st3.enemy, 33)
+  st3.enemy.__ndxMovedTurn = st3.turn
+  hp = st3.enemy.mon.hp
+  use(st3, ad3, "ME_FIRST")
+  T.eq(st3.enemy.mon.hp, hp, "Me First fails once the foe has moved")
+end
+
+-- ------- Bestow: the user's item to a foe holding none
+do
+  local st, ad = battle()
+  st.player.item = 133                                                    -- CHERI BERRY
+  use(st, ad, "BESTOW")
+  T.check(st.player.item == 0 and st.enemy.item == 133, "Bestow gives the item to the foe")
+  local st2, ad2 = battle()
+  st2.player.item, st2.enemy.item = 133, 134
+  use(st2, ad2, "BESTOW")
+  T.check(st2.player.item == 133 and st2.enemy.item == 134, "Bestow fails on a foe already holding one")
+  local st3, ad3 = battle()
+  st3.enemy.item = 133
+  use(st3, ad3, "BESTOW", st3.enemy, st3.player)
+  T.eq(st3.player.item, 133, "a foe's Bestow: your Pokemon holds it")
+  local pm = State.partyMon and State.partyMon(st3.player)
+  T.eq(pm and (tonumber(pm.item) or 0) or 0, 0, "... for the battle only")
+end
+
+-- ------- Teatime: everyone eats its Berry, whatever its HP
+do
+  local st, ad, said = battle({ party = { mon({ hp = 100, item = 139 }) } })   -- ORAN BERRY
+  st.player.item = 139
+  st.enemy.item = 133
+  use(st, ad, "TEATIME", st.player, st.player)
+  T.check(st.player.item == 0 and st.enemy.item == 0, "Teatime: both Berries eaten")
+  T.eq(st.player.mon.hp, 110, "Teatime: the Oran Berry heals 10")
+  local st2, ad2 = battle()
+  local hp = st2.player.mon.hp
+  use(st2, ad2, "TEATIME", st2.player, st2.player)
+  T.check(st2.player.item == 0 and st2.player.mon.hp == hp, "Teatime with no Berries: nothing happens")
+end
+
 T.finish("national_dex_gen3 move gaps (" .. GAME .. ")")

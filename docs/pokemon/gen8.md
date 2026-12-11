@@ -321,7 +321,7 @@
 - Type: Ghost
 - Ability: Weak Armor
 - Hidden ability: Cursed Body
-- Learnset: 1 Mega Drain · 1 Withdraw · 1 Astonish · 1 Aromatic Mist · 1 Strength Sap · 1 Belly Drum · 18 Protect · 24 Sucker Punch · 30 Sweet Scent · 36 Giga Drain · 42 Nasty Plot · 48 Shadow Ball · 54 Memento · 60 Shell Smash · 66 Curse
+- Learnset: 1 Mega Drain · 1 Withdraw · 1 Astonish · 1 Aromatic Mist · 1 Strength Sap · 1 Teatime · 18 Protect · 24 Sucker Punch · 30 Sweet Scent · 36 Giga Drain · 42 Nasty Plot · 48 Shadow Ball · 54 Memento · 60 Shell Smash · 66 Curse
 
 ### #856 Hatenna
 

@@ -618,6 +618,61 @@ local function genderOf(b)
   return nil
 end
 
+-- a Berry eaten whatever its holder's HP (Teatime): its cart effect, then it is gone. The cart
+-- only eats one at its trigger (HeldItems.normal); a Berry with nothing to do here (a resist Berry,
+-- Leppa with every move's PP left) is simply eaten.
+local BERRY_STATS = { "attack", "defense", "speed", "spAtk", "spDef" }
+local function eatBerry(ad, b)
+  local okH, HeldItems = pcall(require, "src.core.game3.battle.held_items")
+  local item = itemOf(b)
+  if not (okH and item ~= 0) then return end
+  local H = HeldItems.HOLD
+  local he, param = HeldItems.of(b, "residual", ad._st)
+  he, param = tonumber(he) or 0, tonumber(param) or 0
+  ad:say(prefixed(ad, b) .. " ate its\n" .. itemName(item) .. "!")
+  consume(ad, b)
+  local maxHp, hp = ad:maxHp(b), ad:hp(b)
+  if he == H.RESTORE_HP then
+    if hp < maxHp then ad:heal(b, math.min(param, maxHp - hp)) end
+  elseif he >= H.CONFUSE_SPICY and he <= H.CONFUSE_SOUR then
+    if hp < maxHp then ad:heal(b, math.min(math.max(1, math.floor(maxHp / math.max(1, param))), maxHp - hp)) end
+    local mon = b.mon or {}
+    if HeldItems.flavorRelation(mon.personality, he - H.CONFUSE_SPICY) < 0 and abilityOf(ad, b) ~= "OWN_TEMPO"
+        and (b.confusionTurns or 0) <= 0 then
+      b.confusionTurns = ad:roll(0, 3) % 4 + 2
+      ad:sayText("STRINGID_PKMNWASCONFUSED", { eff = b })
+    end
+  elseif he >= H.ATTACK_UP and he <= H.SP_DEFENSE_UP then
+    local okS, Secondary = pcall(require, "src.core.game3.battle.effects.secondary")
+    if okS then Secondary.changeStat(ad, b, BERRY_STATS[he - H.ATTACK_UP + 1], 1, { certain = true }) end
+  elseif he == H.RANDOM_STAT_UP then
+    local open = {}
+    for _, k in ipairs(BERRY_STATS) do if (b.stages[k] or 0) < 6 then open[#open + 1] = k end end
+    local okS, Secondary = pcall(require, "src.core.game3.battle.effects.secondary")
+    if okS and #open > 0 then Secondary.changeStat(ad, b, open[ad:roll(1, #open)], 2, { certain = true }) end
+  elseif he == H.CRITICAL_UP then
+    if not (b.focusEnergy or b.expFocusEnergy) then
+      b.focusEnergy, b.expFocusEnergy = true, true
+      ad:sayText("STRINGID_PKMNGETTINGPUMPED", { atk = b })
+    end
+  elseif he >= H.CURE_PAR and he <= H.CURE_FRZ then
+    local want = ({ [H.CURE_PAR] = "PAR", [H.CURE_SLP] = "SLP", [H.CURE_PSN] = "PSN", [H.CURE_BRN] = "BRN",
+      [H.CURE_FRZ] = "FRZ" })[he]
+    local s = ad:status(b)
+    if s and (s == want or (want == "PSN" and s == "TOX")) then
+      if s == "SLP" then b.expNightmare = nil end
+      ad:clearStatus(b)
+      ad:say(prefixed(ad, b) .. "'s status\nreturned to normal!")
+    end
+  elseif he == H.CURE_STATUS or he == H.CURE_CONFUSION then
+    local any = false
+    if he == H.CURE_STATUS and ad:status(b) then ad:clearStatus(b); b.expNightmare = nil; any = true end
+    if (b.confusionTurns or 0) > 0 then b.confusionTurns = nil; any = true end
+    if any then ad:say(prefixed(ad, b) .. "'s status\nreturned to normal!") end
+  end
+end
+MoveRules.eatBerry = eatBerry
+
 -- the status moves with a rule of their own (effect byte 250)
 local function statusRule(rule, ad, user, target, M)
   local st = ad._st
@@ -834,6 +889,33 @@ local function statusRule(rule, ad, user, target, M)
       ad:say(prefixed(ad, user) .. " ate its\n" .. itemName(item) .. "!")
       consume(ad, user)
       changeStats(ad, user, { "defense" }, 2, { user = true, certain = true })
+    elseif rule == "BESTOW" then
+      -- the user's item goes to a foe holding none (not Mail, the Enigma Berry, through a
+      -- substitute or a knocked-off user). A foe's gift to your Pokemon lasts the battle only: the
+      -- cart keeps the battler's item on its party Pokemon (Secondary.persistItem) only for one of
+      -- yours that gives, or a foe that takes
+      local item = tonumber(user.item) or 0
+      local mail = okS and Secondary.isMail and Secondary.isMail(item)
+      if not foe or item == 0 or item == 175 or mail or (tonumber(foe.item) or 0) ~= 0
+          or (foe.substituteHP or 0) > 0 or user.expKnockedOff then
+        return fail()
+      end
+      anim()
+      user.item, foe.item = 0, item
+      if okS and Secondary.persistItem then
+        Secondary.persistItem(user, 0)
+        if foe.side ~= "player" then Secondary.persistItem(foe, item) end
+      end
+      ad:say(prefixed(ad, foe) .. " received " .. itemName(item) .. "\nfrom " .. prefixed(ad, user) .. "!")
+    elseif rule == "TEATIME" then
+      local eaters = {}
+      for _, b in ipairs(ad:activeBattlers()) do
+        if ad:hp(b) > 0 and b.semiInvulnerable == nil and isBerry(itemOf(b)) then eaters[#eaters + 1] = b end
+      end
+      if #eaters == 0 then return fail() end
+      anim()
+      ad:say("It's teatime! Everyone dug in\nto their Berries!")
+      for _, b in ipairs(eaters) do eatBerry(ad, b) end
     elseif rule == "POWDER" then
       if not foe or not accuracy() then return true end
       anim()

@@ -706,6 +706,76 @@ function Held.install(opts)
       Residuals.register(name, function(ctx) if ctx and ctx.adapter then ctx.adapter.__ndxDrainHeal = nil end end)
     end
   end
+  -- Binding Band: the bind's chip 4/3 (effects.lua's "trapDamage" fold: 1/8 -> 1/6 today, 1/16 ->
+  -- 1/12 here). The cart's chip is Rules.partialTrap.chipAmount(maxHp), asked with no battler, so
+  -- phases of ours around partial_trap_chip say whose turn it is
+  if okR and okRu and type(Rules.BATTLER_PHASES_ORDER) == "table" and type(Rules.partialTrap) == "table"
+      and type(Rules.partialTrap.chipAmount) == "function" and not Rules.__ndxBindingBand then
+    Rules.__ndxBindingBand = true
+    local order = Rules.BATTLER_PHASES_ORDER
+    for i, name in ipairs(order) do
+      if name == "partial_trap_chip" then
+        table.insert(order, i + 1, "ndx_bind_off")
+        table.insert(order, i, "ndx_bind_on")
+        break
+      end
+    end
+    local bound
+    Residuals.register("ndx_bind_on", function(ctx) bound = ctx and ctx.target or nil end)
+    Residuals.register("ndx_bind_off", function() bound = nil end)
+    local chipAmount = Rules.partialTrap.chipAmount
+    Rules.partialTrap.chipAmount = function(maxHp, ...)
+      local n = chipAmount(maxHp, ...)
+      local src = type(bound) == "table" and bound.expTrapSource or nil
+      local f = hub.bindFold
+      if src and tonumber(n) and f then n = math.max(1, math.floor(f(n, src, bound))) end
+      return n
+    end
+  end
+  function hub.bindFold(n, src, t)
+    if hub.kindOf(src) == "bindingBand" then return n * 4 / 3 end
+    return n
+  end
+  -- the Power items: today's +8 effort points in their stat for each Pokemon beaten (doubled by
+  -- Pokerus), not the Macho Brace's doubling their hold effect (24, for its halved Speed) would give
+  local okPk, Pokemon = pcall(require, "src.core.game3.pokemon")
+  if okPk and type(Pokemon) == "table" and type(Pokemon.gainEVs) == "function" and not Pokemon.__ndxPowerItems then
+    Pokemon.__ndxPowerItems = true
+    local gainEVs = Pokemon.gainEVs
+    Pokemon.gainEVs = function(mon, ...)
+      local f = hub.powerGain
+      if f and type(mon) == "table" then
+        local ok, done, gained = pcall(f, mon, gainEVs, ...)
+        if ok and done then return gained end
+      end
+      return gainEVs(mon, ...)
+    end
+  end
+  Held.POWER_EV = { hp = "hp", attack = "atk", defense = "def", speed = "spe", spAtk = "spa", spDef = "spd" }
+  Held.POWER_GAIN = 8
+  function hub.powerGain(mon, gainEVs, ...)
+    local field = mon.item ~= nil and "item" or (mon.heldItem ~= nil and "heldItem") or nil
+    local r = field and hub.env and hub.env.byIndex[tonumber(mon[field]) or 0]
+    local key = r and r.effect.kind == "powerItem" and Held.POWER_EV[r.effect.stat]
+    if not key then return false end
+    local P = Pokemon
+    local item = mon[field]
+    mon[field] = 0
+    local ok, gained = pcall(gainEVs, mon, ...)
+    mon[field] = item
+    if not ok then error(gained, 0) end
+    gained = tonumber(gained) or 0
+    local evs = P.evsOf(mon)
+    local total = 0
+    for _, k in ipairs(P.EV_KEYS) do total = total + (tonumber(evs[k]) or 0) end
+    local add = Held.POWER_GAIN * ((P.hasHadPokerus and P.hasHadPokerus(mon)) and 2 or 1)
+    add = math.min(add, (P.MAX_TOTAL_EVS or 510) - total, (P.MAX_PER_STAT_EVS or 255) - (tonumber(evs[key]) or 0))
+    if add > 0 then
+      evs[key] = (tonumber(evs[key]) or 0) + add
+      gained = gained + add
+    end
+    return true, gained
+  end
   -- Covert Cloak: no added effects of a foe's moves (the cart's roll and set)
   local okSe, Secondary = pcall(require, "src.core.game3.battle.effects.secondary")
   if okSe and type(Secondary.set) == "function" and not Secondary.__ndxHeld then

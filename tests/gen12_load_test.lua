@@ -27,10 +27,12 @@ for _, version in ipairs(H.versions()) do
   local keys = {}
   for _, row in ipairs(schema or {}) do keys[row.key] = true end
   -- Modern Moves, Register Owned, Bigger PC and Type Badges everywhere, Day & Night on Red / Blue /
-  -- Yellow only (Gold has its own); none of the Gen 3-only rows
+  -- Yellow only (Gold has its own), Clock Source everywhere (the setting is shared); none of the
+  -- Gen 3-only rows
   T.check(keys.modern_moves and keys.register_owned and keys.big_pc and keys.type_badges
+    and keys.clock_source
     and (keys.day_night == (gen == 1 or nil)), version .. ": its own rows (Day & Night on Gen 1 only)")
-  T.check(not (keys.unlock_national or keys.clock_source or keys.modern_learnsets),
+  T.check(not (keys.unlock_national or keys.modern_learnsets),
     version .. ": none of the Gen 3-only rows")
   run.release()
 

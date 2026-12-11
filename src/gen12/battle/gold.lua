@@ -324,8 +324,46 @@ function GoldA:drain(u, t, n)
 end
 function GoldA:recoil(u, n)
   if self.core.hooks.noRecoil and self.core:ask("noRecoil", self, u) then return end
-  self:damage(u, math.max(1, math.floor(n)))
+  local dealt = self:damage(u, math.max(1, math.floor(n)))
   self:say(self:text("%s is hit with recoil!", self:name(u)))
+  local rHub = rawget(self.deps.require("src.battle.gen2.Battle"), "__ndxRecoil")
+  if rHub and rHub.taken then pcall(rHub.taken, self.battle, u, dealt) end
+end
+-- become a copy of the target as Transform makes it (Imposter): Gold's own, so the engine puts
+-- the Pokemon back on every way out. Whether it could (not onto a Pokemon that is itself a copy,
+-- or out of sight)
+function GoldA:canTransform(u, t)
+  local tv = self.battle:volatile(t)
+  return not (tv.transformed or tv.vanished or (tv.substitute or 0) > 0 or self.battle:volatile(u).transformed)
+end
+function GoldA:transform(u, t)
+  local Battle = self.deps.require("src.battle.gen2.Battle")
+  Battle.MOVE_EFFECTS.EFFECT_TRANSFORM(self.battle, u, t)
+  return self.battle:volatile(u).transformed == true
+end
+-- Illusion: the Pokemon named (Battle.monName, every line) and shown (the screen's picture and
+-- HUD name) as another party Pokemon (`as`) until undisguise; battle.__ndxIllusion[mon], read by
+-- the wraps in Gold.installSeams. The screen keeps the disguise until the line saying it is gone
+-- is read (`screen` false then)
+function GoldA:disguise(b, as)
+  local bt = self.battle
+  if type(as) ~= "table" or not as.species then return false end
+  local d = rawget(bt, "__ndxIllusion")
+  if not d then d = setmetatable({}, { __mode = "k" }); rawset(bt, "__ndxIllusion", d) end
+  local Battle = self.deps.require("src.battle.gen2.Battle")
+  local hub = rawget(Battle, "__ndxIllusionHub")
+  local name = ((hub and hub.monName) or Battle.monName)(bt, as)
+  d[b] = { mon = b, species = as.species, shiny = as.shiny, name = name, on = true, screen = true,
+    pics = setmetatable({}, { __mode = "k" }) }
+  return true
+end
+function GoldA:undisguise(b, fmt)
+  local d = rawget(self.battle, "__ndxIllusion")
+  local e = d and d[b]
+  if not (e and e.on) then return false end
+  e.on = false
+  self.battle:emit({ kind = "message", text = fmt and self:text(fmt, self:name(b)) or "", ndxIllusionOff = e })
+  return true
 end
 
 -- ------------------------------------------------------------------ the record a mechanic becomes
@@ -679,10 +717,25 @@ function Gold.installSeams(mod, deps)
     local applyStatus, applyConfusion = Battle.applyStatus, Battle.applyConfusion
     Battle.applyStatus = function(self, mon, status, source, ...)
       if hub.gate and mon and not mon.status and status ~= "confuse" then
-        local ok, r = pcall(hub.gate, self, mon, status, source)
+        local ok, r = pcall(hub.gate, self, mon, status, source, (...))
         if ok and r then return false end
       end
-      return applyStatus(self, mon, status, source, ...)
+      -- (who gives it, for the type check below while it runs)
+      local was = hub.from
+      hub.from = source
+      local r = { pcall(applyStatus, self, mon, status, source, ...) }
+      hub.from = was
+      if not r[1] then error(r[2], 0) end
+      return (unpack or table.unpack)(r, 2)
+    end
+    -- the poison a type refuses (Steel, Poison), given anyway by a Corrosion user
+    local refusedByType = Battle.statusRefusedByType
+    Battle.statusRefusedByType = function(self, mon, moveType, status, ...)
+      if (status == "poison" or status == "toxic") and hub.from and hub.corrodes then
+        local ok, yes = pcall(hub.corrodes, self, hub.from)
+        if ok and yes then return false end
+      end
+      return refusedByType(self, mon, moveType, status, ...)
     end
     Battle.applyConfusion = function(self, mon, turns, source, ...)
       if hub.gate and mon then
@@ -732,11 +785,140 @@ function Gold.installSeams(mod, deps)
     end
   end
   hub.log = core.log
+  -- the recoil a Pokemon took (core "recoilTaken": White-Striped Basculin counts it): Gold's own
+  -- recoil moves work it out with Effects.recoilDamage as the mover's move lands (the mover from a
+  -- useMove wrap); ours go through GoldA:recoil. Once per process.
+  local rHub = rawget(Battle, "__ndxRecoil")
+  if not rHub then
+    rHub = {}
+    rawset(Battle, "__ndxRecoil", rHub)
+    local okE, Effects = pcall(deps.require, "src.battle.gen2.Effects")
+    if okE and type(Effects) == "table" and type(Effects.recoilDamage) == "function" then
+      local recoilDamage, useMove = Effects.recoilDamage, Battle.useMove
+      Effects.recoilDamage = function(dealt, ...)
+        local n = recoilDamage(dealt, ...)
+        local m = rHub.mover
+        if m and rHub.taken and tonumber(n) then pcall(rHub.taken, m[1], m[2], math.min(n, m[2].hp or 0)) end
+        return n
+      end
+      Battle.useMove = function(self, attacker, ...)
+        local was = rHub.mover
+        rHub.mover = { self, attacker }
+        local r = { pcall(useMove, self, attacker, ...) }
+        rHub.mover = was
+        if not r[1] then error(r[2], 0) end
+        return (unpack or table.unpack)(r, 2)
+      end
+    end
+  end
+  -- a bind's damage each turn (core "trapDamage": Binding Band), Battle:tickWrap's 1/16 made more
+  -- by the trapper's item; the damage event it emitted made to match. Once per process.
+  local wHub = rawget(Battle, "__ndxTrapHub")
+  if not wHub and type(Battle.tickWrap) == "function" then
+    wHub = {}
+    rawset(Battle, "__ndxTrapHub", wHub)
+    local tickWrap = Battle.tickWrap
+    Battle.tickWrap = function(self, mon, ...)
+      local before = type(mon) == "table" and mon.hp
+      local r = tickWrap(self, mon, ...)
+      if wHub.more and tonumber(before) and mon.hp < before and mon.hp > 0 then pcall(wHub.more, self, mon, before) end
+      return r
+    end
+  end
+  if wHub then
+    wHub.more = function(battle, mon, before)
+      if not core.hooks.trapDamage then return end
+      local A = Gold.adapter(battle, deps)
+      local dealt = before - mon.hp
+      local want = math.floor(core:fold("trapDamage", dealt, A, A:foe(mon), mon))
+      local extra = math.min(mon.hp, want - dealt)
+      if extra <= 0 then return end
+      mon.hp = mon.hp - extra
+      local evs = battle.events
+      for i = #(evs or {}), 1, -1 do
+        local ev = evs[i]
+        if type(ev) == "table" and ev.kind == "damage" and ev.side == battle:sideOf(mon) then
+          ev.amount, ev.hp = (ev.amount or dealt) + extra, mon.hp
+          break
+        end
+      end
+    end
+  end
+  rHub.taken = function(battle, mon, n)
+    if type(mon) == "table" and (tonumber(n) or 0) > 0 and core.hooks.recoilTaken then
+      core:fire("recoilTaken", Gold.adapter(battle, deps), mon, n)
+    end
+  end
+  -- Illusion (GoldA:disguise): the name every line reads, and on the screen the picture and the
+  -- HUD name of the Pokemon shown (the screen's shown Pokemon may be a stand-in over it). Once per
+  -- process; nothing changes for a battle without a disguise.
+  if not rawget(Battle, "__ndxIllusionHub") then
+    local iHub = {}
+    rawset(Battle, "__ndxIllusionHub", iHub)
+    local monName = Battle.monName
+    iHub.monName = monName
+    Battle.monName = function(self, mon, ...)
+      local d = type(self) == "table" and rawget(self, "__ndxIllusion")
+      local e = d and mon and d[mon]
+      if e and e.on then return e.name end
+      return monName(self, mon, ...)
+    end
+    local okS, Screen = pcall(deps.require, "src.ui.gen2.BattleState")
+    if okS and type(Screen) == "table" then
+      -- the disguise for a Pokemon the screen draws (itself, or a stand-in made over it)
+      local function entry(screen, mon)
+        local d = type(screen) == "table" and type(screen.battle) == "table" and rawget(screen.battle, "__ndxIllusion")
+        if not (d and type(mon) == "table") then return nil end
+        local m = mon
+        for _ = 1, 3 do
+          local e = d[m]
+          if e then return e.screen and e or nil end
+          local mt = getmetatable(m)
+          m = mt and type(mt.__index) == "table" and mt.__index or nil
+          if not m then return nil end
+        end
+        return nil
+      end
+      local pic, name, advanceQueue = Screen.pic, Screen.name, Screen.advanceQueue
+      Screen.pic = function(self, mon, ...)
+        local e = entry(self, mon)
+        if e then
+          local p = e.pics[mon]
+          if not p then
+            p = setmetatable({ species = e.species, shiny = e.shiny }, { __index = mon })
+            e.pics[mon] = p
+          end
+          mon = p
+        end
+        return pic(self, mon, ...)
+      end
+      Screen.name = function(self, mon, ...)
+        local e = entry(self, mon)
+        if e then return e.name end
+        return name(self, mon, ...)
+      end
+      -- (the line saying the disguise is gone: the screen shows the Pokemon itself from it on)
+      Screen.advanceQueue = function(self, ...)
+        local ev = type(self.queue) == "table" and self.queue[1]
+        if type(ev) == "table" and type(ev.ndxIllusionOff) == "table" then ev.ndxIllusionOff.screen = false end
+        return advanceQueue(self, ...)
+      end
+    end
+  end
   local GATE_STATUS = { burn = "BRN", paralyze = "PAR", poison = "PSN", toxic = "TOX", sleep = "SLP",
     freeze = "FRZ", confuse = "CONFUSION" }
-  hub.gate = function(battle, mon, status, source)
-    if not core.hooks.blockStatus then return nil end
+  hub.corrodes = function(battle, source)
+    return core.hooks.corrodes and core:ask("corrodes", Gold.adapter(battle, deps), source) and true or false
+  end
+  hub.gate = function(battle, mon, status, source, opts)
     local A = Gold.adapter(battle, deps)
+    -- poison from no move (Toxic Chain, Toxic Spikes, Synchronize: no type for Gold to check):
+    -- a Steel or Poison type is spared, but by Corrosion
+    if (status == "poison" or status == "toxic") and not (type(opts) == "table" and opts.moveType)
+        and (A:hasType(mon, "STEEL") or A:hasType(mon, "POISON")) and not (source and hub.corrodes(battle, source)) then
+      return true
+    end
+    if not core.hooks.blockStatus then return nil end
     local r = core:ask("blockStatus", A, mon, GATE_STATUS[status] or status, { from = source })
     if type(r) == "string" and r ~= "" then A:say(r) end
     return r

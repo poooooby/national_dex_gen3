@@ -12,7 +12,7 @@
 -- IS the battle's, so the core's revert writes it, and the battler follows here.
 local B = {}
 
-local state = {}
+local state = { hpHome = setmetatable({}, { __mode = "k" }) }
 
 local function req(name)
   local ok, m = pcall(state.require, name)
@@ -32,9 +32,15 @@ local function built(battle, b, id, stats)
   return ok and made or nil
 end
 
--- a row right after the one running (as actNext / sayNext place theirs)
+-- a row right after the one running (as actNext / sayNext place theirs). With no row run yet
+-- (nextInsert is set as each one runs) the battle is still being set up, its intro queued whole
+-- (a form taken as it comes in, in battle.started): after the intro, so its line comes after "Go!"
 local function insert(battle, row)
-  battle.nextInsert = (battle.nextInsert or 0) + 1
+  if battle.nextInsert == nil then
+    table.insert(battle.queue, row)
+    return
+  end
+  battle.nextInsert = battle.nextInsert + 1
   table.insert(battle.queue, battle.nextInsert, row)
 end
 
@@ -66,9 +72,9 @@ local function queue(battle, fn, text, b, spec)
       insert(battle, { wait = spec.frames - spec.swapFrame })
       insert(battle, { fn = function() X.stop(b) end })
     else
-      battle:actNext(fn)
+      insert(battle, { fn = fn })
     end
-    if text and battle.sayNext then battle:sayNext(text) end
+    if text then insert(battle, { text = text }) end
   else
     fn()
   end
@@ -97,18 +103,53 @@ local function swapped(data, b, id)
   return any and out or nil
 end
 
+-- A form with HP of its own (a rule's `hp`: Zygarde Complete, Terastal Terapagos): the Pokemon's
+-- max HP rises to the form's and its HP with it, once a battle (state.hpHome keeps its own max;
+-- coming back in, the max is already up). Its own max is back when the form ends or the battle
+-- does, the HP no higher than that.
+local function showHp(battle, b)
+  local Timing = req("src.core.Timing")
+  if b.shownHP then b.shownHP = b.mon.hp end
+  if Timing and Timing.hpBarPixels then
+    b.shownPx = Timing.hpBarPixels(b.mon.hp or 0, math.max(1, b.mon.stats.hp or 1))
+  end
+end
+local function raiseHp(b, max)
+  local mon = b.mon
+  if not (max and type(mon.stats) == "table" and (mon.stats.hp or 0) < max) then return false end
+  local first = state.hpHome[mon] == nil
+  if first then state.hpHome[mon] = mon.stats.hp end
+  local gain = first and (max - mon.stats.hp) or 0
+  mon.stats.hp = max
+  if (mon.hp or 0) > 0 then mon.hp = mon.hp + gain end
+  return true
+end
+local function lowerHp(mon)
+  local own = type(mon) == "table" and state.hpHome[mon]
+  if not own then return false end
+  state.hpHome[mon] = nil
+  if type(mon.stats) == "table" then mon.stats.hp = own end
+  if (mon.hp or 0) > own then mon.hp = own end
+  return true
+end
+B.lowerHp = lowerHp
+
 function B.show(battle, b, id, text, opts)
   local data = battle and battle.data
   local def = data and data.pokemon and data.pokemon[id]
   if not (def and b and b.mon) then return false end
   opts = opts or {}
   local scope = opts.scope or "active"
+  local hpMax
   local mon = b.mon
   local stats = mon.stats
   if scope ~= "kept" then
     local Stats = req("src.pokemon.Stats")
     if not Stats then return false end
     stats = Stats.calc(def, mon.level or 1, mon.dvs or {}, mon.statExp)
+    local F = state.forms and state.forms()
+    local rule = F and F.byId[id]
+    hpMax = rule and rule.hp and tonumber(stats.hp) or nil      -- (the form's own: below)
     stats.hp = mon.stats and mon.stats.hp or stats.hp          -- HP stays the Pokemon's own
     if not b.__ndxFormHome then
       b.__ndxFormHome = { def = b.def, curStats = b.curStats, curTypes = b.curTypes, name = b.name,
@@ -139,9 +180,17 @@ function B.show(battle, b, id, text, opts)
     b.name = mon.nickname or def.name
     b.critBaseSpeed = def.baseStats and def.baseStats.speed or b.critBaseSpeed
     if made and made.sprite then b.sprite = made.sprite end
+    if hpMax and raiseHp(b, hpMax) then
+      stats.hp = mon.stats.hp
+      showHp(battle, b)
+    end
   end, text, b, text and effect(id, opts.back) or nil)
   return true
 end
+
+-- the game's own code for this battler (Imposter's Transform): Red queues its rows in order as it
+-- is (src/gen12/battle/red.lua), so nothing is held (Gold's holds them, battle_gold.lua)
+function B.during(battle, b, fn) return fn() end
 
 function B.restore(battle, b, text)
   local home = b and b.__ndxFormHome
@@ -156,6 +205,7 @@ function B.restore(battle, b, text)
     b.def, b.curStats, b.curTypes, b.name = home.def, home.curStats, home.curTypes, home.name
     b.sprite, b.critBaseSpeed = own and own.sprite or home.sprite, home.critBaseSpeed
     if home.curMoves then b.curMoves = home.curMoves end
+    if lowerHp(b.mon) then showHp(battle, b) end
   end, text, b, text and effect(nil, back) or nil)
   return true
 end
@@ -253,6 +303,10 @@ function B.install(opts)
   state.moveId = opts.moveId
   local mod = opts.mod
   pcall(installReaders)
+  -- a battle form's HP ends with the battle (every Pokemon it was raised on, a caught one too)
+  mod.events:on("battle.ended", function()
+    for mon in pairs(state.hpHome) do pcall(lowerHp, mon) end
+  end)
   mod.events:on("battle.turn_ended", function(ev)
     if type(ev) == "table" and ev.battle then pcall(B.tick, ev.battle) end
   end)

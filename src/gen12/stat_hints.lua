@@ -76,6 +76,18 @@ function Hints.install(opts)
     return a ~= nil and (rawequal(a, b) or rawequal(under(a), b) or rawequal(a, under(b)))
   end
   local function heldOf(side, key) return hold.read(side, key) end
+  -- the chips for one side as a HUD would show them (OmniUI's battle cards, src/gen12/omni.lua):
+  -- out is the caller's list; playing: the battle is playing a turn back (the hold is read)
+  local octx = {}
+  function state.chipsFor(battle, battler, who, playing, out)
+    if playing then
+      if not same(heldMon[who], battler) then return SH.chips(heldOf, "none", out) end
+      return SH.chips(heldOf, who, out)
+    end
+    takeSide(battle, who, battler)
+    octx.battle, octx.battler = battle, battler
+    return SH.chips(get, octx, out)
+  end
   local current
   local function place(i, x, y) state.drawChip(current[i].text, current[i].up, x, y) end
   -- a mod's box for `side` drawn just now (Shape.seen): the spot by that box, else nil

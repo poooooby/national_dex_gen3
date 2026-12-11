@@ -30,6 +30,7 @@ MoveField._trapText = {}                          -- move number -> fn(ad, atk, 
 MoveField._chargeLine = {}                        -- move number -> its charging line (after the name)
 MoveField._roost = nil                            -- Roost's move number
 MoveField._copycat = nil                          -- Copycat's move number
+MoveField._meFirst = nil                          -- Me First's
 MoveField._axeKick = nil                          -- Axe Kick's move number
 MoveField._thaws = {}                             -- move number -> true: thaws its frozen user
 MoveField._snowMoves = {}                         -- move number -> true: sets snow (Snowscape...)
@@ -1017,6 +1018,7 @@ function MoveField.install(opts)
   for _, r in ipairs(opts.moves or {}) do
     if r.id == "ROOST" and tonumber(r.index) then MoveField._roost = tonumber(r.index) end
     if r.id == "COPYCAT" and tonumber(r.index) then MoveField._copycat = tonumber(r.index) end
+    if r.id == "ME_FIRST" and tonumber(r.index) then MoveField._meFirst = tonumber(r.index) end
     if r.id == "AXE_KICK" and tonumber(r.index) then MoveField._axeKick = tonumber(r.index) end
     if THAWS[r.id] and tonumber(r.index) then MoveField._thaws[tonumber(r.index)] = true end
     if (r.id == "SNOWSCAPE" or r.id == "CHILLY_RECEPTION") and tonumber(r.index) then
@@ -1348,7 +1350,8 @@ function MoveField.install(opts)
       local snowy = st.__ndxSnow and okWR and WR.weather.kind(st.weather) == "HAIL"
         and (defender.type1 == ID.ICE or defender.type2 == ID.ICE) and mtype ~= nil and mtype < 9
       local brought = flying and mtype == ID.GROUND and (defender.__ndxGrounded or (f.gravity or 0) > 0)
-      if not (kind or (f.wonderRoom or 0) > 0 or veil or magnet or brought or roosting or snowy
+      local meFirst = attacker.__ndxMeFirst ~= nil and attacker.__ndxMeFirst == st.turn
+      if not (kind or (f.wonderRoom or 0) > 0 or veil or magnet or brought or roosting or snowy or meFirst
           or rule == "THOUSAND_ARROWS") then
         return calc(attacker, defender, moveId, o, ...)
       end
@@ -1361,6 +1364,7 @@ function MoveField.install(opts)
       end
       local mult = 1
       if snowy then mult = mult * 2 / 3 end                              -- snow: Ice's Defense x1.5
+      if meFirst then mult = mult * 1.5 end                              -- Me First's attack
       local okP = pcall(function()
         if kind then
           local t = TERRAIN_BY_KIND[kind]
@@ -1542,6 +1546,23 @@ function MoveField.install(opts)
     end
   end
 
+  -- the attack a battler chose this turn and has not used yet (Me First), as a move number; nil
+  -- for none, a status move, a switch or an item
+  function MoveField.chosenAttack(st, b)
+    if not (st and b) or b.__ndxMovedTurn == st.turn then return nil end
+    local okS, State = pcall(require, "src.core.game3.battle.state")
+    local act = okS and st.chosen and st.chosen[State.idOf(b)]
+    if type(act) ~= "table" or (act.kind and act.kind ~= "move") then return nil end
+    local ref = act.move
+    local mon = b.mon or b
+    if ref == nil and act.slot then ref = mon.moves and mon.moves[act.slot] end
+    local okM, Moves = pcall(require, "src.core.game3.battle.moves")
+    local okG, m = pcall(Moves.get, ref)
+    if not (okM and okG and type(m) == "table" and (tonumber(m.power) or 0) > 0) then return nil end
+    local okN, num = pcall(Engine.moveNum, ref)
+    return okN and tonumber(num) or nil
+  end
+
   -- the move being resolved, noted before anything is said (a charging turn says its line before
   -- "X used Y!", and so before battle.move_used)
   if type(Engine.resolveMove) == "function" and not Engine.__ndxMoveNow then
@@ -1569,6 +1590,28 @@ function MoveField.install(opts)
         local okR, Rules = pcall(require, "src.core.game3.battle.rules")
         local kind = okR and Rules.weather.kind(st.weather) or st.weather
         if kind == "HAIL" then st.__ndxSnow = MoveField._snowMoves[n] or nil end
+        if not r[1] then error(r[2], 0) end
+        return (unpack or table.unpack)(r, 2)
+      end
+      -- Me First: the cart's Mirror Move too, handed the attack the foe chose this turn and has not
+      -- used yet (MoveField.chosenAttack); the move it calls hits 1.5x (user.__ndxMeFirst, read by
+      -- the Damage.calc wrap below). No attack to take: the Mirror Move's failure.
+      local meFirst = MoveField._meFirst
+      if n and meFirst and n == meFirst and type(user) == "table" and type(st) == "table" then
+        local foe = (type(target) == "table" and target ~= user) and target or nil
+        if not foe and type(adapter) == "table" and adapter.foeOf then
+          local okF, f = pcall(adapter.foeOf, adapter, user)
+          foe = okF and f or nil
+        end
+        local mv = foe and MoveField.chosenAttack(st, foe) or nil
+        if mv and (mv == meFirst or (type(Engine.isForbiddenToCopy) == "function" and Engine.isForbiddenToCopy(mv, false))) then
+          mv = nil
+        end
+        local saved = user.expLastTakenMove
+        user.expLastTakenMove = mv or 0
+        user.__ndxMeFirst = mv and st.turn or nil
+        local r = { pcall(resolveMove, user, target, moveId, slot, adapter, st, ...) }
+        user.expLastTakenMove, user.__ndxMeFirst = saved, nil
         if not r[1] then error(r[2], 0) end
         return (unpack or table.unpack)(r, 2)
       end

@@ -1267,4 +1267,13 @@ return {
   { id = "BEHEMOTH_BASH", index = 779, api = 782, name = "BEHEMOTHBASH", full = "Behemoth Bash", type = "STEEL", power = 100, accuracy = 100, pp = 5, effect = 0, secondaryChance = 0, target = 0, priority = 0, flags = 51, look = 211, contest = { category = 0, effect = 0 },
     frlg = "The user becomes\na mighty shield and\nslams the foe.",
     rse = "The user becomes a mighty\nshield and slams the foe." },
+  { id = "ME_FIRST", index = 780, api = 382, name = "ME FIRST", full = "Me First", type = "NORMAL", power = 0, accuracy = 0, pp = 20, effect = 9, secondaryChance = 0, target = 0, priority = 0, flags = 2, look = 105, contest = { category = 2, effect = 0 }, rule = "ME_FIRST",
+    frlg = "Uses the foe's\nchosen attack\nfirst, 1.5x as\nstrong.",
+    rse = "Uses the foe's chosen attack\nfirst, 1.5x as strong." },
+  { id = "BESTOW", index = 781, api = 516, name = "BESTOW", full = "Bestow", type = "NORMAL", power = 0, accuracy = 0, pp = 15, effect = 250, secondaryChance = 0, target = 0, priority = 0, flags = 16, look = 187, contest = { category = 0, effect = 0 }, rule = "BESTOW",
+    frlg = "Gives the user's\nheld item to the\nfoe.",
+    rse = "Gives the user's held item\nto the foe." },
+  { id = "TEATIME", index = 782, api = 752, name = "TEATIME", full = "Teatime", type = "NORMAL", power = 0, accuracy = 0, pp = 10, effect = 250, secondaryChance = 100, target = 16, priority = 0, flags = 0, look = 187, contest = { category = 0, effect = 0 }, rule = "TEATIME",
+    frlg = "Every POKeMON in\nbattle eats its\nheld Berry.",
+    rse = "Every POKeMON in battle eats\nits held Berry." },
 }

@@ -121,6 +121,67 @@ st.player.item = byId.GRIP_CLAW.index
 st.enemy.expTrapTurns = 3
 Hit.run(ctx(328, st, ad, st.player, st.enemy))
 T.eq(st.enemy.expTrapTurns, 7, "Grip Claw: the bind lasts 7 turns")
+-- Binding Band: the bind's chip each turn 4/3 (Gen 3's 1/16 -> 1/12), through the cart's own
+-- end-of-turn residuals (our phases around partial_trap_chip say whose bind it is)
+do
+  local Rules = require("src.core.game3.battle.rules")
+  local Residuals = require("src.core.game3.battle.residuals")
+  local order = table.concat(Rules.BATTLER_PHASES_ORDER, " ")
+  T.check(order:find("ndx_bind_on partial_trap_chip ndx_bind_off", 1, true) ~= nil,
+    "Binding Band: our phases sit around the trap chip")
+  local function bindChip(item)
+    local st2, ad2 = battle()
+    st2.player.item = item and byId[item].index or 0
+    st2.enemy.mon.maxHp, st2.enemy.mon.hp = 240, 240
+    st2.enemy.expTrapTurns, st2.enemy.expTrapSource, st2.enemy.expTrapMove = 4, st2.player, 35
+    pcall(Residuals.collectEvents, ad2)
+    return 240 - ad2:hp(st2.enemy)
+  end
+  local plain, banded = bindChip(nil), bindChip("BINDING_BAND")
+  T.eq(plain, 15, "Binding Band: without it, the cart's 1/16")
+  T.eq(banded, 20, "Binding Band: with it, 4/3 of that (1/12)")
+  T.eq(Rules.partialTrap.chipAmount(160), 10, "Binding Band: asked outside the phase, the cart's own")
+end
+
+-- the Power items: +8 effort points in their stat for each Pokemon beaten, the beaten one's own
+-- yield as it is (no Macho Brace doubling)
+do
+  local Pokemon = require("src.core.game3.pokemon")
+  local y = Pokemon.evYield(25)
+  local m = mon({ item = byId.POWER_BRACER.index, evs = { hp = 0, atk = 0, def = 0, spe = 0, spa = 0, spd = 0 } })
+  local gained = Pokemon.gainEVs(m, 25)
+  T.eq(m.evs.atk, (y.atk or 0) + 8, "Power Bracer: +8 Attack effort")
+  T.eq(m.evs.spe, y.spe or 0, "Power Bracer: the beaten Pokemon's yield, not doubled")
+  T.eq(m.item, byId.POWER_BRACER.index, "Power Bracer: still held")
+  local sum = 0
+  for _, v in pairs(y) do sum = sum + v end
+  T.eq(gained, sum + 8, "Power Bracer: the gain counted")
+  m = mon({ item = byId.POWER_ANKLET.index, evs = { hp = 0, atk = 0, def = 0, spe = 252, spa = 0, spd = 0 } })
+  Pokemon.gainEVs(m, 25)
+  T.eq(m.evs.spe, 255, "Power Anklet: never past 255 in a stat")
+  m = mon({ item = 0, evs = { hp = 0, atk = 0, def = 0, spe = 0, spa = 0, spd = 0 } })
+  Pokemon.gainEVs(m, 25)
+  T.eq(m.evs.spe, y.spe or 0, "no item: the cart's own gain")
+end
+
+-- the Destiny Knot in the Day Care: five IVs from the parents, not three
+do
+  local B = require("src.core.game3.breeding")
+  local function ivs(v) return { hp = v, atk = v, def = v, spe = v, spa = v, spd = v } end
+  local function count(egg)
+    local n = 0
+    for _, v in pairs(egg.ivs or {}) do if v == 31 or v == 30 then n = n + 1 end end
+    return n
+  end
+  for _ = 1, 20 do
+    local egg = {}
+    B.inheritIVs(egg, { { species = 25, ivs = ivs(31), item = byId.DESTINY_KNOT.index }, { species = 25, ivs = ivs(30) } }, nil)
+    T.eq(count(egg), 5, "Destiny Knot: five IVs passed on")
+  end
+  local egg = {}
+  B.inheritIVs(egg, { { species = 25, ivs = ivs(31) }, { species = 25, ivs = ivs(30) } }, nil)
+  T.eq(count(egg), 3, "no Destiny Knot: the cart's three")
+end
 
 Battle._adapter = nil
 run.release()

@@ -53,6 +53,71 @@ local function sound(cue)
 end
 X.sound = sound
 
+-- Tera Shift's cues: the animation pack's recordings (Lucidious89's plugin plays Saint7 and
+-- Sword2), else the game's own sound for the jewel
+local TERA_SOUNDS = { start = "NDX_ESS_SAINT7_V80_P100", crystal = "NDX_ESS_SWORD1_V100_P80",
+  burst = "NDX_ESS_ICE8_V100_P110" }
+local function teraSound(cue)
+  if state.packSound and TERA_SOUNDS[cue] then
+    local ok, played = pcall(state.packSound, TERA_SOUNDS[cue])
+    if ok and played then return end
+  end
+  if cue == "start" then pcall(sound, "tera") end
+end
+
+-- Tera Shift's pictures (assets/forms/tera.png, data/tera_fx.lua), loaded the first time one plays
+local function teraArt()
+  local t = state.tera
+  if not (t and t.cells) then return nil end
+  if t.image == nil then
+    t.image = false
+    local ok, im = pcall(love.graphics.newImage, tostring(state.path) .. "/assets/forms/tera.png")
+    if ok and im then
+      im:setFilter("linear", "linear")
+      t.image = im
+      t.quads = {}
+      for name, c in pairs(t.cells) do
+        t.quads[name] = love.graphics.newQuad(c.x, c.y, c.w, c.h, t.width, t.height)
+      end
+    end
+  end
+  return t.image and t or nil
+end
+-- (Essentials pixels -> Game Boy pixels: Gen 3's 0.14 for its 64 px pictures, for 56 px ones)
+X.TERA_SCALE = 0.1225
+
+-- Tera Shift's layers round the picture's middle (mx, my), k: the picture's size over 56 px
+local function drawTera(e, f, mx, my, k)
+  local Fx, G = state.Fx, love.graphics
+  local L = Fx.teraLayers(e.spec, f, e.layers)
+  e.layers = L
+  local art = teraArt()
+  if art then
+    local S = X.TERA_SCALE * k
+    local function cell(name, dx, dy, ck, a, rot)
+      local c, q = art.cells[name], art.quads[name]
+      if not (c and q) or a <= 0 or ck <= 0 then return end
+      local sc = S * c.scale * ck
+      G.setColor(1, 1, 1, a)
+      G.draw(art.image, q, mx + (dx + c.ox * ck) * S, my + (dy + c.oy * ck) * S, rot or 0, sc, sc, c.w / 2, c.h / 2)
+    end
+    cell("icon", 0, 0, L.iconK, L.iconA)
+    for i = 1, 3 do
+      if L.crystal[i] > 0 then cell("crystal" .. i, L.shake / X.TERA_SCALE, 0, L.crystal[i], 1) end
+    end
+    for i = 1, Fx.TERA.shards do
+      local dx, dy, rot, sk, a = Fx.teraShard(e.spec, f, i)
+      if dx then cell("shard", dx, dy, sk, a, rot) end
+    end
+    if L.shineA > 0 then cell("shine", 0, 0, L.shineK, L.shineA * 0.85, L.shineRot) end
+    if L.pulseA > 0 then cell("pulse", 0, 0, L.pulseK, L.pulseA) end
+  end
+  if L.flash > 0 then
+    G.setColor(1, 1, 1, L.flash)
+    G.rectangle("fill", -512, -512, 1536, 1536)
+  end
+end
+
 function X.spec(rule, toForm)
   local Fx = state.Fx
   return Fx and Fx.spec(rule, toForm, typeOf(rule, toForm)) or nil
@@ -62,7 +127,7 @@ end
 function X.start(key, spec)
   if not (spec and type(love) == "table" and love.timer) then return false end
   state.fx[key] = { spec = spec, t0 = now(), pose = {} }
-  if spec.sound then pcall(sound, spec.sound) end
+  if spec.sound and spec.kind ~= "tera" then pcall(sound, spec.sound) end
   return true
 end
 function X.stop(key) state.fx[key] = nil end
@@ -84,6 +149,15 @@ local function posed(e, cx, fy, w, h, canFade, draw)
   if f >= e.spec.frames then
     e.over = true
     return draw()
+  end
+  local tera = e.spec.kind == "tera"
+  if tera then
+    -- (its sounds on their frames, once each)
+    local last = e.lastFrame or -1
+    for _, cue in ipairs(Fx.TERA.sounds) do
+      if cue[1] > last and cue[1] <= f then teraSound(cue[2]) end
+    end
+    e.lastFrame = f
   end
   local q = Fx.pose(e.spec, f, e.pose)
   local hidden = q.alpha < (canFade and 0.02 or 0.5)
@@ -115,6 +189,7 @@ local function posed(e, cx, fy, w, h, canFade, draw)
       G.rectangle("fill", math.floor(mx + dx * 0.8 - size / 2 + 0.5), math.floor(my + dy * 0.8 - size / 2 + 0.5), size, size)
     end
   end
+  if tera then pcall(drawTera, e, f, mx, my, w / 56) end
   G.setColor(1, 1, 1, 1)
   if not ok then error(err, 0) end
 end
@@ -192,14 +267,17 @@ local function installGold(mod)
     local sides = state.fx[screen]
     if not sides then sides = {}; state.fx[screen] = sides end
     sides[p.side] = { spec = p.spec, t0 = now(), pose = {} }
-    if p.spec.sound then pcall(sound, p.spec.sound) end
+    if p.spec.sound and p.spec.kind ~= "tera" then pcall(sound, p.spec.sound) end
   end
   return true
 end
 
--- opts: { mod, require, Fx, generation, log, game = function() -> the game }
+-- opts: { mod, require, Fx, generation, log, game = function() -> the game, path (the mod's
+-- folder), tera (data/tera_fx.lua), packSound = function(id) -> played (the animation pack's) }
 function X.install(opts)
   state.require, state.Fx, state.gen = opts.require, opts.Fx, opts.generation
+  state.path, state.packSound = opts.path, opts.packSound
+  if type(opts.tera) == "table" and state.tera ~= opts.tera then state.tera = opts.tera end
   state.game = opts.game or state.game
   if not (type(love) == "table" and love.graphics and love.timer) then return false, "no screen" end
   local ok, done, why

@@ -13,12 +13,65 @@
 -- A kept form its status ends (Shaymin frozen) turns back as the status lands (Battle.applyStatus).
 local B = {}
 
-local state = {}
+local state = { hpHome = setmetatable({}, { __mode = "k" }) }
 local STATS = { "attack", "defense", "speed", "specialAttack", "specialDefense" }
 
 local function req(name)
   local ok, m = pcall(state.require, name)
   return ok and type(m) == "table" and m or nil
+end
+
+-- Gold's battle is made before its screen, and a form a Pokemon takes as it comes in at the start
+-- (Tera Shift, a school) is decided then, in the battle's own battle.started. Its events wait
+-- (battle.__ndxHeld) for the screen to send the Pokemon out, and the screen shows it as it was until
+-- then (B.flush, the wraps in B.install); otherwise its line came before "Go!" and its new picture
+-- came out of the ball.
+-- (each held event with the Pokemon it is about: the foe's are let go as the foe comes out, the
+-- rest as yours does)
+local function emit(battle, ev, mon)
+  local held = battle.__ndxHeld
+  if held then held[#held + 1] = { ev = ev, mon = mon or ev.mon } else battle:emit(ev) end
+end
+
+-- what is held for this Pokemon (nil: everything) goes out now -> how many events
+function B.flush(battle, mon)
+  local held = type(battle) == "table" and battle.__ndxHeld
+  if not held then return 0 end
+  local out, keep = {}, {}
+  for _, e in ipairs(held) do
+    if mon == nil or e.mon == mon then out[#out + 1] = e.ev else keep[#keep + 1] = e end
+  end
+  if #keep == 0 then
+    battle.__ndxHeld, battle.__ndxHeldMons = nil, nil
+  else
+    battle.__ndxHeld = keep
+    if battle.__ndxHeldMons and mon then battle.__ndxHeldMons[mon] = nil end
+  end
+  for _, ev in ipairs(out) do battle:emit(ev) end
+  return #out
+end
+
+-- the Pokemon as the screen should show it until it is sent out
+local function hold(battle, mon)
+  battle.__ndxHeld = battle.__ndxHeld or {}
+  battle.__ndxHeldMons = battle.__ndxHeldMons or setmetatable({}, { __mode = "k" })
+  if not battle.__ndxHeldMons[mon] then
+    battle.__ndxHeldMons[mon] = { species = mon.species, hp = mon.hp,
+      maxHp = mon.maxHp or (mon.stats and mon.stats.hp) }
+  end
+end
+
+-- fn() runs the game's own code for this Pokemon (Imposter's Transform); while the battle is
+-- being made, what it says and shows is held as a form's is
+function B.during(battle, mon, fn)
+  if not (state.hub and state.hub.starting and type(battle) == "table" and type(mon) == "table") then return fn() end
+  hold(battle, mon)
+  local had = rawget(battle, "emit")
+  rawset(battle, "emit", function(_, ev) emit(battle, ev, mon) end)
+  local ok, r = pcall(fn)
+  rawset(battle, "emit", had)
+  if not ok then error(r, 0) end
+  return r
 end
 
 -- The change's event. With an effect (src/forms/fx_gb.lua), an event of ours goes in front of
@@ -36,11 +89,35 @@ local function event(battle, mon, from, text, back)
     end
     local n, move = X.queue(mon, battle:sideOf(mon), spec)
     if n then
-      battle:emit({ kind = "ndx_form_fx", side = battle:sideOf(mon), mon = mon, moveAnim = move, animParam = n })
+      emit(battle, { kind = "ndx_form_fx", side = battle:sideOf(mon), mon = mon, moveAnim = move, animParam = n })
     end
   end
-  battle:emit({ kind = "transform", side = battle:sideOf(mon), mon = mon, species = mon.species,
+  emit(battle, { kind = "transform", side = battle:sideOf(mon), mon = mon, species = mon.species,
     from = from, text = text })
+end
+
+-- A form with HP of its own (a rule's `hp`: Zygarde Complete, Terastal Terapagos): the max HP rises
+-- to the form's and the HP with it, once a battle (state.hpHome keeps its own max; coming back in,
+-- only the max goes up again). preTransform keeps its own max, so the engine's untransform puts it
+-- back; the wrap of Battle.untransform below keeps the HP no higher. -> the HP gained
+local function raiseHp(battle, mon, v, fresh, max)
+  local stats = mon.stats
+  local cur = tonumber(mon.maxHp or (stats and stats.hp))
+  if not (max and cur and stats and max > cur) then return 0 end
+  if fresh then v.preTransform.stats.hp = stats.hp end
+  local first = state.hpHome[mon] == nil
+  if first then state.hpHome[mon] = cur end
+  stats.hp, mon.maxHp = max, max
+  local gain = first and (mon.hp or 0) > 0 and (max - cur) or 0
+  mon.hp = (mon.hp or 0) + gain
+  return gain
+end
+local function lowerHp(mon)
+  local own = type(mon) == "table" and state.hpHome[mon]
+  if not own then return end
+  if (tonumber(mon.maxHp) or 0) > own then mon.maxHp = own end
+  if type(mon.stats) == "table" and (mon.stats.hp or 0) > own then mon.stats.hp = own end
+  if (mon.hp or 0) > own then mon.hp = own end
 end
 
 function B.show(battle, mon, id, text, opts)
@@ -50,6 +127,9 @@ function B.show(battle, mon, id, text, opts)
   opts = opts or {}
   local scope = opts.scope or "active"
   local from = opts.from or mon.species
+  local gain = 0
+  -- (as the battle is made: held for the screen, which shows it as it was until then)
+  if state.hub and state.hub.starting and opts.quiet ~= true then hold(battle, mon) end
   if scope ~= "kept" then
     local Mon = req("src.battle.gen2.Mon")
     if not Mon or mon.species == id then return false end
@@ -66,6 +146,9 @@ function B.show(battle, mon, id, text, opts)
       stats[key] = theirs[key] or stats[key]
     end
     mon.stats = stats
+    local Fh = state.forms and state.forms()
+    local rh = Fh and Fh.byId[id]
+    if rh and rh.hp then gain = raiseHp(battle, mon, v, fresh, tonumber(theirs.hp)) end
     mon.species = id
     -- (the moves the form brings, a rule's `swap`: Zacian's Iron Head is Behemoth Blade while
     -- Crowned. A list of its own; the engine puts the Pokemon's back with the rest)
@@ -96,6 +179,10 @@ function B.show(battle, mon, id, text, opts)
     end
   end
   if opts.quiet ~= true then event(battle, mon, from, text) end
+  -- (the HP box climbs to the new HP, as a heal's does)
+  if gain > 0 then
+    emit(battle, { kind = "heal", side = battle:sideOf(mon), amount = gain, hp = mon.hp }, mon)
+  end
   return true
 end
 
@@ -127,6 +214,65 @@ function B.install(opts)
       return landed
     end
   end
+  -- a form's HP: its own max again whenever the engine puts the Pokemon back (a switch, the end)
+  if not hub.untransform and type(Battle.untransform) == "function" then
+    hub.untransform = true
+    local untransform = Battle.untransform
+    Battle.untransform = function(self, mon, ...)
+      local r = untransform(self, mon, ...)
+      if hub.lowerHp then pcall(hub.lowerHp, mon) end
+      return r
+    end
+  end
+  hub.lowerHp = lowerHp
+  -- a battle being made: what a form does in its battle.started is held for the screen
+  if not hub.new and type(Battle.new) == "function" then
+    hub.new = true
+    local new = Battle.new
+    Battle.new = function(...)
+      hub.starting = true
+      local ok, r = pcall(new, ...)
+      hub.starting = false
+      if not ok then error(r, 0) end
+      return r
+    end
+  end
+  state.hub = hub
+  local Screen = req("src.ui.gen2.BattleState")
+  if Screen and type(Screen.startSendOut) == "function" and not hub.sendOut then
+    hub.sendOut = true
+    local startSendOut = Screen.startSendOut
+    Screen.startSendOut = function(self, side, mon, ...)
+      local b = self.battle
+      local was = b and b.__ndxHeldMons and mon and b.__ndxHeldMons[mon]
+      if not (was and hub.release) then return startSendOut(self, side, mon, ...) end
+      -- (out of the ball as it was; its change, line and HP straight after)
+      local r = startSendOut(self, side, setmetatable({ species = was.species }, { __index = mon }), ...)
+      pcall(hub.release, self, b, mon, side)
+      return r
+    end
+  end
+  -- (the foe comes out first: its own events then; yours, and anything left, as yours does)
+  hub.release = function(screen, b, mon, side)
+    if B.flush(b, side ~= "player" and mon or nil) > 0 and type(screen.pushFront) == "function" then
+      screen:pushFront(b:takeEvents())
+    end
+  end
+  -- the screen opens: each held Pokemon drawn as it was (picture, max HP, HP)
+  opts.mod.events:on("battle.started", function(ev)
+    local screen = type(ev) == "table" and ev.battle
+    local b = type(screen) == "table" and screen.battle
+    local mons = type(b) == "table" and b.__ndxHeldMons
+    if not (mons and type(screen.shownMon) == "table") then return end
+    for _, side in ipairs({ "player", "enemy" }) do
+      local mon = screen.shownMon[side]
+      local was = mon and mons[mon]
+      if was then
+        screen.shownMon[side] = setmetatable({ species = was.species, maxHp = was.maxHp }, { __index = mon })
+        if screen.shownHp then screen.shownHp[side] = was.hp or screen.shownHp[side] end
+      end
+    end
+  end)
   -- (not a Pokemon that is something else for now: Transform, or a battle form of ours)
   hub.status = function(battle, mon)
     local F = state.forms and state.forms()
@@ -136,6 +282,10 @@ function B.install(opts)
     local done, text = F.mute(F.revert, mon, "status")
     if done then B.show(battle, mon, mon.species, text, { scope = "kept", from = from }) end
   end
+  opts.mod.events:on("battle.ended", function()
+    for mon in pairs(state.hpHome) do pcall(lowerHp, mon) end
+    state.hpHome = setmetatable({}, { __mode = "k" })
+  end)
   opts.mod.events:on("battle.battler_switched", function(ev)
     local battle, mon = type(ev) == "table" and ev.battle, type(ev) == "table" and ev.battler
     local held = type(battle) == "table" and battle.__ndxForms

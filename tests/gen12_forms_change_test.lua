@@ -42,7 +42,9 @@ local function run(version)
   r.loader.game = g
   r.loader.events:emit("game.ready", { game = g })
   local function setHour(h)
-    if gen == 2 then require("src.core.gen2.Clock").setTime(save, h, 0) else fakeHour = h end
+    -- (both clocks: Gold reads its own or the device's, as the Clock Source option says)
+    if gen == 2 then require("src.core.gen2.Clock").setTime(save, h, 0) end
+    fakeHour = h
   end
   local evolved = 0
   r.loader.events:on("pokemon.evolved", function() evolved = evolved + 1 end)
@@ -726,6 +728,68 @@ local function run(version)
         local said = table.concat(wa.texts(), " | ")
         T.eq(said:match("(%d) times"), "3", version .. ": Ash-Greninja's Water Shuriken hits three times (" .. said .. ")")
       end
+    end
+
+    -- Tera Shift: Terapagos' Terastal Form as it comes in, its HP and Tera Shell with it
+    do
+      local core = sim.mech.core
+      local function cameIn(wt)
+        local ev = { battle = wt.battle, battler = wt.battler("player") }
+        core:fire("switchedIn", wt.A, ev)
+        if wt.flush then wt.flush() end
+      end
+      -- (every line said, Gold's form lines riding on their `transform` event)
+      local function said(wt)
+        local out = wt.texts()
+        for _, ev in ipairs(gen == 2 and wt.battle.events or {}) do
+          if ev.kind == "transform" and ev.text then out[#out + 1] = ev.text end
+        end
+        return table.concat(out, " | ")
+      end
+      local wt = sim.fresh({ mine = "TERAPAGOS", foe = "MACHAMP", level = 50 })
+      local mon = wt.mon("player")
+      local ownMax, hit
+      if gen == 1 then
+        ownMax = mon.stats.hp
+        hit = math.max(1, math.floor(ownMax / 4))
+        mon.hp = ownMax - hit
+        cameIn(wt)
+      else
+        -- (Gold's battle brings it in as it starts: at full HP; its events held for the screen,
+        -- which lets them go as it sends Terapagos out)
+        T.check(wt.battle.__ndxHeld ~= nil, version .. ": the change made with the battle waits for the screen")
+        sim.api._formsBattle.flush(wt.battle)
+        local Mon = require("src.battle.gen2.Mon")
+        ownMax = Mon.stats(data.pokemon.TERAPAGOS.baseStats, mon.dvs, mon.level, mon.statExp).hp
+        hit = 0
+      end
+      T.eq((speciesNow(wt, "player")), "TERAPAGOS_TERASTAL", version .. ": Tera Shift: the Terastal Form as it comes in")
+      T.eq(core.abilityOf(wt.A, wt.battler("player")), "TERASHELL", version .. ": with Tera Shell")
+      local newMax = gen == 1 and mon.stats.hp or (mon.maxHp or mon.stats.hp)
+      T.check(newMax > ownMax, version .. ": its max HP rises (" .. ownMax .. " -> " .. newMax .. ")")
+      T.eq(mon.hp, newMax - hit, version .. ": and its HP with it")
+      T.check(said(wt):find("Terastal Form", 1, true) ~= nil, version .. ": the line is said (" .. said(wt) .. ")")
+      -- (back in again: no second line, no second gain)
+      local before = mon.hp
+      cameIn(wt)
+      T.eq((speciesNow(wt, "player")), "TERAPAGOS_TERASTAL", version .. ": still Terastal coming back in")
+      T.eq(mon.hp, before, version .. ": no more HP the second time")
+      local _, n = said(wt):gsub("Terastal Form", "")
+      T.eq(n, 1, version .. ": the line once")
+      -- Tera Shell at full HP: a super-effective hit is not very effective
+      local chop = wt.A:moveDef("KARATE_CHOP")
+      local function mult() return core:fold("damageMult", 1, wt.A, wt.battler("enemy"), wt.battler("player"), chop) end
+      mon.hp = newMax - 1
+      local hurt = mult()
+      mon.hp = newMax
+      local full = mult()
+      T.eq(math.floor(full / hurt * 100 + 0.5), 25, version .. ": Tera Shell: at full HP a super-effective hit lands as not very effective")
+      -- the battle ends: its own max again
+      local Runtime = require("src.mods.Runtime")
+      Runtime.emit("battle.ended", { battle = wt.battle })
+      local endMax = gen == 1 and mon.stats.hp or (mon.maxHp or mon.stats.hp)
+      T.eq(endMax, ownMax, version .. ": after the battle its own max HP (" .. endMax .. ")")
+      T.check(mon.hp <= ownMax, version .. ": and its HP no higher")
     end
   end
 

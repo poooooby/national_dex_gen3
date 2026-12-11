@@ -1,7 +1,7 @@
 -- Form changes on Red / Blue / Yellow and Gold / Silver / Crystal (src/forms/core.lua has the
 -- rules; data/form_changes.lua lists them): the game's side, outside a battle.
 --
---   local G = Gen12Forms.new(opts)   opts: { mod, generation, require, core, data, clock, log }
+--   local G = Gen12Forms.new(opts)   opts: { mod, generation, require, core, data, clock, clockSource, log }
 --   G.register()   while mods load: the form items (the Gracidea) and their Bag use
 --   G.install()    while mods load too: what turns a form back
 --   G.forms()      the core, once a game is running (it needs the game's species)
@@ -73,7 +73,8 @@ function Gen12Forms.new(opts)
   end
 
   function G.isNight()
-    if gen == 2 then
+    -- (Clock Source: Gold's own clock unless the player picked the device's)
+    if gen == 2 and not (opts.clockSource and opts.clockSource() == "device") then
       local Palettes = req("src.world.gen2.Palettes")
       if Palettes and Palettes.clockDaytime then
         -- (the game's own hour: the device's through the time the player set)

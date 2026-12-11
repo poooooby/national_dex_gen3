@@ -784,7 +784,10 @@ most gaps; keep to these when adding a mechanic:
   ceil(level / 10) x 5 %. Use from the Bag: an `item.use` wrap (at load) answers HONEY with
   `ItemUse.setUpOnFieldCallback` + `"on_field"`, so the Bag closes and the field plays Sweet Scent
   (`FieldEffects.startSweetScent` -> `Field.finishSweetScent`). Gen 1/2: the item exists (Gold text
-  in tools/gold_text.json) but does nothing, and Honey Gather is swapped for Pickup. Test
+  in tools/gold_text.json) but does nothing, and Honey Gather is swapped for Pickup. Tera Shift is
+  real there (2026-12-10): `cameIn` in src/gen12/mech/abilities_more.lua shows the form (scope
+  `battle`, the line once a battle by `f.tera[mon]`), `v.ability = "TERASHELL"` (Red's battler record
+  stays the Pokemon's own), `v.teraShell` for the damage rule when no form can be shown. Test
   `tests/honey_test.lua [game]`.
 - Illusion changes only what is shown. `State.makeBattler` / `State.new` wraps set
   `b.__ndxAbIllusion = { species, name }` (the last party member that can battle, never itself),
@@ -1536,8 +1539,9 @@ The owner asked for the Gen 3 extras on Gen 1/2 (2026-11-12). Phase A is the fou
 - **In game** (2026-11-12, probe 0 failures on Red and Gold): Night Slash plays its slash (57
   frames on Red, 76 on Gold), Close Combat lowers the user's defences by one each, Alcremie's
   FORMS page shows 8 creams, the machines stand in the stores, open, and lock gated items with no
-  badges. Gold shows the new species grey during ANY move animation (it colours pictures from
-  `gen2Palettes` there, and they have none): a separate fix, noted in the README.
+  badges. (Gold showed the new species grey during move animations then; `Art.installPalettes`
+  gives them palettes from their pictures since, and they keep their colours: checked in game
+  2026-12-10 with `tests/drivers/gen12_colour_probe.lua`.)
 
 ### Gen 2-9 parity (`src/gen12/mech/`, `src/gen12/battle/`, the systems; branch gen12-modern)
 
@@ -2040,8 +2044,21 @@ whole), and none of this was run in a live game yet.
   failures, frames looked at). The HP box draws the battle's display copy
   (`Anim.present(id).displayHp` / `displayMaxHp`), so `setOwnHp` marks the battler and `B.reveal`
   copies its new numbers there at the swap (any `hp = true` form, either way).
-- Not built: Red to Crystal (battle and field), and a form put on at the battle's start without a
-  line (Crowned Zacian, a battle form coming back in).
+  Red to Crystal (2026-12-10): fx_gb draws the same layers round the picture's middle at
+  `X.TERA_SCALE` 0.1225 (Gen 3's for 56 px pictures) over its ball of light, the flash a rectangle
+  over the screen, the cues through the pack's sounds (`packSound` in src/gen12/main.lua, the game's
+  sound volume; the jewel falls back to `Fx.SOUNDS`). A form's own HP: battle_red raises
+  `mon.stats.hp` / `mon.hp` in the swap row and syncs `shownHP` / `shownPx`; battle_gold raises
+  `maxHp` / `stats.hp` (preTransform keeps the own max, a `Battle.untransform` wrap keeps HP no
+  higher) and emits a `heal` event for the bar; both keep the own max in `state.hpHome` (raised
+  once a battle) and put it back on `battle.ended`. At a battle's start: Red's rows go after the
+  intro when `nextInsert` is nil (no row run yet); Gold's events made inside `Battle.new` wait in
+  `battle.__ndxHeld` and the screen shows the Pokemon as it was (`battle.started` of the screen sets
+  `shownMon` / `shownHp`) until the player's `startSendOut`, which lets them go (`B.flush`,
+  `pushFront`). Driver `tests/drivers/gen12_tera_probe.lua` (Red, Gold 0 failures, frames looked
+  at).
+- Not built: a form put on at the battle's start without a line on Gen 3 (Crowned Zacian, a battle
+  form coming back in).
 - Tests: the last section of `tests/forms_change_test.lua`; driver `tests/drivers/forms_fx_probe.lua`
   films Hoopa's bottle, Arceus's Plate, Aegislash's stances and Wishiwashi's school (Emerald, 0
   failures 2026-12-08, frames looked at).
@@ -2241,3 +2258,71 @@ whole), and none of this was run in a live game yet.
   h_*.png, a Zacian battle), `gen12_forms_notes_probe.lua` (Red / Gold). Emerald, FireRed, Red
   and Gold: 0 failures.
 
+## Parity gaps closed (2026-12-10)
+
+The owner asked for the gaps between the games to be closed: nine on Red to Crystal, then the ones
+left on FireRed to Emerald.
+
+### Red to Crystal
+
+- **Honey** (`src/gen12/honey.lua`): the item is a held item (src/held/gen12.lua registers it);
+  Bag use outside a battle is Sweet Scent. Gold ends through its own `World:sweetScentEncounter`
+  (gates, swarms, roamers, the Bug-Catching Contest all apply) and the Pack's own exit; Red has no
+  Sweet Scent, so the encounter a step would roll is forced through `OverworldState:rollEncounter`
+  (the encounter hooks see it as a step's). Honey Gather is real in `mech/abilities_more.lua`.
+- **Illusion, Imposter, Corrosion, Ball Fetch** are real in `mech/abilities_more.lua` (no
+  stand-in). Illusion lends the last party member's looks and name until a damaging hit.
+- **Basculegion** by recoil: the battles tell recoil taken as the core event `recoilTaken`
+  (src/gen12/battle/red.lua / gold.lua), kept on the mon's bag (`recoilTaken`) and read by
+  src/gen12/evolutions.lua's `recoil` condition.
+- **Gold Day Care** (`src/gen12/breeding_gold.lua`, hub `Breeding.__ndxBreeding`): Manaphy lays a
+  Phione EGG (`Breeding.eggSpecies`); a Destiny Knot on either parent makes three of the EGG's four
+  DVs come from the parents (`Breeding.makeEgg`; its HP DV and stats are worked out again).
+- **OmniUI** (`src/gen12/omni.lua`, `Omni12.install(api, opts)`): the same three things as Gen 3's
+  bridge minus the Dynamax tab. `registerBattlerBadge`'s `raw` on Gen 1/2 is the slot itself
+  (`.types` are names: `TypeBadges.ids`); the live battler for the chips is found on the game's
+  stack (Red `s.isBattleState`, Gold `s.activeMon == GS.activeMon`). The chips come from
+  `src/gen12/stat_hints.lua`'s `state.chipsFor(battle, battler, who, playing, out)`, so OmniUI's
+  cards show cause then effect as the HUD chips do. `registerMoveCategoryProvider` answers a
+  damaging move only: `core.moveCategory` first (Move Split), else Red's `move.category` /
+  `TypeChart.category`, Gold's `Damage.isPhysical` (in a pcall: it errors without chart
+  categories). OmniUI's registries outlive a game switch, so one registration per OmniUI
+  (`GameVersion.__ndxOmni12`) calls a hub the latest install refills. Test
+  `tests/gen12_omni_test.lua` (a stand-in API).
+- **Red held items**: Grip Claw (binding lasts its longest), Binding Band (the bind's chip x4/3,
+  `trapDamage` fold in `src/held/effects.lua`), Booster Energy, and prize money. Red pays
+  `self.trainer.baseMoney * level` (BattleState), so `core.doublePrize(A)` (mech/held.lua) swaps
+  `battle.trainer` for a copy with `baseMoney` doubled, once per battle (`__ndxPrizeDoubled`),
+  when a player's Pokemon holding a `money` item (Amulet Coin, Luck Incense) comes in. Gold has
+  its own `battle.amuletCoin`.
+- **Clock Source** is one row on every game (options share one bucket per mod); on Red to Yellow
+  its words say the device is always used.
+
+### FireRed to Emerald
+
+- **Binding Band** (`src/held/gen3.lua`): `Rules.partialTrap.chipAmount(maxHp)` is given no
+  battler, so two battler phases, `ndx_bind_on` / `ndx_bind_off`, are put around
+  `partial_trap_chip` in `Rules.BATTLER_PHASES_ORDER` to say whose chip it is; the wrap then folds
+  it through `hub.bindFold(n, bound.expTrapSource, bound)` (x4/3 when the binder holds the band).
+  Guard `Rules.__ndxBindingBand`.
+- **Power items** carry the Macho Brace's holdEffect (24), which `Pokemon.gainEVs` doubles. The
+  wrap (`Pokemon.__ndxPowerItems`, `hub.powerGain`) blanks the item for the original call, then
+  adds `Held.POWER_GAIN` (8, twice with Pokerus) to `Held.POWER_EV[stat]`, within 510 / 255.
+- **Destiny Knot** (`Breeding.installKnot(isKnot)` in src/breeding.lua, wired in main.lua):
+  wraps `Engine.inheritIVs` once (`_nationalDexKnotWrapped`); with a knot on either parent,
+  `Breeding.KNOT_IVS` (5) distinct IVs each come from a random parent.
+- **Me First, Bestow, Teatime** are real moves 780-782 (`tools/build_moves.py` MANUAL + words;
+  the rows were copied BY HAND into data/moves.lua from a scratch build, as always, and the egg
+  moves / Polteageist's level-1 Teatime into the species shards and data/species/modern.lua the
+  same way). Me First (`like` Mirror Move, effect 9) goes through move_field's
+  `Engine.resolveMove` wrap: `MoveField.chosenAttack(st, foe)` is the foe's chosen damaging move
+  this turn (none once it has moved, none for Me First itself or a move Copycat may not copy),
+  set as `expLastTakenMove` for the one resolve; `__ndxMeFirst = st.turn` makes the Damage.calc
+  wrap multiply by 1.5. Bestow and Teatime are `statusRule`s in src/move_rules.lua; Teatime runs
+  `MoveRules.eatBerry(ad, b)` on everyone holding a Berry (by hold effect: HP, the five
+  confusion Berries, stat Berries, cures). Their animations are the Gen 9 project's (a rebuild
+  of `tools/build_ess_anims.py --no-sounds` picked them up). The Gen 3 fork fingerprint was
+  re-recorded for learnsets / egg moves only.
+- Writing Lua through a Bash heredoc into Python: this shell turns `\\` into `\` even in a quoted
+  heredoc, so a Lua `"\n"` written that way becomes a real line break. Write such scripts with an
+  editor (or the Write tool) and check the result with `luajit -bl`.

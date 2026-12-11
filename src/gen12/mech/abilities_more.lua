@@ -20,13 +20,15 @@
 -- Head, Liquid Ooze, Air Lock / Cloud Nine, Heavy / Light Metal, Serene Grace, Shield Dust, Skill
 -- Link, Early Bird, Bad Dreams, the entry ones (Trace, Download, Frisk, Anticipation, Forewarn,
 -- Screen Cleaner, Pressure's and Mold Breaker's lines, Zero to Hero), Forecast, Mimicry,
--- Multitype, Hunger Switch, Schooling, Pickup, Run Away.
+-- Multitype, Hunger Switch, Schooling, Pickup, Honey Gather, Ball Fetch, Run Away, Corrosion
+-- (core "corrodes", asked by the games' status code: src/gen12/battle/red.lua / gold.lua),
+-- Imposter (the game's own Transform as it comes in), Illusion (named and shown as the party's
+-- last Pokemon till a hit: A:disguise / A:undisguise).
 -- Also the hidden ones a Pokemon can come by through Skill Swap, Trace or Role Play: Protean,
 -- Libero, Magic Bounce, Aroma Veil, Moody, Harvest, Long Reach, Perish Body, Zen Mode.
 -- The partner abilities and those with nothing to act on here (Battery, Power Spot, Friend Guard,
--- Hospitality, Healer, Plus, Minus, Commander, Receiver, Telepathy, Ball Fetch, Honey Gather,
--- Curious Medicine, Illusion, Power Construct, RKS System, Tera Shift, Corrosion, Imposter,
--- Propeller Tail, Stalwart, Symbiosis, Costar, Power of Alchemy) never reach a battle: abilities.lua
+-- Hospitality, Healer, Plus, Minus, Commander, Receiver, Telepathy, Curious Medicine, Propeller
+-- Tail, Stalwart, Symbiosis, Costar, Power of Alchemy) never reach a battle: abilities.lua
 -- (core.ABILITY_SWAP) gives the Pokemon a working one in their place.
 
 return function(core, opts)
@@ -120,6 +122,7 @@ return function(core, opts)
     HERO = { attack = 160, defense = 97, spAtk = 106, spDef = 87, speed = 100 },        -- Palafin
     SCHOOL = { attack = 140, defense = 130, spAtk = 140, spDef = 135, speed = 30 },      -- Wishiwashi
     ZEN = { attack = 30, defense = 105, spAtk = 140, spDef = 105, speed = 55 },          -- Darmanitan
+    TERASTAL = { attack = 95, defense = 110, spAtk = 105, spDef = 110, speed = 85 },     -- Terapagos
   }
 
   -- ------------------------------------------------------------------ stat drops
@@ -419,6 +422,11 @@ return function(core, opts)
           A:switchOut(t, {})
         end
       end
+    end
+    -- Illusion: a damaging hit shows the Pokemon as it is
+    if hitT and (m.power or 0) > 0 and A:vol(t).illusionOn and A.undisguise then
+      A:vol(t).illusionOn = nil
+      A:undisguise(t, "%s's illusion wore off!")
     end
     -- what a hit or a contact does back
     if hitT and A:hp(u) > 0 then
@@ -727,6 +735,8 @@ return function(core, opts)
     end
   end)
   core:on("skillLink", function(A, u) if ab(A, u) == "SKILLLINK" then return true end end)
+  -- Corrosion: poisons a Steel or Poison type (the games' status code asks, the giver in hand)
+  core:on("corrodes", function(A, u) if u and ab(A, u) == "CORROSION" then return true end end)
   core:on("statusInflicted", function(A, ev)
     local b = ev.target
     if not (b and A:status(b) == "SLP" and ab(A, b) == "EARLYBIRD") then return end
@@ -854,6 +864,16 @@ return function(core, opts)
     local id = ab(A, b)
     if not id then return end
     local o = A:foe(b)
+    -- Illusion: named and shown as the party's last Pokemon that can battle (none when that is
+    -- itself: a wild one, or the last of its team)
+    if id == "ILLUSION" and A.disguise and not A:vol(b).illusionOn then
+      local party, me, last = A:party(b) or {}, A:mon(b), nil
+      for i = #party, 1, -1 do
+        local x = party[i]
+        if type(x) == "table" and (x.hp or 0) > 0 and not x.isEgg then last = x break end
+      end
+      if last and last ~= me and last.species ~= me.species and A:disguise(b, last) then A:vol(b).illusionOn = true end
+    end
     if id == "NEUTRALIZINGGAS" then f.gasOn = true end
     if ENTRY_LINE[id] then
       local who = (id == "UNNERVE" or UNNERVING[id]) and (o and A:name(o) or "The foe") or A:name(b)
@@ -897,6 +917,27 @@ return function(core, opts)
         end
       end
       say(A, "All screens on the field were cleansed!")
+    elseif id == "TERASHIFT" then
+      -- Terapagos' Terastal Form (picture, stats, HP, Tera Shell) for the rest of the battle; its
+      -- line once (the form comes back on with it when it returns)
+      local v = A:vol(b)
+      f.tera = f.tera or setmetatable({}, { __mode = "k" })
+      local mon = A:mon(b)
+      v.teraShell = true
+      local text = not f.tera[mon] and A:text("%s transformed into its Terastal Form!", A:name(b)) or nil
+      f.tera[mon] = true
+      if form(A, b, "TERAPAGOS_TERASTAL", text, "battle") then
+        -- (the form's ability: on Red the battler's record stays the Pokemon's own)
+        v.ability = "TERASHELL"
+      else
+        v.statOver = formStats(A, b, FORM.TERASTAL)
+      end
+    elseif id == "IMPOSTER" and A.canTransform and A:canTransform(b, o) then
+      -- Imposter: the game's own Transform onto the foe facing it (held while the battle is being
+      -- made, as a form's change is: src/forms/battle_gold.lua B.during)
+      local ex = opts.mod and opts.mod.exports
+      local P = ex and ex._formsBattle
+      if P and P.during then P.during(A.battle, b, function() A:transform(b, o) end) else A:transform(b, o) end
     elseif id == "ZEROTOHERO" and f.heroes and f.heroes[A:mon(b)] then
       A:vol(b).statOver = formStats(A, b, FORM.HERO)
       form(A, b, "PALAFIN_HERO", A:text("%s underwent a heroic transformation!", A:name(b)), "battle")
@@ -975,19 +1016,50 @@ return function(core, opts)
 
   -- ------------------------------------------------------------------ after the battle, and running
   local PICKUP = { "ORAN_BERRY", "SITRUS_BERRY", "LUM_BERRY", "LEPPA_BERRY", "CHESTO_BERRY", "PERSIM_BERRY" }
-  core:on("battleEnded", function(A)
+  core:on("battleEnded", function(A, ev)
     local p = A.battle and A.battle.player
     if not p then return end
+    local items = A.battle.data and A.battle.data.items
+    local lost = type(ev) == "table" and ev.result == "lose"
     for _, mon in ipairs(A:party(p) or {}) do
-      if type(mon) == "table" and (mon.hp or 0) > 0 and not mon.isEgg then
+      if type(mon) == "table" and not mon.isEgg then
         local r = A.battle.data and A.battle.data.pokemon and A.battle.data.pokemon[mon.species]
         local id = core.abilityForMon and core.abilityForMon(r, mon.dvs, mon)
         local held = A.gen == 1 and (mon.extra and mon.extra.national_dex_gen3 and mon.extra.national_dex_gen3.item) or mon.item
-        if id == "PICKUP" and not held and A:rng(10) == 0 then
+        if id == "PICKUP" and (mon.hp or 0) > 0 and not held and A:rng(10) == 0 then
           local pick = PICKUP[A:rng(#PICKUP) + 1]
-          if A.battle.data.items and A.battle.data.items[pick] then A:setItem(mon, pick) end
+          if items and items[pick] then A:setItem(mon, pick) end
+        elseif id == "HONEYGATHER" and not lost and not held and items and items.HONEY
+            and A:rng(100) < math.ceil(math.max(1, math.min(100, mon.level or 1)) / 10) * 5 then
+          -- Honey Gather: Honey after a battle not lost, fainted too (5% a ten levels)
+          A:setItem(mon, "HONEY")
         end
       end
+    end
+  end)
+  -- Ball Fetch: the first Poke Ball that misses in a battle, picked up at the end of that turn by
+  -- your Pokemon with Ball Fetch holding nothing
+  if opts.mod and opts.mod.events then
+    opts.mod.events:on("battle.ball_thrown", function(ev)
+      local A = core.lastAdapter
+      if not (type(ev) == "table" and A and A.battle == ev.battle and not ev.caught and ev.ball) then return end
+      local f = A:field()
+      if f.ballFetched or ev.ball == "SAFARI_BALL" then return end
+      local p = A.battle.player
+      if p and A:hp(p) > 0 and ab(A, p) == "BALLFETCH" and not A:item(p) then
+        f.ballFetched, f.fetch = true, ev.ball
+      end
+    end)
+  end
+  core:on("endTurn", function(A)
+    local f = A:field()
+    local ball = f.fetch
+    if not ball then return end
+    f.fetch = nil
+    local p = A.battle.player
+    if p and A:hp(p) > 0 and not A:item(p) then
+      A:setItem(p, ball)
+      say(A, "%s found a %s!", A:name(p), A:itemName(ball))
     end
   end)
   if opts.mod and opts.mod.hooks then

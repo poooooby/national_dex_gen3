@@ -21,10 +21,10 @@
 -- item (Gold) or the item being used (Red), gender (Gold's own rule from the DVs, on both), a
 -- stable 1-in-n pick from the DVs, the moves it knows, the party, coins, and counters kept on
 -- the Pokemon (`mon.extra.national_dex_gen3`): steps walked as the lead, uses of a move, critical
--- hits in its last battle.
--- What these games cannot know is left out: rain, the battle's terrain (Burmy's female cloak is
--- Plant), and recoil taken (White-Striped Basculin evolves at level 36 instead). A `knows` move
--- the game does not have makes the step a plain level-up at its level.
+-- hits in its last battle, recoil taken in battle (White-Striped Basculin; the battles tell it as
+-- core "recoilTaken", src/gen12/battle/red.lua / gold.lua).
+-- What these games cannot know is left out: rain, and the battle's terrain (Burmy's female cloak
+-- is Plant). A `knows` move the game does not have makes the step a plain level-up at its level.
 -- A held item that a level-up evolution asks for is used up by it (Gold), and Gimmighoul's coins
 -- are spent, as in the newer games.
 
@@ -121,7 +121,8 @@ function Evolutions.convert(step, ctx)
     elseif k == "terrain" then
       if v ~= "plant" then return nil end             -- no battle ground here: the Plant cloak
     elseif k == "recoil" then
-      row.level = math.max(row.level or 1, Evolutions.UNTRACKED_LEVEL)
+      -- (counted only where the battles tell it: else a level-up at 36)
+      if ctx.recoil then cond.recoil = v else row.level = math.max(row.level or 1, Evolutions.UNTRACKED_LEVEL) end
     elseif k ~= "weather" then                        -- no rain on these games
       cond[k] = v
     end
@@ -208,7 +209,7 @@ function Evolutions.install(opts)
   local maxDex = gen == 1 and 151 or 251
   local state = { generation = gen, conds = {}, byPair = {}, rows = {}, bridges = {}, added = 0,
     dropped = 0,
-    watch = { steps = {}, uses = {}, crits = {} }, baseFriendship = {}, genderRatio = {} }
+    watch = { steps = {}, uses = {}, crits = {}, recoil = {} }, baseFriendship = {}, genderRatio = {} }
 
   local byDex, byId = opts.species.byDex, opts.species.byId
   local function targetOf(step)
@@ -218,7 +219,9 @@ function Evolutions.install(opts)
     if step.target and step.target <= maxDex then return opts.cartIdOf[step.target] end
     return nil
   end
-  local ctx = { generation = gen, targetOf = targetOf, itemId = opts.itemId, direct = opts.direct }
+  local core = opts.core
+  local ctx = { generation = gen, targetOf = targetOf, itemId = opts.itemId, direct = opts.direct,
+    recoil = core ~= nil and type(core.on) == "function" }
 
   local function build(source, steps)
     local entries = {}
@@ -242,6 +245,7 @@ function Evolutions.install(opts)
           state.watch.uses[source] = set
         end
         if e.cond.crits then state.watch.crits[source] = true end
+        if e.cond.recoil then state.watch.recoil[source] = true end
       end
     end
     return rows
@@ -336,8 +340,10 @@ function Evolutions.install(opts)
       end
     end
     local night
-    local tod = opt.timeOfDay
-    if not tod and gen == 2 then
+    -- (Clock Source: Gold's own clock, or the device's; Red has none and always asks the device)
+    local device = gen ~= 2 or (opts.clockSource and opts.clockSource() == "device")
+    local tod = not device and opt.timeOfDay or nil
+    if not tod and not device then
       -- Gold's own clock when the check carries none (a stone's use)
       local okP, Palettes = pcall(req, "src.world.gen2.Palettes")
       if okP and type(Palettes) == "table" and Palettes.clockDaytime then
@@ -347,18 +353,26 @@ function Evolutions.install(opts)
     end
     if tod then night = tod == "NITE" or tod == "NITE_F"
     else night = Clock.isNight(nil, "device") end
+    local dusk = Clock.isDusk(nil, "device")
+    if not device then
+      -- (Gold's hour for dusk, 19:00-20:00 as on Gen 3)
+      local okC, GameClock = pcall(req, "src.core.gen2.Clock")
+      local g = opts.mod and opts.mod.game
+      local okH, hour = pcall(function() return okC and GameClock and g and g.save and GameClock.hour(g.save) end)
+      if okH and tonumber(hour) then dusk = tonumber(hour) == 19 end
+    end
     local bag = Evolutions.bag(mon, false) or {}
     local stats = mon.stats or {}
     return {
       held = opt.held or (gen == 2 and mon.item) or (gen == 1 and bag.item) or 0,
-      night = night, dusk = Clock.isDusk(nil, "device"),
+      night = night, dusk = dusk,
       friendship = gen == 1 and Evolutions.friendship(mon, state.baseFriendship[mon.species])
         or (mon.happiness or 0),
       personality = dvValue * 65536, gender = gender, moves = moves,
       partySpecies = partySpecies, partyTypes = partyTypes,
       speciesSlot = function(name) return name end,
       uses = bag.moveUses or {}, steps = bag.stepsAsLead or 0, coins = coins(),
-      crits = bag.crits or 0, hpLost = (stats.hp or 0) - (mon.hp or 0), recoil = 0,
+      crits = bag.crits or 0, hpLost = (stats.hp or 0) - (mon.hp or 0), recoil = bag.recoilTaken or 0,
     }
   end
 
@@ -465,6 +479,16 @@ function Evolutions.install(opts)
       bag.crits = (bag.crits or 0) + 1
     end
   end)
+  -- recoil taken in battle, in total (Basculin: 294), by a Pokemon whose step counts it
+  if ctx.recoil then
+    core:on("recoilTaken", function(A, b, n)
+      local mon = A:mon(b)
+      if type(mon) == "table" and mon.species and state.watch.recoil[mon.species] and (tonumber(n) or 0) > 0 then
+        local bag = Evolutions.bag(mon, true)
+        bag.recoilTaken = (bag.recoilTaken or 0) + n
+      end
+    end)
+  end
   events:on("pokemon.evolved", function(ev)
     local cond = ev and state.byPair[tostring(ev.fromSpecies) .. ">" .. tostring(ev.toSpecies)]
     if not cond then return end
