@@ -513,6 +513,10 @@ for _, version in ipairs(H.versions()) do
   hp = x.hp("enemy")
   x.use("FIRE_PUNCH")
   T.check(x.hp("enemy") < hp, version .. ": a physical Fire Punch still hits")
+  -- a link battle keeps the game's split: the other player's game must work out the same damage
+  local lk = sim.fresh()
+  if gen == 1 then lk.battle.kind = "link" else lk.battle.linkBattle = true end
+  T.eq(lk.A:category(data.moves.FIRE_PUNCH), "special", version .. ": on, in a link battle: Fire Punch stays special")
   opts.national_dex_gen3.move_split = nil
 
   -- the newer held items (src/held/effects.lua): registered, and what a few do
@@ -892,6 +896,16 @@ for _, version in ipairs(H.versions()) do
     sim.run.loader.events:emit("battle.started", { battle = w2.battle })
     T.check(w2.battle.ruleset ~= ours, version .. ": off: the game's own ruleset")
     opts.national_dex_gen3.modern_rules = nil
+    -- a link battle keeps the ruleset both players agreed on, and the game's own critical hits
+    local w3 = sim.fresh({ mine = "MACHAMP", foe = "SNORLAX", level = 50 })
+    w3.battle.kind = "link"
+    local agreed = w3.battle.ruleset
+    sim.run.loader.events:emit("battle.started", { battle = w3.battle })
+    T.check(w3.battle.ruleset == agreed and agreed ~= ours, version .. ": a link battle keeps its agreed ruleset")
+    local rolls = 0
+    local lb = w3.battle
+    lb:computeDamage(lb.player, lb.enemy, punch, { rng = function(a, b) if b == 24 then rolls = rolls + 1 end return a end })
+    T.eq(rolls, 0, version .. ": and draws no critical-hit roll of ours")
   end
 
   -- breeding on Red (src/gen12/breeding_red.lua)

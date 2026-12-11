@@ -382,5 +382,43 @@ love.graphics = Gsaved
 T.check(okSet and pixelNow == false, "Pixel: the game's pixels")
 state.hiWanted = smoothOwn
 
+-- a draw that fails half-way still pops the graphics state it pushed (an error between them
+-- would leave the HUD drawn after it scissored, and the stack one deeper every frame)
+do
+  local depth, pushes = 0, 0
+  local countG = setmetatable({
+    push = function() depth = depth + 1; pushes = pushes + 1 end,
+    pop = function() depth = depth - 1 end,
+    newFont = function() return stubFont end,
+  }, { __index = function() return function() end end })
+  love.graphics = countG
+  SH.enqueue("ATK 2x", true, 10, 10, 30, 7)
+  local okBad = pcall(SH.drawQueue, { x = 0, y = 0, sx = nil, sy = nil, box = { 0, 0, 10, 10 } }, {}, 0)
+  local okNoBox = pcall(SH.drawQueue, { x = 0, y = 0, sx = 2, sy = 2, banded = true, split = 66, topY = 0 }, {}, 0)
+  love.graphics = Gsaved
+  T.check(pushes == 2 and depth == 0, "a failed chip draw pops what it pushed (" .. pushes .. " pushes, depth " .. depth .. ")")
+  T.check(okBad == false and okNoBox == true, "the error still reaches the caller; a map with no box draws unclipped")
+  SH.clearQueue()
+end
+
+-- a game switch in the same run: Healthbox is a game3 module (dropped at the session's end), the
+-- Renderer is not. The next session's own install must get the Renderer's blits.
+do
+  Healthbox.__ndxStatHints = nil
+  local SH2 = dofile("mods/national_dex_gen3/src/stat_hints.lua")
+  local state2 = SH2.install({ require = require, enabled = function() return true end,
+    smooth = function() return true end, view = function() return nil end })
+  T.check(type(state2) == "table" and state2 ~= state, "the next session installs its own hints")
+  love.graphics = stubG
+  prints = {}
+  SH2.enqueue("DEF 0.67x", false, 100, 60, 40, 7)
+  Renderer.blitCanvas(fakeR, fakeR.canvas, 3, 3, nil, 3, 3, 40, 20, 40, 20, 720, 480)
+  state2.hud()
+  love.graphics = Gsaved
+  T.check(#prints == 1 and prints[1].t == "DEF 0.67x" and state2.misses == 0 and not state2.hiBroken,
+    "after a switch, the new session's chips are placed by the Renderer's blits (" .. #prints .. " drawn)")
+  T.check(type(Renderer.__ndxStatHintsBlit) == "table", "one wrap on the Renderer, through a hub")
+end
+
 run.release()
 T.finish("national_dex_gen3 stat hints (" .. GAME .. ")")

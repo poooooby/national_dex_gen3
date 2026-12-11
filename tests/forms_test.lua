@@ -140,5 +140,22 @@ Dex.setCaught(d, 1090)                                 -- Galarian Darumaka
 T.eq(Dex.countCaught(d, "national"), 2, "a different species adds one")
 local save = { dex = d, version = "firered", national_dex_unlocked = true }
 T.check(Dex.summaryCount(save) <= 2, "the summary count ignores form slots too")
+T.eq(Dex.countOwned(d, "national"), 2, "countOwned (countCaught inside it) counts the same")
+T.eq(Dex.countCaught(d, "kanto"), Dex.countCaught(d, "kanto"), "the Kanto count is steady")
+-- the menus ask these every frame: once a form is marked they make no garbage (scratch tables)
+do
+  for _ = 1, 3 do Dex.countSeen(d, "national"); Dex.countCaught(d, "national"); Dex.summaryCount(save) end
+  collectgarbage("stop")
+  local before = collectgarbage("count")
+  for _ = 1, 200 do
+    Dex.countSeen(d, "national"); Dex.countCaught(d, "national"); Dex.countOwned(d, "national")
+    Dex.summaryCount(save)
+  end
+  local grew = collectgarbage("count") - before
+  collectgarbage("restart")
+  T.check(grew < 64, ("800 counts with forms marked make no garbage to speak of (%.1f KB)"):format(grew))
+  T.eq(Dex.countCaught(d, "national"), 2, "and still count 2 afterwards")
+  T.check(d.caught[1105] ~= nil, "the real Dex keeps its form slots")
+end
 
 T.finish("national_dex_gen3 forms")

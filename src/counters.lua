@@ -13,7 +13,11 @@
 -- ("battle.damage_dealt"), and a recoil move's recoil is a fixed share of that: a quarter
 -- for the Take Down family (ROM effect 48), a third for Volt Tackle's (198), at least 1.
 -- Rock Head takes none. Moves come from "battle.move_used", steps from "world.stepped".
--- The totals live on the party Pokemon itself, so they are saved with it.
+-- The totals live on the party Pokemon itself, so they are saved with it. A Gen 3 battle works
+-- on shallow copies of the party (PartyView.fromSession) and copies back only a fixed list of
+-- fields when it ends, so the battle's events write the totals through to the party Pokemon
+-- of the session (`keep`): the copy keeps them for the end-of-battle evolution scan, the
+-- session's for the save, a Rare Candy and the next battle.
 --
 -- The end-of-battle evolution scan only looks at Pokemon that gained a level, so a Pokemon
 -- whose counter is met is marked for it (Battle._mergeLeveledSet), at the moment it is met
@@ -69,6 +73,30 @@ function Counters.install(mod, needs)
     end
   end
 
+  -- the session's own party Pokemon behind a battle copy (the same table outside a battle, or
+  -- in a test that hands the party in whole); nil when it cannot be told
+  local function sessionMon(index, copy)
+    local session = mod.game and mod.game.session
+    if type(session) ~= "table" then
+      local okR, Runtime = pcall(require, "src.core.game3.runtime")
+      session = okR and type(Runtime) == "table" and Runtime.getSession and Runtime.getSession() or nil
+    end
+    local party = type(session) == "table" and session.party or nil
+    local m = type(party) == "table" and party[index] or nil
+    if type(m) ~= "table" then return nil end
+    if m == copy then return m end
+    if m.personality ~= nil and m.personality == copy.personality and m.otId == copy.otId then return m end
+    return nil
+  end
+
+  -- puts a battle copy's totals on the session's own Pokemon too (one moveUses table for both)
+  local function keep(index, copy)
+    local real = sessionMon(index, copy)
+    if not real or real == copy then return end
+    real.recoilTaken = copy.recoilTaken
+    if type(copy.moveUses) == "table" then real.moveUses = copy.moveUses end
+  end
+
   -- the party Pokemon behind a battler of ours, with the need its species has
   local function ours(ev)
     local user, st = ev and ev.user, ev and ev.battle
@@ -90,6 +118,7 @@ function Counters.install(mod, needs)
     if recoil == 0 then return end
     if Pokemon.abilityId and Pokemon.abilityId(slot, tonumber(mon.personality) or 0) == ROCK_HEAD then return end
     mon.recoilTaken = (tonumber(mon.recoilTaken) or 0) + recoil
+    keep(index, mon)
     if Counters.met(mon, need) then mark(index) end
   end)
 
@@ -103,6 +132,7 @@ function Counters.install(mod, needs)
     if not counted then return end
     mon.moveUses = type(mon.moveUses) == "table" and mon.moveUses or {}
     mon.moveUses[num] = (tonumber(mon.moveUses[num]) or 0) + 1
+    keep(index, mon)
     if Counters.met(mon, need) then mark(index) end
   end)
 

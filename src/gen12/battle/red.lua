@@ -201,7 +201,7 @@ function RedA:effectiveness(typeName, b)
 end
 -- "physical" / "special" (Red: by the move's own category, else its type's)
 function RedA:category(move)
-  local by = self.core.moveCategory and self.core.moveCategory(move)
+  local by = self.core.moveCategory and self.core.moveCategory(move, self.battle)
   if by then return by end
   local c = move.category or self.TypeChart.category(move.type)
   return c == "special" and "special" or "physical"
@@ -934,7 +934,7 @@ function Red.installSeams(mod, deps)
       return 0, { crit = false, typeMult = 0 }
     end
     -- physical / special by the move (option move_split): Red reads the move's own category
-    local by = core.moveCategory and core.moveCategory(c.move)
+    local by = core.moveCategory and core.moveCategory(c.move, c.battle)
     if by and c.move.category ~= by then
       local m = {}
       for k, v in pairs(c.move) do m[k] = v end

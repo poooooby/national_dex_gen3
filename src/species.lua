@@ -329,15 +329,48 @@ end
 -- PokéAPI item slug (e.g. "oval-stone") -> the item's number in the running
 -- game, or nil
 -- when no registered item matches it -- YET. Matched by normalized id/name
--- against the item registry FRESH ON EVERY CALL, never a snapshot, so an
--- item any mod adds -- loaded before this one or after it, this session or
--- a later one -- is found the moment it exists. Evolution params are item
--- numbers; src/fixups.lua calls this on every apply() (game.ready and every
--- reload) rather than once at load time for exactly this reason.
+-- against the item registry, so an item any mod adds -- loaded before this one
+-- or after it -- is found the moment it exists. While mods load that is a
+-- fresh scan on every call. The engine freezes every registry before it emits
+-- "mods.loaded" (Loader: "content is frozen after load"), so from then on the
+-- answer cannot change for this mod instance: Species.freeze(mod), called on
+-- mods.loaded, makes later calls read one lookup table built from a single
+-- scan, with exactly the answers the scan gives (an exact id first, else the
+-- first display name). A party screen asks this for every slot, every frame,
+-- with a stone selected; a vending machine once per item it sells.
+local frozen = setmetatable({}, { __mode = "k" })   -- mod -> { byKey, byName } | {}
+
+function Species.freeze(mod)
+  if type(mod) == "table" and not frozen[mod] then frozen[mod] = {} end
+end
+
+local function buildMemo(memo, items)
+  local byKey, byName = {}, {}
+  for _, id in ipairs(ids(items)) do
+    local record = get(items, id)
+    if type(record) == "table" then
+      local k = normalize(id)
+      if byKey[k] == nil then byKey[k] = tonumber(record.index) or false end
+      if record.name then
+        local n = normalize(record.name)
+        if byName[n] == nil then byName[n] = tonumber(record.index) or false end
+      end
+    end
+  end
+  memo.byKey, memo.byName = byKey, byName
+end
+
 function Species.itemIndex(mod)
   return function(slug)
     if not (slug and mod.content.items) then return nil end
     local key = normalize(slug)
+    local memo = frozen[mod]
+    if memo then
+      if not memo.byKey then buildMemo(memo, mod.content.items) end
+      local exact = memo.byKey[key]
+      if exact ~= nil then return exact or nil end
+      return memo.byName[key] or nil
+    end
     local byName
     for _, id in ipairs(ids(mod.content.items)) do
       local record = get(mod.content.items, id)

@@ -288,10 +288,7 @@ end
 -- every queued chip, where the UI canvas went: map = WoobleView's uiMap (banded: rows above its
 -- split moved up: row 66 in singles, 58 in doubles, which the layout keeps chips off), or the
 -- Renderer's own UI blits (blits[i] = { bx, by, sx, sy, x, y, w, h })
-function StatHints.drawQueue(map, blits, nBlits)
-  if queued == 0 then return end
-  local G = love.graphics
-  G.push("all")
+local function drawQueued(G, map, blits, nBlits)
   G.origin()
   G.setShader()
   G.setBlendMode("alpha", "alphamultiply")
@@ -301,7 +298,7 @@ function StatHints.drawQueue(map, blits, nBlits)
       local q = queue[i]
       local top = map.banded and q.y < map.split
       local b = map.banded and (top and map.topBox or map.lowBox) or map.box
-      G.setScissor(b[1], b[2], b[3], b[4])
+      if type(b) == "table" then G.setScissor(b[1], b[2], b[3], b[4]) else G.setScissor() end
       drawHi(q, map.x, top and map.topY or map.y, map.sx, map.sy)
     end
   else
@@ -311,7 +308,16 @@ function StatHints.drawQueue(map, blits, nBlits)
       for i = 1, queued do drawHi(queue[i], t[1], t[2], t[3], t[4]) end
     end
   end
+end
+-- (the draw runs inside a pcall between the push and the pop: an error mid-draw never leaves the
+-- graphics stack pushed, or its scissor / shader / blend on the HUD drawn after it)
+function StatHints.drawQueue(map, blits, nBlits)
+  if queued == 0 then return end
+  local G = love.graphics
+  G.push("all")
+  local ok, err = pcall(drawQueued, G, map, blits, nBlits)
   G.pop()
+  if not ok then error(err, 0) end
 end
 
 -- ------- where the chips go
@@ -469,22 +475,32 @@ function StatHints.install(opts)
   Healthbox.__ndxStatHints = state
 
   -- the Renderer's own blits of the UI canvas this frame (where window-resolution chips go when
-  -- WoobleView has not placed the UI): a process-wide note on the Renderer, read by StatHints.hud
+  -- WoobleView has not placed the UI), read by StatHints.hud. The Renderer outlives a game switch
+  -- (Healthbox does not): its one wrap calls a hub that every install points at its own note, so
+  -- a later Gen 3 session's chips are placed by that session's blits
   local okR, Renderer = pcall(require, "src.render.Renderer")
   local blits, nBlits = {}, 0
   for i = 1, 4 do blits[i] = { 0, 0, 1, 1, 0, 0, 0, 0 } end
-  if okR and type(Renderer) == "table" and type(Renderer.blitCanvas) == "function"
-    and not Renderer.__ndxStatHintsBlit then
-    local blitCanvas = Renderer.blitCanvas
-    Renderer.__ndxStatHintsBlit = true
-    Renderer.blitCanvas = function(self, canvas, sx, sy, zl, zsx, zsy, bx, by, boxX, boxY, boxW, boxH, ...)
-      if canvas == self.canvas and nBlits < 4 and queued > 0 then
+  if okR and type(Renderer) == "table" and type(Renderer.blitCanvas) == "function" then
+    local hub = rawget(Renderer, "__ndxStatHintsBlit")
+    if type(hub) ~= "table" then
+      -- (true: an earlier build's wrap, made before the hub; it keeps its own and this one goes on top)
+      hub = {}
+      local blitCanvas = Renderer.blitCanvas
+      Renderer.__ndxStatHintsBlit = hub
+      Renderer.blitCanvas = function(self, canvas, sx, sy, zl, zsx, zsy, bx, by, boxX, boxY, boxW, boxH, ...)
+        local noteBlit = hub.note
+        if noteBlit and canvas == self.canvas then noteBlit(bx, by, sx, sy, boxX, boxY, boxW, boxH) end
+        return blitCanvas(self, canvas, sx, sy, zl, zsx, zsy, bx, by, boxX, boxY, boxW, boxH, ...)
+      end
+    end
+    hub.note = function(bx, by, sx, sy, boxX, boxY, boxW, boxH)
+      if nBlits < 4 and queued > 0 then
         nBlits = nBlits + 1
         local t = blits[nBlits]
         t[1], t[2], t[3], t[4] = bx or 0, by or 0, sx or 1, sy or sx or 1
         t[5], t[6], t[7], t[8] = boxX or 0, boxY or 0, boxW or 0, boxH or 0
       end
-      return blitCanvas(self, canvas, sx, sy, zl, zsx, zsy, bx, by, boxX, boxY, boxW, boxH, ...)
     end
   end
   state.queued = function() return queued end         -- (tests: this frame's queue)

@@ -44,7 +44,13 @@ local api = {
   Layout = {
     textWidth = function(t) return #t * 7 end,
     getContext = function() return { isUltraCompact = false } end,
-    drawBadge = function(x, y, text, o) drawn[#drawn + 1] = { x = x, y = y, text = text, o = o } end,
+    -- (OmniUI reads the options as it draws and keeps nothing: the bridge refills one table per
+    -- kind, so a copy is what this pill was drawn with)
+    drawBadge = function(x, y, text, o)
+      local c = {}
+      for k, v in pairs(o or {}) do c[k] = v end
+      drawn[#drawn + 1] = { x = x, y = y, text = text, o = c }
+    end,
     drawText = function(text, x, y) texts[#texts + 1] = text end,
   },
 }
@@ -212,6 +218,22 @@ T.eq(list(render("enemy", { active = true, species = 130, level = 30 }, 12, 10))
 -- once per OmniUI
 T.check(Omni.install(api, { require = require, colors = TB.COLORS, chips = SH, dynamax = Dx }) and #badges == 2
   and #categories == 1 and #pcBadges == 1, "a second install registers nothing twice")
+-- a game switch in the same run drops the game3 modules (Healthbox with them), never OmniUI's
+-- registries: the next session's install registers nothing again, and its own options are the
+-- ones the cards follow
+do
+  local loaded = package.loaded["src.core.game3.battle.healthbox"]
+  local fresh = { __ndxBadges = { enabled = function() return false end },
+    __ndxStatHints = Healthbox.__ndxStatHints }
+  package.loaded["src.core.game3.battle.healthbox"] = fresh
+  local ok = Omni.install(api, { require = require, colors = TB.COLORS, chips = SH, dynamax = Dx })
+  T.check(ok and #badges == 2 and #categories == 1 and #pcBadges == 1,
+    "after a game switch: still one badge a side, one move-class provider, one PC mark")
+  local after = render("enemy", { active = true, species = 130, level = 30 }, 12, 10)
+  T.eq(list(after), "ATK 3x", "and the new session's Type Badges option (off) is the one the cards follow")
+  package.loaded["src.core.game3.battle.healthbox"] = loaded
+  Omni.install(api, { require = require, colors = TB.COLORS, chips = SH, dynamax = Dx })
+end
 
 -- another generation: nothing
 GV.set("red")

@@ -346,13 +346,12 @@ function Fixups.new(registered, itemIndex, bridges, log, forms)
       end
       return false
     end
-    local function withoutForms(dex)
-      if type(dex) ~= "table" or not hasForm(dex) then return dex end
-      local view = {}
+    -- the view without form slots: fresh tables (a nested call), or the scratch tables below
+    local function fill(dex, view, keptOf)
       for k, v in pairs(dex) do view[k] = v end
       for _, key in ipairs(DEX_KEYS) do
         if type(dex[key]) == "table" then
-          local kept = {}
+          local kept = keptOf and keptOf[key] or {}
           for slot, on in pairs(dex[key]) do
             if not baseSlotOf[tonumber(slot) or -1] then kept[slot] = on end
           end
@@ -361,10 +360,39 @@ function Fixups.new(registered, itemIndex, bridges, log, forms)
       end
       return view
     end
+    local function withoutForms(dex)
+      if type(dex) ~= "table" or not hasForm(dex) then return dex end
+      return fill(dex, {}, nil)
+    end
+    -- The FRLG Pokedex menu asks four counts a frame and the save menu asks too: once a form is
+    -- marked (by mid-game), a copy per call was ~0.5 MB of garbage a frame. The outermost call
+    -- fills scratch tables instead (emptied first, keeping their size); a call made while one is
+    -- running (countOwned is countCaught) takes fresh tables as before. Same counts either way.
+    local scratchView, scratchSave = {}, {}
+    local scratchKept = { seen = {}, caught = {}, owned = {} }
+    local busy = false
+    local function empty(t) for k in pairs(t) do t[k] = nil end end
+    local function scratchFor(dex)
+      empty(scratchView)
+      for _, key in ipairs(DEX_KEYS) do empty(scratchKept[key]) end
+      return fill(dex, scratchView, scratchKept)
+    end
+    local function finish(ok, result)
+      empty(scratchView)
+      empty(scratchSave)
+      busy = false
+      if not ok then error(result, 0) end
+      return result
+    end
     for _, name in ipairs({ "countSeen", "countCaught", "countOwned" }) do
       local original = Dex[name]
       if type(original) == "function" then
-        Dex[name] = function(dex, ...) return original(withoutForms(dex), ...) end
+        Dex[name] = function(dex, ...)
+          if type(dex) ~= "table" or not hasForm(dex) then return original(dex, ...) end
+          if busy then return original(withoutForms(dex), ...) end
+          busy = true
+          return finish(pcall(original, scratchFor(dex), ...))
+        end
       end
     end
     local summary = Dex.summaryCount
@@ -373,11 +401,15 @@ function Fixups.new(registered, itemIndex, bridges, log, forms)
         if type(save) ~= "table" then return summary(save) end
         local dex = type(save.dex) == "table" and save.dex or save.pokedex
         if type(dex) ~= "table" or not hasForm(dex) then return summary(save) end
-        local view = {}
+        local fresh = busy
+        local view = fresh and {} or scratchSave
+        busy = true
         for k, v in pairs(save) do view[k] = v end
-        if type(save.dex) == "table" then view.dex = withoutForms(save.dex)
-        elseif type(save.pokedex) == "table" then view.pokedex = withoutForms(save.pokedex) end
-        return summary(view)
+        local dexView = fresh and withoutForms(dex) or scratchFor(dex)
+        if type(save.dex) == "table" then view.dex = dexView
+        elseif type(save.pokedex) == "table" then view.pokedex = dexView end
+        if fresh then return summary(view) end
+        return finish(pcall(summary, view))
       end
     end
   end

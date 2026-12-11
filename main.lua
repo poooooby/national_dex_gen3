@@ -158,6 +158,9 @@ return function(mod)
   if not (Species and Fixups and Items and ItemArt and CryArt and Shops and Art and ConditionalEvos and Clock and Counters and Breeding and DexPatch and NationalUnlock and DexSync and DexRepeat and Editor and MonAnim and Api) then return end
 
   local read = function(path) return loadSibling(mod, path) end
+  -- the item registry is frozen once mods.loaded is emitted: item lookups by slug read one table
+  -- from then on (src/species.lua Species.itemIndex)
+  mod.events:on("mods.loaded", function() Species.freeze(mod) end)
 
   local payload = Species.loadPayload(read)
   if not payload then
@@ -591,12 +594,17 @@ return function(mod)
       local raw = type(m) == "table" and (m.item or m.heldItem)
       return r ~= nil and raw ~= nil and tonumber(raw) == tonumber(r.index)
     end)
-    -- (one icon source for every item drawn here: ItemArt wraps the Bag once)
+    -- (one icon source for every item drawn here: ItemArt wraps the Bag once. It is asked on every
+    -- item icon drawn, every frame of the Bag or a shop: the three sources each make their pictures
+    -- once and keep them, so they are merged once too)
+    local allIcons
     ItemArt.install(mod, read, function()
+      if allIcons then return allIcons end
       local all = {}
       for k, v in pairs(ExpCandies and ExpCandies.icons() or {}) do all[k] = v end
       if Dynamax then for k, v in pairs(Dynamax.icons()) do all[k] = v end end
       if FormChanges then for k, v in pairs(FormChanges.icons()) do all[k] = v end end
+      allIcons = all
       return all
     end)
     -- a form newer than the sprite packs shows its base's picture until a pack draws it

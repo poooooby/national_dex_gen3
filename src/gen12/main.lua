@@ -340,6 +340,7 @@ return function(mod, loadSibling)
     pictures = Art.installPictures(mod, speciesState)
     if generation == 2 then pcall(Art.installPalettes, mod, require, speciesState) end
     local cries = Art.installCries({ mod = mod, require = require, species = speciesState,
+      idle = loadSibling(mod, "src/cry_idle.lua"),
       packs = { { loadSibling(mod, "data/cries.lua") },
                 { loadSibling(mod, "data/gen12/cries.lua"), "assets/cries/gen12.pak" } },
       log = mod.log })

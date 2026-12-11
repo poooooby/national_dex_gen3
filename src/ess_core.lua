@@ -415,11 +415,21 @@ end
 
 -- a layer: 1 the background plane and the cels behind the enemy, 2 between, 3 in front and the
 -- foreground plane
-function Core.drawLayer(state, st, k)
+local function drawLayerBody(state, st, k)
   if k == 1 then Core.drawPlane(state, st, st.bg) end
   Core.drawCels(state, st, st.cels[k] or EMPTY)
   if k == 3 then Core.drawPlane(state, st, st.fg) end
+end
+-- (a cel that fails to draw mid-way must not leave its tint shader or blend mode on for the rest
+-- of the battle's draw: both are put back before the error goes on)
+function Core.drawLayer(state, st, k)
+  local ok, err = pcall(drawLayerBody, state, st, k)
   love.graphics.setColor(1, 1, 1, 1)
+  if not ok then
+    love.graphics.setShader()
+    love.graphics.setBlendMode("alpha", "alphamultiply")
+    error(err, 0)
+  end
 end
 
 -- ---------- the pack's sounds -------------------------------------------------------------------
@@ -524,12 +534,14 @@ function Core.playSound(state, id, level, rate, suspended)
   return true
 end
 
--- the battle's end: every decoded sound stops and goes
+-- the battle's end: every decoded sound stops and goes, and so does the sound file's string (about
+-- 9 MB; the next battle's warm queue reads it again)
 function Core.dropSounds(state)
   for _, src in pairs(state.sources or {}) do
     if src then pcall(src.stop, src) end
   end
   state.sources = {}
+  state.soundBytes = nil
 end
 
 return Core

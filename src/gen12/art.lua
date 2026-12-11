@@ -79,12 +79,21 @@ function Art.installPictures(mod, species)
 end
 
 -- The cries in one pack file (default assets/cries/cries.pak), by slot:
--- { has(slot), sound(slot) -> SoundData or nil }
-function Art.pack(mod, index, log, file)
+-- { has(slot), sound(slot) -> SoundData or nil, held() }. idle: an src/cry_idle.lua tracker; the
+-- pack's bytes go after a quiet spell and are read again on the next cry not decoded yet.
+function Art.pack(mod, index, log, file, idle)
   file = file or "assets/cries/cries.pak"
   local pak, failed, decodeFailed = nil, false, false
   local cache, order = {}, {}
+  if idle then
+    idle.release = function()
+      local had = pak ~= nil
+      pak = nil
+      return had
+    end
+  end
   local function bytes()
+    if idle then idle.used() end
     if pak or failed then return pak end
     local ok, data = pcall(function() return mod:read(file) end)
     if ok and type(data) == "string" and data:sub(1, 4) == "OggS" then pak = data
@@ -116,7 +125,8 @@ function Art.pack(mod, index, log, file)
     if #order > Art.CACHE_CAP then cache[table.remove(order, 1)] = nil end
     return sd
   end
-  return { has = function(slot) return index[slot] ~= nil end, sound = sound }
+  return { has = function(slot) return index[slot] ~= nil end, sound = sound,
+    held = function() return pak ~= nil end }
 end
 
 -- The process-wide wrap over Sound.playCry; this load's handler plays our species' own cries.
@@ -144,9 +154,12 @@ function Art.installCries(opts)
     end
   end
   -- opts.packs: { { index, file }, ... }; opts.index alone is the one cries.pak
-  local packs = {}
+  local packs, Idle = {}, opts.idle
+  if Idle then Idle.listen(opts.mod, req) end
   for _, p in ipairs(opts.packs or { { opts.index, nil } }) do
-    if type(p[1]) == "table" then packs[#packs + 1] = Art.pack(opts.mod, p[1], opts.log, p[2]) end
+    if type(p[1]) == "table" then
+      packs[#packs + 1] = Art.pack(opts.mod, p[1], opts.log, p[2], Idle and Idle.track(req) or nil)
+    end
   end
   local byId = species.byId
   hook.handler = function(_, sp)

@@ -194,3 +194,9 @@ tests/drivers/illusion_probe.lua
 tests/drivers/abilities_last_probe.lua
 tests/gen12_omni_test.lua
 tests/drivers/gen12_colour_probe.lua
+AUDIT_TODO.md
+tests/item_index_test.lua
+tests/cry_idle_test.lua
+tests/hook_slot_test.lua
+tests/exp_candies_test.lua
+tests/schema_patch_test.lua

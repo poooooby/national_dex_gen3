@@ -323,15 +323,33 @@ function ConditionalEvos.registerMethods(mod, opts)
   -- Two registered items with one name (ours DAWN_STONE 900, PlayNav's ST_DAWN_STONE 409,
   -- both "Dawn Stone"): the engine's item index is by name, lowest number first, so a
   -- record re-written on a reload may carry the other's number. Either one evolves.
+  -- The party screen asks this for every slot, every frame, with a stone selected: once the
+  -- registries are frozen (mods.loaded) the names come from one table built from one scan,
+  -- the same answers the scan gives (the first named item with that number).
+  local frozen, nameOfNum = false, nil
+  if mod.events and mod.events.on then
+    mod.events:on("mods.loaded", function() frozen, nameOfNum = true, nil end)
+  end
   local function itemName(num)
     local items = mod.content and mod.content.items
     num = tonumber(num)
     if not (items and num) then return nil end
+    if frozen and nameOfNum then return nameOfNum[num] end
     local okE, each = pcall(items.each, items)
     if not okE then return nil end
     local list = {}
     if type(each) == "function" then for id in each do list[#list + 1] = id end
     elseif type(each) == "table" then list = each end
+    if frozen then
+      local map = {}
+      for _, id in ipairs(list) do
+        local okG, r = pcall(items.get, items, id)
+        local n = okG and type(r) == "table" and r.name and tonumber(r.index)
+        if n and map[n] == nil then map[n] = (tostring(r.name):upper():gsub("[^A-Z0-9]", "")) end
+      end
+      nameOfNum = map
+      return map[num]
+    end
     for _, id in ipairs(list) do
       local okG, r = pcall(items.get, items, id)
       if okG and type(r) == "table" and tonumber(r.index) == num and r.name then

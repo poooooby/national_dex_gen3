@@ -133,11 +133,15 @@ function SchemaPatch.install(opts)
     return fail("the patched Gen 3 view was not built")
   end
 
+  -- every engine spec is checked before any is swapped: a failure leaves all of them stock
   for _, name in ipairs(REGISTRIES) do
     local spec = Schemas.REGISTRIES[name]
     if type(spec) ~= "table" or type(spec.gen3Write) ~= "function" then
       return fail(name .. ": the engine spec has no gen3 write")
     end
+  end
+  for _, name in ipairs(REGISTRIES) do
+    local spec = Schemas.REGISTRIES[name]
     spec.gen3Write = patched[name]
     -- the loader's registries hold the DERIVED spec (gen3Write copied into `write` before this
     -- mod's entry ran); shapeFor is cached, so it answers that same table

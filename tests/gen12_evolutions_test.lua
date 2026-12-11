@@ -287,6 +287,27 @@ local function gen2(version)
     or "LYCANROC_MIDNIGHT", version .. ": Rockruff at night -> Midnight")
   T.eq(check(rockruff, { timeOfDay = "DAY" }), Clock.isDusk(nil, "device") and "LYCANROC_DUSK" or "LYCANROC",
     version .. ": by day -> Midday")
+  -- a check that carries no time of day (a stone, a Rare Candy) reads Gold's own clock, the one the
+  -- player set, for night as for dusk: the same clock the forms read (src/forms/gen12.lua)
+  do
+    local GameClock = require("src.core.gen2.Clock")
+    local g, put = run.loader.game, nil
+    if type(g) ~= "table" then put = true; run.loader.game = { save = {} }; g = run.loader.game end
+    local hadSave = g.save
+    g.save = type(g.save) == "table" and g.save or {}
+    local rtcWas = g.save.rtc and { startMinute = g.save.rtc.startMinute } or nil
+    local claw = mon("SNEASEL", 20)
+    claw.item = "RAZOR_CLAW"
+    GameClock.setTime(g.save, 22, 0)
+    T.eq(check(claw, {}), "WEAVILE", version .. ": the game's clock at 22:00 is night, whatever the device says")
+    GameClock.setTime(g.save, 12, 0)
+    T.eq(check(claw, {}), nil, version .. ": and at 12:00 it is day")
+    GameClock.setTime(g.save, 19, 30)
+    T.eq(check(mon("ROCKRUFF", 25), {}), "LYCANROC_DUSK", version .. ": 19:30 on the game's clock is dusk")
+    if rtcWas then g.save.rtc.startMinute = rtcWas.startMinute else g.save.rtc = nil end
+    g.save = hadSave
+    if put then run.loader.game = nil end
+  end
   T.eq(check(mon("COMBEE", 21, lowDvs(0, 0))), "VESPIQUEN", version .. ": a female Combee")
   T.eq(check(mon("COMBEE", 21, lowDvs(15, 15))), nil, version .. ": a male one never")
   local aipom = mon("AIPOM", 32)

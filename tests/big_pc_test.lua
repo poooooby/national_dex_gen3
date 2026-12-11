@@ -107,6 +107,33 @@ T.eq(#live.storage.boxes, 40, "turned on again: 40 boxes")
 T.check(live.storage.boxes[30].mons[1] == mon, "box 30's Pokemon is back")
 T.eq(live.storage.currentBox, 30, "and so is the current box")
 
+-- the same through the Mod Manager: its option event, on the running session
+local Runtime = require("src.core.game3.runtime")
+local hadSession = Runtime.session
+local played = { storage = Storage.new(), modData = {} }
+played.storage.boxes[20].mons[2] = mon
+played.storage.boxes[20].name = "RAIDS"
+played.storage.currentBox = 20
+Runtime.session = played
+local function changed(on)
+  setOption(on)
+  run.loader.events:emit("mod.options_changed", { mod = "national_dex_gen3", key = "big_pc", value = on })
+end
+changed(false)
+T.eq(Storage.TOTAL_BOXES_COUNT, 14, "the option event turns it off: 14 boxes")
+T.eq(#played.storage.boxes, 14, "the running PC shrinks to 14")
+T.eq(played.storage.currentBox, 1, "on a box that exists")
+local kept = played.modData.national_dex_gen3 and played.modData.national_dex_gen3.pc
+T.check(kept and kept.boxes[20] and kept.boxes[20].mons[2] == mon, "box 20 waits in the save data")
+run.loader.events:emit("mod.options_changed", { mod = "other_mod", key = "big_pc", value = true })
+T.eq(#played.storage.boxes, 14, "another mod's option of the same name changes nothing")
+changed(true)
+T.eq(Storage.TOTAL_BOXES_COUNT, 40, "and on again: 40 boxes")
+T.check(played.storage.boxes[20].mons[2] == mon, "box 20's Pokemon is back")
+T.eq(played.storage.boxes[20].name, "RAIDS", "with its name")
+T.eq(played.storage.currentBox, 20, "and the current box is box 20 again")
+Runtime.session = hadSession
+
 -- caught Pokemon spill into boxes past 14
 BigPc.setCount(Storage, true)
 local full = Storage.new()

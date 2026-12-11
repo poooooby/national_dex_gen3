@@ -14,8 +14,10 @@
 -- boxes carry the badges as always). Gen 3 only: the renders check the running generation.
 --
 -- OmniUI loads after this mod (priority 100), so this is installed on game.ready, and its registries
--- outlive a game switch: one badge per OmniUI (Healthbox.__ndxOmni, keyed by its register function),
--- whose render asks the hub, so a later install's options and modules are the ones used.
+-- outlive a game switch: one badge per OmniUI (the hub GameVersion.__ndxOmni3, keyed by its register
+-- function), whose render asks the hub, so a later install's options and modules are the ones used.
+-- (The hub lives on GameVersion, which a game switch keeps: the game3 modules, Healthbox among
+-- them, are dropped when a session ends, and a hub on one registered everything again.)
 local Omni = {}
 
 Omni.TAB_ID = "woobledex_dynamax"
@@ -93,15 +95,16 @@ function Omni.install(api, opts)
   local require = opts.require
   local okH, Healthbox = pcall(require, "src.core.game3.battle.healthbox")
   if not (okH and type(Healthbox) == "table") then return false end
-  local hub = Healthbox.__ndxOmni
+  local okGV, GV = pcall(require, "src.core.GameVersion")
+  local home = (okGV and type(GV) == "table") and GV or Healthbox
+  local hub = rawget(home, "__ndxOmni3")
   if not hub then
     hub = { registered = setmetatable({}, { __mode = "k" }) }
-    Healthbox.__ndxOmni = hub
+    rawset(home, "__ndxOmni3", hub)
   end
 
   local Layout = api.Layout
   local SH = opts.chips
-  local okGV, GV = pcall(require, "src.core.GameVersion")
   local function gen3()
     if not (okGV and GV and GV.generation) then return true end
     local ok, g = pcall(GV.generation)
@@ -216,17 +219,22 @@ function Omni.install(api, opts)
     return n
   end
 
+  -- (drawn every frame on each card: the badges' options are two tables filled in place, never
+  -- made per pill; OmniUI's drawBadge and its themes only read them)
   local drawTheme
+  local GREEN, RED, NOC = { 0.3, 0.8, 0.4, 1 }, { 0.9, 0.3, 0.3, 1 }, {}
+  local typeOpts = { font = "tiny", height = Omni.H, width = 0, textColor = WHITE }
+  local chipOpts = { font = "tiny", height = Omni.H, width = 0 }
   local function place(i, x, y)
     local it = items[i]
-    local C = drawTheme and (drawTheme.colors or drawTheme) or {}
+    local C = drawTheme and (drawTheme.colors or drawTheme) or NOC
     if it.kind == "type" then
-      Layout.drawBadge(x, y, it.text, { font = "tiny", height = Omni.H, width = it.w,
-        color = fills[it.type], textColor = WHITE, borderColor = rims[it.type] })
+      typeOpts.width, typeOpts.color, typeOpts.borderColor = it.w, fills[it.type], rims[it.type]
+      Layout.drawBadge(x, y, it.text, typeOpts)
     else
-      local ink = it.up and (C.hpGreen or { 0.3, 0.8, 0.4, 1 }) or (C.hpRed or { 0.9, 0.3, 0.3, 1 })
-      Layout.drawBadge(x, y, it.text, { font = "tiny", height = Omni.H, width = it.w,
-        color = C.surfaceHigh or C.surface, textColor = ink, borderColor = ink })
+      local ink = it.up and (C.hpGreen or GREEN) or (C.hpRed or RED)
+      chipOpts.width, chipOpts.color, chipOpts.textColor, chipOpts.borderColor = it.w, C.surfaceHigh or C.surface, ink, ink
+      Layout.drawBadge(x, y, it.text, chipOpts)
     end
   end
 
@@ -354,49 +362,81 @@ function Omni.install(api, opts)
     return s
   end
   if Dx and type(api.registerSummaryTab) == "function" then
+    -- (drawn every frame while the tab is up: the text options are filled in place and each line is
+    -- worked out once per value)
+    local GAUGE_ON, GAUGE_OFF = { 0.9, 0.3, 0.3, 1 }, { 0.3, 0.3, 0.3, 1 }
+    local headline = { font = "headline", color = WHITE, bold = true }
+    local bodyBold = { font = "body", color = WHITE, bold = true }
+    local body = { font = "body", color = WHITE }
+    local caption = { font = "caption", color = WHITE }
+    local yesOpts, noOpts = { kind = "good", font = "tiny" }, { kind = "ghost", font = "tiny" }
+    local levelLines, multLines, gmaxLines = {}, {}, { [true] = {}, [false] = {} }
+    local function levelLine(level, max)
+      local key = level * 100 + max
+      local s = levelLines[key]
+      if not s then s = ("DYNAMAX LEVEL  %d / %d"):format(level, max); levelLines[key] = s end
+      return s
+    end
+    local function multLine(level)
+      local s = multLines[level]
+      if not s then
+        local mult = ("%.2f"):format(Dx.hpMult(level)):gsub("0+$", ""):gsub("%.$", "")
+        s = "HP while Dynamaxed: x" .. mult
+        multLines[level] = s
+      end
+      return s
+    end
+    local function gmaxLine(move, has)
+      local t = gmaxLines[has and true or false]
+      local s = t[move]
+      if not s then
+        local name = gmaxName(move)
+        s = has and ("Gigantamaxes, with " .. name .. ".") or ("Max Soup would let it use " .. name .. ".")
+        t[move] = s
+      end
+      return s
+    end
     hub.tab = function(game, mon, rx, ry, rw, rh, theme)
-      local C = type(theme) == "table" and (theme.colors or theme) or {}
+      local C = type(theme) == "table" and (theme.colors or theme) or NOC
       local heading, dim = C.heading or WHITE, C.textDim or C.text or WHITE
+      headline.color, bodyBold.color, body.color, caption.color = heading, heading, dim, dim
       local x, y = rx + 24, ry + 18
-      Layout.drawText("DYNAMAX", x, y, { font = "headline", color = heading, bold = true })
+      Layout.drawText("DYNAMAX", x, y, headline)
       y = y + 34
       local raw = type(mon) == "table" and (mon.raw or mon) or nil
       if not gen3() or type(raw) ~= "table" then
-        Layout.drawText("Dynamax is part of FireRed to Emerald.", x, y, { font = "caption", color = dim })
+        Layout.drawText("Dynamax is part of FireRed to Emerald.", x, y, caption)
         return
       end
       if not Dx.canDynamax(raw) then
-        Layout.drawText("This Pokemon can't Dynamax.", x, y, { font = "body", color = dim })
+        Layout.drawText("This Pokemon can't Dynamax.", x, y, body)
         return
       end
       local level = Dx.level(raw)
       local max = (Dx.data and Dx.data.MAX_LEVEL) or 10
-      Layout.drawText(("DYNAMAX LEVEL  %d / %d"):format(level, max), x, y, { font = "body", color = heading, bold = true })
+      Layout.drawText(levelLine(level, max), x, y, bodyBold)
       y = y + 24
       -- the gauge: one segment a level
       local segW = math.max(6, math.floor((math.min(rw - 48, 320) - (max - 1) * 3) / max))
       for i = 1, max do
         local on = i <= level
-        local col = on and (C.hpRed or { 0.9, 0.3, 0.3, 1 }) or (C.surfaceHigh or C.surface or { 0.3, 0.3, 0.3, 1 })
+        local col = on and (C.hpRed or GAUGE_ON) or (C.surfaceHigh or C.surface or GAUGE_OFF)
         love.graphics.setColor(col[1], col[2], col[3], col[4] or 1)
         love.graphics.rectangle("fill", x + (i - 1) * (segW + 3), y, segW, 10, 2, 2)
       end
       y = y + 22
-      local mult = ("%.2f"):format(Dx.hpMult(level)):gsub("0+$", ""):gsub("%.$", "")
-      Layout.drawText("HP while Dynamaxed: x" .. mult, x, y, { font = "caption", color = dim })
+      Layout.drawText(multLine(level), x, y, caption)
       y = y + 30
       local move = Dx.gmaxMoveOf(raw)
       if not move then
-        Layout.drawText("No Gigantamax form.", x, y, { font = "body", color = dim })
+        Layout.drawText("No Gigantamax form.", x, y, body)
         return
       end
       local has = Dx.hasFactor(raw)
-      Layout.drawText("G-MAX FACTOR", x, y, { font = "body", color = heading, bold = true })
-      Layout.drawBadge(x + 140, y - 1, has and "YES" or "NO", { kind = has and "good" or "ghost", font = "tiny" })
+      Layout.drawText("G-MAX FACTOR", x, y, bodyBold)
+      Layout.drawBadge(x + 140, y - 1, has and "YES" or "NO", has and yesOpts or noOpts)
       y = y + 26
-      local name = gmaxName(move)
-      Layout.drawText(has and ("Gigantamaxes, with " .. name .. ".") or ("Max Soup would let it use " .. name .. "."),
-        x, y, { font = "caption", color = dim })
+      Layout.drawText(gmaxLine(move, has), x, y, caption)
     end
     api.registerSummaryTab({ id = Omni.TAB_ID, label = "DYNAMAX",
       draw = function(...) local t = hub.tab; if t then return t(...) end end })
@@ -405,11 +445,11 @@ function Omni.install(api, opts)
   -- ------- the PC: the G-MAX mark on the selected Pokemon's picture (its frame starts 16 in from the
   -- panel's left and ends 8 above the name's line, 124 tall: renderers/StorageRenderer.lua)
   if Dx and type(api.registerStorageBadge) == "function" then
+    local gmaxOpts = { font = "tiny", height = Omni.H, color = Omni.GMAX_FILL, textColor = WHITE, borderColor = Omni.GMAX_RIM }
     hub.pcMark = function(mon, rightX, infoY, rightW, bodyH, theme)
       local raw = type(mon) == "table" and (mon.raw or mon) or nil
       if not gen3() or type(raw) ~= "table" or mon.isEgg or not Dx.canGigantamax(raw) then return end
-      Layout.drawBadge(rightX + 16 + Omni.PC_INSET, infoY - 8 - Omni.PC_FRAME + Omni.PC_INSET, "G-MAX",
-        { font = "tiny", height = Omni.H, color = Omni.GMAX_FILL, textColor = WHITE, borderColor = Omni.GMAX_RIM })
+      Layout.drawBadge(rightX + 16 + Omni.PC_INSET, infoY - 8 - Omni.PC_FRAME + Omni.PC_INSET, "G-MAX", gmaxOpts)
     end
     if not hub.registered[api.registerStorageBadge] then
       hub.registered[api.registerStorageBadge] = true

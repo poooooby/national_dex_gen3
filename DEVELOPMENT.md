@@ -2326,3 +2326,46 @@ left on FireRed to Emerald.
 - Writing Lua through a Bash heredoc into Python: this shell turns `\\` into `\` even in a quoted
   heredoc, so a Lua `"\n"` written that way becomes a real line break. Write such scripts with an
   editor (or the Write tool) and check the result with `luajit -bl`.
+
+## Audit fixes (2026-12-10)
+
+The Critical and High findings of AUDIT_TODO.md, fixed and each checked with its test failing
+without the fix.
+
+- **Counters on battle copies** (`src/counters.lua`): the Gen 3 battle works on shallow copies of
+  the party (`PartyView.fromSession`) and `Party.applyBattleFields` copies back a fixed field list
+  that has none of ours. `keep(index, copy)` writes `recoilTaken` and shares `moveUses` with the
+  session's party mon (`sessionMon`: same table, or same `personality` + `otId`). Test:
+  `tests/counters_test.lua` (Primeape and Basculin through PartyView over two battles).
+- **Link battles** (`src/gen12/mech/split.lua`, `src/gen12/modern_rules.lua`): `split.isLink(battle)`
+  (Red `kind == "link"`, Gold `linkBattle`) turns Move Split and Modern Rules off for the battle;
+  the link fingerprint covers mod id@version, not options. Test: `tests/gen12_mech_test.lua`.
+- **Item lookups after the freeze** (`Species.freeze`, `src/species.lua`; `ConditionalEvos`'
+  `itemName`): from `mods.loaded` the registries are frozen (Loader emits it after freezing), so
+  `Species.itemIndex` answers from a memo built in one pass (first id / name wins, as the scan
+  did). Before it, the live scan. Test: `tests/item_index_test.lua [game]` (same answers, 0 walks).
+- **Dex counts** (`src/fixups.lua` `installFormDex`): the count wraps fill scratch views instead
+  of building three tables per call (`busy` falls back to fresh tables when nested). Test: the
+  garbage check in `tests/forms_test.lua`.
+- **Stat Hints** (`src/stat_hints.lua`): the Renderer wrap is a hub (`Renderer.__ndxStatHintsBlit`)
+  whose `note` each install replaces, so a second load after a game switch places chips again;
+  `drawQueue` runs under `push("all")` / `pcall` / `pop()`. `Core.drawLayer` (ess) and the RSE
+  FORMS page restore the graphics state on an error the same way.
+- **OmniUI** (`src/omni.lua`): the hub lives on GameVersion (`__ndxOmni3`), which survives the
+  session flush that drops Healthbox, so a game switch never registers twice; the badge, chip and
+  Dynamax tab options are built once (OmniUI's themes only read them).
+- **Gold's clock** (`src/gen12/evolutions.lua`, `src/forms/gen12.lua`): with Clock Source on the
+  game, the evolution check reads `GameClock.hour(save)` and hands it to
+  `Palettes.clockDaytime(hour)` (no argument means the host clock); dusk is game hour 19. Forms
+  re-check night on `mod.options_changed` for `clock_source`. Test: `tests/gen12_evolutions_test.lua`.
+- **Memory** (`src/cry_idle.lua`): a mod reads a file whole (no ranged reads), so a cry pack (about
+  10 MB) lets its bytes go after `Idle.SECONDS` (180) with no cry needing them; the decoded cries
+  stay cached. Trackers sit in a weak set on GameVersion and any load's `map.entered` sweeps them,
+  so a Gen 1/2 pack held by `Sound.__ndxGen12Cry` after a switch to Gen 3 goes too.
+  `Core.dropSounds` drops the ess sound file's string at the battle's end. Not measured on
+  Android yet. Test: `tests/cry_idle_test.lua`.
+- **New tests for untested paths**: `tests/hook_slot_test.lua` (against the engine's Hooks chain,
+  then nothing per frame held after game.ready), `tests/exp_candies_test.lua [game]`,
+  `tests/schema_patch_test.lua [game]`, and the Bigger PC option event in `tests/big_pc_test.lua`.
+  The schema patch test found `SchemaPatch.install` could leave the pokemon write patched when a
+  later spec had no write; it now checks every spec before swapping any.

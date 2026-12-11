@@ -34,6 +34,11 @@ function ModernRules.critStage(battler, move)
   return stage
 end
 
+-- a link battle: Red's kind "link" (src/link/LinkBattle.lua), Gold's linkBattle (LinkBattle2)
+function ModernRules.isLink(battle)
+  return type(battle) == "table" and (battle.kind == "link" or battle.linkBattle == true)
+end
+
 -- opts: { mod, require, option = fn(key) -> value, mech = fn() -> { core, adapter, deps } | nil }
 function ModernRules.install(opts)
   local mod = opts.mod
@@ -52,7 +57,9 @@ function ModernRules.install(opts)
 
   mod.events:on("battle.started", function(ev)
     local battle = ev and ev.battle
-    if not battle then return end
+    -- a link battle keeps the ruleset both players agreed on: the link fingerprint does not cover
+    -- options, so one player's Modern Rules would desync the two games
+    if not battle or ModernRules.isLink(battle) then return end
     local rulesets = battle.data and battle.data.rulesets
     local ours = rulesets and rulesets[ModernRules.ID]
     if on() and ours then
@@ -62,7 +69,7 @@ function ModernRules.install(opts)
   end)
 
   mod.hooks:wrap("battle.damage", function(nextFn, c)
-    if not (c and c.battle and c.move and on()) then return nextFn(c) end
+    if not (c and c.battle and c.move and on()) or ModernRules.isLink(c.battle) then return nextFn(c) end
     local o = c.opts
     if (c.move.power or 0) == 0 or (o and (o.forceCrit == false or o.typeless)) then return nextFn(c) end
     local crit = o and o.forceCrit == true or nil         -- an always-critical move

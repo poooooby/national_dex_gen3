@@ -11,9 +11,16 @@ return function(core, opts)
     local ok, v = pcall(opts.option, "move_split")
     return ok and v == true
   end
-  -- "physical" / "special" by the move, or nil (by its type, the game's way)
-  function core.moveCategory(m)
-    if not (m and on()) then return nil end
+  -- a link battle (Red's kind "link", Gold's linkBattle): both players' games must work out the
+  -- same damage and the link fingerprint does not cover options, so links keep the game's split
+  -- (as src/move_split.lua does on FireRed to Emerald)
+  function core.isLink(battle)
+    return type(battle) == "table" and (battle.kind == "link" or battle.linkBattle == true)
+  end
+  -- "physical" / "special" by the move, or nil (by its type, the game's way); `battle` (optional)
+  -- keeps the game's way in a link battle
+  function core.moveCategory(m, battle)
+    if not (m and on()) or core.isLink(battle) then return nil end
     local c = split[m.id]
     if c == "p" then return "physical" elseif c == "s" then return "special" end
     return nil

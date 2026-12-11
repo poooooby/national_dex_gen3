@@ -65,6 +65,47 @@ T.eq(Evolution.levelTarget(young, {}), nil, "not below level 35")
 st.playerParty = party
 Battle._leveledUp = nil
 
+-- ------- the battle works on copies of the party (PartyView.fromSession) and copies back only a
+-- fixed list of fields: the counts must reach the session's own Pokemon all the same
+
+do
+  local PartyView = require("src.core.game3.battle.party_view")
+  local Party = require("src.core.game3.party")
+  local realApe = { species = slot("PRIMEAPE"), level = 40, personality = 1234, otId = 77,
+    moves = { RAGE_FIST, 99 } }
+  local realBas = { species = slot("BASCULIN_WHITE_STRIPED"), level = 30, personality = 4321, otId = 77,
+    moves = { 36 } }
+  run.loader.game = { session = { party = { realApe, realBas } } }
+  local function battle()
+    local copies = PartyView.fromSession(run.loader.game.session.party)
+    T.check(copies[1] ~= realApe, "the battle's party is a copy")
+    local bst = { playerParty = copies }
+    for _ = 1, 10 do
+      emit("battle.move_used", { battle = bst, user = { side = "player", partyIndex = 1 },
+        moveNum = RAGE_FIST, isCalled = false })
+    end
+    for _ = 1, 5 do
+      emit("battle.damage_dealt", { battle = bst, user = { side = "player", partyIndex = 2 },
+        move = { effect = 48 }, damage = 40 })
+    end
+    -- what the engine copies back when the battle ends (battle_bridge writeback)
+    for i, mon in ipairs(run.loader.game.session.party) do
+      Party.applyBattleFields(mon, { hp = copies[i].hp, level = copies[i].level })
+    end
+  end
+  battle()
+  T.eq((realApe.moveUses and realApe.moveUses[RAGE_FIST]), 10,
+    "a battle's Rage Fist uses reach the session's Primeape")
+  T.eq(realBas.recoilTaken, 50, "a battle's recoil reaches the session's Basculin (5 x 40 / 4)")
+  battle()
+  T.eq(realApe.moveUses and realApe.moveUses[RAGE_FIST], 20, "and add up over two battles")
+  T.eq(realBas.recoilTaken, 100, "recoil adds up over two battles")
+  T.eq(Evolution.levelTarget(realApe, {}), slot("ANNIHILAPE"),
+    "so Primeape evolves after 20 uses spread over two battles")
+  run.loader.game = nil
+  Battle._leveledUp = nil
+end
+
 -- ------- 1000 steps as the lead (Pawmo, Bramblin, Rellor)
 
 local pawmo = { species = slot("PAWMO"), level = 20, personality = 0 }

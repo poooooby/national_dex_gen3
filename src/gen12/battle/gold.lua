@@ -183,7 +183,7 @@ function GoldA:effectiveness(typeName, b)
   return self.Damage.typeMultiplier(t, self.battle:battlerTypes(b), self.battle:matchupsAgainst(b))
 end
 function GoldA:category(move)
-  local by = self.core.moveCategory and self.core.moveCategory(move)
+  local by = self.core.moveCategory and self.core.moveCategory(move, self.battle)
   if by then return by end
   local chart = self.battle.data.type_chart
   return self.Damage.isPhysical(move.type, chart and chart.types) and "physical" or "special"
@@ -572,7 +572,7 @@ function Gold.installSeams(mod, deps)
     over(c.target, o.defender, { defense = "defense", spDef = "specialDefense" })
     -- physical / special by the move (option move_split): Gold picks by type, so the class's
     -- stats go where the type's formula looks
-    local by = core.moveCategory and core.moveCategory(c.move)
+    local by = core.moveCategory and core.moveCategory(c.move, c.battle)
     if by and o.attacker and o.defender then
       local typePhysical = A.Damage.isPhysical(o.moveType or c.move.type, o.types)
       if (by == "physical") ~= typePhysical then

@@ -47,6 +47,25 @@ All notable changes to this mod are documented here, in
   it was sent out (Red); now it comes out as itself and changes in front of you.
 - **Booster Energy says "Quark Drive"** for a Quark Drive Pokémon on Red to Crystal, not
   "Protosynthesis".
+- **Annihilape and Basculegion can be reached on FireRed to Emerald.** Primeape's Rage Fist uses
+  and Basculin's recoil damage were counted during a battle and then forgotten when it ended, so
+  neither ever evolved. They now carry over from battle to battle.
+- **Link battles on Red to Crystal no longer fall out of step** when the two players have Move Split
+  or Modern Rules set differently: both are left out of link battles, which follow the cartridge's
+  rules on both sides.
+- **Time-of-day evolutions on Gold, Silver and Crystal follow the game's clock** when Clock Source
+  is set to the game: a Sneasel holding a Razor Claw evolves at night on the game's clock, whatever
+  the time on your device, and dusk is the game's 7 p.m. Night-time forms change back as soon as
+  you switch the setting.
+- **Smoother menus and battles**: the party screen and the Pokédex no longer stutter from counting
+  forms, an evolution check no longer looks through every item each time, and OmniUI's battle cards
+  and Dynamax tab do much less work each frame.
+- **Stat Hints and OmniUI after switching games**: the multipliers are placed and drawn once again
+  after you go from one game to another in the same session (they could vanish or show twice), and
+  a drawing error in Stat Hints, the battle animations or the FORMS page can no longer leave the
+  screen in the wrong colours or clipped.
+- **Less memory held**: the cries and the battle animations' sounds are let go when they have not
+  been needed for a while (about 20 MB), and read again the next time.
 
 ## [1.23.2] - 2026-12-10
 

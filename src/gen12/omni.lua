@@ -134,17 +134,22 @@ function Omni12.install(api, opts)
     return n
   end
 
+  -- (drawn every frame on each card: the badges' options are two tables filled in place, never
+  -- made per pill; OmniUI's drawBadge and its themes only read them)
   local drawTheme
+  local GREEN, RED, NOC = { 0.3, 0.8, 0.4, 1 }, { 0.9, 0.3, 0.3, 1 }, {}
+  local typeOpts = { font = "tiny", height = L.H, width = 0, textColor = WHITE }
+  local chipOpts = { font = "tiny", height = L.H, width = 0 }
   local function place(i, x, y)
     local it = items[i]
-    local C = drawTheme and (drawTheme.colors or drawTheme) or {}
+    local C = drawTheme and (drawTheme.colors or drawTheme) or NOC
     if it.kind == "type" then
-      Layout.drawBadge(x, y, it.text, { font = "tiny", height = L.H, width = it.w,
-        color = fills[it.type], textColor = WHITE, borderColor = rims[it.type] })
+      typeOpts.width, typeOpts.color, typeOpts.borderColor = it.w, fills[it.type], rims[it.type]
+      Layout.drawBadge(x, y, it.text, typeOpts)
     else
-      local ink = it.up and (C.hpGreen or { 0.3, 0.8, 0.4, 1 }) or (C.hpRed or { 0.9, 0.3, 0.3, 1 })
-      Layout.drawBadge(x, y, it.text, { font = "tiny", height = L.H, width = it.w,
-        color = C.surfaceHigh or C.surface, textColor = ink, borderColor = ink })
+      local ink = it.up and (C.hpGreen or GREEN) or (C.hpRed or RED)
+      chipOpts.width, chipOpts.color, chipOpts.textColor, chipOpts.borderColor = it.w, C.surfaceHigh or C.surface, ink, ink
+      Layout.drawBadge(x, y, it.text, chipOpts)
     end
   end
 
@@ -178,7 +183,18 @@ function Omni12.install(api, opts)
     end
   end
 
-  -- ------- a move's PHYSICAL / SPECIAL, as the running battle has it
+  -- ------- a move's PHYSICAL / SPECIAL, as the running battle has it (OmniUI asks for every move it
+  -- draws, every frame: the engine modules are looked up once)
+  local engineMods = {}
+  local function engine(name)
+    local m = engineMods[name]
+    if m == nil then
+      local ok, r = pcall(require, name)
+      m = ok and type(r) == "table" and r or false
+      engineMods[name] = m
+    end
+    return m or nil
+  end
   local function category(moveId, moveDef, game)
     if not here() then return nil end
     game = game or opts.game()
@@ -191,12 +207,12 @@ function Omni12.install(api, opts)
     local by = core and core.moveCategory and core.moveCategory(move)
     if not by then
       if gen == 1 then
-        local okT, TypeChart = pcall(require, "src.battle.TypeChart")
-        local c = move.category or (okT and TypeChart and TypeChart.category and TypeChart.category(move.type))
+        local TypeChart = engine("src.battle.TypeChart")
+        local c = move.category or (TypeChart and TypeChart.category and TypeChart.category(move.type))
         by = c == "special" and "special" or "physical"
       else
-        local okD, Damage = pcall(require, "src.battle.gen2.Damage")
-        if not (okD and Damage and Damage.isPhysical) then return nil end
+        local Damage = engine("src.battle.gen2.Damage")
+        if not (Damage and Damage.isPhysical) then return nil end
         local chart = game.data.type_chart
         local okP, physical = pcall(Damage.isPhysical, move.type, chart and chart.types)
         if not okP then return nil end

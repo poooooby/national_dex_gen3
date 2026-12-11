@@ -340,27 +340,31 @@ function Evolutions.install(opts)
       end
     end
     local night
-    -- (Clock Source: Gold's own clock, or the device's; Red has none and always asks the device)
+    -- (Clock Source: Gold's own clock, or the device's; Red has none and always asks the device.
+    -- Gold's own: the hour of the clock the player set, read once, for night as for dusk, and the
+    -- same day / night the forms use (src/forms/gen12.lua G.isNight): the game's NITE)
     local device = gen ~= 2 or (opts.clockSource and opts.clockSource() == "device")
+    local hour
+    if not device then
+      local okC, GameClock = pcall(req, "src.core.gen2.Clock")
+      local g = opts.mod and opts.mod.game
+      local okH, h = pcall(function() return okC and GameClock and g and g.save and GameClock.hour(g.save) end)
+      hour = okH and tonumber(h) or nil
+    end
     local tod = not device and opt.timeOfDay or nil
     if not tod and not device then
       -- Gold's own clock when the check carries none (a stone's use)
       local okP, Palettes = pcall(req, "src.world.gen2.Palettes")
       if okP and type(Palettes) == "table" and Palettes.clockDaytime then
-        local okD, now = pcall(Palettes.clockDaytime)
+        local okD, now = pcall(Palettes.clockDaytime, hour)
         if okD then tod = now end
       end
     end
     if tod then night = tod == "NITE" or tod == "NITE_F"
     else night = Clock.isNight(nil, "device") end
     local dusk = Clock.isDusk(nil, "device")
-    if not device then
-      -- (Gold's hour for dusk, 19:00-20:00 as on Gen 3)
-      local okC, GameClock = pcall(req, "src.core.gen2.Clock")
-      local g = opts.mod and opts.mod.game
-      local okH, hour = pcall(function() return okC and GameClock and g and g.save and GameClock.hour(g.save) end)
-      if okH and tonumber(hour) then dusk = tonumber(hour) == 19 end
-    end
+    -- (Gold's hour for dusk, 19:00-20:00 as on Gen 3)
+    if hour then dusk = hour == 19 end
     local bag = Evolutions.bag(mon, false) or {}
     local stats = mon.stats or {}
     return {

@@ -5,8 +5,10 @@
 -- this mod has no cry for falls through to the original untouched.
 --
 -- assets/cries/cries.pak holds every Ogg back to back and data/cries.lua
--- says where each sits (tools/build_cries.py). The pak is read once, on the
--- first new-species cry; a cry is sliced out, decoded, and kept (bounded).
+-- says where each sits (tools/build_cries.py). The pak is read on the first
+-- new-species cry; a cry is sliced out, decoded, and kept (bounded). The pak's
+-- bytes go after a quiet spell and are read again on the next new cry
+-- (src/cry_idle.lua).
 -- Not reproduced from the original: the cart's pitch/pan modes and the
 -- music duck while a cry plays.
 
@@ -19,7 +21,18 @@ local function loadPack(mod, load)
   local index = load("data/cries.lua")
   if type(index) ~= "table" then return nil end
   local pak, failed
+  local Idle = load("src/cry_idle.lua")
+  local idle = type(Idle) == "table" and Idle.track(require) or nil
+  if idle then
+    idle.release = function()
+      local had = pak ~= nil
+      pak = nil
+      return had
+    end
+    Idle.listen(mod, require)
+  end
   local function bytes()
+    if idle then idle.used() end
     if pak then return pak end
     if failed then return nil end
     local ok, data = pcall(function() return mod:read("assets/cries/cries.pak") end)
@@ -57,7 +70,8 @@ local function loadPack(mod, load)
     if #order > CACHE_CAP then cache[table.remove(order, 1)] = nil end
     return sd
   end
-  return { sound = sound, has = function(slot) return index[slot] ~= nil end }
+  return { sound = sound, has = function(slot) return index[slot] ~= nil end,
+    held = function() return pak ~= nil end }
 end
 
 -- Installs over Audio.playCry. Safe to repeat. Returns true when wrapped.

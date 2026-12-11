@@ -337,8 +337,9 @@ local function installRse(st, require)
   Pokedex.draw = function(s, ...)
     local out = original(s, ...)
     if type(s) == "table" and s.nationalDexForms and s.page == (Pokedex.PAGE or {}).INFO then
+      -- (the push and the pop outside the pcall: an error mid-draw still pops)
+      love.graphics.push("all")
       local ok, err = pcall(function()
-        love.graphics.push("all")
         love.graphics.setColor(EDGE[1], EDGE[2], EDGE[3], 1)
         love.graphics.rectangle("fill", 0, 16, 240, 144)
         love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], 1)
@@ -351,8 +352,8 @@ local function installRse(st, require)
         DexForms.drawGrid(s.nationalDexForms, { x = 4, y = 38, w = 232, h = 118 },
           Pokedex.__nationalDexFormsState.artFor, RSE_TEXT, require, Pokedex.__nationalDexFormsState.hints,
           Pokedex.__nationalDexFormsState.shortHints)
-        love.graphics.pop()
       end)
+      love.graphics.pop()
       if not ok then
         s.nationalDexForms = nil
         if s.fn == "nationalDexForms" then s.fn = "infoInput" end
