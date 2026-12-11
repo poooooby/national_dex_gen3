@@ -12,3 +12,5 @@ __pycache__/
 # Claude Code skills and settings (local only)
 /.claude/
 docs/plans/
+# the 2026-12-10 audit's open items (local only; the full list is in commit 71e7c54)
+AUDIT_TODO.md

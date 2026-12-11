@@ -2329,7 +2329,8 @@ left on FireRed to Emerald.
 
 ## Audit fixes (2026-12-10)
 
-The Critical and High findings of AUDIT_TODO.md, fixed and each checked with its test failing
+The Critical and High findings of the 2026-12-10 audit (AUDIT_TODO.md, as committed in
+71e7c54; the open Medium and Low items are kept locally, not in the repo), fixed and each checked with its test failing
 without the fix.
 
 - **Counters on battle copies** (`src/counters.lua`): the Gen 3 battle works on shallow copies of
