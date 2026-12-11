@@ -18,7 +18,10 @@ local MoveRules = {}
 MoveRules._rules = {}                             -- move number -> rule name (install fills it)
 -- fn(ad, user, target, how) -> true when an ability move must fail (src/abilities_more.lua sets it)
 MoveRules.abilityGuard = nil
-MoveRules._hits = {}                              -- move number -> hit count (true: 2-5)
+-- src/abilities.lua's module (foesOf / partnerOf): install's opts.abilities, else
+-- src/abilities_more.lua hands it over
+MoveRules.abilities = nil
+MoveRules._hits = {}                             -- move number -> hit count (true: 2-5)
 MoveRules._formWeight = {}                        -- form slot -> hectograms
 MoveRules._formIds = {}                           -- form slot -> its id (TAUROS_PALDEA_AQUA_BREED)
 MoveRules._neverMiss = {}                         -- move number -> true: a move that never misses (accuracy 0)
@@ -606,10 +609,11 @@ local function statOf(b, k)
   return tonumber(over and over[k]) or tonumber(monOf(b)[k]) or 0
 end
 
+-- b's standing partner (nil in a single battle): src/abilities.lua's (MoveRules.abilities, set
+-- by install's opts.abilities or src/abilities_more.lua)
 local function partnerOf(ad, b)
-  local ok, p = pcall(ad.partnerOf, ad, b)
-  if ok and p and p ~= b and ad:hp(p) > 0 then return p end
-  return nil
+  local RA = MoveRules.abilities
+  return RA and RA.partnerOf(ad, b) or nil
 end
 
 local function genderOf(b)
@@ -627,8 +631,12 @@ local function eatBerry(ad, b)
   local item = itemOf(b)
   if not (okH and item ~= 0) then return end
   local H = HeldItems.HOLD
-  local he, param = HeldItems.of(b, "residual", ad._st)
-  he, param = tonumber(he) or 0, tonumber(param) or 0
+  -- the move makes it eat: Unnerve does not stop it (src/abilities_more.lua's HeldItems.of wrap
+  -- asks MoveRules._forceEat); Klutz and Magic Room still keep the Berry's effect quiet
+  MoveRules._forceEat = true
+  local okOf, he, param = pcall(HeldItems.of, b, "residual", ad._st)
+  MoveRules._forceEat = nil
+  he, param = okOf and tonumber(he) or 0, okOf and tonumber(param) or 0
   ad:say(prefixed(ad, b) .. " ate its\n" .. itemName(item) .. "!")
   consume(ad, b)
   local maxHp, hp = ad:maxHp(b), ad:hp(b)
@@ -672,6 +680,35 @@ local function eatBerry(ad, b)
   end
 end
 MoveRules.eatBerry = eatBerry
+
+-- An item that decides its holder's form (data/form_changes.lua's `held` changes) never changes
+-- hands with a Pokemon of that species, as in the games: Bestow fails. By the item's slug -> the
+-- species' National number; the sets by their slug's ending
+local FORM_ITEM = { ["griseous-orb"] = 487, ["griseous-core"] = 487, ["adamant-crystal"] = 483,
+  ["lustrous-globe"] = 484, ["rusted-sword"] = 888, ["rusted-shield"] = 889 }
+local FORM_ITEM_SET = { { "%-plate$", 493 }, { "%-drive$", 649 }, { "%-memory$", 773 }, { "%-mask$", 1017 } }
+local function formItemDex(item)
+  local okH, HeldItems = pcall(require, "src.core.game3.battle.held_items")
+  local hub = okH and type(HeldItems) == "table" and rawget(HeldItems, "__ndxHeldHub")
+  local row = hub and hub.env and hub.env.byIndex and hub.env.byIndex[item]
+  local slug = type(row) == "table" and row.slug
+  if type(slug) ~= "string" then return nil end
+  if FORM_ITEM[slug] then return FORM_ITEM[slug] end
+  for _, s in ipairs(FORM_ITEM_SET) do if slug:find(s[1]) then return s[2] end end
+  return nil
+end
+local function nationalOf(b)
+  local okP, P = pcall(require, "src.core.game3.pokemon")
+  local sp = tonumber(monOf(b).species)
+  if not (okP and sp and P.national) then return nil end
+  local ok, n = pcall(P.national, sp)
+  return ok and tonumber(n) or nil
+end
+-- true when `item` can't go from `a` to `b` (either is the species the item decides the form of)
+local function formBound(item, a, b)
+  local dex = formItemDex(item)
+  return dex ~= nil and (nationalOf(a) == dex or nationalOf(b) == dex)
+end
 
 -- the status moves with a rule of their own (effect byte 250)
 local function statusRule(rule, ad, user, target, M)
@@ -890,14 +927,14 @@ local function statusRule(rule, ad, user, target, M)
       consume(ad, user)
       changeStats(ad, user, { "defense" }, 2, { user = true, certain = true })
     elseif rule == "BESTOW" then
-      -- the user's item goes to a foe holding none (not Mail, the Enigma Berry, through a
-      -- substitute or a knocked-off user). A foe's gift to your Pokemon lasts the battle only: the
-      -- cart keeps the battler's item on its party Pokemon (Secondary.persistItem) only for one of
-      -- yours that gives, or a foe that takes
+      -- the user's item goes to a foe holding none (not Mail, the Enigma Berry, an item that
+      -- decides the user's or the foe's form, through a substitute or a knocked-off user). A foe's
+      -- gift to your Pokemon lasts the battle only: the cart keeps the battler's item on its party
+      -- Pokemon (Secondary.persistItem) only for one of yours that gives, or a foe that takes
       local item = tonumber(user.item) or 0
       local mail = okS and Secondary.isMail and Secondary.isMail(item)
       if not foe or item == 0 or item == 175 or mail or (tonumber(foe.item) or 0) ~= 0
-          or (foe.substituteHP or 0) > 0 or user.expKnockedOff then
+          or (foe.substituteHP or 0) > 0 or user.expKnockedOff or formBound(item, user, foe) then
         return fail()
       end
       anim()
@@ -1024,9 +1061,10 @@ function MoveRules.hooks(mod)
   end)
 end
 
--- opts: { moves = src/moves.lua's registered rows, require, log }
+-- opts: { moves = src/moves.lua's registered rows, require, log, abilities = RealAbilities (optional) }
 function MoveRules.install(opts)
   local require, log = opts.require, opts.log
+  if type(opts.abilities) == "table" then MoveRules.abilities = opts.abilities end
   local rules, hits, neverMiss, weather = {}, {}, {}, {}
   for _, r in ipairs(opts.moves or {}) do
     if tonumber(r.index) and (WEATHER_ACCURACY[r.id] or WEATHER_CHARGE[r.id] or WEATHER_DAMAGE[r.id]) then

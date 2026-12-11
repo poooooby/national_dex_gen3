@@ -66,6 +66,20 @@ All notable changes to this mod are documented here, in
   screen in the wrong colours or clipped.
 - **Less memory held**: the cries and the battle animations' sounds are let go when they have not
   been needed for a while (about 20 MB), and read again the next time.
+- **Bestow can't hand over an item that decides a Pokémon's form** (a Griseous Orb, a Plate, a
+  Drive, a Memory, the Rusted Sword or Shield and the rest) to or from the Pokémon it belongs to,
+  as in today's games.
+- **Teatime's Berries work even when a foe has Unnerve**, as in today's games.
+- **Me First fails against a foe that is charging a two-turn move**, instead of leaving your
+  Pokémon charging that move itself.
+- **The save editor shows the newer moves' descriptions in Ruby, Sapphire and Emerald's own
+  wording** on those games' saves, not FireRed's.
+- **The first look at the Pokédex's A to Z, weight and height lists no longer stutters**; the order
+  is the same.
+- **Smoother screens**: the Summary and PC with Dynamax marks, the vending machines, the Rotom
+  Catalog and Grooming Clippers pages, the FORMS page, and on Red to Crystal the Summary, the
+  battle boxes and form-change effects all do much less work each frame. Achievements only recount
+  your Pokédex when something in it changed.
 
 ## [1.23.2] - 2026-12-10
 

@@ -52,11 +52,13 @@ return function(core, opts)
     if r and r.effect.kind == k then return r.effect, id end
     return nil
   end
-  -- b's foes: both in a double battle (an adapter with `foes`), else the one
+  -- b's standing foes: both in a double battle (an adapter with `foes`: Gen 3's asks
+  -- src/abilities.lua's), else the one (Red / Gold). A fainted foe is never in it
   local function foesOf(A, b)
     if A.foes then return A:foes(b) end
     local f = A:foe(b)
-    return { f }
+    if f and A:hp(f) > 0 then return { f } end
+    return {}
   end
   local function use(A, b, id)
     A:setItem(b, nil)

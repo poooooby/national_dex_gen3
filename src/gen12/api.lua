@@ -42,7 +42,13 @@ return function(mod, opts)
   local exports = mod.exports
   exports.setDexPeek, exports.moveExtra, exports.moveRule, exports.dynamax = nil, nil, nil, nil
   exports.generation = function() return gen end
-  -- the clock the time-of-day evolutions read: Red has none of its own (the device's hours),
-  -- Gold its own time of day
-  exports.clockSource = function() return gen == 1 and "device" or "game" end
+  -- the clock the time-of-day evolutions read: Red has none of its own (the device's hours);
+  -- Gold to Crystal follow the Clock Source option (opts.clockSource), the game's by default
+  local source = opts.clockSource
+  exports.clockSource = function()
+    if gen == 1 then return "device" end
+    local ok, v = true, "game"
+    if type(source) == "function" then ok, v = pcall(source) end
+    return ok and v == "device" and "device" or "game"
+  end
 end

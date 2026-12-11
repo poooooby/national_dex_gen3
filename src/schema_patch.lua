@@ -94,7 +94,9 @@ function SchemaPatch.install(opts)
   local nr
   src, nr = src:gsub("%f[%w_.]require%(", "__nationalDexRequire(")
   if nr < 1 then return fail("engine source is not the expected one (requires)") end
-  __nationalDexRequire = function(path)
+  -- both helpers reach the copy as locals of its chunk (prepended on its first line, so its line
+  -- numbers stay the engine's), never as globals
+  local function copyRequire(path)
     local okM, m = pcall(require, path)
     if okM then return m end
     if type(path) == "string" and path:match("^src%.core%.gen[12]%.") then
@@ -105,16 +107,17 @@ function SchemaPatch.install(opts)
     end
     error(m, 2)
   end
-  __nationalDexPkgLoaded = function(path)
+  local function copyPkgLoaded(path)
     if type(path) ~= "string" or path == "" then return nil end
     local okM, m = pcall(require, path)
     if okM then return m end
     return nil
   end
 
+  src = "local __nationalDexRequire, __nationalDexPkgLoaded = ...; " .. src
   local chunk, err = load(src, "@" .. PATH)
   if not chunk then return fail("compile: " .. tostring(err)) end
-  local okC, copy = pcall(chunk)
+  local okC, copy = pcall(chunk, copyRequire, copyPkgLoaded)
   if not (okC and type(copy) == "table" and type(copy.REGISTRIES) == "table") then
     return fail("run: " .. tostring(copy))
   end

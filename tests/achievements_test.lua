@@ -117,6 +117,21 @@ local function gen3(version)
   T.check(select(2, progress(ach, "dex_100")), version .. ": 100 species unlock Rising Collector")
   T.check(not select(2, progress(ach, "dex_250")), version .. ": but not the 250")
   T.check(not select(2, progress(ach, "gen10_starter")), version .. ": no Generation X starter yet")
+  -- nothing new in the Pokedex: a map change or a closed screen recounts nothing
+  do
+    local isCaught, isSeen, asked = Dex.isCaught, Dex.isSeen, 0
+    Dex.isCaught = function(...) asked = asked + 1; return isCaught(...) end
+    Dex.isSeen = function(...) asked = asked + 1; return isSeen(...) end
+    run.loader.events:emit("map.entered", {})
+    run.loader.events:emit("screen.popped", {})
+    T.eq(asked, 0, version .. ": a clean Pokedex is not recounted")
+    local seenBefore = progress(ach, "dex_seen")
+    Dex.setSeen(s.dex, P.speciesFromNational(150))
+    run.loader.events:emit("screen.popped", {})
+    T.check(asked > 0, version .. ": a Pokedex mark is (the setSeen wrap marks it)")
+    T.eq(progress(ach, "dex_seen"), seenBefore + 1, version .. ": and the new sighting counts")
+    Dex.isCaught, Dex.isSeen = isCaught, isSeen
+  end
   local before = progress(ach, "dex_complete")
   Dex.setCaught(s.dex, P.speciesFromNational(1029))
   run.loader.events:emit("pokemon.caught", {})

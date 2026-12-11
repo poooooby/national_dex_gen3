@@ -71,6 +71,37 @@ local function machineSells(run, data, which, id)
   return false
 end
 
+-- a newer load of the process-wide wraps' handlers (a game switch, the save editor), on a mod
+-- whose event bus is only this function's: gone once it returns (src/gen12/art.lua's cry hub,
+-- src/gen12/battle/red.lua's mechanics hubs). handlers(gen): what the hubs answer now.
+local function handlers(gen)
+  local h = { cry = require("src.core.Sound").__ndxGen12Cry.handler }
+  if gen == 1 then
+    h.gate = require("src.battle.StatusRegistry").__ndxMech.gate
+    h.endTurn = require("src.battle.BattleState").__ndxMech.endTurn
+    h.skip = require("src.battle.BattleState").__ndxRecoil.skip
+    h.afterSeed = require("src.battle.Status").__ndxMech.afterSeed
+  end
+  return h
+end
+-- -> how many of the hubs answered for the newer load while it was here (none of its handlers
+-- leaves this function)
+local function briefLoad(gen, live)
+  local bus = {}
+  local fake = { events = { on = function(_, _, fn) bus[#bus + 1] = fn end },
+    hooks = { wrap = function() end } }
+  H.module("src/gen12/art.lua").installCries({ mod = fake, require = require, species = { byId = {} } })
+  if gen == 1 then
+    H.module("src/gen12/battle/red.lua").installSeams(fake, { require = require, core = { hooks = {} } })
+  end
+  local n = 0
+  for k, fn in pairs(handlers(gen)) do
+    if fn ~= nil and fn ~= live[k] then n = n + 1 end
+  end
+  bus, fake = nil, nil
+  return n
+end
+
 local function setOption(run, key, value)
   local o = run.loader.modOptions.national_dex_gen3 or {}
   o[key] = value
@@ -210,6 +241,60 @@ for _, version in ipairs(H.versions()) do
   if gen == 2 then T.eq(data.pokemon[cart].eggMoves, beforeEgg, version .. ": and its own egg moves") end
   setOption(run, "modern_moves", true)
   T.eq(data.pokemon[cart][listKey], after, version .. ": on again")
+
+  -- ------- the other switches, through mod.options_changed (as the Mod Manager changes them)
+  do
+    local O = run.loader.exports.national_dex_gen3._options
+    T.check(O and type(O.shown) == "function", version .. ": the option readers are there")
+    local bucket = run.loader.modOptions.national_dex_gen3
+    -- Stat Hints: the switch the chips read every frame (read once, again on a change)
+    local BS = require(gen == 1 and "src.battle.BattleState" or "src.ui.gen2.BattleState")
+    local hs = BS.__ndxStatHints and BS.__ndxStatHints.state
+    local function hintsOn() local ok, v = pcall(hs.enabled); return ok and v end
+    T.check(hs and hintsOn() == true, version .. ": Stat Hints on")
+    bucket.stat_hints = false                      -- (no event: the frames keep the read value)
+    T.eq(hs and hintsOn(), true, version .. ": Stat Hints' switch is not read again every frame")
+    Runtime.emit("mod.options_changed", { mod = "national_dex_gen3", key = "stat_hints", value = false })
+    T.eq(hs and hintsOn(), false, version .. ": Stat Hints off through mod.options_changed")
+    setOption(run, "stat_hints", true)
+    T.eq(hs and hintsOn(), true, version .. ": and on again")
+    -- Day & Night (Red / Blue / Yellow): its cached switch
+    if gen == 1 then
+      T.eq(O.shown("day_night"), true, version .. ": Day & Night on")
+      setOption(run, "day_night", false)
+      T.eq(O.shown("day_night"), false, version .. ": Day & Night off through mod.options_changed")
+      setOption(run, "day_night", true)
+      T.eq(O.shown("day_night"), true, version .. ": and on again")
+      -- Modern Rules: a battle takes the hidden ruleset only while it is on
+      local MR = run.loader.exports.national_dex_gen3._modernRules
+      local ours = MR and data.rulesets and data.rulesets[MR.ID]
+      local function started()
+        local b = { data = data, ruleset = "GAME", kind = "wild" }
+        Runtime.emit("battle.started", { battle = b })
+        return b.ruleset
+      end
+      T.check(ours ~= nil and started() == ours, version .. ": Modern Rules: a battle takes its ruleset")
+      setOption(run, "modern_rules", false)
+      T.eq(started(), "GAME", version .. ": Modern Rules off through mod.options_changed: the game's own")
+      setOption(run, "modern_rules", true)
+      T.check(started() == ours, version .. ": and on again")
+    end
+    -- Move Split: physical / special by the move
+    local mech = run.loader.exports.national_dex_gen3._mech
+    local core = mech and mech.core
+    local punch = data.moves.FIRE_PUNCH
+    T.check(core and core.moveCategory and core.moveCategory(punch) == nil,
+      version .. ": Move Split off: Fire Punch by its type")
+    setOption(run, "move_split", true)
+    T.eq(core and core.moveCategory(punch), "physical", version .. ": Move Split on through mod.options_changed")
+    setOption(run, "move_split", false)
+    T.eq(core and core.moveCategory(punch), nil, version .. ": and off again")
+    -- Clock Source
+    setOption(run, "clock_source", "device")
+    T.eq(O.clockSource(), "device", version .. ": Clock Source: the device through mod.options_changed")
+    setOption(run, "clock_source", "game")
+    T.eq(O.clockSource(), "game", version .. ": and the game's clock again")
+  end
 
   -- ------- Day & Night (the shared renderer hub)
   local okR, Renderer = pcall(require, "src.render.Renderer")
@@ -545,7 +630,73 @@ for _, version in ipairs(H.versions()) do
   T.check(Boxes[field] == 40 and pcSave.boxes[20] == box20 and pcSave.currentBox == 20,
     version .. ": on: box 20 back")
 
+  -- ------- Gold palettes: one answer per species, not five tables a frame
+  if gen == 2 then
+    local Palettes = require("src.world.gen2.Palettes")
+    love.image = love.image or {}
+    local was = love.image.newImageData
+    love.image.newImageData = function()
+      return { mapPixel = function(_, fn)
+        for i = 1, 20 do
+          if i <= 10 then fn(0, 0, 0.4, 0.6, 1.0, 1) else fn(0, 0, 0.1, 0.2, 0.5, 1) end
+        end
+      end }
+    end
+    local a = Palettes.monColors(data.gen2Palettes or {}, "LUCARIO", false)
+    local b = Palettes.monColors(data.gen2Palettes or {}, "LUCARIO", false)
+    love.image.newImageData = was
+    T.check(a and #a == 4 and a[1][1] == 255 and a[4][1] == 0 and a[2][3] == 255,
+      version .. ": a newer species' four colours (white, its two, black)")
+    T.check(a ~= nil and a == b, version .. ": the same rows each time (worked out once)")
+  end
+
+  -- ------- the process-wide hubs hold a load weakly: a newer load answers while it is here, and
+  -- once it is gone the load before answers again (nothing keeps the gone one alive)
+  do
+    local live = handlers(gen)
+    local n = briefLoad(gen, live)
+    T.eq(n, gen == 1 and 5 or 1, version .. ": a newer load's handlers answer while it is here")
+    collectgarbage("collect"); collectgarbage("collect")
+    local back, total = 0, 0
+    for k, fn in pairs(handlers(gen)) do
+      total = total + 1
+      if fn == live[k] then back = back + 1 end
+    end
+    T.eq(back, total, version .. ": once it is gone, this load's again (" .. back .. "/" .. total .. ")")
+  end
+
   run.release()
+
+  -- ------- Register Owned and the achievements (with Recomp Achievements beside, when it is here):
+  -- the Pokedex marked on opening, with no event of its own, counts at the next map change
+  local ACH = "mods/recomp_achievements"
+  local f = io.open(ACH .. "/manifest.json", "r")
+  if f then
+    f:close()
+    local both = H.load(version, { ACH })
+    T.eq(#both.errors, 0, version .. ": loads beside Recomp Achievements")
+    local ach = both.loader.exports.recomp_achievements
+    local owned = gen == 1 and "owned" or "caught"
+    local save = { version = version, pokedex = { seen = {}, owned = {}, caught = {} }, party = {}, modData = {} }
+    local g = { data = both.data, save = save }
+    both.loader.game = g
+    both.loader.modOptions.national_dex_gen3 = { register_owned = true }
+    both.loader.events:emit("game.ready", { game = g })
+    both.loader.events:emit("save.loaded", { save = save })
+    local function caught()
+      local r = ach.get("mod:national_dex_gen3:dex_complete")
+      return r and r.progress
+    end
+    T.eq(caught(), 0, version .. ": achievements: a new save at 0")
+    save.party = { Mon.new(both.data, "LUCARIO", 30) }
+    both.loader.events:emit("map.entered", {})
+    T.eq(caught(), 0, version .. ": a Pokemon in the party alone is not caught")
+    pcall(require(gen == 1 and "src.ui.PokedexMenu" or "src.ui.gen2.PokedexMenu").new, g, {})
+    T.check(save.pokedex[owned].LUCARIO, version .. ": Register Owned marks it on opening the Pokedex")
+    both.loader.events:emit("map.entered", {})
+    T.eq(caught(), 1, version .. ": and the next map change counts it")
+    both.release()
+  end
 end
 
 T.finish("national_dex_gen3 Gen 1/2 extras")

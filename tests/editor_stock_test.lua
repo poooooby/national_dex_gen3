@@ -1,9 +1,11 @@
--- Standalone: luajit mods/national_dex_gen3/tests/editor_stock_test.lua (from the gen1recomp
--- root; needs Pokemon FireRed imported under firered/ and the stock tools/save-editor).
+-- Standalone: luajit mods/national_dex_gen3/tests/editor_stock_test.lua [game] (from the gen1recomp
+-- root; needs that cart imported, FireRed by default, and the stock tools/save-editor).
 --
 -- The save editor loads mods without starting a game (src/editor.lua). Loaded the way the stock
 -- editor loads them (Data:load, Gen.bindGame3Data, then the mod loader), every species and form
 -- this mod registers must be in the editor's species list, with its own slot, name and moves.
+-- On any cart the newer moves' summary texts are that cart's (the editor sets the save's version
+-- before it loads mods); the rest is checked on FireRed only.
 package.path = "./?.lua;./?/init.lua;./tools/save-editor/?.lua;./tools/save-editor/panels/?.lua;"
   .. package.path
 local ok, Gen = pcall(require, "Gen")
@@ -11,8 +13,9 @@ if not ok then print("skipped: the save editor is not in this checkout") os.exit
 
 local T = require("tests.modkit")
 love = love or require("tests.love_stub")
+local GAME = arg[1] or "firered"
 local CacheBlob = require("src.import.CacheBlob")
-local function path(rel) return "firered/" .. rel end
+local function path(rel) return GAME .. "/" .. rel end
 local reader = {
   read = function(_, rel)
     local f = io.open(path(rel), "rb")
@@ -27,11 +30,11 @@ local reader = {
   end,
 }
 if not reader:exists("data/generated/gba/pokemon/names.lua") then
-  print("skipped: FireRed is not imported")
+  print("skipped: " .. GAME .. " is not imported")
   os.exit(0)
 end
 
-require("src.core.GameVersion").set("firered")
+require("src.core.GameVersion").set(GAME)
 local Dataset = require("src.core.game3.dataset")
 Dataset.cache = function() return reader end
 local Data = require("src.core.Data")
@@ -58,6 +61,28 @@ package.loaded["App"] = { getState = function() return session end }
 local run = T.sdk.loadMods({ "mods/national_dex_gen3" }, { data = Data, generation = 3 })
 SaveData.loadOptions, SaveData.saveOptions = loadOptions, saveOptions
 T.eq(#run.errors, 0, "the mod loads in the editor (" .. tostring(run.errors[1]) .. ")")
+
+-- the newer moves' summary texts are the save's cart's: FireRed / LeafGreen's 4-line box, Ruby /
+-- Sapphire / Emerald's 2-line one (main.lua gameFamily)
+do
+  local frlg = GAME == "firered" or GAME == "leafgreen"
+  local SummaryData = require("src.core.game3.summary_data")
+  local checked = 0
+  for _, r in ipairs(dofile("mods/national_dex_gen3/data/moves.lua")) do
+    if r.frlg and r.rse and r.frlg ~= r.rse and checked < 3 then
+      checked = checked + 1
+      T.eq(SummaryData.moveDescription(r.index, r.name), frlg and r.frlg or r.rse,
+        r.id .. "'s summary text is " .. GAME .. "'s")
+    end
+  end
+  T.check(checked > 0, "a new move with two texts was checked")
+end
+if GAME ~= "firered" then
+  T.check(Data.pokemon.TURTWIG ~= nil, "the mod took the save editor for its host")
+  run.release()
+  T.finish("national_dex_gen3 stock save editor (" .. GAME .. ")")
+  return
+end
 
 for _, id in ipairs({ "TURTWIG", "ABOMASNOW", "PECHARUNT" }) do
   local row = Data.pokemon[id]

@@ -122,5 +122,14 @@ setOption(true)
 T.eq(#P.learnset(clefairy), onceCount, "turning it on twice merges once")
 T.check(mergedRight(clefairy, cartList, 35), "and the same list")
 
+-- an option that reads as nothing at all (no schema defined, nothing stored) means on, as on Red to
+-- Crystal: the option's default
+setOption(false)
+local schema = run.loader.optionSchemas.national_dex_gen3
+run.loader.optionSchemas.national_dex_gen3 = nil
+setOption(nil)
+T.eq(knowsAt(clefairy, MOONBLAST), 44, "an unreadable Modern Moves option counts as on")
+run.loader.optionSchemas.national_dex_gen3 = schema
+
 run.release()
 T.finish("national_dex_gen3 modern moves (" .. GAME .. ")")

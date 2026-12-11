@@ -23,6 +23,27 @@ function Summary.install(opts)
     local id = Tr.ability(data, mon)
     return id and core.abilityName(id) or nil
   end
+  -- the screens draw every frame: what they print is worked out once per value (no string, table
+  -- or closure made a frame)
+  local spdText = {}                     -- Sp. Def -> "%3d"
+  local function spdOf(n)
+    local s = spdText[n]
+    if not s then s = ("%3d"):format(n); spdText[n] = s end
+    return s
+  end
+  local splits = {}                      -- a long ability name -> { first line, rest } (Gold)
+  local function splitOf(name)
+    local s = splits[name]
+    if not s then
+      s = { name, false }
+      if #name > 9 then
+        local cut = name:sub(1, 10):match("^.*() ")
+        if cut and cut > 1 then s[1], s[2] = name:sub(1, cut - 1), name:sub(cut + 1) end
+      end
+      splits[name] = s
+    end
+    return s[1], s[2] or nil
+  end
 
   if gen == 1 then
     local SummaryMenu = require("src.ui.SummaryMenu")
@@ -84,6 +105,8 @@ function Summary.install(opts)
       end
     end
     hub.on = true
+    -- its form's line, if any: hub.note is set later (src/gen12/main.lua, once the form changes are in)
+    local function noteOf(mon, short) return hub.note and hub.note(mon, short) end
     -- the first page: SPECIAL is the Sp. Atk now, and a shiny Pokemon has a star under its picture
     hub.relabel = function(self)
       local g = love.graphics
@@ -119,11 +142,11 @@ function Summary.install(opts)
       local spd = core.traits and core.traits.spDef and core.traits.spDef(mon, data)
       if spd then
         Font.draw(Strings("SP.DEF"), 8, 124)
-        Font.draw(("%3d"):format(spd), 72, 124)
+        Font.draw(spdOf(spd), 72, 124)
       end
       if gender then Font.draw(gender == "F" and "♀" or "♂", 144, 72) end
       -- (its form: "5 DAYS LEFT", "WITH RESHIRAM"; src/forms/core.lua F.noteText)
-      local okN, note = pcall(function() return hub.note and hub.note(mon) end)
+      local okN, note = pcall(noteOf, mon)
       if okN and note then Font.draw(note, 8, 136) end
     end
     return hub
@@ -143,6 +166,7 @@ function Summary.install(opts)
     end
   end
   hub.on = true
+  local function noteOf(mon, short) return hub.note and hub.note(mon, short) end
   hub.drawInfo = function(self)
     local party = self.party
     local mon = self.mon or (party and party[self.index or 1])
@@ -151,16 +175,11 @@ function Summary.install(opts)
     if not (mon and data and mon.species) or mon.isEgg then return end
     love.graphics.setColor(0, 0, 0, 1)
     -- (its form's line takes the last row: the nature and ability move up one, under the OT)
-    local okN, note = pcall(function() return hub.note and hub.note(mon, true) end)
+    local okN, note = pcall(noteOf, mon, true)
     note = okN and note or nil
     local y = note and 112 or 120
     Font.draw(natureOf(mon) or "-", 0, y)
-    local name = abilityOf(data, mon) or "-"
-    local first, rest = name, nil
-    if #name > 9 then
-      local cut = name:sub(1, 10):match("^.*() ")
-      if cut and cut > 1 then first, rest = name:sub(1, cut - 1), name:sub(cut + 1) end
-    end
+    local first, rest = splitOf(abilityOf(data, mon) or "-")
     Font.draw(first, 0, y + 8)
     if rest then Font.draw(rest, 8, y + 16) end
     if note then Font.draw(note, 0, 136) end

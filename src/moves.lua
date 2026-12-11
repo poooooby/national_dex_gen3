@@ -75,15 +75,24 @@ function NewMoves.install(opts)
   end
 
   local okS, SummaryData = pcall(require, "src.core.game3.summary_data")
-  if okS and type(SummaryData) == "table" and type(SummaryData.moveDescription) == "function"
-      and not SummaryData.__nationalDexMoves then
-    SummaryData.__nationalDexMoves = true
-    local orig = SummaryData.moveDescription
-    SummaryData.moveDescription = function(moveId, moveName, ...)
-      local r = NewMoves._byIndex[tonumber(moveId) or -1]
-      if r then return (opts.family == "frlg" and r.frlg or r.rse) or r.frlg or "---" end
-      return orig(moveId, moveName, ...)
+  -- one wrap per SummaryData; it reads a hub every install refreshes, so a later load (another
+  -- game, or the save editor then a game) gets its own rows and its own family's texts
+  if okS and type(SummaryData) == "table" and type(SummaryData.moveDescription) == "function" then
+    local hub = rawget(SummaryData, "__ndxMovesHub")
+    if not hub then
+      hub = {}
+      SummaryData.__ndxMovesHub = hub
+      if not SummaryData.__nationalDexMoves then
+        SummaryData.__nationalDexMoves = true
+        local orig = SummaryData.moveDescription
+        SummaryData.moveDescription = function(moveId, moveName, ...)
+          local r = hub.byIndex and hub.byIndex[tonumber(moveId) or -1]
+          if r then return (hub.family == "frlg" and r.frlg or r.rse) or r.frlg or "---" end
+          return orig(moveId, moveName, ...)
+        end
+      end
     end
+    hub.byIndex, hub.family = byIndex, opts.family
   end
 
   -- contest rows (Ruby/Sapphire/Emerald), in whichever cached table is handed out

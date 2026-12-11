@@ -57,7 +57,13 @@ for _, version in ipairs(H.versions()) do
   T.eq(back and back.evolvesFrom and back.evolvesFrom.id, cart, version .. ": and back")
 
   T.eq(type(api.setArtProvider), "function", version .. ": setArtProvider")
-  T.eq(api.clockSource(), gen == 1 and "device" or "game", version .. ": clockSource")
+  -- (set both ways: an unset option reads the player's own options.lua)
+  local hadOptions = run.loader.modOptions.national_dex_gen3
+  run.loader.modOptions.national_dex_gen3 = { clock_source = "game" }
+  T.eq(api.clockSource(), gen == 1 and "device" or "game", version .. ": clockSource (Red: always the device)")
+  run.loader.modOptions.national_dex_gen3 = { clock_source = "device" }
+  T.eq(api.clockSource(), "device", version .. ": clockSource follows the Clock Source option")
+  run.loader.modOptions.national_dex_gen3 = hadOptions
   T.check(api.setDexPeek == nil and api.moveExtra == nil and api.moveRule == nil and api.dynamax == nil,
     version .. ": no Gen 3 extras")
   run.release()

@@ -443,11 +443,9 @@ function ConditionalEvos.registerMethods(mod, opts)
       end
     end)
   end
-  ConditionalEvos._cordTrades = cordTrades
   return ok
 end
 
 ConditionalEvos.FRIENDSHIP_DAY, ConditionalEvos.FRIENDSHIP_NIGHT = 2, 3
 ConditionalEvos.FRIENDSHIP_NEEDED = 220   -- the engine's own threshold (evolution.lua)
-ConditionalEvos._heldNumber = heldNumber
 return ConditionalEvos

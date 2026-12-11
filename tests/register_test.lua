@@ -130,6 +130,11 @@ run.loader.events:on("game.ready", function()
   local Moves = require("src.core.game3.battle.moves")
   seenAtDefault.moonblast = Moves.constName and Moves.constName(Moves.numForName("MOONBLAST"))
 end, 0)
+-- the game's own cry, as the wrap below hands it on (no love.audio headless: every cry falls
+-- through to it, so what it is asked for is what plays)
+local Audio = require("src.core.game3.audio")
+local cartCries = {}
+Audio.playCry = function(species) cartCries[#cartCries + 1] = species return true end
 run.loader.events:emit("game.ready", {})
 T.eq(seenAtDefault.max, 1034, "a default-priority game.ready listener sees the National Dex up to #1034")
 T.eq(seenAtDefault.turtwig, 387 + 64, "and Turtwig (#387) at its slot")
@@ -138,6 +143,24 @@ T.eq(seenAtDefault.shengong, 1309, "and Shengong (#1034) at its slot past the fo
 T.eq(seenAtDefault.fairyId, 18, "and the Fairy type is already in Types.ID")
 T.eq(seenAtDefault.sylveonTypes and seenAtDefault.sylveonTypes[1], 18, "and Sylveon is already Fairy-typed")
 T.eq(seenAtDefault.moonblast, "MOONBLAST", "and a new move's name already resolves")
+
+-- ------- cries: a form of a cart species (Hisuian Qwilfish) has none of its own in the pack and
+-- plays its cart base's (CryArt's aliases)
+do
+  local hisui = api.slotOf("QWILFISH_HISUI")
+  local qwilfish = P.speciesFromNational(211)
+  T.check(hisui ~= nil and hisui >= 1090, "QWILFISH_HISUI has a form slot")
+  T.check(qwilfish ~= nil and qwilfish < 412, "Qwilfish (#211) is the cart's own species")
+  cartCries = {}
+  Audio.playCry(hisui)
+  T.eq(cartCries[1], qwilfish, "Hisuian Qwilfish plays the cart Qwilfish's cry")
+  cartCries = {}
+  Audio.playCry(qwilfish)
+  T.eq(cartCries[1], qwilfish, "and the cart Qwilfish its own")
+  cartCries = {}
+  Audio.playCry(api.slotOf("TURTWIG"))
+  T.eq(cartCries[1], api.slotOf("TURTWIG"), "a species of ours is not aliased (its cry is in the pack)")
+end
 
 -- Safari Zone flee rate (the registry has no field for it): given when a Safari battle starts
 -- (Fixups.installSafariFlee wraps Rules.safari.newState), the band of FireRed's own Safari table by

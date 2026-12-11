@@ -300,10 +300,10 @@ local function trap(b, by)
   b.expTrapped, b.escapePrevention, b.expTrappedBy = true, true, by
 end
 
+-- b's standing partner (nil in a single battle): src/abilities.lua's, handed to install()
 local function partnerOf(ad, b)
-  local ok, p = pcall(ad.partnerOf, ad, b)
-  if ok and p and p ~= b and ad:hp(p) > 0 then return p end
-  return nil
+  local RA = MoveField._abilities
+  return RA and RA.partnerOf(ad, b) or nil
 end
 
 -- ---------------------------------------------------------------- switching
@@ -999,6 +999,7 @@ function MoveField.install(opts)
     if type(r.rule) == "string" and tonumber(r.index) then rules[tonumber(r.index)] = r.rule end
   end
   MoveField._rules = rules
+  MoveField._abilities = type(opts.abilities) == "table" and opts.abilities or nil
   -- the trap messages of the newer binding moves (the cart's EFFECT_TRAP, by move number)
   local TRAP_TEXT = {
     INFESTATION = function(ad, atk, def)
@@ -1605,6 +1606,11 @@ function MoveField.install(opts)
         end
         local mv = foe and MoveField.chosenAttack(st, foe) or nil
         if mv and (mv == meFirst or (type(Engine.isForbiddenToCopy) == "function" and Engine.isForbiddenToCopy(mv, false))) then
+          mv = nil
+        end
+        -- a foe charging a two-turn move (its second turn) has nothing to take: the cart's own
+        -- rule for Conversion 2, and Me First's user is not left charging the move itself
+        if mv and foe.twoTurnMove ~= nil and type(Engine.isTwoTurnMove) == "function" and Engine.isTwoTurnMove(mv) then
           mv = nil
         end
         local saved = user.expLastTakenMove

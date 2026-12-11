@@ -86,6 +86,17 @@ end
 -- (Essentials pixels -> Game Boy pixels: Gen 3's 0.14 for its 64 px pictures, for 56 px ones)
 X.TERA_SCALE = 0.1225
 
+-- one of Tera Shift's pictures, S: its scale, (mx, my): the picture's middle (no closure a frame)
+local CRYSTALS = { "crystal1", "crystal2", "crystal3" }
+local function cell(art, S, mx, my, name, dx, dy, ck, a, rot)
+  local c, q = art.cells[name], art.quads[name]
+  if not (c and q) or a <= 0 or ck <= 0 then return end
+  local sc = S * c.scale * ck
+  local G = love.graphics
+  G.setColor(1, 1, 1, a)
+  G.draw(art.image, q, mx + (dx + c.ox * ck) * S, my + (dy + c.oy * ck) * S, rot or 0, sc, sc, c.w / 2, c.h / 2)
+end
+
 -- Tera Shift's layers round the picture's middle (mx, my), k: the picture's size over 56 px
 local function drawTera(e, f, mx, my, k)
   local Fx, G = state.Fx, love.graphics
@@ -94,23 +105,16 @@ local function drawTera(e, f, mx, my, k)
   local art = teraArt()
   if art then
     local S = X.TERA_SCALE * k
-    local function cell(name, dx, dy, ck, a, rot)
-      local c, q = art.cells[name], art.quads[name]
-      if not (c and q) or a <= 0 or ck <= 0 then return end
-      local sc = S * c.scale * ck
-      G.setColor(1, 1, 1, a)
-      G.draw(art.image, q, mx + (dx + c.ox * ck) * S, my + (dy + c.oy * ck) * S, rot or 0, sc, sc, c.w / 2, c.h / 2)
-    end
-    cell("icon", 0, 0, L.iconK, L.iconA)
+    cell(art, S, mx, my, "icon", 0, 0, L.iconK, L.iconA)
     for i = 1, 3 do
-      if L.crystal[i] > 0 then cell("crystal" .. i, L.shake / X.TERA_SCALE, 0, L.crystal[i], 1) end
+      if L.crystal[i] > 0 then cell(art, S, mx, my, CRYSTALS[i], L.shake / X.TERA_SCALE, 0, L.crystal[i], 1) end
     end
     for i = 1, Fx.TERA.shards do
       local dx, dy, rot, sk, a = Fx.teraShard(e.spec, f, i)
-      if dx then cell("shard", dx, dy, sk, a, rot) end
+      if dx then cell(art, S, mx, my, "shard", dx, dy, sk, a, rot) end
     end
-    if L.shineA > 0 then cell("shine", 0, 0, L.shineK, L.shineA * 0.85, L.shineRot) end
-    if L.pulseA > 0 then cell("pulse", 0, 0, L.pulseK, L.pulseA) end
+    if L.shineA > 0 then cell(art, S, mx, my, "shine", 0, 0, L.shineK, L.shineA * 0.85, L.shineRot) end
+    if L.pulseA > 0 then cell(art, S, mx, my, "pulse", 0, 0, L.pulseK, L.pulseA) end
   end
   if L.flash > 0 then
     G.setColor(1, 1, 1, L.flash)
@@ -141,14 +145,15 @@ function X.queue(mon, side, spec)
   return state.seq, MOVE .. spec.kind:upper()
 end
 
--- the picture's pose and its light, round `draw` (which draws the picture as the game does).
+-- the picture's pose and its light, round draw(...) (the game's own draw of the picture and its
+-- arguments: handed over, so no closure is made each frame).
 -- cx, fy: the picture's middle and feet; w, h: its size, game px
-local function posed(e, cx, fy, w, h, canFade, draw)
+local function posed(e, cx, fy, w, h, canFade, draw, ...)
   local G, Fx = love.graphics, state.Fx
   local f = math.floor((now() - e.t0) * 60)
   if f >= e.spec.frames then
     e.over = true
-    return draw()
+    return draw(...)
   end
   local tera = e.spec.kind == "tera"
   if tera then
@@ -169,7 +174,7 @@ local function posed(e, cx, fy, w, h, canFade, draw)
   local ok, err = true, nil
   if not hidden then
     if canFade then G.setColor(1, 1, 1, q.alpha) end
-    ok, err = pcall(draw)
+    ok, err = pcall(draw, ...)
   end
   G.pop()
   local col = e.spec.colour
@@ -209,10 +214,7 @@ local function installRed()
       local img = type(self.picImage) == "function" and battler.sprite and self:picImage(battler.sprite)
       local w, h = 56 * s, 56 * s
       if img then w, h = img:getWidth() * s, img:getHeight() * s end
-      local a, b, c, d = ...
-      return hub.posed(e, x + w / 2, y + h, w, h, true, function()
-        return drawBattlerPic(self, battler, x, y, scale, shakeX, shakeY, a, b, c, d)
-      end)
+      return hub.posed(e, x + w / 2, y + h, w, h, true, drawBattlerPic, self, battler, x, y, scale, shakeX, shakeY, ...)
     end
   end
   hub.fx, hub.posed = state.fx, posed
@@ -251,10 +253,7 @@ local function installGold(mod)
       e = e and e[back and "player" or "enemy"]
       if not e or e.over or self.liftedPass then return drawPic(self, mon, back, ...) end
       local c = GOLD[back and "player" or "enemy"]
-      local a, b, c2, d = ...
-      return hub.posed(e, c[1], c[2] + c[3] / 2, c[3], c[3], false, function()
-        return drawPic(self, mon, back, a, b, c2, d)
-      end)
+      return hub.posed(e, c[1], c[2] + c[3] / 2, c[3], c[3], false, drawPic, self, mon, back, ...)
     end
   end
   hub.fx, hub.posed = state.fx, posed

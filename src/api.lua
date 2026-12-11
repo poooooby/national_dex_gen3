@@ -127,6 +127,23 @@ return function(mod, state)
   -- a cart species (#1-386) that gains a step into one of them -- so asking
   -- about vanilla RHYDON finds its new RHYPERIOR evolution even though this
   -- mod never registers RHYDON itself.
+  -- What each species evolves from, worked out once (on the first call) instead of a scan of
+  -- every species per call: target id -> { id, methods }; the last step naming a target wins.
+  local fromOf
+  local function evolvesFromOf(id)
+    if not fromOf then
+      fromOf = {}
+      for _, other in ipairs(everyone) do
+        for _, step in ipairs(other.evolutions or {}) do
+          if step.species ~= nil then
+            fromOf[step.species] = { id = other.id,
+                                     methods = { { level = step.level, trigger = step.method } } }
+          end
+        end
+      end
+    end
+    return fromOf[id]
+  end
   exports.evolutionsOf = function(idOrDex)
     local r = find(idOrDex)
     if not r then
@@ -139,15 +156,7 @@ return function(mod, state)
       out.evolvesInto[#out.evolvesInto + 1] = {
         id = step.species, methods = { { level = step.level, trigger = step.method } } }
     end
-    out.evolvesFrom = bridgeFrom[r.id]
-    for _, other in ipairs(everyone) do
-      for _, step in ipairs(other.evolutions or {}) do
-        if step.species == r.id then
-          out.evolvesFrom = { id = other.id,
-                              methods = { { level = step.level, trigger = step.method } } }
-        end
-      end
-    end
+    out.evolvesFrom = evolvesFromOf(r.id) or bridgeFrom[r.id]
     return copy(out)
   end
 

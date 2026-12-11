@@ -14,7 +14,6 @@ return function(core)
   local function hit(t) t.kind = "hit"; return t end
   local function say(A, fmt, ...) A:say(A:text(fmt, ...)) end
   local function sideOf(A, b) return A:side(b) end
-  local function foeSide(A, b) return A:side(A:foe(b)) end
 
   -- on the ground (the terrains, Spikes, Toxic Spikes, Sticky Web)
   local function grounded(A, b)

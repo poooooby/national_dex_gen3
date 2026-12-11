@@ -39,8 +39,6 @@ return function(core, opts)
   local function flag(k, m) return core.moveFlag ~= nil and core.moveFlag(k, m) or false end
   local STATS = { "attack", "defense", "spAtk", "spDef", "speed", "accuracy", "evasion" }
   local FIVE = { "attack", "defense", "spAtk", "spDef", "speed" }
-  local STAT_NAME = { attack = "Attack", defense = "Defense", spAtk = "Sp. Atk", spDef = "Sp. Def",
-    speed = "Speed", accuracy = "accuracy", evasion = "evasiveness" }
 
   -- what each move aims at (PokeAPI's target, from data/gen12/api/moves.lua), by id letters only
   local TARGET, CLASS = {}, {}

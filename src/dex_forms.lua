@@ -84,25 +84,30 @@ local function shorten(FrlgFont, text, maxW, opts)
   return text .. "."
 end
 
--- The pictures and names of `forms` inside `area`. artFor(id) -> { image } or nil.
-function DexForms.drawGrid(forms, area, artFor, colors, require, hints, shortHints)
-  local FrlgFont = require("src.ui.game3.frlg_font")
+-- What drawGrid draws for one list of forms: the layout, each name and hint as shortened and
+-- where it goes, the text options. Worked out once (the page draws every frame) and kept while the
+-- forms, the area, the hints and the font are the same.
+local plans = setmetatable({}, { __mode = "k" })
+local function gridPlan(forms, area, colors, FrlgFont, hints, shortHints)
+  local P = plans[forms]
+  if P and P.ax == area.x and P.ay == area.y and P.aw == area.w and P.ah == area.h and P.colors == colors
+      and P.font == FrlgFont and P.hints == hints and P.shortHints == shortHints and P.n == #forms then
+    return P
+  end
   local any = false
   for _, f in ipairs(forms) do if hints and hints[f.id] then any = true end end
   local L = any and DexForms.layout(#forms, area, 2) or nil
   if not L or L.size < DexForms.HINT_MIN then L, any = DexForms.layout(#forms, area), false end
   local small = { small = true, colors = colors }
   local grey = any and { small = true, colors = { fg = DexForms.HINT_INK, shadow = colors and colors.shadow } } or nil
+  P = { ax = area.x, ay = area.y, aw = area.w, ah = area.h, colors = colors, font = FrlgFont, hints = hints,
+    shortHints = shortHints, n = #forms, L = L, small = small, grey = grey,
+    names = {}, nameX = {}, hintText = {}, hintX = {} }
   for i, f in ipairs(forms) do
     local c = L.cells[i]
-    local pic = artFor(f.id)
-    if pic and pic.image then
-      love.graphics.setColor(1, 1, 1, 1)
-      love.graphics.draw(pic.image, c.x, c.y, 0, L.size / 64, L.size / 64)
-    end
     local name = shorten(FrlgFont, DexForms.label(f), c.colW - 2, small)
     local w = FrlgFont.measure(name, small)
-    FrlgFont.draw(name, c.cx - math.floor(w / 2), c.y + L.size + 1, small)
+    P.names[i], P.nameX[i] = name, c.cx - math.floor(w / 2)
     local hint = any and hints[f.id]
     if hint then
       -- (the short words where the column is too narrow for the full ones)
@@ -110,7 +115,29 @@ function DexForms.drawGrid(forms, area, artFor, colors, require, hints, shortHin
       if brief and FrlgFont.measure(hint, grey) > c.colW - 2 then hint = brief end
       hint = shorten(FrlgFont, hint, c.colW - 2, grey)
       local hw = FrlgFont.measure(hint, grey)
-      FrlgFont.draw(hint, c.cx - math.floor(hw / 2), c.y + L.size + DexForms.NAME_H, grey)
+      P.hintText[i], P.hintX[i] = hint, c.cx - math.floor(hw / 2)
+    end
+  end
+  plans[forms] = P
+  return P
+end
+
+-- The pictures and names of `forms` inside `area`. artFor(id) -> { image } or nil.
+function DexForms.drawGrid(forms, area, artFor, colors, require, hints, shortHints)
+  local FrlgFont = require("src.ui.game3.frlg_font")
+  local P = gridPlan(forms, area, colors, FrlgFont, hints, shortHints)
+  local L, small, grey = P.L, P.small, P.grey
+  for i, f in ipairs(forms) do
+    local c = L.cells[i]
+    local pic = artFor(f.id)
+    if pic and pic.image then
+      love.graphics.setColor(1, 1, 1, 1)
+      love.graphics.draw(pic.image, c.x, c.y, 0, L.size / 64, L.size / 64)
+    end
+    FrlgFont.draw(P.names[i], P.nameX[i], c.y + L.size + 1, small)
+    local hint = P.hintText[i]
+    if hint then
+      FrlgFont.draw(hint, P.hintX[i], c.y + L.size + DexForms.NAME_H, grey)
     end
   end
 end
@@ -118,6 +145,19 @@ end
 -- ------- FireRed / LeafGreen
 
 local FRLG_TEXT = { fg = { 0, 0, 0, 1 }, shadow = { 230 / 255, 222 / 255, 197 / 255, 1 } }
+local FRLG_SMALL = { small = true, colors = FRLG_TEXT }
+local FRLG_PLAIN = { colors = FRLG_TEXT }
+local FRLG_AREA = { x = 4, y = 32, w = 232, h = 110 }
+local NO_FORMS = {}                                   -- (read only)
+-- "No" and the number, as each page shows it: made once a number
+local numberTexts = {}
+local function numberText(fmt, nat)
+  local byNat = numberTexts[fmt]
+  if not byNat then byNat = {}; numberTexts[fmt] = byNat end
+  local s = byNat[nat]
+  if not s then s = string.format(fmt, nat); byNat[nat] = s end
+  return s
+end
 
 local function installFrlg(st, require)
   local okP, Pokedex = pcall(require, "src.ui.game3.pokedex")
@@ -135,40 +175,47 @@ local function installFrlg(st, require)
     return formsOf(sp) ~= nil and Dex.isSeen(Pokedex._dex, sp) == true
   end
   -- page 2's hint when A goes on to FORMS: the cart's "A NEXT DATA" and "B PREVIOUS DATA" halves
+  -- (asked every frame of page 2: joined once for the cart's two texts)
+  local hintRomText, hintNext, hintPrev, hintOut
   Pokedex.__page2Controls = function(sp)
     if not Pokedex.__formsAvailable(sp) then return nil end
-    local RomText = require("src.core.game3.rom_text")
-    local nextData = RomText.plain("gText_NextDataCancel")
-    local prevData = RomText.plain("gText_CancelPreviousData")
-    local a = nextData:find("{B_BUTTON}", 1, true)
-    local b = prevData:find("{B_BUTTON}", 1, true)
-    if not (a and b) then return nil end
-    return nextData:sub(1, a - 1) .. prevData:sub(b)
+    hintRomText = hintRomText or require("src.core.game3.rom_text")
+    local nextData = hintRomText.plain("gText_NextDataCancel")
+    local prevData = hintRomText.plain("gText_CancelPreviousData")
+    if nextData ~= hintNext or prevData ~= hintPrev then
+      local a = nextData:find("{B_BUTTON}", 1, true)
+      local b = prevData:find("{B_BUTTON}", 1, true)
+      hintNext, hintPrev = nextData, prevData
+      hintOut = (a and b) and (nextData:sub(1, a - 1) .. prevData:sub(b)) or nil
+    end
+    return hintOut
   end
 
   if Pokedex.__nationalDexFormsDraw then return end
   Pokedex.__nationalDexFormsDraw = true
+  -- (the page, drawn every frame it is up: the modules looked up once, a named function for pcall)
+  local Chrome, FrlgFont, RomText
+  local function drawPage()
+    Chrome = Chrome or require("src.ui.game3.pokedex_chrome")
+    FrlgFont = FrlgFont or require("src.ui.game3.frlg_font")
+    RomText = RomText or require("src.core.game3.rom_text")
+    local sp = Pokedex._regSpecies or Pokedex.selectedSpecies
+    Chrome.drawPaperBg()
+    Chrome.drawHeader(RomText.plain("gText_PokemonListNoColor"), nil, 2)
+    local nat = Pokemon.national(sp) or 0
+    FrlgFont.draw(numberText("№%03d", nat), 8, 20, FRLG_SMALL)
+    FrlgFont.draw(Pokemon.name(sp) or "", 40, 18, FRLG_PLAIN)
+    local cur = Pokedex.__nationalDexFormsState
+    DexForms.drawGrid(formsOf(sp) or NO_FORMS, FRLG_AREA, cur.artFor, FRLG_TEXT, require, cur.hints, cur.shortHints)
+    Chrome.drawControlInfoLeft(RomText.plain("gText_Cry"), 8, 146)
+    Chrome.drawControlInfo(RomText.plain("gText_CancelPreviousData"), 236, 146)
+  end
   local original = Pokedex.draw
   Pokedex.draw = function(...)
     if not (Pokedex.open and Pokedex.screen == "data" and Pokedex.dataPage == 3) then
       return original(...)
     end
-    local ok, err = pcall(function()
-      local Chrome = require("src.ui.game3.pokedex_chrome")
-      local FrlgFont = require("src.ui.game3.frlg_font")
-      local RomText = require("src.core.game3.rom_text")
-      local sp = Pokedex._regSpecies or Pokedex.selectedSpecies
-      Chrome.drawPaperBg()
-      Chrome.drawHeader(RomText.plain("gText_PokemonListNoColor"), nil, 2)
-      local nat = Pokemon.national(sp) or 0
-      FrlgFont.draw(string.format("№%03d", nat), 8, 20, { small = true, colors = FRLG_TEXT })
-      FrlgFont.draw(Pokemon.name(sp) or "", 40, 18, { colors = FRLG_TEXT })
-      DexForms.drawGrid(formsOf(sp) or {}, { x = 4, y = 32, w = 232, h = 110 },
-        Pokedex.__nationalDexFormsState.artFor, FRLG_TEXT, require, Pokedex.__nationalDexFormsState.hints,
-        Pokedex.__nationalDexFormsState.shortHints)
-      Chrome.drawControlInfoLeft(RomText.plain("gText_Cry"), 8, 146)
-      Chrome.drawControlInfo(RomText.plain("gText_CancelPreviousData"), 236, 146)
-    end)
+    local ok, err = pcall(drawPage)
     if not ok then
       Pokedex.dataPage = 2                 -- never leave the player on a page that cannot draw
       local log = Pokedex.__nationalDexFormsState.log
@@ -183,6 +230,8 @@ end
 local PANEL = { 248 / 255, 248 / 255, 240 / 255 }
 local EDGE = { 140 / 255, 136 / 255, 120 / 255 }
 local RSE_TEXT = { fg = { 64 / 255, 64 / 255, 64 / 255, 1 }, shadow = { 216 / 255, 216 / 255, 200 / 255, 1 } }
+local RSE_PLAIN = { colors = RSE_TEXT }
+local RSE_AREA = { x = 4, y = 38, w = 232, h = 118 }
 
 -- Emerald's tab bar, as the cart draws it (graphics/pokedex/menu tiles, select_main tilemap):
 -- 4 tabs of 7 tiles (56 px) from x = 8, 16 px tall, in palette bank 2 when selected and 4 when
@@ -333,26 +382,36 @@ local function installRse(st, require)
 
   if Pokedex.__nationalDexFormsDraw then return end
   Pokedex.__nationalDexFormsDraw = true
+  -- (the page, drawn every frame it is up: the font looked up once, the heading made once a
+  -- Pokemon, a named function for pcall)
+  local FrlgFont
+  local headNat, headName, headText
+  local function drawPage(s)
+    love.graphics.setColor(EDGE[1], EDGE[2], EDGE[3], 1)
+    love.graphics.rectangle("fill", 0, 16, 240, 144)
+    love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], 1)
+    love.graphics.rectangle("fill", 2, 18, 236, 140)
+    FrlgFont = FrlgFont or require("src.ui.game3.frlg_font")
+    local nat = tonumber(s.info.dexNum) or 0
+    local sp = Pokedex.speciesOf and Pokedex.speciesOf(nat) or nat
+    local name = Pokemon.name(sp) or ""
+    if nat ~= headNat or name ~= headName then
+      headNat, headName, headText = nat, name, string.format("No%03d  %s", nat, name)
+    end
+    FrlgFont.draw(headText, 8, 22, RSE_PLAIN)
+    local cur = Pokedex.__nationalDexFormsState
+    DexForms.drawGrid(s.nationalDexForms, RSE_AREA, cur.artFor, RSE_TEXT, require, cur.hints, cur.shortHints)
+  end
   local original = Pokedex.draw
   Pokedex.draw = function(s, ...)
     local out = original(s, ...)
-    if type(s) == "table" and s.nationalDexForms and s.page == (Pokedex.PAGE or {}).INFO then
+    local PAGE = Pokedex.PAGE
+    local info = nil
+    if PAGE then info = PAGE.INFO end
+    if type(s) == "table" and s.nationalDexForms and s.page == info then
       -- (the push and the pop outside the pcall: an error mid-draw still pops)
       love.graphics.push("all")
-      local ok, err = pcall(function()
-        love.graphics.setColor(EDGE[1], EDGE[2], EDGE[3], 1)
-        love.graphics.rectangle("fill", 0, 16, 240, 144)
-        love.graphics.setColor(PANEL[1], PANEL[2], PANEL[3], 1)
-        love.graphics.rectangle("fill", 2, 18, 236, 140)
-        local FrlgFont = require("src.ui.game3.frlg_font")
-        local nat = tonumber(s.info.dexNum) or 0
-        local sp = Pokedex.speciesOf and Pokedex.speciesOf(nat) or nat
-        FrlgFont.draw(string.format("No%03d  %s", nat, Pokemon.name(sp) or ""), 8, 22,
-          { colors = RSE_TEXT })
-        DexForms.drawGrid(s.nationalDexForms, { x = 4, y = 38, w = 232, h = 118 },
-          Pokedex.__nationalDexFormsState.artFor, RSE_TEXT, require, Pokedex.__nationalDexFormsState.hints,
-          Pokedex.__nationalDexFormsState.shortHints)
-      end)
+      local ok, err = pcall(drawPage, s)
       love.graphics.pop()
       if not ok then
         s.nationalDexForms = nil

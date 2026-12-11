@@ -23,16 +23,46 @@ return function(mod, loadSibling)
     local okRow, errRow = pcall(OptionsRow.install, mod, { generation = generation, count = #optionRows })
     if not okRow then mod.log:warn("WOOBLEDEX options row is off: %s", tostring(errRow)) end
   end
-  -- (no closure a call: the badges, the chips and Day & Night ask every frame)
+  -- (no closure a call)
   local options = mod.options
   local function option(key)
     local ok, value = pcall(options.get, options, key)
     return not ok or value ~= false
   end
+  -- the switches asked every frame (the badges, the chips, Day & Night, OmniUI's cards): read once
+  -- and again on a change (mod.options:get scans the schema for a key never set)
+  local shownCache = {}
+  local function shown(key)
+    local v = shownCache[key]
+    if v == nil then
+      v = option(key)
+      shownCache[key] = v
+    end
+    return v
+  end
+  -- (first of the listeners: the others read the new value)
+  mod.events:on("mod.options_changed", function(ev)
+    if type(ev) ~= "table" or ev.mod ~= mod.id then return end
+    if ev.key ~= nil then shownCache[ev.key] = nil
+    else for k in pairs(shownCache) do shownCache[k] = nil end end
+  end, 1000)
   -- Clock Source: "game" (Gold's own clock) or "device"; Red has no clock and always uses the device
   local function clockSource()
     local ok, value = pcall(options.get, options, "clock_source")
     return ok and value == "device" and "device" or "game"
+  end
+  -- (the readers, for the tests: shown = the cached switches)
+  mod.exports._options = { shown = shown, option = option, clockSource = clockSource }
+  -- a data file read once and shared by everything below that needs it (each read compiles it
+  -- again); none of them changes it. Let go of at the end of the load.
+  local shared = {}
+  local function readData(path)
+    local v = shared and shared[path]
+    if v == nil then
+      v = loadSibling(mod, path) or false
+      if shared then shared[path] = v end
+    end
+    return v or nil
   end
   -- per-frame hooks held only while they have work (src/hook_slot.lua; without it, held for good)
   local HookSlot = loadSibling(mod, "src/hook_slot.lua")
@@ -96,10 +126,10 @@ return function(mod, loadSibling)
     local Install = Core and loadSibling(mod, "src/gen12/mech/install.lua")
     local Adapter = Install and loadSibling(mod, generation == 1 and "src/gen12/battle/red.lua"
       or "src/gen12/battle/gold.lua")
-    local gen3Moves = Adapter and loadSibling(mod, "data/moves.lua")
+    local gen3Moves = Adapter and readData("data/moves.lua")
     if Core and Install and Adapter and gen3Moves then
       local core = Core.new({ generation = generation, gen3 = gen3Moves, log = mod.log,
-        facts = loadSibling(mod, "data/gen12/battle.lua") })
+        facts = readData("data/gen12/battle.lua") })
       for _, path in ipairs(Core.FAMILIES or {}) do
         local family = loadSibling(mod, path)
         if type(family) == "function" then
@@ -112,7 +142,7 @@ return function(mod, loadSibling)
       -- the newer held items (src/held/gen12.lua registers the ones this game lacks; their
       -- battle effects are src/held/effects.lua's, a family like the others)
       local HeldModern = loadSibling(mod, "src/held/gen12.lua")
-      local heldRows = HeldModern and loadSibling(mod, "data/held_items.lua")
+      local heldRows = HeldModern and readData("data/held_items.lua")
       local heldFx = heldRows and loadSibling(mod, "src/held/effects.lua")
       if HeldModern and heldRows and type(heldFx) == "function" then
         local okH, held = pcall(HeldModern.register, { mod = mod, generation = generation, rows = heldRows,
@@ -259,8 +289,8 @@ return function(mod, loadSibling)
     -- Red: breeding by Gold's rules (src/gen12/breeding_red.lua), a second Day Care slot and eggs
     if generation == 1 and directMove then
       local Breeding = loadSibling(mod, "src/gen12/breeding_red.lua")
-      local facts = loadSibling(mod, "data/gen12/battle.lua")
-      local modernRows = loadSibling(mod, "data/gen12/modern.lua") or {}
+      local facts = readData("data/gen12/battle.lua")
+      local modernRows = readData("data/gen12/modern.lua") or {}
       if Breeding and facts then
         local eggByDex = {}
         for _, r in ipairs(modernRows) do eggByDex[r.dex] = r.eggMoves end
@@ -358,15 +388,18 @@ return function(mod, loadSibling)
   local DexForms = loadSibling(mod, "src/gen12/dex_forms.lua")
   local Labels = DexForms and loadSibling(mod, "src/dex_forms.lua")
   if DexForms and Labels and speciesState and #speciesState.forms > 0 then
+    -- (how each changing form is reached: src/forms/core.lua Forms.hints, from the rules alone)
+    local formHints
+    do
+      local Core, rules = loadSibling(mod, "src/forms/core.lua"), readData("data/form_changes.lua")
+      local okH, h = pcall(function() return Core and Core.hints and rules and Core.hints(rules) or nil end)
+      formHints = okH and h or nil
+    end
     mod.events:on("game.ready", function(ev)
       local game = ev and ev.game or mod.game
       local ok, err = pcall(DexForms.install, { require = require, generation = generation,
         forms = speciesState.forms, label = Labels.label, data = game and game.data,
-        -- (how each changing form is reached: src/forms/core.lua Forms.hints)
-        hints = (function()
-          local Core, rules = loadSibling(mod, "src/forms/core.lua"), loadSibling(mod, "data/form_changes.lua")
-          return Core and Core.hints and rules and Core.hints(rules) or nil
-        end)(),
+        hints = formHints,
         -- (a sprite mod's own picture of a form: the `frontArt` export of the WoobleSprite packs)
         art = function(id)
           if not mod.find then return nil end
@@ -393,15 +426,22 @@ return function(mod, loadSibling)
   end
 
   -- Register Owned: opening the Pokedex counts the party and the PC (src/gen12/dex_sync.lua)
+  -- (the achievements' state, set at the end: a Pokedex written with no event of its own marks
+  -- them to recount at the next map change)
+  local achievementState
   local DexSync = loadSibling(mod, "src/gen12/dex_sync.lua")
   if DexSync and Dex and speciesState then
     DexSync.install({ require = require, generation = generation, forms = speciesState.forms,
-      syncForms = Dex.sync, enabled = function() return option("register_owned") end, log = mod.log })
+      syncForms = function(save, gen, forms)
+        Dex.sync(save, gen, forms)
+        if achievementState then achievementState.markDirty() end
+      end,
+      enabled = function() return option("register_owned") end, log = mod.log })
   end
 
   -- Modern Moves: the cart's own species' newer moves, swapped in while the option is on
   local Modern = loadSibling(mod, "src/gen12/modern_moves.lua")
-  local modernRows = loadSibling(mod, "data/gen12/modern.lua")
+  local modernRows = readData("data/gen12/modern.lua")
   if Modern and modernRows and speciesState and directMove then
     local modern = Modern.install({ generation = generation, rows = modernRows, direct = directMove,
       cartIdOf = speciesState.cartIdOf })
@@ -442,7 +482,7 @@ return function(mod, loadSibling)
     mod.events:on("game.ready", function()
       local okD, errD = pcall(function()
         installed = DayNight.install({ require = require, log = mod.log, generations = { [1] = true },
-          enabled = function() return option("day_night") end, outdoor = outdoor,
+          enabled = function() return shown("day_night") end, outdoor = outdoor,
           phase = function() return Clock.phase(nil, "device") end })
       end)
       if not okD then mod.log:warn("day & night is off: %s", tostring(errD)) end
@@ -493,7 +533,7 @@ return function(mod, loadSibling)
   -- turns a form back; the battle's side is src/forms/battle_red.lua / battle_gold.lua
   local FormCore = loadSibling(mod, "src/forms/core.lua")
   local FormHost = FormCore and loadSibling(mod, "src/forms/gen12.lua")
-  local formData = FormHost and loadSibling(mod, "data/form_changes.lua")
+  local formData = FormHost and readData("data/form_changes.lua")
   local formState
   if formData and speciesState and Clock then
     local okF, errF = pcall(function()
@@ -572,7 +612,7 @@ return function(mod, loadSibling)
       local BadgeIds = loadSibling(mod, "src/gen12/type_badges.lua")
       -- an item slug -> this game's id: the evolution items, else the held items (ours, or the
       -- game's own of that name: Gold's LEFTOVERS, BLACKGLASSES)
-      local heldRows = loadSibling(mod, "data/held_items.lua") or {}
+      local heldRows = readData("data/held_items.lua") or {}
       local function itemId(slug)
         local id = itemState.id(slug)
         if id then return id end
@@ -586,7 +626,7 @@ return function(mod, loadSibling)
       end
       local V = Vending.new({ mod = mod, generation = generation, require = require, log = mod.log,
         machines = vendingData, screen = vendingScreen, items = itemRows, itemId = itemId, held = heldRows,
-        tms = tmState and tmRows or {}, moves = loadSibling(mod, "data/moves.lua"),
+        tms = tmState and tmRows or {}, moves = readData("data/moves.lua"),
         gen3Items = loadSibling(mod, "data/items.lua"), icons = loadSibling(mod, "data/item_icons.lua"),
         formItems = formState and formData.items or nil,
         typeId = BadgeIds and BadgeIds.idOf, hookSlot = HookSlot })
@@ -608,7 +648,7 @@ return function(mod, loadSibling)
   if Badges and Glyphs then
     local function badgeOpts(data)
       return { require = require, generation = generation, glyphs = Glyphs, data = data,
-        enabled = function() return option("type_badges") end, log = mod.log, shape = BoxShape }
+        enabled = function() return shown("type_badges") end, log = mod.log, shape = BoxShape }
     end
     if generation == 1 then
       local badges = Badges.install(badgeOpts(nil))
@@ -639,7 +679,7 @@ return function(mod, loadSibling)
     end
     local function hintOpts(data)
       return { require = require, generation = generation, core = HintCore, stage = stage, data = data,
-        enabled = function() return option("stat_hints") end, log = mod.log, shape = BoxShape }
+        enabled = function() return shown("stat_hints") end, log = mod.log, shape = BoxShape }
     end
     if generation == 1 then
       local hints = Hints.install(hintOpts(nil))
@@ -672,7 +712,7 @@ return function(mod, loadSibling)
         if Omni12 and api then
           local ok, err = pcall(Omni12.install, api, { require = require, generation = generation,
             layout = OmniBridge, badges = Badges, colors = Glyphs and Glyphs.COLORS, chips = HintCore,
-            hints = function() return hintState end, option = option,
+            hints = function() return hintState end, option = shown,
             game = function() return readyGame or mod.game end,
             mech = function() return mod.exports._mech end })
           if not ok then mod.log:warn("OmniUI cards: %s", tostring(err)) end
@@ -720,7 +760,7 @@ return function(mod, loadSibling)
   local GenApi = loadSibling(mod, "src/gen12/api.lua")
   if Api and GenApi and speciesState then
     GenApi(mod, { api = Api, species = speciesState, evolutions = evoState, generation = generation,
-      art = pictures })
+      art = pictures, clockSource = clockSource })
     -- the read API a battle or stats mod expects of a National Dex (apiVersion 9: moveById,
     -- moveFlags, abilityById, statsBySpecies, ...), over the exports above
     local DexApi = loadSibling(mod, "src/gen12/dex_api.lua")
@@ -802,8 +842,19 @@ return function(mod, loadSibling)
     end
     local okA, errA = pcall(Achievements.install, mod, { data = achievementRows, species = species,
       forms = forms, reader = reader, log = mod.log })
-    if not okA then mod.log:warn("achievements are off: %s", tostring(errA)) end
+    if not okA then mod.log:warn("achievements are off: %s", tostring(errA))
+    elseif type(errA) == "table" and type(errA.markDirty) == "function" then
+      achievementState = errA
+      mod.exports._achievements = errA
+      -- (src/gen12/dex.lua marks a form's base on these events, maybe after the achievements
+      -- counted: they count again at the next map change)
+      for _, name in ipairs({ "pokemon.caught", "pokemon.evolved", "pokemon.received", "battle.ended",
+          "save.loaded" }) do
+        mod.events:on(name, function() achievementState.markDirty() end, -10)
+      end
+    end
   end
 
+  shared = nil                           -- (each user keeps what it needs of the shared files)
   mod.log:info("Gen %d path loaded", generation)
 end

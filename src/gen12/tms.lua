@@ -24,7 +24,6 @@ local Tms = {}
 Tms.GEN1_SHOP = { map = "CeladonMart2F", text = "TEXT_CELADONMART2F_CLERK2" }
 -- Goldenrod Dept. Store 5F: four stocks (pokegold MartGoldenrod5F_*), all starting with these
 Tms.GEN2_SHOP = { "TM_THUNDERPUNCH", "TM_FIRE_PUNCH", "TM_ICE_PUNCH" }
-Tms.TM_POCKET = 57
 
 -- The TMs whose move runs on this game: { t (data/tms.lua row), move (this game's id) }
 function Tms.select(list, moveRows, generation, direct)

@@ -193,6 +193,47 @@ do
   T.check(ad2:hp(me2) < 150, "STORM_DRAIN: other types are not drawn")
 end
 
+-- Teatime: all four eat their Berries, under Unnerve and Magic Room too (Unnerve does not stop a
+-- Berry the move makes its holder eat: the Oran Berries still heal)
+for _, how in ipairs({ "plain", "UNNERVE", "MAGIC_ROOM" }) do
+  local st, ad, me, ally, foe, foe2 = doubles(mon(25, { hp = 100 }), mon(25, { hp = 100 }),
+    how == "UNNERVE" and mon(PIDGEY, { ability = "UNNERVE" }) or nil)
+  for _, b in ipairs({ me, ally, foe, foe2 }) do b.item, b.mon.item = 139, 139 end        -- ORAN BERRY
+  if how == "MAGIC_ROOM" then st.__ndxField = { magicRoom = 3 } end
+  use(st, ad, me, me, byId.TEATIME)
+  T.check(me.item == 0 and ally.item == 0 and foe.item == 0 and foe2.item == 0,
+    "TEATIME (" .. how .. "): all four eat their Berries")
+  if how == "UNNERVE" then
+    T.check(ad:hp(me) == 110 and ad:hp(ally) == 110, "TEATIME under the foe's UNNERVE: both Oran Berries heal")
+  end
+end
+-- Me First: the attack its own target chose, at that target; a target that chose a status move
+-- or is charging a two-turn move gives it nothing
+do
+  local function chose(st, b, move)
+    st.chosen = st.chosen or {}
+    st.chosen[State.idOf(b)] = { kind = "move", move = move, slot = 1 }
+  end
+  local st, ad, me, _, foe, foe2 = doubles()
+  chose(st, foe, GROWL)
+  chose(st, foe2, TACKLE)
+  use(st, ad, me, foe2, byId.ME_FIRST)
+  T.check(ad:hp(foe2) < 150 and ad:hp(foe) == 150, "ME_FIRST: the far foe's Tackle, at it")
+  local st2, ad2, me2, _, f1, f2 = doubles()
+  chose(st2, f1, GROWL)
+  chose(st2, f2, TACKLE)
+  use(st2, ad2, me2, f1, byId.ME_FIRST)
+  T.check(ad2:hp(f1) == 150 and ad2:hp(f2) == 150 and (me2.stages.attack or 0) == 0,
+    "ME_FIRST: its target chose Growl: it fails (not the other foe's Tackle)")
+  local st3, ad3, me3, _, g1, g2 = doubles()
+  g1.twoTurnMove = 76                                                      -- SOLAR BEAM, charged
+  chose(st3, g1, 76)
+  chose(st3, g2, TACKLE)
+  use(st3, ad3, me3, g1, byId.ME_FIRST)
+  T.check(ad3:hp(g1) == 150 and ad3:hp(g2) == 150 and me3.twoTurnMove == nil,
+    "ME_FIRST: its target is charging Solar Beam: it fails")
+end
+
 -- ------- held items
 do
   local st, ad, me, _, foe, foe2 = doubles(mon(25, { ability = "INTIMIDATE" }))

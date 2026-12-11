@@ -113,6 +113,17 @@ local saved = state.enabled
 state.enabled = function() return false end
 T.eq(#draw("enemy", { type1 = F }), 0, "Type Badges off: none")
 state.enabled = saved
+-- the mod menu's change: main.lua's cached flag follows mod.options_changed (read once, not per box)
+T.check(state.enabled(), "the cached flag stays on until the change is announced")
+run.loader.events:emit("mod.options_changed", { mod = "national_dex_gen3", key = "type_badges", value = false })
+T.check(not state.enabled(), "mod.options_changed (type_badges off): the cached flag turns off")
+T.eq(#draw("enemy", { type1 = F }), 0, "and no badges are drawn")
+run.loader.modOptions.national_dex_gen3 = { type_badges = true }
+run.loader.events:emit("mod.options_changed", { mod = "other_mod", key = "type_badges", value = true })
+T.check(not state.enabled(), "another mod's option of that name changes nothing")
+run.loader.events:emit("mod.options_changed", { mod = "national_dex_gen3", key = "type_badges", value = true })
+T.check(state.enabled(), "type_badges on again: the cached flag turns back on")
+T.eq(#draw("enemy", { type1 = F }), 1, "and the badge is back")
 
 -- every type has art
 local Badges = dofile("mods/national_dex_gen3/src/type_badges.lua")

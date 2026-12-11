@@ -29,7 +29,7 @@ move. Forms are registered as species of their own, each reporting its base spec
 | TM/HM compatibility | Every TM or HM (the same 58 machines in all five games) whose move the species can be taught by machine or tutor in any game (636 species; 37 of 58 machines on average) |
 | Move tutors | Whichever tutors the running game has (FireRed/LeafGreen's 15, Ruby/Sapphire's none, or Emerald's own larger set) whose move the species can be taught in any game |
 | Egg moves | Egg moves Gen 3 has (315 species) |
-| Abilities | The cart's own are kept; 178 newer ones are real (`data/abilities.lua`, ids 78-255, `src/abilities.lua` + `src/abilities_more.lua`, see Abilities below). The other twelve (partner-only or nothing to act on) and any that fails to install are the closest Gen 3 one (`tools/ability_map.py`), which saves and species records still carry |
+| Abilities | The cart's own are kept; every newer one a Pokemon has is real since 2026-12-10 (221 in `data/abilities.lua`, ids 78-298, `src/abilities.lua` + `src/abilities_more.lua`, see Abilities below; partner abilities work in doubles). Only one that fails to install falls back to the closest Gen 3 one (`tools/ability_map.py`), which saves and species records still carry |
 | Evolutions | Level, item, friendship and trade steps between species 1–1025, plus steps from the cart's own species into new ones (Magneton → Magnezone, Nosepass → Probopass ...) |
 
 **Shops** (`data/shops.lua`): the Marts sell only Dynamax Candy, Max Mushrooms and Max Honey,
@@ -257,7 +257,7 @@ sprite templates (215), then tasks (32) and its newer backgrounds (24). Test:
 ### Gen 9 Move Animation Project (`src/ess_anims.lua`)
 
 In battle, every move the [Gen 9 Move Animation Project](https://eeveeexpo.com/resources/1480/) names
-plays its animation: all 419 newer moves (over the expansion scripts and borrowed looks above, which
+plays its animation: all 424 newer moves (over the expansion scripts and borrowed looks above, which
 stay as the fallback and play in contests) and 344 of the carts' own Gen 1-3 moves; so do the cart's
 status, weather, trap, Leech Seed and Focus Punch animations it has a "Common:" one for. It is a
 Pokémon Essentials v21.1 pack (credited in CREDITS.md and LICENSE). `tools/build_ess_anims.py`
@@ -879,8 +879,9 @@ Figures, bytes a frame (WoobleDex off in brackets):
   a location, a known move or gender have no trigger to attach to; the mod adds stand-in
   conditions where it can (see the player guide).
 - Level-up learnsets keep their modern length (9,302 rows across 639 species). Newer moves are
-  real where `tools/build_moves.py` could build them (419 moves, 4,482 level-up/egg uses); the
-  other 7 are swapped for the closest cart move (`tools/.cache/move_substitutions.txt`).
+  real where `tools/build_moves.py` could build them (424 moves: 422 learnable plus the two
+  battle-only form moves, Behemoth Blade and Behemoth Bash); the other 4 are swapped for the
+  closest cart move (`tools/.cache/move_substitutions.txt`).
   TM/HM and tutor moves are Gen 3's own.
 
 ## Rough areas
@@ -978,12 +979,12 @@ Adaptability is approximated through the `battle.damage` hook.
   game.ready: OmniUI's Emerald Summary wraps (input, page, detail) were gone and its tabs stopped
   at MOVES, so DETAILS and DYNAMAX could not be reached. Test `tests/type_icons_test.lua`.
 
-## Moves still substituted (7)
+## Moves still substituted (4)
 
 `tools/.cache/moves_new.txt` lists them. The engine fixes the turn order once per turn and has
 no way to make a battler act out of turn or repeat a move mid-turn, and nothing lets a mod swap
-two battlers' positions or hand an item over with the Bag's bookkeeping: After You, Quash,
-Instruct, Me First, Ally Switch, Bestow, Teatime.
+two battlers' positions: After You, Quash, Instruct, Ally Switch. (Me First, Bestow and Teatime
+are real since 2026-12-10, see "Parity gaps closed".)
 
 ## Gen 1 and Gen 2
 
@@ -2370,3 +2371,44 @@ without the fix.
   `tests/schema_patch_test.lua [game]`, and the Bigger PC option event in `tests/big_pc_test.lua`.
   The schema patch test found `SchemaPatch.install` could leave the pokemon write patched when a
   later spec had no write; it now checks every spec before swapping any.
+
+### The Medium items (2026-12-11)
+
+- **main.lua** (the Gen 3 entry): one `opt(key, default)` for option reads (a nil `modern_moves`
+  reads ON, as on Gen 1/2); one live `gameFamily()` ("frlg" | "rse" | "rs" | nil, also used by the
+  save editor, which sets GameVersion before it loads mods) with `currentGame()` /
+  `movesFamily()`; `slotById` (species and forms) and one forms-only `formSlotById`; data files read
+  once (`moveRows`, `tmRows`, `readOnce` for abilities / form_changes / move_flags; `fairyData()`
+  stays a fresh read because it writes into the moves). The `game.ready` handler sits at 59 of
+  LuaJIT's 60 upvalues: new work goes into a named function defined before it, as
+  `installFormChanges()` / `installDexForms()` are.
+- **Moves' summary texts** (`src/moves.lua`): the `SummaryData.moveDescription` wrap reads
+  `SummaryData.__ndxMovesHub` (rows + family), which every install refreshes.
+- **Foes and partner** (`src/abilities.lua`): `RealAbilities.foesOf(ad, b)` / `partnerOf(ad, b)`
+  are the one helper; abilities_more, move_field (`MoveField._abilities`), move_rules
+  (`MoveRules.abilities`, from `install` or handed over by abilities_more), held/gen3 (`GA:foes`)
+  and held/effects use them. A fainted foe is never in the list.
+- **Move fixes found by the edge-case tests**: Bestow fails on a form-deciding item
+  (`formBound` in move_rules.lua, the `held` rules of data/form_changes.lua); Teatime forces the
+  eat past Unnerve (`MoveRules._forceEat`); Me First fails against a foe mid-charge.
+- **Achievements** (`src/achievements.lua`): a dirty flag; map.entered / screen.popped refresh only
+  when dirty. Gen 3 marks it through `Dex.__ndxMarks` (bumped by the fixups setSeen / setCaught
+  wraps); Gen 1/2 calls `state.markDirty()` from Register Owned and on catch / evolve / gift /
+  battle end / load.
+- **Hubs that let an old load go**: Day & Night (`hub.ref`, weak), Red's mechanics hubs
+  (`liveHub` in src/gen12/battle/red.lua: `StatusRegistry`, `BattleState`, `Status`), Gold's
+  `Sound.__ndxGen12Cry`. Not yet: Gold's `Battle.__ndxMech` / `__ndxRecoil` / `__ndxMechResid` and
+  `SummaryMenu.__ndxInfo`.
+- **Per frame**: Dynamax marks (`pcMark`, `moduleOf`), the vending screen's input, the choice pages
+  (layout kept as `c.sheet` per window size / theme / count; texts per value), the FORMS page
+  (`drawPage`, `drawGrid` laid out once per list), `F.noteText` cached per value, Gen 1/2 Summary
+  (`noteOf`, `spdOf`, `splitOf`), form effects on Gen 1/2 (`posed` takes the draw and its
+  arguments), Gold palettes (one table per species), Gen 1/2 per-frame options (`shown(key)`,
+  dropped on `mod.options_changed` at priority 1000).
+- **Gen 1/2 `exports.clockSource`** follows the Clock Source option on Gold to Crystal.
+- **Tests added**: item_art, gen12_summary; option events in type_badges / day_night /
+  forms_change / gen12_extras; Pokedex order equality in forms_test; edge cases in move_gaps /
+  doubles / held_items; editor_stock takes `[game]`. Tests that leave an option unset read the
+  player's own gen1recomp/options.lua: set every value a check depends on.
+- `honey_test emerald` errors in the engine (`gText_ThereIsNoPokemon` not in the script cache) at
+  HEAD too: a headless limit, not ours.

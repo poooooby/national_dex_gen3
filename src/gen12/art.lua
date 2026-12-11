@@ -136,7 +136,19 @@ function Art.installCries(opts)
   if not (ok and type(Sound) == "table" and type(Sound.playCry) == "function") then return false end
   local hook = Sound.__ndxGen12Cry
   if not hook then
-    hook = { orig = Sound.playCry, origVolume = Sound.setVolumeLevel, scale = 1 }
+    -- each load's handler (its species, its packs) is held here weakly, newest last, and kept
+    -- alive by that load's own listener: a load that is gone (another game, a closed editor)
+    -- goes with its packs, and hook.handler is the newest one still here
+    local loads = setmetatable({}, { __mode = "v" })
+    hook = setmetatable({ orig = Sound.playCry, origVolume = Sound.setVolumeLevel, scale = 1,
+      loads = loads, top = 0 }, { __index = function(self, k)
+        if k ~= "handler" then return nil end
+        for i = rawget(self, "top"), 1, -1 do
+          local h = loads[i]
+          if h then return h end
+        end
+        return nil
+      end })
     Sound.__ndxGen12Cry = hook
     Sound.playCry = function(data, sp, pikaClip)
       local handler = hook.handler
@@ -162,7 +174,7 @@ function Art.installCries(opts)
     end
   end
   local byId = species.byId
-  hook.handler = function(_, sp)
+  local function handler(_, sp)
     local entry = byId[sp]
     local slot = entry and entry.data.slot
     if not (slot and love and love.audio) then return nil end
@@ -186,6 +198,16 @@ function Art.installCries(opts)
     hook.playing = src
     return src
   end
+  local top = hook.top + 1
+  hook.top = top
+  hook.loads[top] = handler
+  local mod = opts.mod
+  if type(mod) == "table" and mod.events and mod.events.on then
+    -- (the strong reference: this load's own listener, gone with its event bus)
+    mod.events:on("game.ready", function() local _ = handler end)
+  else
+    rawset(hook, "kept", handler)        -- (no event bus to keep it: held for good, as before)
+  end
   return true
 end
 
@@ -194,15 +216,16 @@ end
 -- (Palettes.monColors); a newer species has none, so it came out grey. Here a species of ours with
 -- no pair gets one taken from its picture (whatever answers the pokemon.sprite hook: a sprite mod,
 -- else the placeholder): the average of its lighter half of colours and of its darker half,
--- leaving out white, black and the clear background. Worked out once per species and shininess;
--- the wrap is process-wide (`Palettes.__ndxColors`) and asks this load's handler.
+-- leaving out white, black and the clear background. Worked out once per species and shininess,
+-- and the same four rows handed out each time (the callers only read them); the wrap is
+-- process-wide (`Palettes.__ndxColors`) and asks this load's handler.
 function Art.installPalettes(mod, require, species)
   local okP, Palettes = pcall(require, "src.world.gen2.Palettes")
   if not (okP and type(Palettes) == "table" and type(Palettes.monColors) == "function") then return false end
   local Runtime = require("src.mods.Runtime")
   local byId = species.byId
   local cache = { [true] = {}, [false] = {} }
-  local function pairFor(id, shiny)
+  local function colorsFor(id, shiny)
     local c = cache[shiny][id]
     if c ~= nil then return c or nil end
     c = false
@@ -230,7 +253,9 @@ function Art.installPalettes(mod, require, species)
             local cnt = j - i + 1
             return { math.floor(s[1] / cnt * 255 + 0.5), math.floor(s[2] / cnt * 255 + 0.5), math.floor(s[3] / cnt * 255 + 0.5) }
           end
-          c = { avg(1, half), avg(half + 1, #px) }
+          -- (the four rows Palettes.monColors answers, made once: every screen of the game only
+          -- reads them, and Gold's own battle screens already keep one answer per species)
+          c = { { 255, 255, 255 }, avg(1, half), avg(half + 1, #px), { 0, 0, 0 } }
         end
       end
     end
@@ -244,13 +269,13 @@ function Art.installPalettes(mod, require, species)
     local monColors = Palettes.monColors
     Palettes.monColors = function(data, speciesId, shiny, ...)
       local out = monColors(data, speciesId, shiny, ...)
-      if out or not hub.pairFor or speciesId == nil then return out end
-      local ok, pair = pcall(hub.pairFor, speciesId, shiny and true or false)
-      if not (ok and pair) then return out end
-      return { { 255, 255, 255 }, { pair[1][1], pair[1][2], pair[1][3] }, { pair[2][1], pair[2][2], pair[2][3] }, { 0, 0, 0 } }
+      if out or not hub.colorsFor or speciesId == nil then return out end
+      local ok, colors = pcall(hub.colorsFor, speciesId, shiny and true or false)
+      if not (ok and colors) then return out end
+      return colors
     end
   end
-  hub.pairFor = pairFor
+  hub.colorsFor = colorsFor
   return true
 end
 

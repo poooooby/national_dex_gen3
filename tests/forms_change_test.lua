@@ -190,6 +190,27 @@ hour = 3
 run.loader.events:emit("save.loaded", {})
 T.eq(h.species, LAND, "a save loaded at night turns it back")
 hour = 12
+-- the Clock Source option (mod.options_changed): a cart clock at night, the device by day. The
+-- form follows the source picked, checked at once when the option changes.
+do
+  local enabled, calc = Rtc.enabled, Rtc.calcLocalTime
+  Rtc.enabled = function() return true end
+  Rtc.calcLocalTime = function() return { hours = 22 } end
+  local opts = run.loader.modOptions
+  opts.national_dex_gen3 = opts.national_dex_gen3 or {}
+  opts.national_dex_gen3.clock_source = "device"
+  local k = sky()
+  session.party = { k }
+  run.loader.events:emit("mod.options_changed", { mod = "national_dex_gen3", key = "clock_source", value = "device" })
+  T.eq(k.species, SKY, "Clock Source Device (12:00): Sky Forme stays")
+  opts.national_dex_gen3.clock_source = "game"
+  run.loader.events:emit("mod.options_changed", { mod = "other_mod", key = "clock_source", value = "game" })
+  T.eq(k.species, SKY, "(another mod's option of that name is not ours)")
+  run.loader.events:emit("mod.options_changed", { mod = "national_dex_gen3", key = "clock_source", value = "game" })
+  T.eq(k.species, LAND, "Clock Source In-game (the cart clock at 22:00): turned back at once")
+  opts.national_dex_gen3.clock_source = nil
+  Rtc.enabled, Rtc.calcLocalTime = enabled, calc
+end
 local i = sky()
 session.party = { i }
 i.status = "FRZ"

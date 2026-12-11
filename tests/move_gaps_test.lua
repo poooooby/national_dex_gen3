@@ -579,6 +579,16 @@ do
   hp = st3.enemy.mon.hp
   use(st3, ad3, "ME_FIRST")
   T.eq(st3.enemy.mon.hp, hp, "Me First fails once the foe has moved")
+  -- a foe charging a two-turn move (its Solar Beam's second turn): nothing to take, it fails, and
+  -- its user is not left charging the move itself
+  local st4, ad4 = battle()
+  st4.enemy.twoTurnMove = 76                                              -- SOLAR BEAM, charged
+  chose(st4, st4.enemy, 76)
+  hp = st4.enemy.mon.hp
+  use(st4, ad4, "ME_FIRST")
+  T.eq(st4.enemy.mon.hp, hp, "Me First fails against a foe charging Solar Beam")
+  T.eq(st4.player.twoTurnMove, nil, "... and its user is not left charging it")
+  T.eq(st4.player.__ndxMeFirst, nil, "... nor boosted")
 end
 
 -- ------- Bestow: the user's item to a foe holding none
@@ -597,6 +607,28 @@ do
   T.eq(st3.player.item, 133, "a foe's Bestow: your Pokemon holds it")
   local pm = State.partyMon and State.partyMon(st3.player)
   T.eq(pm and (tonumber(pm.item) or 0) or 0, 0, "... for the battle only")
+  -- an item that decides its holder's form never changes hands with that species (the games'
+  -- rule): a Griseous Orb leaves no Giratina, nor goes to one; a Pikachu's goes to a Pikachu
+  local P = require("src.core.game3.pokemon")
+  local GIRATINA = P.speciesFromName("GIRATINA")
+  T.check(GIRATINA ~= nil and ITEM.GRISEOUS_ORB ~= nil, "Giratina and the Griseous Orb are here")
+  local st4, ad4 = battle({ party = { mon({ species = GIRATINA }) } })
+  st4.player.item = ITEM.GRISEOUS_ORB
+  use(st4, ad4, "BESTOW")
+  T.check(st4.player.item == ITEM.GRISEOUS_ORB and st4.enemy.item == 0, "Bestow: Giratina keeps its Griseous Orb")
+  local st5, ad5 = battle({ foe = mon({ species = GIRATINA }) })
+  st5.player.item = ITEM.GRISEOUS_ORB
+  use(st5, ad5, "BESTOW")
+  T.check(st5.player.item == ITEM.GRISEOUS_ORB and st5.enemy.item == 0, "Bestow: no Griseous Orb to a Giratina")
+  local ARCEUS = P.speciesFromName("ARCEUS")
+  local st6, ad6 = battle({ foe = mon({ species = ARCEUS }) })
+  st6.player.item = ITEM.FLAME_PLATE
+  use(st6, ad6, "BESTOW")
+  T.check(ARCEUS ~= nil and st6.enemy.item == 0, "Bestow: no Plate to an Arceus")
+  local st7, ad7 = battle()
+  st7.player.item = ITEM.GRISEOUS_ORB
+  use(st7, ad7, "BESTOW")
+  T.check(st7.player.item == 0 and st7.enemy.item == ITEM.GRISEOUS_ORB, "Bestow: a Pikachu's Griseous Orb to a Pikachu")
 end
 
 -- ------- Teatime: everyone eats its Berry, whatever its HP
@@ -611,6 +643,19 @@ do
   local hp = st2.player.mon.hp
   use(st2, ad2, "TEATIME", st2.player, st2.player)
   T.check(st2.player.item == 0 and st2.player.mon.hp == hp, "Teatime with no Berries: nothing happens")
+  -- Unnerve does not stop it: the Berry is eaten and does its work (the games force the eating)
+  local st3, ad3 = battle({ party = { mon({ hp = 100 }) } })
+  st3.player.item, st3.enemy.item = 139, 133
+  withAbility(ad3, st3.enemy, "UNNERVE")
+  use(st3, ad3, "TEATIME", st3.player, st3.player)
+  T.check(st3.player.item == 0 and st3.enemy.item == 0, "Teatime under Unnerve: both Berries eaten")
+  T.eq(st3.player.mon.hp, 110, "Teatime under Unnerve: the Oran Berry still heals 10")
+  -- Magic Room: eaten all the same (items keep quiet, the eating is the move's)
+  local st4, ad4 = battle({ party = { mon({ hp = 100 }) } })
+  st4.player.item, st4.enemy.item = 139, 133
+  st4.__ndxField = { magicRoom = 3 }
+  use(st4, ad4, "TEATIME", st4.player, st4.player)
+  T.check(st4.player.item == 0 and st4.enemy.item == 0, "Teatime under Magic Room: both Berries eaten")
 end
 
 T.finish("national_dex_gen3 move gaps (" .. GAME .. ")")

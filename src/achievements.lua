@@ -152,11 +152,32 @@ function Achievements.install(mod, opts)
     opts.log:warn("achievements: %d could not be registered (first: %s)", failed, firstError)
   end
 
+  -- Recounting reads the whole Pokedex (thousands of lookups), so it runs only while something
+  -- may have changed it: `state.dirty`, set by a new save, a catch, an evolution, a gift, a trade,
+  -- a battle (Pokemon seen) and the Gen 3 Pokedex's own marks (src/fixups.lua counts every
+  -- Dex.setSeen / setCaught in `Dex.__ndxMarks`). A map change or a closed screen with nothing
+  -- new recounts nothing.
+  state.dirty = true
+  local Dex
+  if mod.generation ~= 1 and mod.generation ~= 2 then
+    local okD, D = pcall(require, "src.core.game3.dex")
+    if okD and type(D) == "table" then Dex = D end
+  end
+  local function dexMarks() return Dex and rawget(Dex, "__ndxMarks") or 0 end
+  state.marks = dexMarks()
+  function state.markDirty() state.dirty = true end
+
   -- progress for every achievement, written only where it changed since the last refresh
   function state.refresh()
+    local marks = dexMarks()
+    if marks ~= state.marks then
+      state.marks = marks
+      state.dirty = true
+    end
+    if not state.dirty then return 0 end
     local okR, reader = pcall(opts.reader)
     if not (okR and type(reader) == "table") then return 0 end
-    local memo, wrote = { caught = {}, seen = {}, form = {} }, 0
+    local memo, wrote, settled = { caught = {}, seen = {}, form = {} }, 0, true
     for _, a in ipairs(state.list) do
       local id = a.def.id
       local n = Achievements.count(a, reader, memo)
@@ -168,22 +189,29 @@ function Achievements.install(mod, opts)
         elseif code == "no_save" then
           state.last = {}
           return wrote
+        else
+          settled = false                -- not written: try again next time
         end
       end
     end
+    state.dirty = not settled
     return wrote
   end
   -- another save: everything is written again once it is attached
-  function state.reset() state.last = {} end
+  function state.reset() state.last = {}; state.dirty = true end
 
   local function refresh() pcall(state.refresh) end
+  local function changed() state.dirty = true; pcall(state.refresh) end
   local events = ach.events or {}
   if events.ready then
     mod.events:on(events.ready, function() state.reset(); refresh() end)
   end
   mod.events:on("save.loaded", function() state.reset(); refresh() end)
   for _, name in ipairs({ "pokemon.caught", "pokemon.evolved", "pokemon.received", "trade.completed",
-      "battle.ended", "map.entered", "screen.popped" }) do
+      "battle.ended" }) do
+    mod.events:on(name, changed)
+  end
+  for _, name in ipairs({ "map.entered", "screen.popped" }) do
     mod.events:on(name, refresh)
   end
   if opts.log then opts.log:info("achievements: %d", #state.list) end

@@ -18,6 +18,25 @@ T.eq(#run.errors, 0, "loads clean (" .. tostring(run.errors[1]) .. ")")
 -- as a game does after loading mods: the registries go into the live tables, and the engine
 -- re-applies them after every reload (Gen3Compat)
 pcall(require("src.mods.Gen3Compat").applyMerged, { mods = run.loader, data = data })
+-- the Pokedex orders (A-Z, weight, height), as the cart has them, before the mod's merge: FireRed's
+-- PokedexData, and the same lists handed to Emerald's orders reader (src/fixups.lua extends both)
+local PokedexData = require("src.core.game3.pokedex_data")
+local Gfx = require("src.ui.game3.rse.pokedex_gfx")
+local ORDER_KEYS = { "atoz", "lightest", "smallest" }
+local cartOrders = {}
+do
+  PokedexData._entries, PokedexData._orders = nil, nil
+  PokedexData.init()
+  for _, k in ipairs(ORDER_KEYS) do
+    cartOrders[k] = {}
+    for i, v in ipairs(PokedexData._orders[k] or {}) do cartOrders[k][i] = v end
+  end
+  PokedexData._entries, PokedexData._orders = nil, nil
+  local rseBase = { numerical_national = {} }
+  for i = 1, 386 do rseBase.numerical_national[i] = i end
+  for _, k in ipairs(ORDER_KEYS) do rseBase[k] = cartOrders[k] end
+  Gfx.orders = function() return rseBase end
+end
 run.loader.events:emit("game.ready", {})
 local P = data.gen3Pokemon
 local reg = run.loader.content.pokemon
@@ -156,6 +175,62 @@ do
   T.check(grew < 64, ("800 counts with forms marked make no garbage to speak of (%.1f KB)"):format(grew))
   T.eq(Dex.countCaught(d, "national"), 2, "and still count 2 afterwards")
   T.check(d.caught[1105] ~= nil, "the real Dex keeps its form slots")
+end
+
+-- ------- the Pokedex orders: the merge works each key out once per entry (not per comparison) and
+-- must give exactly the order the plain per-comparison merge gave
+do
+  local function nameKey(slot) local n = slot and P.name(slot); return n and tostring(n):upper() or nil end
+  local function field(entries, name) return function(slot)
+    local e = slot and entries[slot]; return e and tonumber(e[name]) or nil end end
+  local function slotOfNat(nat) return P.speciesFromNational(nat) end
+  local added = {}
+  for _, r in ipairs(api.listSpecies()) do if r.dex > 386 then added[#added + 1] = r end end
+  table.sort(added, function(a, b) return a.dex < b.dex end)
+  -- the merge as it was: every comparison works out the key of the entry it compares with
+  local function plainMerge(list, key)
+    local c = {}
+    for i, v in ipairs(list) do c[i] = v end
+    for _, r in ipairs(added) do
+      local k = key(r.slot)
+      local at = #c + 1
+      for i = 1, #c do
+        local ck = key(slotOfNat(c[i]))
+        if ck ~= nil and k < ck then at = i break end
+      end
+      table.insert(c, at, r.dex)
+    end
+    return c
+  end
+  local function same(a, b)
+    if #a ~= #b then return false, ("%d entries, want %d"):format(#a, #b) end
+    for i = 1, #b do if a[i] ~= b[i] then return false, ("entry %d is %s, want %s"):format(i, a[i], b[i]) end end
+    return true
+  end
+  PokedexData.init()
+  local entries = PokedexData._entries
+  local keyOf = { atoz = nameKey, lightest = field(entries, "weight"), smallest = field(entries, "height") }
+  for _, k in ipairs(ORDER_KEYS) do
+    local want = plainMerge(cartOrders[k], keyOf[k])
+    local ok, why = same(PokedexData._orders[k], want)
+    T.check(ok, ("FRLG %s order: the same as the plain merge (%s)"):format(k, why or #want .. " entries"))
+  end
+  -- Ruby / Sapphire / Emerald read the sizes from the cart's entries file (Emerald's own wrap adds
+  -- this mod's rows; here, the FRLG table that already has them)
+  local Mapsec = require("src.ui.game3.rse.mapsec")
+  local readLua = Mapsec.readLua
+  Mapsec.readLua = function(rel)
+    if rel == "pokemon/pokedex/entries.lua" then return entries end
+    return readLua(rel)
+  end
+  local orders = Gfx.orders()
+  Mapsec.readLua = readLua
+  for _, k in ipairs(ORDER_KEYS) do
+    local want = plainMerge(cartOrders[k], keyOf[k])
+    local ok, why = same(orders[k], want)
+    T.check(ok, ("RSE %s order: the same as the plain merge (%s)"):format(k, why or #want .. " entries"))
+  end
+  T.eq(#orders.numerical_national, 1034, "RSE: the National order runs to #1034")
 end
 
 T.finish("national_dex_gen3 forms")

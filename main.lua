@@ -1,39 +1,14 @@
 -- WoobleDex (mod id national_dex_gen3): species #387-1025 for every Gen 3 game -- Pokémon
--- FireRed, LeafGreen, Ruby, Sapphire and Emerald (manifest.json: games =
--- ["gen3"]).
+-- FireRed, LeafGreen, Ruby, Sapphire and Emerald. Red to Crystal take their own path
+-- (src/gen12/main.lua) before anything below loads.
 --
 -- Data + framework only. The payload (data/species/*.lua, built from PokéAPI
 -- by tools/build_species.py) is registered through the engine's own species
--- registry; no artwork, icons or cries ship. A sprite mod supplies pictures
+-- registry; no species artwork ships. A sprite mod supplies pictures
 -- through mod.exports.setArtProvider (src/art.lua).
 --
--- Module map:
---   src/species.lua  payload -> records, resolved against the running
---                    game's move / item / species registries, and registered
---   src/fixups.lua   Pokemon.onReload repairs the engine cannot do from a
---                    registry write (evolution targets, name + national lookup)
---                    and the move-tutor compatibility the running game keeps
---                    outside the species registry
---   src/items.lua    registers the evolution items no Gen 3 game has (data/items.lua,
---                    built by tools/build_items.py), so this mod's own evolutions
---                    (and anyone else's) stop waiting on a companion item mod
---   src/item_art.lua Bag icons for those items (no hook offers this; wraps the
---                    Bag's own icon draw directly -- see its own header)
---   src/shops.lua    puts those items on sale (data/shops.lua; wraps Marts.itemsFor)
---   src/cry_art.lua  cries for #387-1025 (wraps Audio.playCry; assets/cries/cries.pak)
---   src/conditional_evos.lua  Rockruff's Midday/Midnight/Dusk Lycanroc, Milcery's Alcremie and
---                    the friendship day/night evolutions (evolution.check hook)
---   src/counters.lua  recoil taken, move uses, steps led and coins spent, for the evolutions that
---                    ask for them (Basculin, Primeape, Pawmo, Gimmighoul)
---   src/breeding.lua  a bred Manaphy lays a Phione egg
---   src/national_unlock.lua  the "National Dex" option: the National Pokedex without the story unlock
---   src/dex_sync.lua  the "Register Owned" option: party and PC Pokemon count as seen and caught when the Pokedex opens
---   src/mon_anim.lua  a cart species' front animation for every species and form (none = softlock)
---   src/dex_patch.lua Ruby/Sapphire/Emerald's Pokedex list past #386 (patched copy of the engine screen)
---   src/clock.lua    the hour for those rules: the device clock, or on Ruby/Sapphire/Emerald
---                    the player's choice of device or in-game (options.lua)
---   src/art.lua      pokemon.sprite seam for art providers
---   src/api.lua      mod.exports
+-- Module map: each src/ file's header says what it does; CLAUDE.md and DEVELOPMENT.md have the
+-- overview.
 --
 -- Slot numbering: species dex + 64 (451..1089), above every ROM slot (the Generation X starters
 -- #1026-1034 sit at 1301..1309, past the forms: tools/gen10.py), the
@@ -158,6 +133,44 @@ return function(mod)
   if not (Species and Fixups and Items and ItemArt and CryArt and Shops and Art and ConditionalEvos and Clock and Counters and Breeding and DexPatch and NationalUnlock and DexSync and DexRepeat and Editor and MonAnim and Api) then return end
 
   local read = function(path) return loadSibling(mod, path) end
+  -- a data file every reader shares (each read compiles the file again): read the first time it is
+  -- asked for and kept. Only for files no reader changes (data/types.lua is read fresh: fairyData
+  -- adds to it)
+  local readCache = {}
+  local function readOnce(path)
+    local v = readCache[path]
+    if v == nil then
+      v = read(path) or false
+      readCache[path] = v
+    end
+    return v or nil
+  end
+  -- an option's value (options.lua): `default` when it is unset or cannot be read. No closure a
+  -- call (Day & Night asks this often)
+  local function opt(key, default)
+    local options = mod.options
+    if not options then return default end
+    local ok, value = pcall(options.get, options, key)
+    if not ok or value == nil then return default end
+    return value
+  end
+  -- the player's clock choice, "game" | "device" (options.lua); "game" when not set
+  local function clockSource() return opt("clock_source", "game") or "game" end
+  -- the running cart ("firered", "emerald" ...) and its family, "frlg" | "rse" | "rs" | nil. Read
+  -- live: a game sets its version before mods load, and so does the save editor (the save's cart)
+  local function currentGame()
+    local ok, GV = pcall(require, "src.core.GameVersion")
+    return ok and GV and GV.current or nil
+  end
+  local function gameFamily()
+    local game = tostring(currentGame() or "")
+    if game:find("firered", 1, true) or game:find("leafgreen", 1, true) then return "frlg" end
+    if game:find("emerald", 1, true) then return "rse" end
+    if game:find("ruby", 1, true) or game:find("sapphire", 1, true) then return "rs" end
+    return nil
+  end
+  -- src/moves.lua's summary texts: FireRed / LeafGreen's box, or Ruby / Sapphire / Emerald's
+  local function movesFamily() return gameFamily() == "frlg" and "frlg" or "rse" end
   -- the item registry is frozen once mods.loaded is emitted: item lookups by slug read one table
   -- from then on (src/species.lua Species.itemIndex)
   mod.events:on("mods.loaded", function() Species.freeze(mod) end)
@@ -189,7 +202,8 @@ return function(mod)
     if not okB then mod.log:warn("the EV-lowering berries keep the game's own use: %s", tostring(nB)) end
   end
   -- form changes that are not evolutions (src/forms/): the form items now (the Gracidea), what
-  -- ends a form on game.ready. `formSlots` (species id -> slot) fills once the species register.
+  -- ends a form on game.ready. `slotById` (species or form id -> slot) fills once the species
+  -- register.
   local FormCore = loadSibling(mod, "src/forms/core.lua")
   local FormChanges = FormCore and loadSibling(mod, "src/forms/gen3.lua") or nil
   local FormBattle = FormChanges and loadSibling(mod, "src/forms/battle_gen3.lua") or nil
@@ -197,32 +211,28 @@ return function(mod)
   local FormFxCore = FormChanges and loadSibling(mod, "src/forms/fx.lua") or nil
   local FormFx = FormFxCore and loadSibling(mod, "src/forms/fx_gen3.lua") or nil
   local FormScene = FormFx and loadSibling(mod, "src/forms/scene.lua") or nil
-  local formSlots = {}
+  local slotById = {}
+  -- data/moves.lua, read once: the new moves, the form moves' numbers, the vending screen's names
+  local moveRows = read("data/moves.lua") or {}
   -- a National move number as this game's move: the cart's own to 354, ours after
-  local formMoves
+  local moveIndexByApi = {}
+  for _, row in ipairs(moveRows) do
+    if row.api and row.index then moveIndexByApi[row.api] = row.index end
+  end
   local function formMoveIndex(n)
     n = tonumber(n)
     if not n then return nil end
     if n <= 354 then return n end
-    if not formMoves then
-      formMoves = {}
-      for _, row in ipairs(read("data/moves.lua") or {}) do
-        if row.api and row.index then formMoves[row.api] = row.index end
-      end
-    end
-    return formMoves[n]
+    return moveIndexByApi[n]
   end
   if FormChanges then
     local okF, nF = pcall(FormChanges.register, { mod = mod, require = require, log = mod.log, core = FormCore,
-      data = read("data/form_changes.lua") or {}, slots = formSlots, fx = FormFx, hidden = HiddenAbility,
+      data = readOnce("data/form_changes.lua") or {}, slots = slotById, fx = FormFx, hidden = HiddenAbility,
       -- the ground of the last battle: "plant" | "sandy" | "trash" (src/conditional_evos.lua)
       terrain = function() return ConditionalEvos and ConditionalEvos.terrain and ConditionalEvos.terrain() or nil end,
       itemIndex = function(slug) return Species.itemIndex(mod)(slug) end,
       moveIndex = function(n) return formMoveIndex(n) end,
-      isNight = function(session)
-        local okGet, value = pcall(function() return mod.options:get("clock_source") end)
-        return Clock.isNight(session, okGet and value or "game")
-      end })
+      isNight = function(session) return Clock.isNight(session, clockSource()) end })
     if not okF then
       mod.log:warn("form changes are off: %s", tostring(nF))
       FormChanges = nil
@@ -244,7 +254,7 @@ return function(mod)
   end
   -- moves newer than Gen 3 that run on a Gen 3 effect (src/moves.lua), before the species,
   -- whose learnsets name them
-  local registeredMoves = NewMoves and NewMoves.register(mod, read("data/moves.lua") or {}) or {}
+  local registeredMoves = NewMoves and NewMoves.register(mod, moveRows) or {}
   -- the Gen 9 Move Animation Project's animations (src/ess_anims.lua): the battle events that
   -- decode their sounds ahead of time now; the task on game.ready
   local essData = EssAnims and read("data/ess_anims.lua") or nil
@@ -252,7 +262,9 @@ return function(mod)
   -- TMs for the newer moves (src/tms.lua): items in the TM Case, after the moves they teach
   local moveRowById, moveNumById = {}, {}
   for _, r in ipairs(registeredMoves) do moveRowById[r.id], moveNumById[r.id] = r, r.index end
-  local registeredTms = (Tms and NewMoves) and Tms.register(mod, read("data/tms.lua") or {}, moveRowById, require) or {}
+  -- (data/tms.lua, read once: the TMs, and the vending machines' stock)
+  local tmRows = read("data/tms.lua") or {}
+  local registeredTms = (Tms and NewMoves) and Tms.register(mod, tmRows, moveRowById, require) or {}
   -- the held items newer than this game (src/held/gen3.lua): registered now, their effects on game.ready
   local heldState
   if HeldItems then
@@ -266,15 +278,18 @@ return function(mod)
   for _, f in ipairs(registeredForms or {}) do
     if f.slot and f.id then formIdBySlot[f.slot] = f.id end
   end
-  for _, r in ipairs(registered or {}) do if r.id and r.slot then formSlots[r.id] = r.slot end end
-  for _, f in ipairs(registeredForms or {}) do if f.id and f.slot then formSlots[f.id] = f.slot end end
+  for _, r in ipairs(registered or {}) do if r.id and r.slot then slotById[r.id] = r.slot end end
+  for _, f in ipairs(registeredForms or {}) do if f.id and f.slot then slotById[f.id] = f.slot end end
+  -- a form's slot by its id (forms only: the abilities, TMs, Fairy typings, FORMS page and
+  -- achievements look forms up by id; no reader changes it)
+  local formSlotById = {}
+  for _, f in ipairs(registeredForms or {}) do if f.id then formSlotById[f.id] = f.slot end end
   local fixups = Fixups.new(registered, Species.itemIndex(mod), bridges, mod.log, registeredForms)
   -- a bred Manaphy lays a Phione egg (src/breeding.lua)
   local manaphySlot, phioneSlot
   for _, r in ipairs(registered) do
     if r.id == "MANAPHY" then manaphySlot = r.slot elseif r.id == "PHIONE" then phioneSlot = r.slot end
   end
-  -- a form of a cart species (Hisuian Qwilfish) has no cry of its own: it plays its base's
   -- the Fairy type's data (data/types.lua) plus this mod's own Fairy moves
   local function fairyData()
     local data = read("data/types.lua") or {}
@@ -294,27 +309,20 @@ return function(mod)
   -- the Modern Moves option (src/modern_learnsets.lua): after the repairs and the new moves'
   -- numbers; follows the option when it changes in the mod menu
   local applyModern
-  local function bigPcOn()
-    local okGet, value = pcall(function() return mod.options:get("big_pc") end)
-    return okGet and value ~= false
-  end
+  local function bigPcOn() return opt("big_pc", true) ~= false end
   local function installModern()
     if not (ModernLearnsets and NewMoves) or applyModern then return end
     local okM, fn = pcall(ModernLearnsets.install, { data = read("data/species/modern.lua") or {},
       require = require, log = mod.log,
-      enabled = function()
-        local okGet, value = pcall(function() return mod.options:get("modern_moves") end)
-        return okGet and value == true
-      end })
+      -- (on unless switched off: the option's default, as on Red to Crystal)
+      enabled = function() return opt("modern_moves", true) == true end })
     if okM then applyModern = fn else mod.log:warn("modern moves are off: %s", tostring(fn)) end
     -- the Move Reminder past a learnset's 20th row (this mod's species have longer ones too)
     pcall(ModernLearnsets.installRelearner, require)
   end
   local function installTms()
     if not (Tms and #registeredTms > 0) then return end
-    local formSlots = {}
-    for _, f in ipairs(registeredForms) do formSlots[f.id] = f.slot end
-    local okT, errT = pcall(Tms.install, { list = registeredTms, moves = moveNumById, formSlots = formSlots,
+    local okT, errT = pcall(Tms.install, { list = registeredTms, moves = moveNumById, formSlots = formSlotById,
       require = require, log = mod.log })
     if not okT then mod.log:warn("new TMs are off: %s", tostring(errT)) end
   end
@@ -330,7 +338,8 @@ return function(mod)
     mod.events:on("mods.loaded", function(ev)
       Editor.prepare(ev, require, function() fixups.install(nil) end, mod.log)
       -- the new moves: learnset numbers, names, texts (src/moves.lua)
-      if NewMoves then pcall(NewMoves.install, { moves = registeredMoves, require = require, log = mod.log, family = "frlg" }) end
+      -- (the texts of the save's cart: the editor sets its version before loading mods)
+      if NewMoves then pcall(NewMoves.install, { moves = registeredMoves, require = require, log = mod.log, family = movesFamily() }) end
       -- the Modern Moves option, as the player set it
       installModern()
       -- the new TMs: their moves, who learns them, the TM Case's size
@@ -343,10 +352,8 @@ return function(mod)
       end
       -- the real abilities' names, texts and ability pairs (src/abilities.lua)
       if RealAbilities then
-        local formSlots = {}
-        for _, f in ipairs(registeredForms) do formSlots[f.id] = f.slot end
-        pcall(RealAbilities.install, { data = read("data/abilities.lua") or {}, require = require, log = mod.log,
-          formSlots = formSlots })
+        pcall(RealAbilities.install, { data = readOnce("data/abilities.lua") or {}, require = require, log = mod.log,
+          formSlots = formSlotById })
       end
       local n = Editor.addToCatalog(ev and ev.data, registered, registeredForms, mod.content.pokemon)
       local items = Editor.addItems(ev and ev.data, registeredItems, require)
@@ -357,10 +364,8 @@ return function(mod)
       -- writes type names as text, so no badge art
       if FairyTypes then
         local okF, errF = pcall(function()
-          local formSlots = {}
-          for _, f in ipairs(registeredForms) do formSlots[f.id] = f.slot end
           local data = fairyData()
-          FairyTypes.install({ data = data, require = require, log = mod.log, formSlots = formSlots })
+          FairyTypes.install({ data = data, require = require, log = mod.log, formSlots = formSlotById })
           local nums = {}
           for _, name in ipairs(data.moves) do nums[#nums + 1] = FairyTypes.moveNum(require, name) end
           Editor.retypeMoves(ev and ev.data, nums, "FAIRY")
@@ -375,13 +380,11 @@ return function(mod)
   -- loading (src/moves.lua repairs the registry's write); game.ready installs again
   if NewMoves and not inEditor then
     mod.events:on("mods.loaded", function()
-      local okVerL, GVerL = pcall(require, "src.core.GameVersion")
-      local current = okVerL and GVerL and tostring(GVerL.current) or ""
-      pcall(NewMoves.install, { moves = registeredMoves, require = require, log = mod.log,
-        family = (current:find("firered", 1, true) or current:find("leafgreen", 1, true)) and "frlg" or "rse" })
+      pcall(NewMoves.install, { moves = registeredMoves, require = require, log = mod.log, family = movesFamily() })
     end)
   end
 
+  -- a form of a cart species (Hisuian Qwilfish) has no cry of its own: it plays its base's
   local cryAliases = {}
   do
     local okN, PokemonG3 = pcall(require, "src.core.game3.pokemon")
@@ -394,6 +397,57 @@ return function(mod)
       end
     end
   end
+  -- two steps of the game.ready install below, kept out of its body (a Lua function can hold no
+  -- more than 60 upvalues, and it is at the limit)
+  -- what ends a form (the PC, the Day Care, night, a freeze) and the battle's side of it
+  local function installFormChanges()
+    if not (FormChanges and not inEditor) then return end
+    local okF, doneF, whyF = pcall(FormChanges.install)
+    if not (okF and doneF) then mod.log:warn("form changes never turn back: %s", tostring(okF and whyF or doneF)) end
+    if FormBattle then
+      if FormFx then
+        -- (Tera Shift's pictures, and the animation pack's sounds where it has them)
+        local function packSound(id)
+          local okT, AT = pcall(require, "src.core.game3.battle.anim_tasks")
+          local st = okT and type(AT) == "table" and rawget(AT, "__ndxEss") or nil
+          return st ~= nil and EssAnims ~= nil and EssAnims.playSound(st, id, require) or false
+        end
+        local okX, doneX, whyX = pcall(FormFx.install, { require = require, Fx = FormFxCore, reveal = FormBattle.reveal, log = mod.log,
+          path = mod.path, tera = read("data/tera_fx.lua"), packSound = essData and packSound or nil })
+        if not (okX and doneX) then
+          mod.log:warn("form changes play no effect in battle: %s", tostring(okX and whyX or doneX))
+        end
+        if HookSlot and FormScene then pcall(FormFx.installScene, { mod = mod, Slot = HookSlot, Scene = FormScene }) end
+      end
+      local okB, doneB, whyB = pcall(FormBattle.install, { require = require, forms = FormChanges.forms, log = mod.log,
+        fx = FormFx, moveIndex = formMoveIndex })
+      if not (okB and doneB) then mod.log:warn("form changes in battle are off: %s", tostring(okB and whyB or doneB)) end
+    end
+  end
+  -- the FORMS page (src/dex_forms.lua). Each form's picture is the Pokedex picture the game (or a
+  -- sprite mod, g9-battle-sprites-gen3) gives its slot; this mod ships no Pokedex art of its own
+  local function installDexForms()
+    if not DexForms then return end
+    local okForms, formsErr = pcall(function()
+      local PokemonG3 = require("src.core.game3.pokemon")
+      local function artFor(id)
+        local slot = formSlotById[id]
+        if not slot then return nil end
+        local ok, entry = pcall(PokemonG3.frontPic, slot, 0, false, 0, "dex")
+        return ok and type(entry) == "table" and entry.image and entry or nil
+      end
+      -- (how each changing form is reached: src/forms/core.lua Forms.hints)
+      local hints, shortHints = nil, nil
+      pcall(function()
+        local rules = FormCore and FormCore.hints and readOnce("data/form_changes.lua")
+        hints = rules and FormCore.hints(rules) or nil
+        shortHints = rules and FormCore.hints(rules, true) or nil
+      end)
+      DexForms.install({ byDex = DexForms.byDex(registeredForms), artFor = artFor, log = mod.log, hints = hints,
+        shortHints = shortHints }, require)
+    end)
+    if not okForms then mod.log:warn("the Pokedex FORMS page is off: %s", tostring(formsErr)) end
+  end
   -- Priority 1: before every game.ready listener at the default priority. A mod that snapshots
   -- game data on game.ready (Kanto Gear builds its species, move and type-name tables then,
   -- over 1..Dex.NATIONAL_MAX) must already see everything this mod changes: the National Dex
@@ -403,13 +457,13 @@ return function(mod)
   -- installs register.
   mod.events:on("game.ready", function(ev)
     fixups.install(ev and ev.game or mod.game)
+    -- "frlg" | "rse" | "rs" | nil: the screens patched below differ by family
+    local family = gameFamily()
     -- the new moves' names, texts, contest rows and animations (src/moves.lua); before the
     -- Fairy type, which retypes the Fairy ones by name
-    local okVerM, GVerM = pcall(require, "src.core.GameVersion")
-    local gameName = okVerM and GVerM and tostring(GVerM.current) or ""
     if NewMoves then
       local okMoves, movesErr = pcall(NewMoves.install, { moves = registeredMoves, require = require, log = mod.log,
-        family = (gameName:find("firered", 1, true) or gameName:find("leafgreen", 1, true)) and "frlg" or "rse" })
+        family = family == "frlg" and "frlg" or "rse" })
       if not okMoves then mod.log:warn("the new moves are incomplete: %s", tostring(movesErr)) end
     end
     -- their battle animations from pokeemerald-expansion (src/anims.lua), outside src/moves.lua's
@@ -437,30 +491,29 @@ return function(mod)
       local formWeight, formIds = {}, {}
       for _, f in ipairs(registeredForms) do formWeight[f.slot], formIds[f.slot] = f.weight, f.id end
       local okRu, ruErr = pcall(MoveRules.install, { moves = registeredMoves, require = require, log = mod.log,
-        formWeight = formWeight, formIds = formIds })
+        formWeight = formWeight, formIds = formIds, abilities = RealAbilities })
       if not okRu then mod.log:warn("move rules are off: %s", tostring(ruErr)) end
     end
-    -- hazards, terrains, Tailwind / Trick Room and the moves that switch Pokemon out
-    -- (src/move_field.lua); after the abilities, whose turn-order hook it feeds
     -- real abilities (src/abilities.lua): after the repairs, so National numbers resolve
     if RealAbilities then
-      local formSlots = {}
-      for _, f in ipairs(registeredForms) do formSlots[f.id] = f.slot end
-      local okAb, abErr = pcall(RealAbilities.install, { data = read("data/abilities.lua") or {}, require = require,
-        log = mod.log, formSlots = formSlots })
+      local okAb, abErr = pcall(RealAbilities.install, { data = readOnce("data/abilities.lua") or {}, require = require,
+        log = mod.log, formSlots = formSlotById })
       if not okAb then mod.log:warn("real abilities are off: %s", tostring(abErr)) end
       if HiddenAbility then
         local specials = {}
-        for _, it in ipairs((read("data/form_changes.lua") or {}).items or {}) do
+        for _, it in ipairs((readOnce("data/form_changes.lua") or {}).items or {}) do
           if type(it.special) == "table" then specials[it.special.ability] = it.special end
         end
+        -- (slotOf answers for forms; HiddenAbility finds a species by its name itself)
         local okH, errH = pcall(HiddenAbility.install, { mod = mod, require = require, log = mod.log,
-          data = read("data/abilities.lua") or {}, formIds = formIdBySlot, specials = specials,
-          slotOf = function(id) return formSlots[id] end })
+          data = readOnce("data/abilities.lua") or {}, formIds = formIdBySlot, specials = specials,
+          slotOf = function(id) return formSlotById[id] end })
         if okH then RealAbilities.hiddenKeyFor = HiddenAbility.keyFor
         else mod.log:warn("the Ability Patch is off: %s", tostring(errH)) end
       end
     end
+    -- hazards, terrains, Tailwind / Trick Room and the moves that switch Pokemon out
+    -- (src/move_field.lua); after the abilities, whose turn-order hook it feeds
     if MoveField then
       local okFi, fiErr = pcall(MoveField.install, { moves = registeredMoves, require = require, log = mod.log,
         abilities = RealAbilities })
@@ -470,7 +523,7 @@ return function(mod)
     if HeldItems and heldState then
       local okHe, heErr = pcall(HeldItems.install, { mod = mod, require = require, log = mod.log,
         state = heldState, effects = read("src/held/effects.lua"), Core = read("src/gen12/mech/core.lua"),
-        flags = read("data/move_flags.lua"), abilities = RealAbilities })
+        flags = readOnce("data/move_flags.lua"), abilities = RealAbilities })
       if not okHe then mod.log:warn("held items have no effects: %s", tostring(heErr)) end
       mod.exports._held = { module = HeldItems, state = heldState }
       if Honey then
@@ -482,8 +535,8 @@ return function(mod)
     -- the rest of the newer abilities (src/abilities_more.lua): after the abilities, field moves
     -- and held items, whose wraps and hooks it adds to
     if MoreAbilities then
-      local okMa, maErr = pcall(MoreAbilities.install, { data = read("data/abilities.lua") or {}, require = require,
-        log = mod.log, flags = read("data/move_flags.lua"), abilities = RealAbilities, moveField = MoveField,
+      local okMa, maErr = pcall(MoreAbilities.install, { data = readOnce("data/abilities.lua") or {}, require = require,
+        log = mod.log, flags = readOnce("data/move_flags.lua"), abilities = RealAbilities, moveField = MoveField,
         moveEffects = MoveEffects, moveRules = MoveRules, held = HeldItems })
       if not okMa then mod.log:warn("the other newer abilities are off: %s", tostring(maErr)) end
     end
@@ -492,10 +545,7 @@ return function(mod)
     -- on a change (the engine asks on every hit).
     if MoveSplit then
       local splitOn = false
-      local function readSplit()
-        local okGet, value = pcall(function() return mod.options:get("move_split") end)
-        splitOn = okGet and value == true
-      end
+      local function readSplit() splitOn = opt("move_split", false) == true end
       readSplit()
       mod.events:on("mod.options_changed", function(e)
         if type(e) == "table" and e.mod == mod.id and e.key == "move_split" then readSplit() end
@@ -508,8 +558,6 @@ return function(mod)
     -- mod's slots and its reload hook runs after theirs
     if FairyTypes then
       local okFairy, fairyErr = pcall(function()
-        local formSlots = {}
-        for _, f in ipairs(registeredForms) do formSlots[f.id] = f.slot end
         local frlgIcon
         if love and love.graphics and love.graphics.newImage then
           local okImg, img = pcall(love.graphics.newImage, mod.path .. "/assets/types/fairy_frlg.png")
@@ -519,12 +567,9 @@ return function(mod)
           end
         end
         FairyTypes.install({ data = fairyData(), require = require, log = mod.log,
-          formSlots = formSlots, art = { frlg = frlgIcon } })
+          formSlots = formSlotById, art = { frlg = frlgIcon } })
         -- Ruby/Sapphire/Emerald's summary icon draws through a local (src/type_icons.lua)
-        local okVer, GVer = pcall(require, "src.core.GameVersion")
-        local game = okVer and GVer and tostring(GVer.current) or ""
-        local which = game:find("emerald", 1, true) and "rse"
-          or ((game:find("ruby", 1, true) or game:find("sapphire", 1, true)) and "rs") or nil
+        local which = family ~= "frlg" and family or nil
         if TypeIcons and which then
           local rseIcon
           if love and love.graphics and love.graphics.newImage then
@@ -565,13 +610,8 @@ return function(mod)
       MonAnim.install(anim, require)
     end
     ConditionalEvos.installItemGender(bridges)
-    NationalUnlock.install(function()
-      local okGet, value = pcall(function() return mod.options:get("unlock_national") end)
-      return okGet and value == true
-    end)
+    NationalUnlock.install(function() return opt("unlock_national", false) == true end)
     -- the Pokedex screens (src/dex_patch.lua): RSE's list past #386, FRLG's blank screen after left
-    local okV, GV = pcall(require, "src.core.GameVersion")
-    local current = okV and GV and tostring(GV.current) or ""
     local patchOpts = {
       read = function(path)
         local okB, Blob = pcall(require, "src.import.CacheBlob")
@@ -582,7 +622,7 @@ return function(mod)
     for _, b in ipairs(registered) do
       if (tonumber(b.dex) or 0) > DexPatch.TOP then DexPatch.TOP = b.dex end
     end
-    if current:find("firered", 1, true) or current:find("leafgreen", 1, true) then
+    if family == "frlg" then
       DexPatch.installFrlg(patchOpts)
     else
       DexPatch.install(patchOpts)
@@ -611,79 +651,25 @@ return function(mod)
     if Art and Art.installLateForms then
       local baseOf = {}
       for _, f in ipairs(registeredForms or {}) do
-        local base = f.baseSpecies and formSlots[f.baseSpecies]
+        local base = f.baseSpecies and slotById[f.baseSpecies]
         if f.slot and f.slot >= Art.FIRST_LATE_FORM and base then baseOf[f.slot] = base end
       end
       pcall(Art.installLateForms, require, baseOf)
     end
     -- what ends a form (the PC, the Day Care, night, a freeze) and the battle's side of it
-    if FormChanges and not inEditor then
-      local okF, doneF, whyF = pcall(FormChanges.install)
-      if not (okF and doneF) then mod.log:warn("form changes never turn back: %s", tostring(okF and whyF or doneF)) end
-      if FormBattle then
-        if FormFx then
-          -- (Tera Shift's pictures, and the animation pack's sounds where it has them)
-          local function packSound(id)
-            local okT, AT = pcall(require, "src.core.game3.battle.anim_tasks")
-            local st = okT and type(AT) == "table" and rawget(AT, "__ndxEss") or nil
-            return st ~= nil and EssAnims ~= nil and EssAnims.playSound(st, id, require) or false
-          end
-          local okX, doneX, whyX = pcall(FormFx.install, { require = require, Fx = FormFxCore, reveal = FormBattle.reveal, log = mod.log,
-            path = mod.path, tera = read("data/tera_fx.lua"), packSound = essData and packSound or nil })
-          if not (okX and doneX) then
-            mod.log:warn("form changes play no effect in battle: %s", tostring(okX and whyX or doneX))
-          end
-          if HookSlot and FormScene then pcall(FormFx.installScene, { mod = mod, Slot = HookSlot, Scene = FormScene }) end
-        end
-        local okB, doneB, whyB = pcall(FormBattle.install, { require = require, forms = FormChanges.forms, log = mod.log,
-          fx = FormFx, moveIndex = formMoveIndex })
-        if not (okB and doneB) then mod.log:warn("form changes in battle are off: %s", tostring(okB and whyB or doneB)) end
-      end
-    end
+    installFormChanges()
     if ExpCandies then pcall(ExpCandies.installMenu) end
     -- after DexPatch, which replaces the RSE screen's functions (and its Host) with its copy's
     DexRepeat.install(require)
-    -- the FORMS page (src/dex_forms.lua): after DexPatch, whose patches it needs. Each form's
-    -- picture is the Pokedex picture the game (or a sprite mod, g9-battle-sprites-gen3) gives
-    -- its slot; this mod ships no Pokedex art of its own
-    if DexForms then
-      local okForms, formsErr = pcall(function()
-        local slotById = {}
-        for _, f in ipairs(registeredForms) do slotById[f.id] = f.slot end
-        local PokemonG3 = require("src.core.game3.pokemon")
-        local function artFor(id)
-          local slot = slotById[id]
-          if not slot then return nil end
-          local ok, entry = pcall(PokemonG3.frontPic, slot, 0, false, 0, "dex")
-          return ok and type(entry) == "table" and entry.image and entry or nil
-        end
-        -- (how each changing form is reached: src/forms/core.lua Forms.hints)
-        local hints, shortHints = nil, nil
-        pcall(function()
-          local rules = FormCore and FormCore.hints and read("data/form_changes.lua")
-          hints = rules and FormCore.hints(rules) or nil
-          shortHints = rules and FormCore.hints(rules, true) or nil
-        end)
-        DexForms.install({ byDex = DexForms.byDex(registeredForms), artFor = artFor, log = mod.log, hints = hints,
-          shortHints = shortHints }, require)
-      end)
-      if not okForms then mod.log:warn("the Pokedex FORMS page is off: %s", tostring(formsErr)) end
-    end
-    DexSync.install(function()
-      local okGet, value = pcall(function() return mod.options:get("register_owned") end)
-      return okGet and value ~= false
-    end, mod.log)
+    -- the FORMS page: after DexPatch, whose patches it needs
+    installDexForms()
+    DexSync.install(function() return opt("register_owned", true) ~= false end, mod.log)
     CryArt.install(mod, read, cryAliases)
-    Shops.install(read("data/shops.lua") or {}, Species.itemIndex(mod), function()
-      local okV, GV = pcall(require, "src.core.GameVersion")
-      return okV and GV and GV.current or nil
-    end, mod.log)
+    Shops.install(read("data/shops.lua") or {}, Species.itemIndex(mod), currentGame, mod.log)
     -- the Dynamax marks on the summary (src/dynamax_summary.lua): after TypeIcons, which rebuilds
     -- Emerald's and Ruby / Sapphire's summary draw
     if Dynamax and DynamaxSummary then
-      local which = (current:find("firered", 1, true) or current:find("leafgreen", 1, true)) and "frlg"
-        or current:find("emerald", 1, true) and "rse"
-        or ((current:find("ruby", 1, true) or current:find("sapphire", 1, true)) and "rs") or nil
+      local which = family
       -- (the Gigantamax Factor's mark: the Dynamax icon)
       local icon = nil
       pcall(function()
@@ -705,10 +691,7 @@ return function(mod)
     -- (read once and on a change: the boxes ask every frame)
     if TypeBadges then
       local badgesOn = true
-      local function readBadges()
-        local okGet, value = pcall(function() return mod.options:get("type_badges") end)
-        badgesOn = not (okGet and value == false)
-      end
+      local function readBadges() badgesOn = opt("type_badges", true) ~= false end
       readBadges()
       mod.events:on("mod.options_changed", function(ev)
         if type(ev) == "table" and ev.mod == mod.id and ev.key == "type_badges" then readBadges() end
@@ -721,10 +704,8 @@ return function(mod)
       local hintsOn, hintsSmooth = true, true
       local hints
       local function readHints()
-        local okGet, value = pcall(function() return mod.options:get("stat_hints") end)
-        hintsOn = not (okGet and value == false)
-        local okLook, look = pcall(function() return mod.options:get("stat_hints_look") end)
-        hintsSmooth = not (okLook and look == "pixel")
+        hintsOn = opt("stat_hints", true) ~= false
+        hintsSmooth = opt("stat_hints_look", "smooth") ~= "pixel"
       end
       readHints()
       mod.events:on("mod.options_changed", function(ev)
@@ -787,7 +768,7 @@ return function(mod)
   for _, r in ipairs(registered) do everySpecies[#everySpecies + 1] = r end
   for _, r in ipairs(registeredForms) do everySpecies[#everySpecies + 1] = r end
   local art = Art.install(mod, everySpecies)
-  -- the player's clock choice (options.lua); not defined, "game" is the default
+  -- the options' schema (options.lua): each option's default, read through opt() above
   local okOptions, optionsSource = pcall(function() return mod:read("options.lua") end)
   if okOptions and optionsSource then
     local chunk = load(optionsSource, "@" .. mod.path .. "/options.lua")
@@ -801,10 +782,6 @@ return function(mod)
         if not okRow then mod.log:warn("WOOBLEDEX options row is off: %s", tostring(errRow)) end
       end
     end
-  end
-  local function clockSource()
-    local okGet, value = pcall(function() return mod.options:get("clock_source") end)
-    return okGet and value or "game"
   end
   -- what each species' evolutions count: slot -> { recoil, uses, steps, coins } (src/counters.lua)
   local needs = {}
@@ -836,8 +813,6 @@ return function(mod)
     itemIndex = Species.itemIndex(mod),
   })
   ConditionalEvos.installItemGender(bridges)
-  -- the overworld by time of day (src/day_night.lua, the "Day & Night" option): decided on
-  -- entering an area, from the same clock as the evolutions; not in the save editor
   -- the Bigger PC option (src/big_pc.lua): the box count is set now, while mods load, so a
   -- Continue already restores 40 boxes; boxes 15-40 travel in this mod's save data
   if BigPc and not inEditor then
@@ -849,10 +824,7 @@ return function(mod)
   local BiggerBag = not inEditor and loadSibling(mod, "src/bigger_bag.lua") or nil
   if BiggerBag then
     local okBag, refreshBag = pcall(BiggerBag.install, { require = require, log = mod.log,
-      enabled = function()
-        local okGet, value = pcall(function() return mod.options:get("bigger_bag") end)
-        return okGet and value ~= false
-      end })
+      enabled = function() return opt("bigger_bag", true) ~= false end })
     if not okBag then mod.log:warn("bigger bag is off: %s", tostring(refreshBag)) end
     if okBag and refreshBag then
       mod.events:on("mod.options_changed", function(ev)
@@ -865,13 +837,8 @@ return function(mod)
   if makeVending and makeVendingScreen and not inEditor then
     local okV, vErr = pcall(function()
       local V = makeVending(mod, { require = require, log = mod.log, screen = makeVendingScreen, hookSlot = HookSlot,
-        data = read("data/vending.lua") or {}, tms = read("data/tms.lua") or {},
-        moves = read("data/moves.lua") or {},
-        itemIndex = Species.itemIndex(mod),
-        game = function()
-          local okG, GV = pcall(require, "src.core.GameVersion")
-          return okG and GV and GV.current or nil
-        end })
+        data = read("data/vending.lua") or {}, tms = tmRows, moves = moveRows,
+        itemIndex = Species.itemIndex(mod), game = currentGame })
       V.registerSprites()
       V.install()
       mod.exports._vending = V
@@ -879,11 +846,10 @@ return function(mod)
     if not okV then mod.log:warn("the vending machines are off: %s", tostring(vErr)) end
   end
 
+  -- the overworld by time of day (src/day_night.lua, the "Day & Night" option): decided on
+  -- entering an area, from the same clock as the evolutions; not in the save editor
   if DayNight and not inEditor then
-    local function dayNightOn()
-      local okGet, value = pcall(function() return mod.options:get("day_night") end)
-      return okGet and value ~= false
-    end
+    local function dayNightOn() return opt("day_night", true) ~= false end
     local function phaseNow()
       local okR, Runtime = pcall(require, "src.core.game3.runtime")
       local session = okR and Runtime.getSession and Runtime.getSession() or nil
@@ -911,8 +877,7 @@ return function(mod)
     -- (for a Pokedex of another mod's that opens in place of the game's: Register Owned as before the
     -- game's, and the FORMS page's names)
     registerOwned = function(session)
-      local okGet, value = pcall(function() return mod.options:get("register_owned") end)
-      if okGet and value == false then return 0 end
+      if opt("register_owned", true) == false then return 0 end
       return DexSync.sync(session)
     end,
     formLabel = DexForms and DexForms.label or nil })
@@ -924,8 +889,7 @@ return function(mod)
   local Achievements = not inEditor and loadSibling(mod, "src/achievements.lua") or nil
   local achievementRows = Achievements and read("data/achievements.lua")
   if Achievements and achievementRows then
-    local formSlot = {}
-    for _, f in ipairs(registeredForms or {}) do formSlot[f.id] = f.slot end
+    local formSlot = formSlotById
     local function reader()
       local okR, Runtime = pcall(require, "src.core.game3.runtime")
       local session = okR and Runtime.getSession and Runtime.getSession() or nil

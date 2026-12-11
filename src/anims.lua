@@ -44,7 +44,6 @@ function MoveAnims.install(opts)
 
   local scriptForMove = Anim.scriptForMove
   local cache, index = {}, nil
-  local missing = {}
 
   -- what the cart's own scripts say about each template and tag
   local function indexPack(pack)
@@ -127,7 +126,7 @@ function MoveAnims.install(opts)
     if cache[id] ~= nil then return cache[id] or nil end
     local entry = data.moves[id]
     local labels, tags, todo = {}, {}, { entry }
-    local ok, err = pcall(function()
+    local ok = pcall(function()
       while #todo > 0 do
         local name = table.remove(todo)
         if not labels[name] then
@@ -143,7 +142,6 @@ function MoveAnims.install(opts)
     end)
     if not ok then
       cache[id] = false
-      missing[#missing + 1] = id .. " (" .. tostring(err) .. ")"
       return nil
     end
     -- load the graphics first, as the cart's own scripts do
@@ -180,8 +178,6 @@ function MoveAnims.install(opts)
     end
     return scriptForMove(moveId, ...)
   end
-  MoveAnims._resolve = resolve
-  MoveAnims._missing = missing
 
   if log then
     local n = 0

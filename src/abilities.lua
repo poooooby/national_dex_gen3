@@ -84,13 +84,40 @@ local function abilityOf(ad, b)
   return ok and name or nil
 end
 
--- b's standing partner in a double battle, else nil
-local function partnerOf(ad, b)
+-- a battler's HP as the adapter tells it
+local function hpOf(ad, x)
+  if ad.hp then return tonumber(ad:hp(x)) or 0 end
+  return tonumber(x.mon and x.mon.hp) or 0
+end
+
+-- b's standing partner in a double battle, else nil. The one copy: src/abilities_more.lua,
+-- src/move_field.lua, src/move_rules.lua and src/held/gen3.lua ask this one too
+function RealAbilities.partnerOf(ad, b)
   if not (ad and b and ad.partnerOf) then return nil end
   local ok, p = pcall(ad.partnerOf, ad, b)
-  if ok and type(p) == "table" and p ~= b and (tonumber(p.mon and p.mon.hp) or 0) > 0 then return p end
+  if ok and type(p) == "table" and p ~= b and hpOf(ad, p) > 0 then return p end
   return nil
 end
+local partnerOf = RealAbilities.partnerOf
+
+-- every standing foe of b (both in a double battle). A fainted foe is never in it: with no foe
+-- standing the list is empty. (The adapter's foeOf only stands in for an adapter without foesOf.)
+function RealAbilities.foesOf(ad, b)
+  local list = {}
+  if not (ad and b) then return list end
+  local ok, all = false, nil
+  if ad.foesOf then ok, all = pcall(ad.foesOf, ad, b) end
+  if not (ok and type(all) == "table") then
+    local okF, f = false, nil
+    if ad.foeOf then okF, f = pcall(ad.foeOf, ad, b) end
+    all = (okF and type(f) == "table") and { f } or {}
+  end
+  for _, f in ipairs(all) do
+    if type(f) == "table" and f ~= b and hpOf(ad, f) > 0 then list[#list + 1] = f end
+  end
+  return list
+end
+local foesOf = RealAbilities.foesOf
 
 -- a battle line broken to the text box's width (26 letters)
 local function wrap26(s)
@@ -102,21 +129,6 @@ local function wrap26(s)
   end
   if line ~= "" then out[#out + 1] = line end
   return table.concat(out, "\n")
-end
-
--- every standing foe of b (both in a double battle)
-local function foesOf(ad, b)
-  local list = {}
-  local ok, all = pcall(ad.foesOf, ad, b)
-  if ok and type(all) == "table" and #all > 0 then
-    for _, f in ipairs(all) do
-      if f ~= b and (tonumber(f.mon and f.mon.hp) or 0) > 0 then list[#list + 1] = f end
-    end
-    return list
-  end
-  local okF, f = pcall(ad.foeOf, ad, b)
-  if okF and type(f) == "table" then list[1] = f end
-  return list
 end
 
 local WeatherRules
@@ -226,7 +238,6 @@ function RealAbilities.hooks(mod)
     if not on() or not (a and b and aMove and bMove) then return nextFn(a, aMove, b, bMove, ctx) end
     local ok, decided = pcall(function()
       local ad = adapter()
-      local aa, ba = abilityOf(ad, a), abilityOf(ad, b)
       local pa, pb = RealAbilities.priorityOf(ad, a, aMove), RealAbilities.priorityOf(ad, b, bMove)
       -- a priority one of ours changed (Prankster, Triage, Gale Wings): it decides; the cart only
       -- knows the moves' own

@@ -90,7 +90,6 @@ function MonAnim.install(opts, require)
       return origDelay(species)
     end
   end
-  MonAnim._cartSlotFor = cartSlotFor           -- tests
   return true
 end
 

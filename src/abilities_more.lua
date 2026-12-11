@@ -237,19 +237,10 @@ local function newContext(opts)
     local f = ad and ad._st and ad._st.__ndxField
     return f and (f.terrainTurns or 0) > 0 and f.terrain or nil
   end
-  function C.foes(ad, b)
-    local list = {}
-    for _, x in ipairs(ad:activeBattlers() or {}) do
-      if x.side ~= b.side and ad:hp(x) > 0 then list[#list + 1] = x end
-    end
-    return list
-  end
-  -- b's partner in a double battle, standing; nil in a single battle
-  function C.partner(ad, b)
-    local ok, p = pcall(ad.partnerOf, ad, b)
-    if ok and type(p) == "table" and p ~= b and ad:hp(p) > 0 then return p end
-    return nil
-  end
+  -- b's standing foes (both in a double battle; none fainted) and its standing partner (nil in a
+  -- single battle): src/abilities.lua's, the one copy
+  function C.foes(ad, b) return C.RA and C.RA.foesOf(ad, b) or {} end
+  function C.partner(ad, b) return C.RA and C.RA.partnerOf(ad, b) or nil end
   function C.anyActive(ad, key, except)
     for _, x in ipairs(ad:activeBattlers() or {}) do
       if x ~= except and ad:hp(x) > 0 and C.ab(ad, x) == key then return x end
@@ -488,8 +479,8 @@ end
 
 -- a partner fainted: Receiver and Power of Alchemy take its ability; Commander lets go
 function More.partnerFainted(C, ad, fainted)
-  local okP, p = pcall(ad.partnerOf, ad, fainted)
-  if not (okP and type(p) == "table" and p ~= fainted and ad:hp(p) > 0) then return end
+  local p = C.partner(ad, fainted)
+  if not p then return end
   if p.__ndxAbCommanding == fainted then
     p.__ndxAbCommanding, p.semiInvulnerable = nil, nil
   end
@@ -609,6 +600,9 @@ end
 function More.install(opts)
   local C = newContext(opts)
   local require, log = opts.require, opts.log
+  -- the foes / partner helpers (src/abilities.lua's) for src/move_rules.lua, which is not handed
+  -- them (first: they serve its moves even when the rest of this module stays off)
+  if C.MoveRules and C.RA and C.MoveRules.abilities == nil then C.MoveRules.abilities = C.RA end
   local Ab, Secondary, Engine, HeldItems = C.Ab, C.Secondary, C.Engine, C.HeldItems
   local okA, Adapter = pcall(require, "src.core.game3.battle.adapter")
   local okD, Damage = pcall(require, "src.core.game3.battle.damage")
@@ -1665,7 +1659,9 @@ function More.install(opts)
       local k = X.ab(ad, b)
       if k == "KLUTZ" then return 0, 0, item end
       if X.isBerry(tonumber(item) or 0) then
-        for _, x in ipairs(X.foes(ad, b)) do
+        -- (a Berry a move makes it eat, Teatime's, is eaten under Unnerve: src/move_rules.lua)
+        local forced = X.MoveRules and X.MoveRules._forceEat
+        for _, x in ipairs(forced and {} or X.foes(ad, b)) do
           local fk = X.ab(ad, x)
           if fk == "UNNERVE" or fk == "AS_ONE_GLASTRIER" or fk == "AS_ONE_SPECTRIER" then return 0, 0, item end
         end

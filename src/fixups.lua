@@ -321,6 +321,8 @@ function Fixups.new(registered, itemIndex, bridges, log, forms)
         local result = original(dex, species, ...)
         local base = baseSlotOf[tonumber(species) or -1]
         if base then original(dex, base) end
+        -- a count of the Pokedex's marks: the achievements recount only once it moved
+        rawset(Dex, "__ndxMarks", (rawget(Dex, "__ndxMarks") or 0) + 1)
         return result
       end
     end
@@ -446,17 +448,21 @@ function Fixups.new(registered, itemIndex, bridges, log, forms)
       table.sort(added, function(a, b) return a.dex < b.dex end)
       local function copy(list) local c = {} for i, v in ipairs(list or {}) do c[i] = v end return c end
       local function slotOfNat(nat) return Pokemon.speciesFromNational and Pokemon.speciesFromNational(nat) end
-      -- insert every added species into a sorted list by key (stable, after equals)
+      -- insert every added species into a sorted list by key (stable, after equals). The keys
+      -- are worked out once per list entry (kept beside it in `ck`), not once per comparison.
       local function merge(list, key)
         local c = copy(list)
+        local ck = {}
+        for i = 1, #c do ck[i] = key(slotOfNat(c[i])) end
         for _, b in ipairs(added) do
           local k = key(b.slot)
           local at = #c + 1
           for i = 1, #c do
-            local ck = key(slotOfNat(c[i]))
-            if ck ~= nil and k < ck then at = i break end
+            local v = ck[i]
+            if v ~= nil and k < v then at = i break end
           end
           table.insert(c, at, b.dex)
+          table.insert(ck, at, key(slotOfNat(b.dex)))
         end
         return c
       end
@@ -508,18 +514,24 @@ function Fixups.new(registered, itemIndex, bridges, log, forms)
       end
       if type(orders) ~= "table" then return out end
       table.sort(added, function(a, b) return a.dex < b.dex end)
+      -- each entry's key is worked out once (kept beside it in `ck`), not once per comparison
+      local function keyOfNat(nat, key)
+        local slot = Pokemon.speciesFromNational and Pokemon.speciesFromNational(nat)
+        return slot and key(slot)
+      end
       local function merge(list, key)
-        local c = {}
+        local c, ck = {}, {}
         for i, v in ipairs(list or {}) do c[i] = v end
+        for i = 1, #c do ck[i] = keyOfNat(c[i], key) end
         for _, r in ipairs(added) do
           local k = key(r.slot)
           local at = #c + 1
           for i = 1, #c do
-            local slot = Pokemon.speciesFromNational and Pokemon.speciesFromNational(c[i])
-            local ck = slot and key(slot)
-            if ck ~= nil and k < ck then at = i break end
+            local v = ck[i]
+            if v ~= nil and k < v then at = i break end
           end
           table.insert(c, at, r.dex)
+          table.insert(ck, at, keyOfNat(r.dex, key))
         end
         return c
       end
@@ -554,7 +566,5 @@ function Fixups.new(registered, itemIndex, bridges, log, forms)
 
   return self
 end
-
-Fixups._METHOD = METHOD
 
 return Fixups

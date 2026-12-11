@@ -5,7 +5,7 @@
 --                       today's 8 effort points; Power Lens and Band: the shared Special)
 --   battle.exp_award    Red: a Pokemon holding an Exp. Share that did not fight gets half a share
 --   happiness.changed   Gold: the Soothe Bell adds half again to a rise (Red's hidden friendship
---                       asks Outside.friendshipBoost, src/gen12/evolutions.lua)
+--                       does the same in src/gen12/evolutions.lua's addFriendship)
 --   encounter.roll      Pure Incense on the first healthy Pokemon: a third of the wild
 --                       encounters do not happen
 -- The Luck Incense (prize money, Red and Gold) is src/held/effects.lua's, on switching in.
@@ -24,14 +24,6 @@ function Outside.heldOf(gen, mon)
     return bag and bag.item or nil
   end
   return mon.item
-end
-
--- Red's friendship: a rise with a Soothe Bell held is half again (at least 1 more)
-function Outside.friendshipBoost(mon, amount)
-  if (amount or 0) > 0 and Outside.heldOf(1, mon) == "SOOTHE_BELL" then
-    return amount + math.max(1, math.floor(amount / 2))
-  end
-  return amount
 end
 
 -- opts: { mod, generation, log }

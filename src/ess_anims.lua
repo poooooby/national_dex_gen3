@@ -372,7 +372,6 @@ function EssAnims.install(opts)
   state.moveData = moveData
   AnimTasks.REGISTRY.NdxEss = task
   AnimTasks.REGISTRY.NdxEssLayer = layer
-  EssAnims._moveData = moveData
   if log then
     local n = 0
     for _ in pairs(data.moves) do n = n + 1 end

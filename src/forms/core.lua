@@ -40,7 +40,7 @@
 --   F.watching(list) -> something in the list needs the periodic check
 --   F.formRule(mon) -> the rule of the kept form it is in, or nil
 --   F.baseKeyOf(mon) -> its base species, when a rule knows its family
---   F.battleRule(baseKey, formId) / F.enterRule(mon)   for the battle presenters
+--   F.enterRule(mon)                     for the battle presenters
 local Forms = {}
 
 Forms.NO_EFFECT = "It won't have any effect."
@@ -366,17 +366,23 @@ function Forms.new(data, host)
   end
   -- (the same in words, upper case: "5 DAYS LEFT", "WITH RESHIRAM"; short for a column ten
   -- letters wide: "5D LEFT", "W/RESHIRAM")
+  -- the Summary asks every frame: each text is made once per value
+  local noteCache = { [true] = { days = {}, fused = {} }, [false] = { days = {}, fused = {} } }
   function F.noteText(mon, short)
     local kind, v = F.note(mon)
+    if kind ~= "days" and kind ~= "fused" then return nil end
+    short = short and true or false
+    local cache, key = noteCache[short][kind], v == nil and "?" or v
+    local text = cache[key]
+    if text then return text end
     if kind == "days" then
-      if short then return ("%dD LEFT"):format(v) end
-      return ("%d DAY%s LEFT"):format(v, v == 1 and "" or "S")
-    end
-    if kind == "fused" then
+      text = short and ("%dD LEFT"):format(v) or ("%d DAY%s LEFT"):format(v, v == 1 and "" or "S")
+    else
       local name = tostring(v or "?"):upper()
-      return short and ("W/" .. name):sub(1, 10) or ("WITH " .. name)
+      text = short and ("W/" .. name):sub(1, 10) or ("WITH " .. name)
     end
-    return nil
+    cache[key] = text
+    return text
   end
   -- would the item do something to it now (the party screen's ABLE / NOT ABLE)? -> bool, why not
   function F.usable(mon, slug, ctx)
@@ -494,13 +500,6 @@ function Forms.new(data, host)
     end
     return nil
   end
-  -- a battle form of this base species, by the form's id
-  function F.battleRule(baseKey, formId)
-    for _, rule in ipairs(F.byBase[baseKey] or {}) do
-      if rule.form == formId then return rule end
-    end
-    return nil
-  end
 
   -- does this event end the form the Pokemon is in?
   function F.ends(mon, event)
@@ -558,7 +557,6 @@ function Forms.new(data, host)
     end)
   end
   function F.tickAll(list) return each(list, F.tick) end
-  function F.syncAll(list) return each(list, F.sync) end
 
   -- a battle form of this Pokemon's family changes its HP (Zygarde Complete): the game's side
   -- puts its own max HP back after a battle

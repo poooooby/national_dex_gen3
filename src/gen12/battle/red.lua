@@ -594,6 +594,34 @@ function Red.record(spec, deps)
   return record
 end
 
+-- A process-wide hub (the game's battle classes outlive a load, so their wraps are made once a
+-- process) answering for the newest load still here. Each load's part (`own`, the handlers that
+-- hold its mechanics core) is held weakly, newest last; the load keeps it alive itself (`keep`,
+-- held by its own event listener), so a load that is gone (another game, a closed editor) is not
+-- kept alive by the battle classes, and the load before it answers again. Reads go through the
+-- hub (hub.gate); a load writes its handlers into `own`.
+local function liveHub(holder, key, keep)
+  local hub = rawget(holder, key)
+  if not hub then
+    local loads = setmetatable({}, { __mode = "v" })
+    hub = setmetatable({ __loads = loads, __top = 0 }, { __index = function(self, k)
+      for i = rawget(self, "__top"), 1, -1 do
+        local own = loads[i]
+        if own then return own[k] end
+      end
+      return nil
+    end })
+    rawset(holder, key, hub)
+  end
+  local own = {}
+  local top = rawget(hub, "__top") + 1
+  rawset(hub, "__top", top)
+  rawget(hub, "__loads")[top] = own
+  keep[#keep + 1] = own
+  return hub, own
+end
+Red._liveHub = liveHub
+
 -- ------------------------------------------------------------------ seams (once per mod load)
 -- battle.damage: `ndxStats` (Psyshock, Body Press, Foul Play) puts the stats the move reads into
 -- the slots Red's formula reads (the move's category picks SPECIAL or ATTACK / DEFENSE), for the
@@ -601,6 +629,18 @@ end
 function Red.installSeams(mod, deps)
   local TypeChart = deps.require("src.battle.TypeChart")
   local core = deps.core
+  -- this load's part of the process-wide hubs below, kept alive by this load's own listener
+  local keep = {}
+  if mod.events and mod.events.on then
+    mod.events:on("battle.ended", function() local _ = keep end)
+  else
+    keep.strong = true                  -- (no event bus: kept for good by the hubs, as before)
+  end
+  local function hubFor(holder, key)
+    local hub, own = liveHub(holder, key, keep)
+    if keep.strong then rawset(hub, "__kept", keep) end
+    return hub, own
+  end
 
   -- every hit: the multipliers the field, abilities and items put on it (core "damageMult"),
   -- and the most it may take (core "damageCap": Endure)
@@ -642,10 +682,9 @@ function Red.installSeams(mod, deps)
 
   -- a status the field or an ability stops (core "blockStatus" -> true or a line to say)
   local StatusRegistry = deps.require("src.battle.StatusRegistry")
-  local sHub = StatusRegistry.__ndxMech
-  if not sHub then
-    sHub = {}
-    StatusRegistry.__ndxMech = sHub
+  local wrapped = rawget(StatusRegistry, "__ndxMech") ~= nil
+  local sHub, sOwn = hubFor(StatusRegistry, "__ndxMech")
+  if not wrapped then
     local inflict = StatusRegistry.inflict
     StatusRegistry.inflict = function(battle, target, status, opts)
       if sHub.gate and battle and target and not target.mon.status then
@@ -675,7 +714,7 @@ function Red.installSeams(mod, deps)
     return nil
   end
   local function corrodes(A, src) return src and core.hooks.corrodes and core:ask("corrodes", A, src) and true or false end
-  sHub.gate = function(battle, target, status, opts)
+  sOwn.gate = function(battle, target, status, opts)
     local A = Red.adapter(battle, deps)
     local src = sourceOf(battle, target, opts)
     -- a Steel type is never poisoned (Red's own poison knows only the Poison type; refused as it
@@ -692,7 +731,7 @@ function Red.installSeams(mod, deps)
     if type(r) == "string" and r ~= "" and not opts.secondary then A:say(r) end
     return r
   end
-  sHub.typesFor = function(battle, target, status, opts)
+  sOwn.typesFor = function(battle, target, status, opts)
     if status ~= "PSN" then return nil end
     local A = Red.adapter(battle, deps)
     if not (A:hasType(target, "POISON") and corrodes(A, sourceOf(battle, target, opts))) then return nil end
@@ -720,10 +759,9 @@ function Red.installSeams(mod, deps)
   -- move stopped before it lands (core "blocks": Protect) through a record whose `perform`
   -- replaces the move's own resolution right after "X used Y!"
   local BattleState = deps.require("src.battle.BattleState")
-  local hub = BattleState.__ndxMech
-  if not hub then
-    hub = {}
-    BattleState.__ndxMech = hub
+  local wrappedBS = rawget(BattleState, "__ndxMech") ~= nil
+  local hub, own = hubFor(BattleState, "__ndxMech")
+  if not wrappedBS then
     local applyFieldResiduals, performMove, effectRecord =
       BattleState.applyFieldResiduals, BattleState.performMove, BattleState.effectRecord
     BattleState.applyFieldResiduals = function(self, ...)
@@ -801,7 +839,7 @@ function Red.installSeams(mod, deps)
       return rec
     end
   end
-  hub.log = core.log
+  own.log = core.log
   -- Red's own follow-up hits (Wrap's turns, Bide's release) go straight to applyDamage: capped
   -- through "damageCap" (Sturdy, Focus Sash, Disguise) and told as "damageDealt" (Rocky Helmet,
   -- the berries), as a move's own hit is
@@ -826,33 +864,34 @@ function Red.installSeams(mod, deps)
           self.applyDamage = had
           if not r[1] then error(r[2], 0) end
           local dealt = hp0 - (target.mon.hp or 0)
-          if dealt > 0 and core.hooks.damageDealt then
-            local A = Red.adapter(self, deps)
-            local m = self.data.moves[moveId] or { id = moveId }
-            pcall(core.fire, core, "damageDealt", A, { user = user, target = target, move = m, damage = dealt })
-          end
+          if dealt > 0 and hub.dealt then pcall(hub.dealt, self, user, target, moveId, dealt) end
           return (unpack or table.unpack)(r, 2)
         end
       end
     end
   end
-  hub.followUp = function(battle, user, target, moveId, dmg)
+  own.dealt = function(battle, user, target, moveId, dealt)
+    if not core.hooks.damageDealt then return end
+    local A = Red.adapter(battle, deps)
+    local m = battle.data.moves[moveId] or { id = moveId }
+    core:fire("damageDealt", A, { user = user, target = target, move = m, damage = dealt })
+  end
+  own.followUp = function(battle, user, target, moveId, dmg)
     if not core.hooks.damageCap then return nil end
     local A = Red.adapter(battle, deps)
     local m = battle.data.moves[moveId] or { id = moveId }
     return core:ask("damageCap", A, user, target, m, dmg)
   end
-  hub.multiHit = function(battle, user)
+  own.multiHit = function(battle, user)
     local A = Red.adapter(battle, deps)
     if core.hooks.skillLink and core:ask("skillLink", A, user) then return 5 end
     if core.hooks.loadedDice and core:ask("loadedDice", A, user) then return 4 + A:rng(2) end
     return nil
   end
   -- Red's own recoil (Take Down, Double-Edge, Submission): none for Rock Head / Magic Guard
-  local rHub = BattleState.__ndxRecoil
-  if not rHub then
-    rHub = {}
-    BattleState.__ndxRecoil = rHub
+  local wrappedRecoil = rawget(BattleState, "__ndxRecoil") ~= nil
+  local rHub, rOwn = hubFor(BattleState, "__ndxRecoil")
+  if not wrappedRecoil then
     local applyRecoil = BattleState.applyRecoil
     BattleState.applyRecoil = function(self, user, recoil, ...)
       if rHub.skip then
@@ -865,17 +904,17 @@ function Red.installSeams(mod, deps)
       return r
     end
   end
-  rHub.skip = function(battle, user)
+  rOwn.skip = function(battle, user)
     return core.hooks.noRecoil and core:ask("noRecoil", Red.adapter(battle, deps), user) or false
   end
   -- the recoil a Pokemon took (core "recoilTaken": White-Striped Basculin counts it)
-  rHub.taken = function(battle, user, n)
+  rOwn.taken = function(battle, user, n)
     if n > 0 and core.hooks.recoilTaken then core:fire("recoilTaken", Red.adapter(battle, deps), user, n) end
   end
-  hub.afterMove = function(battle, user, target, moveId)
+  own.afterMove = function(battle, user, target, moveId)
     if core.hooks.afterMove then core:fire("afterMove", Red.adapter(battle, deps), user, target, moveId) end
   end
-  hub.before = function(battle, user, target, moveInst, isCalled)
+  own.before = function(battle, user, target, moveInst, isCalled)
     if not core.hooks.beforeMove then return nil end
     local move = battle.data.moves[moveInst.id]
     if not move then return nil end
@@ -893,17 +932,17 @@ function Red.installSeams(mod, deps)
     end
     return nil
   end
-  hub.trapped = function(battle, b)
+  own.trapped = function(battle, b)
     if not core.hooks.trapped then return nil end
     local A = Red.adapter(battle, deps)
     local r = core:ask("trapped", A, b)
     if r then return type(r) == "string" and r or A:text("%s can't be switched out!", A:name(b)) end
   end
-  hub.sleepMove = function(battle, user, id)
+  own.sleepMove = function(battle, user, id)
     return core:ask("sleepMove", Red.adapter(battle, deps), user, id) and true or false
   end
-  hub.endTurn = function(battle) core:fire("endTurn", Red.adapter(battle, deps)) end
-  hub.block = function(battle, cur, rec)
+  own.endTurn = function(battle) core:fire("endTurn", Red.adapter(battle, deps)) end
+  own.block = function(battle, cur, rec)
     if not core.hooks.blocks or rec.callsMove then return nil end
     local move = battle.data.moves[cur.moveInst.id]
     if not move or cur.user == cur.target then return nil end
@@ -1062,10 +1101,9 @@ function Red.installSeams(mod, deps)
   -- Seed's drain meets Liquid Ooze, Heal Block and Big Root (core "noIndirect", "drainReversed",
   -- "noHeal", "drainHeal")
   local Status = deps.require("src.battle.Status")
-  local rHub = Status.__ndxMech
-  if not rHub then
-    rHub = {}
-    Status.__ndxMech = rHub
+  local wrappedStatus = rawget(Status, "__ndxMech") ~= nil
+  local rHub, rOwn = hubFor(Status, "__ndxMech")
+  if not wrappedStatus then
     local residualStatus, residualSeed = Status.residualStatus, Status.residualSeed
     Status.residualStatus = function(b, opp, battle, ...)
       local hp0 = type(b) == "table" and b.mon and b.mon.hp
@@ -1087,7 +1125,7 @@ function Red.installSeams(mod, deps)
       return msgs
     end
   end
-  rHub.afterStatus = function(battle, b, hp0)
+  rOwn.afterStatus = function(battle, b, hp0)
     local lost = hp0 - (b.mon.hp or 0)
     if lost <= 0 then return nil end
     local A = Red.adapter(battle, deps)
@@ -1099,7 +1137,7 @@ function Red.installSeams(mod, deps)
     if id == "HEATPROOF" and s == "BRN" then b.mon.hp = hp0 - math.floor(lost / 2) end
     return nil
   end
-  rHub.afterSeed = function(battle, b, opp, hp0, o0, msgs)
+  rOwn.afterSeed = function(battle, b, opp, hp0, o0, msgs)
     local lost = hp0 - (b.mon.hp or 0)
     if lost <= 0 then return nil end
     local A = Red.adapter(battle, deps)

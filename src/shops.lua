@@ -67,6 +67,4 @@ function Shops.install(rules, itemIndex, game, log)
   return true
 end
 
-Shops._sameList = sameList
-
 return Shops

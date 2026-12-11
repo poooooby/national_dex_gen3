@@ -103,10 +103,11 @@ end
 
 -- the Dynamax Level gauge: "DYNAMAX LV" and ten segments, the level's filled orange; layout
 -- "stack" (label over the bar), "row" (beside it) or "bar" (the bar alone)
+local GAUGE_INK = { 0.2, 0.2, 0.25 }
 function DS.drawGauge(G, x, y, level, layout, ink)
   local bx, by = x, y
   if layout ~= "bar" then
-    G.setColor(ink or { 0.2, 0.2, 0.25 })
+    G.setColor(ink or GAUGE_INK)
     pixelText(G, "DYNAMAX LV", x, y)
     if layout == "row" then bx, by = x + textWidth("DYNAMAX LV") + 4, y - 0.5
     else by = y + 7 end
@@ -125,10 +126,16 @@ end
 -- DS.note(mon) -> the words or nil (set by install's `note`); spot.note = the plate's top left
 -- and the width it may take
 DS.note = nil
+-- (the plate's words as last shaped: the same note is drawn every frame of a summary)
+local noteIn, noteMax, noteOut = nil, nil, nil
 function DS.drawNote(G, text, x, y, maxW)
-  text = tostring(text):upper()
-  local most = math.floor(((maxW or 104) - 5) / 4)
-  if #text > most then text = text:sub(1, most - 1) .. "." end
+  if text ~= noteIn or maxW ~= noteMax then
+    local shaped = tostring(text):upper()
+    local most = math.floor(((maxW or 104) - 5) / 4)
+    if #shaped > most then shaped = shaped:sub(1, most - 1) .. "." end
+    noteIn, noteMax, noteOut = text, maxW, shaped
+  end
+  text = noteOut
   local w = textWidth(text) + 6
   G.setColor(0.08, 0.08, 0.12, 0.85)
   G.rectangle("fill", x + 1, y, w - 2, 9)
@@ -139,9 +146,28 @@ function DS.drawNote(G, text, x, y, maxW)
 end
 
 local Dx = nil
+
+-- The engine modules the marks read, looked up once per require (a summary draws every frame):
+-- moduleOf(req, name) -> the module, or nil (the miss is kept too, as false)
+local resolved = setmetatable({}, { __mode = "k" })
+local function moduleOf(req, name)
+  local mods = resolved[req]
+  if not mods then
+    mods = {}
+    resolved[req] = mods
+  end
+  local m = mods[name]
+  if m == nil then
+    local ok, got = pcall(req, name)
+    m = ok and got or false
+    mods[name] = m
+  end
+  return m or nil
+end
+
 local function isEgg(mon, req)
-  local ok, Pokemon = pcall(req, "src.core.game3.pokemon")
-  if ok and Pokemon and Pokemon.isEgg then
+  local Pokemon = moduleOf(req, "src.core.game3.pokemon")
+  if Pokemon and Pokemon.isEgg then
     local okE, e = pcall(Pokemon.isEgg, mon)
     if okE then return e == true end
   end
@@ -162,9 +188,9 @@ function DS.drawMarks(mon, spot, page, req)
   local gmax = Dx.canGigantamax(mon)
   if page == spot.infoPage and Dx.canDynamax(mon) then
     -- the gauge, and the icon beside it
-    local okSd, SD = pcall(req, "src.core.game3.summary_data")
+    local SD = moduleOf(req, "src.core.game3.summary_data")
     local ailing = false
-    if spot.busy and okSd and SD and SD.statusAilment then
+    if spot.busy and SD and SD.statusAilment then
       local okA, a = pcall(SD.statusAilment, mon)
       ailing = okA and (tonumber(a) or 0) > 0
     end
@@ -184,6 +210,14 @@ end
 -- the PC (every game's: src/ui/game3/pc_chrome.lua drawLeftDataPanel, the hovered Pokemon's picture
 -- centred on (40, 48)): the G-MAX mark in the picture's top left corner
 DS.PC_GMAX = { 11, 20 }
+-- (a named function handed to pcall: a closure made per frame would stop the JIT)
+local function pcMark(mon, req)
+  if isEgg(mon, req) or not Dx.canGigantamax(mon) then return end
+  local G = love.graphics
+  local pr, pg, pb, pa = G.getColor()
+  DS.drawIcon(G, DS.PC_GMAX[1], DS.PC_GMAX[2], 12)
+  G.setColor(pr, pg, pb, pa)
+end
 function DS.installPc(req)
   local ok, Pc = pcall(req, "src.ui.game3.pc_chrome")
   if not (ok and type(Pc) == "table" and Pc.drawLeftDataPanel) or Pc._ndxDynamax then return false end
@@ -191,13 +225,7 @@ function DS.installPc(req)
   Pc.drawLeftDataPanel = function(mon, ...)
     local r = orig(mon, ...)
     if Dx and type(mon) == "table" and love and love.graphics then
-      pcall(function()
-        if isEgg(mon, req) or not Dx.canGigantamax(mon) then return end
-        local G = love.graphics
-        local pr, pg, pb, pa = G.getColor()
-        DS.drawIcon(G, DS.PC_GMAX[1], DS.PC_GMAX[2], 12)
-        G.setColor(pr, pg, pb, pa)
-      end)
+      pcall(pcMark, mon, req)
     end
     return r
   end
@@ -234,8 +262,7 @@ function DS.install(opts)
     local orig = Rse.draw
     Rse.draw = function(Sm, ...)
       local r = orig(Sm, ...)
-      local okS, S = pcall(req, "src.ui.game3.summary_menu")
-      Sm = Sm or (okS and S) or nil
+      Sm = Sm or moduleOf(req, "src.ui.game3.summary_menu")
       if Sm and Sm.open then
         local mon = Sm._loaded or (Sm._party and Sm._party[Sm._cursor])
         local page = Rse.page and select(2, pcall(Rse.page, Sm)) or Sm._page

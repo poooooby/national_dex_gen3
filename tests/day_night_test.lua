@@ -224,4 +224,63 @@ GameVersion.set("gold")
 f = frame()
 T.check(not f:find("shaded", 1, true), "nor Gold")
 
+-- ------- the hub holds the last copy weakly: a copy whose mod is gone (another game) is collected
+do
+  local hub = Renderer.__ndxDayNightHub
+  local held = setmetatable({}, { __mode = "v" })
+  do
+    local Dropped = dofile("mods/national_dex_gen3/src/day_night.lua")
+    Dropped.install({ require = function(n) return stubs[n] or require(n) end, generations = { [2] = true },
+      enabled = function() return true end, phase = function() return "night" end })
+    held.module = Dropped
+  end
+  T.check(hub.ref and hub.ref.impl ~= nil, "the copy installed last answers")
+  collectgarbage("collect")
+  collectgarbage("collect")
+  T.eq(held.module, nil, "a copy nobody holds any more is collected (the Renderer does not keep it)")
+  T.eq(hub.ref.impl, nil, "and the hub lets go of it")
+  GameVersion.set("red")
+  f = frame()
+  T.check(not f:find("shaded", 1, true) and f:find("draw world plain screen", 1, true),
+    "with no copy the wraps pass the frame through")
+  -- the next game's copy (a game switch) installs and answers
+  T.check(DayNightRed.install({ require = function(n) return stubs[n] or require(n) end,
+    generations = { [1] = true }, outdoor = function() return true end,
+    enabled = function() return true end, phase = function() return "evening" end }), "the next game's copy installs")
+  f = frame()
+  T.check(f:find("draw scratch shaded screen", 1, true), "and grades its game again")
+end
+
+-- ------- the option and the clock source, from the mod menu (main.lua's own copy)
+-- mod.options_changed for day_night / clock_source re-decides the grade at once.
+do
+  local Rtc3 = require("src.core.game3.rtc")
+  local enabledR, calcR, hostR = Rtc3.enabled, Rtc3.calcLocalTime, Rtc3.hostInfo
+  Rtc3.enabled = function() return true end                 -- Emerald: a cart clock
+  Rtc3.calcLocalTime = function() return { hours = 21 } end -- in-game: night
+  Rtc3.hostInfo = function() return { hour = 13 } end       -- the device: afternoon
+  local loadedBefore = {}
+  for name, stub in pairs(stubs) do loadedBefore[name] = package.loaded[name]; package.loaded[name] = stub end
+  GameVersion.set("emerald")
+  mapType = 3
+  run.loader.modOptions.national_dex_gen3 = { day_night = true, clock_source = "game" }
+  run.loader.events:emit("game.ready", {})
+  local function shaded() return frame():find("draw scratch shaded screen", 1, true) ~= nil end
+  T.check(shaded(), "the mod's own copy: outdoors, the cart clock at 21:00, graded night")
+  local function change(key, value)
+    run.loader.modOptions.national_dex_gen3[key] = value
+    run.loader.events:emit("mod.options_changed", { mod = "national_dex_gen3", key = key, value = value })
+  end
+  change("day_night", false)
+  T.check(not shaded(), "mod.options_changed day_night off: the game's own look at once")
+  change("day_night", true)
+  T.check(shaded(), "day_night on again: graded again")
+  change("clock_source", "device")
+  T.check(not shaded(), "mod.options_changed clock_source device: the device's 13:00, the game's own look")
+  change("clock_source", "game")
+  T.check(shaded(), "clock_source back to in-game: night again")
+  for name in pairs(stubs) do package.loaded[name] = loadedBefore[name] end
+  Rtc3.enabled, Rtc3.calcLocalTime, Rtc3.hostInfo = enabledR, calcR, hostR
+end
+
 T.finish("national_dex_gen3 day & night")

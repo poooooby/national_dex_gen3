@@ -228,20 +228,14 @@ function GA:vol(b)
   return b.__ndxHeldVol
 end
 function GA:foe(b) return self.ad:foeOf(b) end
--- every standing foe of b: both in a double battle
+-- every standing foe of b: both in a double battle, never a fainted one (none standing: empty).
+-- src/abilities.lua's, the one copy
 function GA:foes(b)
-  local list = {}
-  local ok, all = pcall(self.ad.foesOf, self.ad, b)
-  if ok and type(all) == "table" then
-    for _, f in ipairs(all) do
-      if f ~= b and self.ad:hp(f) > 0 then list[#list + 1] = f end
-    end
-  end
-  if #list == 0 then
-    local f = self.ad:foeOf(b)
-    if f then list[1] = f end
-  end
-  return list
+  local RA = self.env and self.env.abilities
+  if RA and RA.foesOf then return RA.foesOf(self.ad, b) end
+  local f = self.ad:foeOf(b)
+  if type(f) == "table" and f ~= b and self.ad:hp(f) > 0 then return { f } end
+  return {}
 end
 function GA:sideName(b) return b and b.side end
 function GA:battlers()
@@ -425,7 +419,8 @@ function Held.install(opts)
   local state = opts.state
   if not (state and next(state.byId)) then return false end
   local core = opts.Core.new({ generation = 3, log = log })
-  local env = { require = require, core = core, byId = state.byId, byIndex = state.byIndex }
+  local env = { require = require, core = core, byId = state.byId, byIndex = state.byIndex,
+    abilities = type(opts.abilities) == "table" and opts.abilities or nil }
   local okM, Moves = pcall(require, "src.core.game3.battle.moves")
   local G3ok, G3 = pcall(require, "src.mods.Gen3Compat")
   local physical = { [0] = true, true, true, true, true, true, true, true, true }   -- 0-8 by type
@@ -498,7 +493,6 @@ function Held.install(opts)
   local function A_of(ad) return Held.adapter(ad, env) end
   env.A_of, env.adapterNow, env.core = A_of, adapterNow, core
 
-  local okD, Damage = pcall(require, "src.core.game3.battle.damage")
   local okH, Hit = pcall(require, "src.core.game3.battle.effects.hit")
   local okE, Effects = pcall(require, "src.core.game3.battle.effects")
   local okEn, Engine = pcall(require, "src.core.game3.battle.engine")

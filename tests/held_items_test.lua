@@ -109,6 +109,44 @@ st.player.item = byId.BLACK_SLUDGE.index
 held.module._core:fire("endTurn", held.module.adapter(ad, held.module._env))
 T.eq(st.player.mon.hp, 150 - math.floor(150 / 8), "Black Sludge hurts a holder that is not Poison")
 
+-- a double battle: a fainted foe is never one of a holder's foes (src/abilities.lua's foesOf,
+-- shared with the abilities): one down, the other alone; both down, none at all
+do
+  local function doubles()
+    local st2 = State.new({ wild = false, double = true, playerParty = { mon(), mon() }, foeParty = { mon(), mon() } })
+    st2.turn = 3
+    local ad2 = Adapter.new(st2, function() end)
+    ad2.roll = function(_, lo) return lo end
+    Battle._adapter = ad2
+    return st2, ad2, st2.battlers
+  end
+  local st2, ad2, b = doubles()
+  local A = held.module.adapter(ad2, held.module._env)
+  b[1].mon.hp = 0
+  local foes = A:foes(b[0])
+  T.check(#foes == 1 and foes[1] == b[3], "doubles: a fainted foe is not among a holder's foes")
+  b[3].mon.hp = 0
+  T.eq(#A:foes(b[0]), 0, "doubles: both foes fainted, no foe (not the fainted one)")
+  -- what acts on the foes skips the fainted one: Mirror Herb on the fainted foe copies nothing,
+  -- the standing one's does
+  st2, ad2, b = doubles()
+  b[1].item, b[1].mon.item = byId.MIRROR_HERB.index, byId.MIRROR_HERB.index
+  b[3].item, b[3].mon.item = byId.MIRROR_HERB.index, byId.MIRROR_HERB.index
+  b[1].mon.hp = 0
+  require("src.core.game3.battle.engine").resolveMove(b[0], b[0], 14, 1, ad2, st2, {})     -- SWORDS DANCE
+  T.check((b[1].stages.attack or 0) == 0 and b[1].item == byId.MIRROR_HERB.index,
+    "doubles: the fainted foe's Mirror Herb copies nothing")
+  T.eq(b[3].stages.attack, 2, "doubles: the standing foe's Mirror Herb copies the boost")
+  -- the end of the turn passes over the fainted foe: its Black Sludge does nothing
+  st2, ad2, b = doubles()
+  b[1].item, b[1].mon.item = byId.BLACK_SLUDGE.index, byId.BLACK_SLUDGE.index
+  b[3].item, b[3].mon.item = byId.BLACK_SLUDGE.index, byId.BLACK_SLUDGE.index
+  b[1].mon.hp = 0
+  held.module._core:fire("endTurn", held.module.adapter(ad2, held.module._env))
+  T.check(b[1].mon.hp == 0 and b[3].mon.hp == 150 - math.floor(150 / 8),
+    "doubles: the end of the turn skips the fainted foe (" .. b[1].mon.hp .. ", " .. b[3].mon.hp .. ")")
+end
+
 -- Booster Energy: Quark Drive on without Electric Terrain, the item used up
 st, ad = battle()
 st.player.item = byId.BOOSTER_ENERGY.index

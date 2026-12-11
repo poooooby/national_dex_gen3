@@ -38,6 +38,81 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
 local LEAD, TAIL, FADE = 14, 40, 8
 local PRIORITY = 1000
 
+-- ---- what the pages draw every frame, made once and looked up by value after (a page is up for
+-- as long as the player reads it: nothing in its draw makes a table, a closure or a string)
+local EMPTY = {}                                  -- (read only)
+local MAG_TINT = { 0.99, 0.84, 0.89 }
+local memoUpper, memoQuoted, memoShort, memoKickTall, memoKickWide = {}, {}, {}, {}, {}
+local memoListOn, memoListOff, memoNumbered, memoLines = {}, {}, {}, {}
+local function upper(s)
+  local v = memoUpper[s]
+  if not v then v = s:upper(); memoUpper[s] = v end
+  return v
+end
+-- fmt:format(n), e.g. ("No. %02d"):format(3)
+local function numbered(fmt, n)
+  local byN = memoNumbered[fmt]
+  if not byN then byN = {}; memoNumbered[fmt] = byN end
+  local v = byN[n]
+  if not v then v = fmt:format(n); byN[n] = v end
+  return v
+end
+local function quoted(s)
+  local v = memoQuoted[s]
+  if not v then v = "\"" .. s .. "\""; memoQuoted[s] = v end
+  return v
+end
+-- a trim's name without " Trim" (the contact sheet's tiles are small)
+local function shortLabel(s)
+  local v = memoShort[s]
+  if not v then v = (s:gsub(" Trim$", "")); memoShort[s] = v end
+  return v
+end
+-- the magazine's kicker with the region: one row on a narrow page, two on a wide one
+local function kickerLine(kicker, tall)
+  local memo = tall and memoKickTall or memoKickWide
+  local v = memo[kicker]
+  if not v then v = kicker:upper() .. (tall and "   KALOS" or "\nKALOS"); memo[kicker] = v end
+  return v
+end
+-- a plain list's row: "> " before the one the cursor is on
+local function listLine(label, on)
+  local memo = on and memoListOn or memoListOff
+  local v = memo[label]
+  if not v then v = (on and "> " or "  ") .. label; memo[label] = v end
+  return v
+end
+-- a sticker's words, its lines as written ("\n" between them): { n, longest, [1..n] = line }
+local function wordLines(words)
+  local v = memoLines[words]
+  if not v then
+    v = { n = 0, longest = "" }
+    for line in (words .. "\n"):gmatch("(.-)\n") do
+      v.n = v.n + 1
+      v[v.n] = line
+      if #line > #v.longest then v.longest = line end
+    end
+    memoLines[words] = v
+  end
+  return v
+end
+-- how many lines `text` wraps to in `font` at `width` (Font:getWrap makes a table a call): the last
+-- width asked per font and text
+local memoWraps = setmetatable({}, { __mode = "k" })
+local function wrapCount(font, text, width)
+  local byText = memoWraps[font]
+  if not byText then byText = {}; memoWraps[font] = byText end
+  local e = byText[text]
+  if not e then e = {}; byText[text] = e end
+  if e.width ~= width then
+    local _, lines = font:getWrap(text, width)
+    e.width, e.n = width, #lines
+  end
+  return e.n
+end
+-- a starburst's corners (x, y pairs), filled in place each draw: PTS[1..ptsN]
+local PTS, ptsN = {}, 0
+
 function Scene.new(host)
   local S = { pose = {}, fonts = {}, queue = {} }
   local Fx = host.Fx
@@ -238,35 +313,36 @@ function Scene.new(host)
   end
   -- a starburst sticker, its words inside, tilted
   local function burst(G, cx, cy, r, points, tilt, fill, edge, words, wordsInk, f)
-    local pts = {}
+    local pts, n = PTS, 0
     for i = 0, points * 2 - 1 do
       local a = tilt + i * math.pi / points
       local rr = (i % 2 == 0) and r or r * 0.78
-      pts[#pts + 1] = cx + math.cos(a) * rr
-      pts[#pts + 1] = cy + math.sin(a) * rr
+      pts[n + 1] = cx + math.cos(a) * rr
+      pts[n + 2] = cy + math.sin(a) * rr
+      n = n + 2
     end
+    -- (a burst with fewer points than the last: the old corners off the end)
+    for i = n + 1, ptsN do pts[i] = nil end
+    ptsN = n
     ink(fill)
-    for i = 1, #pts - 2, 2 do G.polygon("fill", cx, cy, pts[i], pts[i + 1], pts[i + 2], pts[i + 3]) end
-    G.polygon("fill", cx, cy, pts[#pts - 1], pts[#pts], pts[1], pts[2])
+    for i = 1, n - 2, 2 do G.polygon("fill", cx, cy, pts[i], pts[i + 1], pts[i + 2], pts[i + 3]) end
+    G.polygon("fill", cx, cy, pts[n - 1], pts[n], pts[1], pts[2])
     if edge then
       ink(edge)
       G.polygon("line", pts)
     end
     if words then
       -- (its lines as written, "\n" between them, in the biggest face that stays inside)
-      local lines, longest = {}, ""
-      for line in (words .. "\n"):gmatch("(.-)\n") do
-        lines[#lines + 1] = line
-        if #line > #longest then longest = line end
-      end
-      local face = fit(longest, r * 1.42, math.min(f, r * 1.3 / #lines), 8)
+      local lines = wordLines(words)
+      local face = fit(lines.longest, r * 1.42, math.min(f, r * 1.3 / lines.n), 8)
       if face then
         G.push()
         G.translate(cx, cy)
         G.rotate(tilt)
         ink(wordsInk)
-        local y = -#lines * face:getHeight() / 2
-        for _, line in ipairs(lines) do
+        local y = -lines.n * face:getHeight() / 2
+        for k = 1, lines.n do
+          local line = lines[k]
           bold(G, face, line, -face:getWidth(line) / 2, y)
           y = y + face:getHeight()
         end
@@ -296,29 +372,37 @@ function Scene.new(host)
     return false
   end
   -- the sheet, and where the featured product and the small pictures go on it
+  -- (worked out when the window's size changes, kept on the list for the frames after: c.sheet)
   local function sheet(c, T, headH, footH)
     local G = love.graphics
     local w, h = G.getDimensions()
-    local tall = w < h
-    local m = math.floor(math.min(w, h) * 0.03)
-    local ph = h - 2 * m
-    local pw = math.min(w - 2 * m, math.floor(ph * (tall and 0.72 or 1.5)))
-    local px, py = math.floor((w - pw) / 2), math.floor((h - ph) / 2)
-    local u = tall and pw / 120 or ph / 160
-    local L = { G = G, w = w, h = h, px = px, py = py, pw = pw, ph = ph, u = u, tall = tall }
-    local top, bottom = py + headH * u, py + ph - footH * u
-    if tall then
-      local split = top + (bottom - top) * 0.56
-      L.hx, L.hy, L.hw, L.hh = px + 5 * u, top + 3 * u, pw - 10 * u, split - top - 5 * u
-      L.gx, L.gy, L.gw, L.gh = px + 5 * u, split, pw - 10 * u, bottom - split - 2 * u
-    else
-      local split = px + pw * 0.50
-      L.hx, L.hy, L.hw, L.hh = px + 5 * u, top + 3 * u, split - px - 7 * u, bottom - top - 5 * u
-      L.gx, L.gy, L.gw, L.gh = split + 1 * u, top + 3 * u, px + pw - split - 6 * u, bottom - top - 5 * u
+    local L = c.sheet
+    if not (L and L.w == w and L.h == h and L.T == T and L.headH == headH and L.footH == footH
+        and L.count == #c.options) then
+      local tall = w < h
+      local m = math.floor(math.min(w, h) * 0.03)
+      local ph = h - 2 * m
+      local pw = math.min(w - 2 * m, math.floor(ph * (tall and 0.72 or 1.5)))
+      local px, py = math.floor((w - pw) / 2), math.floor((h - ph) / 2)
+      local u = tall and pw / 120 or ph / 160
+      L = { G = G, w = w, h = h, px = px, py = py, pw = pw, ph = ph, u = u, tall = tall,
+        T = T, headH = headH, footH = footH, count = #c.options }
+      local top, bottom = py + headH * u, py + ph - footH * u
+      if tall then
+        local split = top + (bottom - top) * 0.56
+        L.hx, L.hy, L.hw, L.hh = px + 5 * u, top + 3 * u, pw - 10 * u, split - top - 5 * u
+        L.gx, L.gy, L.gw, L.gh = px + 5 * u, split, pw - 10 * u, bottom - split - 2 * u
+      else
+        local split = px + pw * 0.50
+        L.hx, L.hy, L.hw, L.hh = px + 5 * u, top + 3 * u, split - px - 7 * u, bottom - top - 5 * u
+        L.gx, L.gy, L.gw, L.gh = split + 1 * u, top + 3 * u, px + pw - split - 6 * u, bottom - top - 5 * u
+      end
+      L.cols = tall and T.colsTall or T.cols
+      L.rows = math.ceil(#c.options / L.cols)
+      c.sheet = L
     end
-    L.cols = tall and T.colsTall or T.cols
     c.cols = L.cols
-    L.rows = math.ceil(#c.options / L.cols)
+    local u, px, py, pw, ph = L.u, L.px, L.py, L.pw, L.ph
     G.push("all")
     G.origin()
     G.setScissor()
@@ -344,7 +428,7 @@ function Scene.new(host)
     local L = sheet(c, T, 40, 15)
     local G, u, px, py, pw, ph = L.G, L.u, L.px, L.py, L.pw, L.ph
     local o = c.options[c.index]
-    local pg = type(o.page) == "table" and o.page or {}
+    local pg = type(o.page) == "table" and o.page or EMPTY
     local tint = pg.tint or T.yellow
     local tiny, small, mid = fontOf(4.6 * u), fontOf(5.6 * u), fontOf(7.5 * u)
     if not (tiny and small and mid) then G.pop() return true end
@@ -401,7 +485,7 @@ function Scene.new(host)
     end
     G.setFont(tiny)
     ink(T.soft)
-    G.print(("MODEL RT-479-%02d"):format(c.index), hx + 3 * u, hy + 2.5 * u)
+    G.print(numbered("MODEL RT-479-%02d", c.index), hx + 3 * u, hy + 2.5 * u)
     if o.current then
       burst(G, bx + box * 0.88, by + box * 0.14, 10 * u, 10, 0.2, T.red, T.ink, "IN\nUSE", T.cream, 6 * u)
     else
@@ -410,10 +494,10 @@ function Scene.new(host)
     local tx = side and bx + box + 4 * u or hx + 5 * u
     local tw = hx + hw - 5 * u - tx
     local ty = side and hy + 7 * u or by + box + 2 * u
-    local label = tostring(o.label or "")
-    local nameF = fit(label:upper(), tw, 10 * u, 9)
+    local label = upper(tostring(o.label or ""))
+    local nameF = fit(label, tw, 10 * u, 9)
     ink(T.red)
-    bold(G, nameF, label:upper(), tx, ty, u)
+    bold(G, nameF, label, tx, ty, u)
     ty = ty + nameF:getHeight()
     if pg.tagline then
       ink(T.ink)
@@ -423,7 +507,12 @@ function Scene.new(host)
     ink(T.ink)
     G.rectangle("fill", tx, ty, tw, math.max(1, 0.5 * u))
     ty = ty + 2 * u
-    for _, line in ipairs(type(pg.features) == "table" and pg.features or { o.note }) do
+    -- (the selling points, or the choice's note alone)
+    local feats = type(pg.features) == "table" and pg.features or nil
+    for k = 1, math.huge do
+      local line
+      if feats then line = feats[k] elseif k == 1 then line = o.note end
+      if line == nil then break end
       if ty + small:getHeight() > hy + hh - 11 * u then break end
       ink(T.red)
       G.setLineWidth(math.max(2, 1.1 * u))
@@ -431,9 +520,9 @@ function Scene.new(host)
       G.setLineWidth(math.max(1, u * 0.5))
       ink(T.ink)
       G.setFont(small)
-      local _, lines = small:getWrap(tostring(line), tw - 7 * u)
+      local lines = wrapCount(small, tostring(line), tw - 7 * u)
       G.printf(tostring(line), tx + 7 * u, ty, tw - 7 * u, "left")
-      ty = ty + #lines * small:getHeight() + 0.8 * u
+      ty = ty + lines * small:getHeight() + 0.8 * u
     end
     -- the price tag: the Catalog itself is the price
     -- (its two small lines in a face that stays inside the tag, tails of the letters included)
@@ -474,7 +563,7 @@ function Scene.new(host)
       picture(G, c, it, x + (cw - b) / 2, y + 2 * u, b)
       G.setFont(tiny)
       ink(T.soft)
-      G.print(("No. %02d"):format(i), x + 1.5 * u, y + 1.2 * u)
+      G.print(numbered("No. %02d", i), x + 1.5 * u, y + 1.2 * u)
       ink(T.ink)
       bold(G, nf, tostring(it.label or ""), x + (cw - nf:getWidth(tostring(it.label or ""))) / 2, y + ch - nf:getHeight() - sf:getHeight() - 2 * u, u)
       local sub = type(it.page) == "table" and it.page.tagline or it.note
@@ -524,8 +613,8 @@ function Scene.new(host)
     local L = sheet(c, T, 34, 12)
     local G, u, px, py, pw, ph = L.G, L.u, L.px, L.py, L.pw, L.ph
     local o = c.options[c.index]
-    local pg = type(o.page) == "table" and o.page or {}
-    local tint = pg.tint or { 0.99, 0.84, 0.89 }
+    local pg = type(o.page) == "table" and o.page or EMPTY
+    local tint = pg.tint or MAG_TINT
     local tiny, small, mid = fontOf(4.6 * u), fontOf(5.8 * u), fontOf(7.5 * u)
     if not (tiny and small and mid) then G.pop() return true end
     -- the masthead: the name huge, the picture allowed to stand over it
@@ -544,12 +633,12 @@ function Scene.new(host)
       ink(T.pink)
       G.print(spaced, px + 6 * u, py + 30 * u - tiny:getHeight() - u)
       ink(T.ink)
-      G.printf(tostring(c.kicker or ""):upper() .. "   KALOS", px, py + 30 * u - tiny:getHeight() - u, pw - 6 * u, "right")
+      G.printf(kickerLine(tostring(c.kicker or ""), true), px, py + 30 * u - tiny:getHeight() - u, pw - 6 * u, "right")
     else
       ink(T.pink)
       G.print(spaced, px + 9 * u + mw, py + 3 * u + big:getHeight() * 0.62)
       ink(T.ink)
-      G.printf(tostring(c.kicker or ""):upper() .. "\nKALOS", px, py + 6 * u, pw - 6 * u, "right")
+      G.printf(kickerLine(tostring(c.kicker or ""), false), px, py + 6 * u, pw - 6 * u, "right")
     end
     G.rectangle("fill", px + 6 * u, py + 31 * u, pw - 12 * u, math.max(1, 0.4 * u))
     -- the look of the page: its picture on a soft round of its colour, stripes behind
@@ -572,13 +661,13 @@ function Scene.new(host)
     ink(T.ink)
     G.rectangle("line", hx, hy, hw, hh)
     -- its name on a pink bar, a line about it, the stylist's words
-    local label = tostring(o.label or "")
+    local label = upper(tostring(o.label or ""))
     local gridRows = L.rows
     local cwT = (L.gw - (L.cols - 1) * 2 * u) / L.cols
     local gridH = mid:getHeight() + 3 * u + gridRows * math.min(cwT * 1.45, (L.gh * (L.tall and 1 or 0.46)) / gridRows)
     local tx = L.tall and bx + box + 3 * u or L.gx
     local tw = (L.tall and hx + hw - 4 * u or L.gx + L.gw) - tx
-    local nameF = fit(label:upper(), tw - 4 * u, 12 * u, 9)
+    local nameF = fit(label, tw - 4 * u, 12 * u, 9)
     local ny = L.tall and hy + 5 * u or L.gy + gridH + 5 * u
     local quoteF = L.tall and small or mid
     if not L.tall then
@@ -586,25 +675,24 @@ function Scene.new(host)
       G.rectangle("fill", tx, ny - 3 * u, tw, math.max(1, 0.6 * u))
     end
     ink(T.pink)
-    G.rectangle("fill", tx, ny, math.min(tw, nameF:getWidth(label:upper()) + 4 * u), nameF:getHeight() + u)
+    G.rectangle("fill", tx, ny, math.min(tw, nameF:getWidth(label) + 4 * u), nameF:getHeight() + u)
     ink(T.white)
-    bold(G, nameF, label:upper(), tx + 2 * u, ny + 0.5 * u, u)
+    bold(G, nameF, label, tx + 2 * u, ny + 0.5 * u, u)
     ny = ny + nameF:getHeight() + 2.5 * u
     if o.note then
       ink(T.ink)
-      slant(G, quoteF, "\"" .. tostring(o.note) .. "\"", tx + 2 * u, ny, tw - 3 * u)
-      local _, lines = quoteF:getWrap("\"" .. tostring(o.note) .. "\"", tw - 3 * u)
-      ny = ny + #lines * quoteF:getHeight() + u
+      local said = quoted(tostring(o.note))
+      slant(G, quoteF, said, tx + 2 * u, ny, tw - 3 * u)
+      ny = ny + wrapCount(quoteF, said, tw - 3 * u) * quoteF:getHeight() + u
     end
     if pg.copy then
       G.setFont(small)
       ink(T.ink, 0.85)
       G.printf(tostring(pg.copy), tx + 2 * u, ny, tw - 4 * u, "left")
-      local _, lines = small:getWrap(tostring(pg.copy), tw - 4 * u)
-      ny = ny + #lines * small:getHeight() + 2 * u
+      ny = ny + wrapCount(small, tostring(pg.copy), tw - 4 * u) * small:getHeight() + 2 * u
     end
-    local _, fineLines = tiny:getWrap("Fur grows back in five days, or in the PC. Ask your stylist.", tw - 4 * u)
-    if ny + #fineLines * tiny:getHeight() <= (L.tall and hy + hh - u or L.gy + L.gh) then
+    local fineLines = wrapCount(tiny, "Fur grows back in five days, or in the PC. Ask your stylist.", tw - 4 * u)
+    if ny + fineLines * tiny:getHeight() <= (L.tall and hy + hh - u or L.gy + L.gh) then
       G.setFont(tiny)
       ink(T.soft)
       G.printf("Fur grows back in five days, or in the PC. Ask your stylist.", tx + 2 * u, ny, tw - 4 * u, "left")
@@ -641,7 +729,7 @@ function Scene.new(host)
       ink(itint, 0.6)
       G.rectangle("fill", x + u, y + u, cw - 2 * u, b)
       picture(G, c, it, x + (cw - b) / 2, y + u, b)
-      local short = tostring(it.label or ""):gsub(" Trim$", "")
+      local short = shortLabel(tostring(it.label or ""))
       local nf = fit(short, cw - 2 * u, 4.6 * u, 8)
       ink(on and T.pink or T.ink)
       G.setFont(nf)
@@ -732,7 +820,7 @@ function Scene.new(host)
       end
       G.setFont(font)
       G.setColor(1, 1, 1, on and 1 or 0.72)
-      G.print((on and "> " or "  ") .. tostring(o.label or ""), px + 6 * unit, y)
+      G.print(listLine(tostring(o.label or ""), on), px + 6 * unit, y)
       if o.current then
         G.setColor(0.55, 0.9, 0.6, 1)
         G.printf("now", px + 6 * unit, y, pw - 12 * unit, "right")
@@ -784,34 +872,36 @@ function Scene.new(host)
     if not S.now and not S.list then release() end
   end
 
+  -- (S.input runs every frame while a list is up: these are made once)
+  local function aDown(input) return input.isDown and input:isDown("a") end
+  local function pressedKey(input, k)
+    local ok, v = pcall(input.wasPressed, input, k)
+    return ok and v and true or false
+  end
   function S.input(input)
     local c = S.list
     if not (c and type(input) == "table" and input.wasPressed) then return false end
     if c.waitRelease then
-      local okD, down = pcall(function() return input.isDown and input:isDown("a") end)
+      local okD, down = pcall(aDown, input)
       if okD and down then return true end
       c.waitRelease = false
       return true
     end
-    local function pressed(k)
-      local ok, v = pcall(input.wasPressed, input, k)
-      return ok and v and true or false
-    end
     local n, cols = #c.options, c.cols
     if cols then
       -- a page: left / right along the tiles, up / down a row (staying on the page)
-      if pressed("left") then c.index = (c.index - 2) % n + 1
-      elseif pressed("right") then c.index = c.index % n + 1
-      elseif pressed("up") then if c.index - cols >= 1 then c.index = c.index - cols end
-      elseif pressed("down") then c.index = math.min(n, c.index + cols)
-      elseif pressed("a") then closeList(c.options[c.index])
-      elseif pressed("b") then closeList(nil) end
+      if pressedKey(input, "left") then c.index = (c.index - 2) % n + 1
+      elseif pressedKey(input, "right") then c.index = c.index % n + 1
+      elseif pressedKey(input, "up") then if c.index - cols >= 1 then c.index = c.index - cols end
+      elseif pressedKey(input, "down") then c.index = math.min(n, c.index + cols)
+      elseif pressedKey(input, "a") then closeList(c.options[c.index])
+      elseif pressedKey(input, "b") then closeList(nil) end
       return true
     end
-    if pressed("up") then c.index = (c.index - 2) % #c.options + 1
-    elseif pressed("down") then c.index = c.index % #c.options + 1
-    elseif pressed("a") then closeList(c.options[c.index])
-    elseif pressed("b") then closeList(nil) end
+    if pressedKey(input, "up") then c.index = (c.index - 2) % #c.options + 1
+    elseif pressedKey(input, "down") then c.index = c.index % #c.options + 1
+    elseif pressedKey(input, "a") then closeList(c.options[c.index])
+    elseif pressedKey(input, "b") then closeList(nil) end
     return true
   end
 

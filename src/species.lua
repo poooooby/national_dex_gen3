@@ -386,7 +386,4 @@ function Species.itemIndex(mod)
   end
 end
 
-Species._normalize = normalize
-Species._toRecord = toRecord
-
 return Species

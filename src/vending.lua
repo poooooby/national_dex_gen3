@@ -28,15 +28,16 @@ return function(mod, deps)
   local NONE = { 0, 0, 0, 0 }   -- Gen 3 puts the anchor's row 12 px down the tile: row 28 of 32
   local LAYER_ID = "national_dex_gen3_vending"
 
+  -- (a module this game lacks is kept as false: not required again on every frame that asks)
   local engineMods = {}
   local function engine(name)
     local m = engineMods[name]
-    if m then return m end
+    if m ~= nil then return m or nil end
     local ok
     ok, m = pcall(req, name)
-    m = ok and type(m) == "table" and m or nil
+    m = ok and type(m) == "table" and m or false
     engineMods[name] = m
-    return m
+    return m or nil
   end
 
   local function spriteId(machine) return "NATIONAL_DEX_VENDING_" .. tostring(machine.id):upper() end
@@ -74,6 +75,7 @@ return function(mod, deps)
   for _, t in ipairs(deps.tms or {}) do
     tmNumber[t.id:lower()], tmMove[t.id:lower()] = t.number, t.move
   end
+  deps.tms = nil
 
   function V.entry(slug)
     local id = deps.itemIndex and deps.itemIndex(slug)
@@ -100,6 +102,7 @@ return function(mod, deps)
         end
       end
       V.fullMoveNames = names
+      deps.moves = nil
     end
     local number = tmNumber[slug]
     if number then
@@ -154,10 +157,16 @@ return function(mod, deps)
     end
   end
 
-  -- the running game's Bag drawing (FireRed / LeafGreen's, or Ruby / Sapphire / Emerald's)
+  -- the running game's Bag drawing (FireRed / LeafGreen's, or Ruby / Sapphire / Emerald's), looked
+  -- up once per game
+  local chromeGame, chrome
   local function bagChrome()
-    local family = gameName():find("firered", 1, true) or gameName():find("leafgreen", 1, true)
-    return engine(family and "src.ui.game3.bag_chrome" or "src.ui.game3.rse.bag_chrome")
+    local game = gameName()
+    if chromeGame ~= game then
+      local frlg = game:find("firered", 1, true) or game:find("leafgreen", 1, true)
+      chromeGame, chrome = game, engine(frlg and "src.ui.game3.bag_chrome" or "src.ui.game3.rse.bag_chrome")
+    end
+    return chrome
   end
   -- the Bag's icons, each drawn once into a 24 x 24 canvas of its own and kept: the engine's
   -- draw makes garbage on every call, and the screen draws a dozen a frame. Kept per game; drawn

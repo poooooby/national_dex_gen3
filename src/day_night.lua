@@ -68,6 +68,7 @@ local disabled = false
 local graded = false                         -- the world blit was graded this frame
 local GameVersion                            -- src.core.GameVersion, found at install
 local generations = { [3] = true }           -- the games this copy grades
+local impl                                   -- this copy's part of the Renderer hub (held here, weakly there)
 
 -- one of this copy's games is running (nothing else is ever graded)
 local function allowed()
@@ -272,10 +273,11 @@ end
 local function wrapBlit(Renderer, hub)
   hub.wraps = hub.wraps + 1
   local orig = Renderer.blitCanvas
+  local ref = hub.ref
   local wrap = function(self, canvas, ...)
-    local impl = hub.impl
-    if not impl then return orig(self, canvas, ...) end
-    return impl.blit(orig, self, canvas, ...)
+    local live = ref.impl
+    if not live then return orig(self, canvas, ...) end
+    return live.blit(orig, self, canvas, ...)
   end
   hub.blit = wrap
   Renderer.blitCanvas = wrap
@@ -307,18 +309,30 @@ function DayNight.install(o)
     if opts.log then opts.log:warn("day & night is off: the renderer was not found") end
     return false
   end
+  -- The hub is process-wide (the Renderer is never reloaded) and answers through the copy
+  -- installed last. It holds that copy WEAKLY: the copy (its scratch canvas, options, grade) is
+  -- kept alive by its own module (`impl` below), which the mod's event listeners hold, so a copy
+  -- whose mod was released (another game) is not kept alive by the Renderer.
   local hub = Renderer.__ndxDayNightHub
   if not hub then
     hub = { wraps = 0 }
     Renderer.__ndxDayNightHub = hub
+  end
+  if not hub.ref then
+    hub.ref = setmetatable({}, { __mode = "v" })
+    local ref = hub.ref
+    -- `hub.impl` still reads the live copy (a reader of the older layout), through the weak table
+    rawset(hub, "impl", nil)
+    if getmetatable(hub) == nil then setmetatable(hub, { __index = ref }) end
     local origEnd = Renderer.endFrame
     Renderer.endFrame = function(self, ...)
-      local impl = hub.impl
-      if impl then pcall(impl.endFrame, Renderer) end
+      local live = ref.impl
+      if live then pcall(live.endFrame, Renderer) end
       return origEnd(self, ...)
     end
   end
-  hub.impl = { blit = blit, endFrame = endFrame }
+  impl = { blit = blit, endFrame = endFrame }
+  hub.ref.impl = impl
   ensureOutermost(Renderer)
   DayNight.refresh(nil)
   if opts.log then opts.log:info("day & night: %s", tostring(DayNight.current)) end

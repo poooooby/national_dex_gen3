@@ -358,7 +358,14 @@ return function(deps)
     return n >= 0 and n % S.REPEAT_EVERY == 0
   end
 
-  function S.input(input)
+  -- (called every frame while the machine is open: nothing here makes a table or a closure)
+  local BOOT_KEYS = { "a", "b", "start", "select", "l", "r", "up", "down", "left", "right" }
+  local p = {}                                    -- the directions this frame, filled in place
+  local input                                     -- the input S.input was handed, for pressed()
+  local function pressed(k) return input:wasPressed(k) end
+
+  function S.input(given)
+    input = given
     if not (r and input) then return end
     if r.waitRelease then
       local okD, down = pcall(input.isDown, input, "a")
@@ -366,14 +373,12 @@ return function(deps)
       r.waitRelease = false
     end
     if booting() then
-      for _, k in ipairs({ "a", "b", "start", "select", "l", "r", "up", "down", "left", "right" }) do
+      for _, k in ipairs(BOOT_KEYS) do
         if input:wasPressed(k) then return S.skipBoot() end
       end
       return
     end
-    local p = {}
     for _, k in ipairs(DIRS) do p[k] = input.isDown and repeated(input, k) or input:wasPressed(k) end
-    local function pressed(k) return input:wasPressed(k) end
     if r.focus == "confirm" then
       if p.up or p.down or p.left or p.right then
         r.yes = not r.yes
