@@ -42,6 +42,11 @@ All notable changes to this mod are documented here, in
   their own games, and Pickup now and then finds a Bottle Cap for a Pokémon of Lv. 50 or higher on
   FireRed to Emerald.
 
+### Changed
+
+- **The vending machines show what they sell** in their front window: Leftovers on HELD EXPRESS, a
+  Fire Stone on EVO EXPRESS and a Poké Ball on TRAINER EXPRESS (TM EXPRESS keeps its disc).
+
 ### Fixed
 
 - **Freeze-Dry is super effective on Water types on Red to Crystal.**

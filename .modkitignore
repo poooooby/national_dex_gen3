@@ -212,6 +212,7 @@ tests/drivers/training_probe.lua
 tests/drivers/gen12_training_probe.lua
 tools/build_training.py
 tools/build_wild_items.py
+tools/build_vending_fronts.py
 tests/modern_rules_test.lua
 tests/gen12_modern_rules_test.lua
 tools/build_move_updates.py

@@ -6,7 +6,8 @@ Build the pictures of the Balls, training items and Charms (data/training.lua):
   assets/items/balls.png     the Balls as the battle throws them (FireRed to Emerald) and the
                              summaries show them: 16x16, a column per Ball (`ball`), rows closed,
                              opening, open, as the cart's own sheet
-  assets/shop/GEARvendor2.png  the machine that sells them: the held item machine, in green
+  assets/shop/GEARvendor2.png  the machine that sells them: the held item machine, in green, with a
+                             Poke Ball in its window
 
 Third-party art, not shipped as it is: the icons from pokesprite (--pokesprite, its `items`
 folder; copied into the one icons folder with --to, as <slug>.png, and read from there with
@@ -28,6 +29,7 @@ from PIL import Image
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 from build_items import ICON_SIZE, fit_cell  # noqa: E402
+from build_vending_fronts import draw as draw_front  # noqa: E402
 
 COLS = 16
 BALLS = ["HEALBALL", "DUSKBALL", "QUICKBALL", "DREAMBALL", "BEASTBALL"]   # append-only, as `ball`
@@ -120,6 +122,7 @@ def main() -> None:
     with Image.open(ROOT / "assets/shop/HELDvendor2.png") as im:
         m = im.convert("RGBA")
     m.putdata([(*MACHINE.get(p[:3], p[:3]), p[3]) for p in m.getdata()])
+    draw_front("GEAR", m)                  # a Poke Ball in its window (tools/build_vending_fronts.py)
     m.save(args.out / "assets/shop/GEARvendor2.png", optimize=True)
     print(f"{len(items)} icons, {len(BALLS)} Balls, the machine")
 

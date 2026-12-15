@@ -126,8 +126,8 @@ forms, searchable, on one page.
 </table>
 
 <p align="center">
-  <img src="docs/images/vending/machines.png" width="60%" alt="Two vending machines, one orange and one purple, in Celadon Dept. Store 4F"><br>
-  <sub>HELD EXPRESS and EVO EXPRESS on Celadon Dept. Store 4F; TM EXPRESS is on 2F. On Ruby, Sapphire
+  <img src="docs/images/vending/machines.png" width="80%" alt="Four vending machines in Celadon Dept. Store: an orange one showing Leftovers and a purple one showing a Fire Stone on 4F, a green one showing a Poké Ball and a blue one showing a TM on 2F"><br>
+  <sub>HELD EXPRESS and EVO EXPRESS on Celadon Dept. Store 4F; TRAINER EXPRESS and TM EXPRESS on 2F. On Ruby, Sapphire
   and Emerald they're in Lilycove's store, on Gold, Silver and Crystal in Goldenrod's. Walk up, press A,
   and buy with the buttons or a tap. Some items wait for more Gym Badges.</sub>
 </p>

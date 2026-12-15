@@ -2451,6 +2451,8 @@ What pokeemerald-expansion has that WoobleDex lacked, minus the Apricorn Balls (
   Gold the record's two items). Red to Yellow have none.
 - Pickup: 1 in 100 for a Lv. 50+ Pokemon that found nothing else gets a Bottle Cap (Gen 3, a
   `Prize.pickup` wrap).
+- Machine fronts: `tools/build_vending_fronts.py` draws each window's picture (EVO a Fire Stone, HELD
+  Leftovers, GEAR a Poke Ball; TM keeps its disc); `build_training.py` calls it after recolouring HELD.
 - TRAINER EXPRESS (`data/vending.lua` id `gear`, `assets/shop/GEARvendor2.png`): Lilycove 2F (7, 2),
   Celadon 2F (8, 5) on Gen 3; Celadon Mart 2F (8, 2) on Red to Yellow, Goldenrod 5F (5, 1) on Gold to
   Crystal (`src/gen12/vending.lua` PLACES).
