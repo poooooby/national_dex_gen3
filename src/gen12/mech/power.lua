@@ -282,9 +282,17 @@ return function(core)
     return (info and (info.typeMult or 10) > 10) and 5461 / 4096 or 1 end })
   core:rule("COLLISION_COURSE", boostSuper)
   core:rule("ELECTRO_DRIFT", boostSuper)
-  -- Fighting and Flying at once
-  core:rule("FLYING_PRESS", hit({ mult = function(A, u, t)
+  -- typed: the multiplier is a type matchup (what the battle says of the hit, and the type hint,
+  -- go by it). Fighting and Flying at once:
+  core:rule("FLYING_PRESS", hit({ typed = true, mult = function(A, u, t)
     return (A:effectiveness("FLYING", t) or 10) / 10 end }))
+  -- Freeze-Dry: super effective on Water (the chart halves it: x4 after)
+  core:move("FREEZE_DRY", function(row, c)
+    local base = c.extra[row.id] and Core.extraSpec(c.extra[row.id]) or { kind = "hit" }
+    base.typed = true
+    base.mult = function(A, u, t) return A:hasType(t, "WATER") and 4 or 1 end
+    return base
+  end)
   core:rule("FELL_STINGER", hit({ after = function(A, u, t, m, dealt)
     if dealt > 0 and A:hp(t) <= 0 and A:hp(u) > 0 then A:stages(u, { attack = 3 }) end end }))
   core:rule("CLEAR_SMOG", hit({ secondary = function(A, u, t)

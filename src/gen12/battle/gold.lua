@@ -444,7 +444,7 @@ function Gold.record(spec, deps)
           end
           local crit = spec.crit
           if type(crit) == "function" then crit = crit(A, attacker, defender, def) end
-          self.__ndxCalc = { stats = spec.stats, crit = crit, mult = spec.mult, A = A, user = attacker,
+          self.__ndxCalc = { stats = spec.stats, crit = crit, mult = spec.mult, typed = spec.typed, A = A, user = attacker,
             target = defender, def = hitDef,
             cap = spec.cap and not A:hasSub(defender) and spec.cap(A, attacker, defender, def) or nil }
           local ok, a, b = pcall(self.hitOnce, self, attacker, defender, hitDef, { power = power, moveId = moveId })
@@ -666,7 +666,14 @@ function Gold.installSeams(mod, deps)
       local eff = type(info) == "table" and (info.effectiveness or info.typeMult) or 10
       if eff > 0 then
         local k = calc.mult(calc.A, calc.user, calc.target, calc.def, { typeMult = eff })
-        if k and k ~= 1 then dmg = math.max(1, math.floor(dmg * k)) end
+        if k and k ~= 1 then
+          dmg = math.max(1, math.floor(dmg * k))
+          -- (a type matchup of the move's own: the battle's "super effective" goes by it)
+          if calc.typed and type(info) == "table" then
+            local now = math.floor(eff * k)
+            info.effectiveness, info.typeMult = now, now
+          end
+        end
       end
     end
     if calc.cap and dmg then dmg = math.max(0, math.min(dmg, calc.cap)) end

@@ -247,6 +247,8 @@ function Breeding.install(opts)
       local gentleman = game.save.daycare and game.save.daycare.mon
       if st.lady and gentleman and not st.eggReady then
         local chance = Breeding.chance(parent(game, gentleman), parent(game, st.lady))
+        -- (the Oval Charm: src/charms.lua)
+        if opts.oval then chance = opts.oval(chance) end
         if chance > 0 and math.random(100) <= chance then st.eggReady = true end
       end
     end

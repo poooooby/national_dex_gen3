@@ -49,6 +49,15 @@ return function(core, opts)
     return type(bag) == "table" and bag.hiddenAbility == true
   end
   core.patched = patched
+  -- which of its species' two abilities it has, 0 or 1: its DVs' pick, unless an Ability Capsule
+  -- switched it (mon.extra.national_dex_gen3.abilitySlot, src/training/gen12.lua)
+  local function abilitySlot(mon, dvs)
+    local bag = type(mon) == "table" and type(mon.extra) == "table" and mon.extra.national_dex_gen3
+    local slot = type(bag) == "table" and tonumber(bag.abilitySlot)
+    if slot == 0 or slot == 1 then return slot end
+    return (tonumber(dvs and dvs.defense) or 0) % 2
+  end
+  core.abilitySlot = abilitySlot
   -- An ability no species has becomes ONE Pokemon's hidden ability, for good, by an item of its
   -- own (Ash's Cap: Battle Bond on a Greninja, in place of Protean):
   -- mon.extra.national_dex_gen3.specialAbility, the ability's PokeAPI slug. Switched on and
@@ -82,8 +91,7 @@ return function(core, opts)
     if hidden and hidden ~= false and patched(A:mon(b)) then return SWAP[hidden] or hidden end
     local first, second = list[1], list[2]
     if second and second ~= false then
-      local d = A:dvs(b)
-      if (d.defense or 0) % 2 == 1 then return SWAP[second] or second end
+      if abilitySlot(A:mon(b), A:dvs(b)) == 1 then return SWAP[second] or second end
     end
     return first ~= false and (SWAP[first] or first) or nil
   end
@@ -123,6 +131,13 @@ return function(core, opts)
     local hidden = list and list[3]
     return hidden and hidden ~= false and (SWAP[hidden] or hidden) or nil
   end
+  -- its species' two abilities, as they work here; the second nil when it has one only
+  function core.abilityPair(record)
+    local list = listFor(record)
+    if not list then return nil end
+    local function id(x) return x and x ~= false and (SWAP[x] or x) or nil end
+    return id(list[1]), id(list[2])
+  end
   -- (`mon`: the Pokemon itself, for an Ability Patch used on it)
   function core.abilityForMon(record, dvs, mon)
     if patched(mon) then
@@ -132,7 +147,7 @@ return function(core, opts)
     local list = listFor(record)
     if not list then return nil end
     if patched(mon) and list[3] and list[3] ~= false then return SWAP[list[3]] or list[3] end
-    if list[2] and list[2] ~= false and ((dvs and dvs.defense) or 0) % 2 == 1 then return SWAP[list[2]] or list[2] end
+    if list[2] and list[2] ~= false and abilitySlot(mon, dvs) == 1 then return SWAP[list[2]] or list[2] end
     return list[1] ~= false and (SWAP[list[1]] or list[1]) or nil
   end
   core:on("ability", function(A, b) return abilityOf(A, b) end)

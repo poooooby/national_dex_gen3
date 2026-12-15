@@ -743,7 +743,11 @@ local function installAble(require)
     end
   end
   -- (asked with no Pokemon: is the item one of ours?)
+  local T = state.opts.mod and state.opts.mod.exports and state.opts.mod.exports._training
   hub.ask = function(item, mon)
+    -- (the Mints, Bottle Caps and feathers: src/training/gen3.lua)
+    local ours = T and T.ableWith(item, mon)
+    if ours ~= nil then return ours end
     if mon == nil then
       local it = state.byIndex[tonumber(item) or -1]
       if not it then

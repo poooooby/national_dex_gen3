@@ -239,12 +239,12 @@ return function(mod, loadSibling)
     end
   end
 
-  -- Red: today's battle rules and critical hits (src/gen12/modern_rules.lua, option modern_rules)
-  if generation == 1 then
+  -- today's battle rules and critical hits (src/gen12/modern_rules.lua, option modern_rules)
+  do
     local ModernRules = loadSibling(mod, "src/gen12/modern_rules.lua")
     if ModernRules then
       local okR, errR = pcall(ModernRules.install, { mod = mod, require = require, option = option,
-        mech = function() return mod.exports._mech end })
+        generation = generation, mech = function() return mod.exports._mech end })
       if okR then mod.exports._modernRules = ModernRules
       else mod.log:warn("modern rules are off: %s", tostring(errR)) end
     end
@@ -307,6 +307,10 @@ return function(mod, loadSibling)
         end
         local okB, errB = pcall(Breeding.install, { mod = mod, require = require, facts = facts,
           gender = genderOf, direct = directMove, eggMoves = function(dex) return eggByDex[dex] end,
+          oval = function(chance)
+            local training = mod.exports._training
+            return training and training.charms and training.charms.oval(chance) or chance
+          end,
           log = mod.log, hookSlot = HookSlot })
         if okB then mod.exports._breeding = Breeding
         else mod.log:warn("breeding is off: %s", tostring(errB)) end
@@ -462,6 +466,34 @@ return function(mod, loadSibling)
     end)
   end
 
+  -- Move Updates: the game's own moves with today's power, accuracy and PP while the option is on
+  local MoveUpdates = loadSibling(mod, "src/move_updates.lua")
+  local updateRows = MoveUpdates and readData("data/move_updates.lua")
+  if MoveUpdates and updateRows then
+    local last = generation == 1 and 165 or 251
+    local on, state, readyGame = false, nil, nil
+    local function reread() on = option("move_updates") == true end
+    mod.events:on("game.ready", function(ev)
+      readyGame = ev and ev.game or mod.game
+      reread()
+      if state then state.apply() return end
+      local okU, made = pcall(MoveUpdates.install, { data = updateRows, require = require, log = mod.log,
+        generation = generation, enabled = function() return on end,
+        tables = function()
+          local byNumber = {}
+          for _, row in pairs(readyGame and readyGame.data and readyGame.data.moves or {}) do
+            local n = type(row) == "table" and tonumber(row.index)
+            if n and n <= last then byNumber[n] = row end
+          end
+          return { byNumber }
+        end })
+      if not okU then mod.log:warn("move updates are off: %s", tostring(made)) return end
+      state = made
+      MoveUpdates.listen(mod, state, reread)
+      mod.exports._moveUpdates = state
+    end, 1)
+  end
+
   -- Day & Night on Red / Blue / Yellow (src/day_night.lua, as on Gen 3): the outdoors (Red's
   -- OVERWORLD, PLATEAU and FOREST tilesets) by the device's clock. Gold has its own day and night.
   local DayNight = generation == 1 and loadSibling(mod, "src/day_night.lua") or nil
@@ -580,7 +612,12 @@ return function(mod, loadSibling)
         return F and F.noteText and F.noteText(mon, short) or nil
       end
       mod.exports.forms = {
-        usable = function(id, mon) return formState.ableWith(id, mon) end,
+        usable = function(id, mon)
+          local able = formState.ableWith(id, mon)
+          local training = mod.exports._training
+          if able == nil and training then able = training.ableWith(id, mon) end
+          return able
+        end,
         note = formNote,
       }
       -- (the summary's own line: src/gen12/summary.lua)
@@ -607,28 +644,119 @@ return function(mod, loadSibling)
     else mod.log:warn("form changes are off: %s", tostring(errF)); formState = nil end
   end
 
+  -- the game game.ready handed over (the live one), and its Pokedex by National number: the
+  -- achievements and the Charms count it (Red owned, Gold caught, both keyed by species id)
+  local liveGame
+  mod.events:on("game.ready", function(ev) liveGame = ev and ev.game or mod.game end, 2)
+  local function theGame() return liveGame or mod.game end
+  local idsFor, idByDex = nil, {}
+  local function pokedexReader()
+    local game = theGame()
+    local save = type(game) == "table" and game.save or nil
+    local p = type(save) == "table" and save.pokedex or nil
+    if type(p) ~= "table" then return nil end
+    local owned = (generation == 1 and p.owned or p.caught) or {}
+    local seen = p.seen or {}
+    local data = game.data
+    if idsFor ~= data then             -- National number -> species id, once per dataset
+      idsFor, idByDex = data, {}
+      for id, def in pairs(type(data) == "table" and data.pokemon or {}) do
+        local n = type(def) == "table" and tonumber(def.dex) or nil
+        if n and n >= 1 and n <= 1034 then idByDex[n] = id end   -- (to the Generation X starters)
+      end
+    end
+    return {
+      caught = function(n) local id = idByDex[n]; return id ~= nil and owned[id] and true or false end,
+      seen = function(n) local id = idByDex[n]; return id ~= nil and seen[id] and true or false end,
+      formCaught = function(id) return owned[id] and true or false end,
+    }
+  end
+  -- an item slug -> this game's id: the evolution items, else any other item in its registry (ours,
+  -- or the game's own of that name: Gold's LEFTOVERS, BLACKGLASSES)
+  local function itemId(slug)
+    local id = itemState and itemState.id(slug)
+    if id then return id end
+    local items = mod.content.items
+    for _, c in ipairs({ slug:upper():gsub("%-", "_"), (slug:upper():gsub("%-", "")),
+        (slug:upper():gsub("%-", "_"):gsub("_I$", "")) }) do
+      local ok, rec = pcall(items.get, items, c)
+      if ok and rec ~= nil then return c end
+    end
+    return nil
+  end
+
+  -- the newer Balls, the training items (Mints, Bottle Caps, the Ability Capsule, feathers) and the
+  -- Charms (src/training/, src/balls.lua, src/charms.lua), and what wild newer species hold
+  local TrainingCore = loadSibling(mod, "src/training/core.lua")
+  local TrainingHost = TrainingCore and loadSibling(mod, "src/training/gen12.lua")
+  local trainingData = TrainingHost and readData("data/training.lua")
+  local trainingState
+  if trainingData then
+    local okT, errT = pcall(function()
+      trainingState = TrainingHost.new({ mod = mod, generation = generation, require = require,
+        core = TrainingCore, data = trainingData, game = theGame, fx = mod.exports._formsFx, log = mod.log,
+        mech = function() return mod.exports._mech and mod.exports._mech.core end })
+      trainingState.register()
+      trainingState.install()
+      local Balls = loadSibling(mod, "src/balls.lua")
+      local balls = Balls and (generation == 1 and Balls.red or Balls.gold)({ mod = mod, require = require,
+        items = trainingData.items, log = mod.log,
+        isNight = function() return formState ~= nil and formState.isNight() end,
+        inCave = function() return formState ~= nil and formState.ground() == "sandy" end }) or nil
+      trainingState.balls = balls
+      local Charms = loadSibling(mod, "src/charms.lua")
+      local charms = Charms and Charms.new({ mod = mod, generation = generation, require = require,
+        items = trainingData.items, reader = pokedexReader, state = theGame, log = mod.log }) or nil
+      if charms then
+        charms.hooks()
+        charms.oval = function(chance)
+          return charms.has("OVAL_CHARM") and Charms.ovalPercent(chance) or chance
+        end
+        trainingState.charms = charms
+      end
+      local Wild = generation == 2 and loadSibling(mod, "src/wild_items.lua") or nil
+      local wildRows = Wild and readData("data/wild_items.lua")
+      mod.events:on("game.ready", function()
+        if balls and balls.install then pcall(balls.install) end
+        if charms then charms.install() end
+        local game = theGame()
+        if wildRows and speciesState and game and game.data then
+          local ids = { species = {}, forms = {} }
+          for dex, entry in pairs(speciesState.byDex) do ids.species[dex] = entry.id end
+          for _, entry in ipairs(speciesState.forms) do ids.forms[#ids.forms + 1] = entry.id end
+          local okW, n = pcall(Wild.gold, game.data.pokemon or {}, wildRows, itemId, ids)
+          if okW then trainingState.wild = n else mod.log:warn("wild held items: %s", tostring(n)) end
+        end
+      end, 1)
+      -- the summary's line: what a form says, else the Mint
+      local okM, SM = pcall(require, generation == 1 and "src.ui.SummaryMenu" or "src.ui.gen2.SummaryMenu")
+      local info = okM and type(SM) == "table" and SM.__ndxInfo
+      if type(info) == "table" then
+        local formNote = info.note
+        info.note = function(mon, short)
+          return formNote and formNote(mon, short) or trainingState.note(mon)
+        end
+      end
+    end)
+    if okT then
+      mod.exports._training = trainingState
+      mod.log:info("Balls, training items and Charms: %d", #trainingState.items)
+    else
+      mod.log:warn("the newer Balls and training items are off: %s", tostring(errT))
+      trainingState = nil
+    end
+  end
+
   if vendingOn and itemState then
     local okV, err = pcall(function()
       local BadgeIds = loadSibling(mod, "src/gen12/type_badges.lua")
-      -- an item slug -> this game's id: the evolution items, else the held items (ours, or the
-      -- game's own of that name: Gold's LEFTOVERS, BLACKGLASSES)
       local heldRows = readData("data/held_items.lua") or {}
-      local function itemId(slug)
-        local id = itemState.id(slug)
-        if id then return id end
-        local items = mod.content.items
-        for _, c in ipairs({ slug:upper():gsub("%-", "_"), (slug:upper():gsub("%-", "")),
-            (slug:upper():gsub("%-", "_"):gsub("_I$", "")) }) do
-          local ok, rec = pcall(items.get, items, c)
-          if ok and rec ~= nil then return c end
-        end
-        return nil
-      end
       local V = Vending.new({ mod = mod, generation = generation, require = require, log = mod.log,
         machines = vendingData, screen = vendingScreen, items = itemRows, itemId = itemId, held = heldRows,
         tms = tmState and tmRows or {}, moves = readData("data/moves.lua"),
         gen3Items = loadSibling(mod, "data/items.lua"), icons = loadSibling(mod, "data/item_icons.lua"),
         formItems = formState and formData.items or nil,
+        training = trainingState and trainingData.items or nil,
         typeId = BadgeIds and BadgeIds.idOf, hookSlot = HookSlot })
       V.registerSprites()
       V.install()
@@ -643,12 +771,14 @@ return function(mod, loadSibling)
   local Glyphs = Badges and loadSibling(mod, "src/type_badges.lua")
   -- a mod's Gen 3 boxes in wide battles (Facets' BATTLE UI), measured so badges and chips follow them
   local BoxShape = loadSibling(mod, "src/box_shape.lua")
+  -- the badges and the chips over the Pokemon's pictures
+  local Front = loadSibling(mod, "src/gen12/front.lua")
   -- (Red's overlay draws: outside a box mod's own, at priority 0, so its boxes are drawn first)
   local OVERLAY_PRIORITY = 1
   if Badges and Glyphs then
     local function badgeOpts(data)
       return { require = require, generation = generation, glyphs = Glyphs, data = data,
-        enabled = function() return shown("type_badges") end, log = mod.log, shape = BoxShape }
+        enabled = function() return shown("type_badges") end, log = mod.log, shape = BoxShape, front = Front }
     end
     if generation == 1 then
       local badges = Badges.install(badgeOpts(nil))
@@ -667,6 +797,14 @@ return function(mod, loadSibling)
   -- layer keeps them (its adapter is cached on the battle)
   local Hints = loadSibling(mod, "src/gen12/stat_hints.lua")
   local HintCore = Hints and loadSibling(mod, "src/stat_hints.lua")
+  -- Type Hints (src/gen12/effect_hint.lua): what the move being picked does to the foe, at the head
+  -- of its Stat Hints chips
+  local HintWords = HintCore and loadSibling(mod, "src/effect_hint.lua")
+  local Hint12 = HintWords and loadSibling(mod, "src/gen12/effect_hint.lua")
+  local typeHints = Hint12 and Hint12.new({ require = require, generation = generation, words = HintWords,
+    enabled = function() return shown("type_hints") end, mech = function() return mod.exports._mech end,
+    log = mod.log }) or nil
+  mod.exports._typeHints = typeHints
   local hintState                        -- the live Stat Hints state (OmniUI's cards read it)
   if Hints and HintCore then
     local function stage(battle, battler, key)
@@ -679,19 +817,23 @@ return function(mod, loadSibling)
     end
     local function hintOpts(data)
       return { require = require, generation = generation, core = HintCore, stage = stage, data = data,
-        enabled = function() return shown("stat_hints") end, log = mod.log, shape = BoxShape }
+        enabled = function() return shown("stat_hints") end, log = mod.log, shape = BoxShape, front = Front }
     end
     if generation == 1 then
       local hints = Hints.install(hintOpts(nil))
       hintState = hints
       if hints then
+        hints.hint = typeHints and typeHints.forFoe or nil
         overlay(OVERLAY_PRIORITY)(Hints.overlayHook(hints))
       end
     else
       mod.events:on("game.ready", function(ev)
         local game = ev and ev.game or mod.game
         local ok, st = pcall(Hints.install, hintOpts(game and game.data))
-        if ok and st then hintState = st end
+        if ok and st then
+          hintState = st
+          st.hint = typeHints and typeHints.forFoe or nil
+        end
       end, 1)
     end
   end
@@ -714,7 +856,7 @@ return function(mod, loadSibling)
             layout = OmniBridge, badges = Badges, colors = Glyphs and Glyphs.COLORS, chips = HintCore,
             hints = function() return hintState end, option = shown,
             game = function() return readyGame or mod.game end,
-            mech = function() return mod.exports._mech end })
+            mech = function() return mod.exports._mech end, hint = typeHints })
           if not ok then mod.log:warn("OmniUI cards: %s", tostring(err)) end
         end
       end)
@@ -807,30 +949,6 @@ return function(mod, loadSibling)
   local Achievements = loadSibling(mod, "src/achievements.lua")
   local achievementRows = Achievements and loadSibling(mod, "data/achievements.lua")
   if Achievements and achievementRows and speciesState then
-    local liveGame                       -- the game game.ready handed over: the live one
-    mod.events:on("game.ready", function(ev) liveGame = ev and ev.game or mod.game end)
-    local idsFor, idByDex = nil, {}
-    local function reader()
-      local game = liveGame or mod.game
-      local save = type(game) == "table" and game.save or nil
-      local p = type(save) == "table" and save.pokedex or nil
-      if type(p) ~= "table" then return nil end
-      local owned = (generation == 1 and p.owned or p.caught) or {}
-      local seen = p.seen or {}
-      local data = game.data
-      if idsFor ~= data then           -- National number -> species id, once per dataset
-        idsFor, idByDex = data, {}
-        for id, def in pairs(type(data) == "table" and data.pokemon or {}) do
-          local n = type(def) == "table" and tonumber(def.dex) or nil
-          if n and n >= 1 and n <= Achievements.NATIONAL_MAX then idByDex[n] = id end
-        end
-      end
-      return {
-        caught = function(n) local id = idByDex[n]; return id ~= nil and owned[id] and true or false end,
-        seen = function(n) local id = idByDex[n]; return id ~= nil and seen[id] and true or false end,
-        formCaught = function(id) return owned[id] and true or false end,
-      }
-    end
     local species, forms = {}, {}
     for dex, entry in pairs(speciesState.byDex) do
       species[#species + 1] = { dex = dex, legendary = entry.data.legendary, mythical = entry.data.mythical }
@@ -841,7 +959,7 @@ return function(mod, loadSibling)
         baseDex = r.baseDex, slot = r.slot }
     end
     local okA, errA = pcall(Achievements.install, mod, { data = achievementRows, species = species,
-      forms = forms, reader = reader, log = mod.log })
+      forms = forms, reader = pokedexReader, log = mod.log })
     if not okA then mod.log:warn("achievements are off: %s", tostring(errA))
     elseif type(errA) == "table" and type(errA.markDirty) == "function" then
       achievementState = errA

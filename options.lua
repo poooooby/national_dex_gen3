@@ -63,6 +63,13 @@ return {
     description = "Show each Pokemon's types as small badges beside its HP box in battle, to the right of a foe's and to the left of yours. They follow the battle: a Pokemon soaked to Water or using Roost shows its new type.",
   },
   {
+    key = "type_hints",
+    label = "Type Hints",
+    type = "toggle",
+    default = true,
+    description = "While you pick a move, show what it will do to the foe by its HP box: SUPER 2x, NOT VERY 0.5x or NO EFFECT. It goes by the foe's types as they are in this battle and the type the move will really have, Hidden Power's included. In a double battle each foe has its own. With OmniUI, every move card shows its number too.",
+  },
+  {
     key = "stat_hints",
     label = "Stat Hints",
     type = "toggle",
@@ -79,6 +86,20 @@ return {
       { "Pixel", "pixel" },
     },
     description = "How the Stat Hints are drawn on FireRed, LeafGreen, Ruby, Sapphire and Emerald. Smooth: small, sharp text at your screen's own resolution. Pixel: chunky pixel letters that match the game's art. Red to Crystal always use Pixel.",
+  },
+  {
+    key = "modern_rules",
+    label = "Modern Rules",
+    type = "toggle",
+    default = false,
+    description = "Battle by today's rules: critical hits are 1 in 24 for 1.5x damage, burns take 1/16, paralysis halves Speed and never affects Electric types, powders don't affect Grass types, nothing traps a Ghost, sleep is 1 to 3 turns, confusion is 1 in 3, and weather from an ability lasts 5 turns. Link battles keep the game's rules.",
+  },
+  {
+    key = "move_updates",
+    label = "Move Updates",
+    type = "toggle",
+    default = false,
+    description = "Give the original moves today's power, accuracy and PP: Tackle 40 power and 100% accuracy, Leech Life 80, Surf 90, Recover 5 PP. Their types and effects stay the game's. A Pokemon's PP fits the new limit after its next heal. Link battles keep the game's numbers.",
   },
   {
     key = "move_split",

@@ -8,6 +8,7 @@
     python tools/build_items.py      --icons <folder>
     python tools/build_form_items.py --icons <folder>
     python tools/build_held.py       --icons <folder>
+    python tools/build_training.py   --icons <folder> (with --balls / --gen9 for the thrown Balls)
 
 Each picture is found exactly as its builder finds it (the builders' own lookups), so a sheet
 built from the folder is the sheet built from the packs. A picture the packs do not have (Wooble's own: the
@@ -25,6 +26,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_form_items as bf  # noqa: E402
 import build_held as bh  # noqa: E402
 import build_items as bi  # noqa: E402
+import build_training as bt  # noqa: E402
 
 
 def main() -> None:
@@ -64,6 +66,10 @@ def main() -> None:
         take(slug, bi.find_icon(items, name) or bi.find_icon(args.pokesprite, name), "form")
     for slug, _ in bh.HELD:
         take(slug, bh.find_icon(args.pokesprite, args.gen9, slug), "held")
+    # the Balls, training items and Charms (data/training.lua), from pokesprite's `items` folder
+    for r in bt.rows():
+        hit = bt.source(items, r)
+        take(r["slug"], hit if hit.exists() else None, "training")
 
     args.to.mkdir(parents=True, exist_ok=True)
     for slug, (src, _) in sorted(want.items()):

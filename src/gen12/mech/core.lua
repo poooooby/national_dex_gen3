@@ -16,6 +16,8 @@
 --     power(A,u,t,m) -> n              its power this time (variable-power moves)
 --     fixed(A,u,t,m) -> n | nil        fixed damage instead of the formula (nil: it fails)
 --     crit = true                      always a critical hit
+--     mult(A,u,t,m,info) -> k          scales the finished damage; typed = true: it is a type
+--                                      matchup (the "super effective" line goes by it too)
 --     hits = n | fn(A,u,t,m) -> n      strikes
 --     stats = { attack = "defense", defense = "defense", from = "target" }
 --                                      which stats the formula reads (Psyshock, Body Press, Foul Play)

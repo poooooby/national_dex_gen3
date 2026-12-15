@@ -35,9 +35,17 @@ return function(core, opts)
     if up == down then return nil end
     return KEYS[down]
   end
-  -- { stat = 1.1 / 0.9 } (empty for the five neutral natures)
+  -- What a Mint and a Bottle Cap did to the Pokemon these DVs belong to (src/training/gen12.lua):
+  -- its marks, or nil
+  function Traits.marks(dvs)
+    local mon = core.markedFor and core.markedFor(dvs)
+    local bag = mon and type(mon.extra) == "table" and mon.extra.national_dex_gen3
+    return type(bag) == "table" and bag or nil
+  end
+  -- { stat = 1.1 / 0.9 } (empty for the five neutral natures); a Mint's nature in place of its own
   function Traits.mods(dvs)
-    local i = Traits.natureIndex(dvs)
+    local marks = Traits.marks(dvs)
+    local i = marks and tonumber(marks.mint) or Traits.natureIndex(dvs)
     local up, down = math.floor(i / 5) + 1, i % 5 + 1
     if up == down then return {} end
     return { [KEYS[up]] = 1.1, [KEYS[down]] = 0.9 }
@@ -58,6 +66,21 @@ return function(core, opts)
     return stats
   end
 
+  -- The stats a Bottle Cap trained (`t`), from the sum with every DV at 15 (`full`)
+  local FULL = { hp = 15, attack = 15, defense = 15, speed = 15, special = 15, specialAttack = 15, specialDefense = 15 }
+  Traits.FULL = FULL
+  function Traits.train(stats, t, full)
+    for _, key in ipairs({ "hp", "attack", "defense", "speed" }) do
+      if t[key] then stats[key] = full[key] end
+    end
+    if t.special then
+      for _, key in ipairs({ "special", "specialAttack", "specialDefense" }) do
+        if stats[key] then stats[key] = full[key] end
+      end
+    end
+    return stats
+  end
+
   -- Red: the Sp. Def a Pokemon defends with (nil when its species is unknown)
   function Traits.spDef(mon, data)
     if gen ~= 1 or type(mon) ~= "table" then return nil end
@@ -69,7 +92,9 @@ return function(core, opts)
     if not base then return nil end
     local dvs, exp = mon.dvs or {}, mon.statExp or {}
     local ev = math.floor(math.min(255, math.ceil(math.sqrt(exp.special or 0))) / 4)
-    local v = math.floor(((base + (dvs.special or 0)) * 2 + ev) * (mon.level or 1) / 100) + 5
+    local marks = Traits.marks(dvs)
+    local dv = marks and type(marks.trained) == "table" and marks.trained.special and 15 or dvs.special or 0
+    local v = math.floor(((base + dv) * 2 + ev) * (mon.level or 1) / 100) + 5
     local k = Traits.mods(dvs).spDef
     if k then v = math.floor(v * k) end
     return v
@@ -100,11 +125,18 @@ return function(core, opts)
       local calc = Stats.calc
       Stats.calc = function(speciesDef, level, dvs, statExp, ...)
         local out = calc(speciesDef, level, dvs, statExp, ...)
-        if on(hub) then Traits.apply(out, dvs or {}, 1) end
+        if on(hub) then
+          local Tr = hub.traits
+          local marks = Tr.marks(dvs)
+          if marks and type(marks.trained) == "table" then
+            Tr.train(out, marks.trained, calc(speciesDef, level, Tr.FULL, statExp))
+          end
+          Tr.apply(out, dvs or {}, 1)
+        end
         return out
       end
     end
-    hub.version = version
+    hub.version, hub.traits = version, Traits
   else
     local Mon = require("src.battle.gen2.Mon")
     local hub = Mon.__ndxNature
@@ -114,11 +146,18 @@ return function(core, opts)
       local stats = Mon.stats
       Mon.stats = function(baseStats, dvs, level, statExp, ...)
         local out = stats(baseStats, dvs, level, statExp, ...)
-        if on(hub) then Traits.apply(out, dvs or {}, 2) end
+        if on(hub) then
+          local Tr = hub.traits
+          local marks = Tr.marks(dvs)
+          if marks and type(marks.trained) == "table" then
+            Tr.train(out, marks.trained, stats(baseStats, Tr.FULL, level, statExp))
+          end
+          Tr.apply(out, dvs or {}, 2)
+        end
         return out
       end
     end
-    hub.version = version
+    hub.version, hub.traits = version, Traits
   end
 
   -- the party's stats again on load (a full Pokemon stays full)

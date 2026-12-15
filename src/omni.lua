@@ -7,6 +7,8 @@
 --     OmniUI stacks a side's two cards, so the rows go beside each card instead (two at most).
 --     OmniUI 0.5.1+ hands the card's size and the live battler; 0.5.0 gave neither, so there the
 --     size is its formula and the battler is matched by species and level.
+--     The type hint (src/effect_hint.lua) heads a foe's row while a move is picked.
+--   registerBattleWidget: the type hint on each move card, a tag on its top right corner.
 --   registerSummaryTab: a DYNAMAX tab (Dynamax Level, G-Max Factor and its G-Max Move).
 --   registerMoveCategoryProvider (0.5.1+): a move's PHYS / SPEC label follows the Move Split option.
 --   registerStorageBadge (0.5.1+): the G-MAX mark on the PC's picture, as on the game's own PC.
@@ -84,11 +86,32 @@ function Omni.flowBeside(items, n, x, y, limit, left, rows, place)
   end
 end
 
+-- the type hints on OmniUI's move cards: a tag over each card's top edge, at its right, with what
+-- the move multiplies by ("2x"; two numbers in a double battle). rects: OmniUI's card rectangles
+-- (getBattleLayout().moveRects); card(i) -> text, up; filled in place, nothing made per frame
+Omni.TAG_H, Omni.TAG_INSET = 16, 10
+local tagOpts = { font = "tiny", height = Omni.TAG_H, width = 0, textColor = { 1, 1, 1, 1 } }
+function Omni.drawTags(Layout, rects, card, width, SH)
+  for i = 1, 4 do
+    local r = rects[i]
+    if type(r) == "table" and r.w then
+      local text, up = card(i)
+      if text then
+        local w = width(text)
+        local c = SH.color(up)
+        tagOpts.width, tagOpts.color, tagOpts.borderColor = w, c, c
+        Layout.drawBadge(r.x + r.w - w - Omni.TAG_INSET, r.y - math.floor(Omni.TAG_H / 2), text, tagOpts)
+      end
+    end
+  end
+end
+
 local function hex(h)
   return { tonumber(h:sub(1, 2), 16) / 255, tonumber(h:sub(3, 4), 16) / 255, tonumber(h:sub(5, 6), 16) / 255, 1 }
 end
 
--- opts: { require, log, colors = TypeBadges.COLORS, chips = StatHints module, dynamax = Dx (optional) }
+-- opts: { require, log, colors = TypeBadges.COLORS, chips = StatHints module, dynamax = Dx (optional),
+-- hint = src/effect_hint.lua's state (optional) }
 -- api: OmniUI's exports (mod.find("omni_ui").exports). True when something was registered.
 function Omni.install(api, opts)
   if type(api) ~= "table" or type(api.registerBattlerBadge) ~= "function" then return false end
@@ -173,8 +196,17 @@ function Omni.install(api, opts)
   -- this card's items (types, then chips), kept from frame to frame
   local items, chipList = {}, {}
   for i = 1, 12 do items[i] = { w = 0 } end
-  local function collect(battler)
+  local function collect(battler, side)
     local n = 0
+    local TH = hub.hint
+    if TH and side == "enemy" then
+      local text, up = TH.forFoe(battler)
+      if text then
+        n = 1
+        local it = items[1]
+        it.kind, it.text, it.up, it.w = "hint", text, up, width(text)
+      end
+    end
     local badges = Healthbox.__ndxBadges
     local okOn, on = true, true
     if badges and badges.enabled then okOn, on = pcall(badges.enabled) end
@@ -231,11 +263,29 @@ function Omni.install(api, opts)
     if it.kind == "type" then
       typeOpts.width, typeOpts.color, typeOpts.borderColor = it.w, fills[it.type], rims[it.type]
       Layout.drawBadge(x, y, it.text, typeOpts)
+    elseif it.kind == "hint" then
+      local c = SH.color(it.up)
+      typeOpts.width, typeOpts.color, typeOpts.borderColor = it.w, c, c
+      Layout.drawBadge(x, y, it.text, typeOpts)
     else
       local ink = it.up and (C.hpGreen or GREEN) or (C.hpRed or RED)
       chipOpts.width, chipOpts.color, chipOpts.textColor, chipOpts.borderColor = it.w, C.surfaceHigh or C.surface, ink, ink
       Layout.drawBadge(x, y, it.text, chipOpts)
     end
+  end
+
+  hub.hint = SH and opts.hint or nil
+  hub.cards = function(layout)
+    local TH = hub.hint
+    local rects = type(layout) == "table" and layout.moveRects
+    if TH and type(rects) == "table" and gen3() then Omni.drawTags(Layout, rects, TH.card, width, SH) end
+  end
+  if type(api.registerBattleWidget) == "function" and not hub.registered[api.registerBattleWidget] then
+    hub.registered[api.registerBattleWidget] = true
+    api.registerBattleWidget({ id = "woobledex_type_hints", render = function(_, layout)
+      local f = hub.cards
+      if f then f(layout) end
+    end })
   end
 
   -- OmniUI's badge render for one card (slot: OmniUI's battler info; x, y: the card's top left;
@@ -244,7 +294,7 @@ function Omni.install(api, opts)
     if not (gen3() and type(slot) == "table" and slot.active ~= false) then return end
     local battler = type(raw) == "table" and type(raw.mon or raw.pokemon) == "table" and raw or battlerFor(side, slot)
     if type(battler) ~= "table" then return end
-    local n = collect(battler)
+    local n = collect(battler, side)
     if n == 0 then return end
     local vw, vh = 800, 600
     if love and love.graphics and love.graphics.getDimensions then vw, vh = love.graphics.getDimensions() end

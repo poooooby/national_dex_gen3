@@ -19,9 +19,10 @@
 -- Red's wide layout (WideBattle's panels) the same by its panels. Drawn as the type badges are
 -- (src/gen12/type_badges.lua): Red with the HUDs (drawHUDs, and after the coloured path's
 -- drawZonePass), or from battle.overlay for the wide layout; Gold after drawEnemyHud /
--- drawPlayerHud. A mod's Gen 3 box drawn in place of a HUD (Facets' BATTLE UI in wide battles) is
--- seen as the type badges see it (src/box_shape.lua, opts.shape): the foe's chips then start under
--- that box, yours end at its right edge just above it.
+-- drawPlayerHud; each over the Pokemon's pictures (opts.front, src/gen12/front.lua). A mod's
+-- Gen 3 box drawn in place of a HUD (Facets' BATTLE UI in wide battles) is seen as the type badges
+-- see it (src/box_shape.lua, opts.shape): the foe's chips then start under that box, yours end at
+-- its right edge just above it.
 local Hints = {}
 
 Hints.CLASSIC = {
@@ -34,15 +35,15 @@ Hints.WIDE1 = {
 }
 
 -- opts: { require, generation, core (src/stat_hints.lua), stage = fn(battle, battler, key) ->
--- stage, enabled = fn() -> bool, data, log, shape = src/box_shape.lua (optional) }. Returns the
--- state (state.overlay: Red's hook body).
+-- stage, enabled = fn() -> bool, data, log, shape = src/box_shape.lua, front = src/gen12/front.lua
+-- (both optional) }. Returns the state (state.overlay: Red's hook body).
 function Hints.install(opts)
   local require, gen, SH = opts.require, opts.generation, opts.core
   local state = { enabled = opts.enabled or function() return true end, log = opts.log, data = opts.data,
     shape = opts.shape }
   local image = SH.cache()
-  state.drawChip = function(text, up, x, y)
-    local img = image(text, up)
+  state.drawChip = function(text, up, x, y, solid)
+    local img = image(text, up, solid)
     if img then love.graphics.draw(img, x, y) end
   end
   local function on()
@@ -89,7 +90,10 @@ function Hints.install(opts)
     return SH.chips(get, octx, out)
   end
   local current
-  local function place(i, x, y) state.drawChip(current[i].text, current[i].up, x, y) end
+  local function place(i, x, y)
+    local c = current[i]
+    state.drawChip(c.text, c.up, x, y, c.solid)
+  end
   -- a mod's box for `side` drawn just now (Shape.seen): the spot by that box, else nil
   local boxSpot = { enemy = {}, player = {} }
   local function byBox(side, spot)
@@ -107,8 +111,15 @@ function Hints.install(opts)
     return out
   end
   -- who: the battler's side; playing: the battle is playing a turn back (read the hold)
-  local function drawFor(battle, battler, spot, side, who, playing)
-    if playing and who then
+  -- screen: the battle screen, for the type hint at the head of the foe's chips (state.hint: what
+  -- the move being picked does to it, src/gen12/effect_hint.lua)
+  local function drawFor(battle, battler, spot, side, who, playing, screen)
+    local words, up
+    if who == "enemy" and state.hint then words, up = state.hint(screen) end
+    if not on() then
+      if not words then return end
+      current = SH.none(chips)
+    elseif playing and who then
       if not same(heldMon[who], battler) then return end
       current = SH.chips(heldOf, who, chips)
     else
@@ -116,6 +127,7 @@ function Hints.install(opts)
       ctx.battle, ctx.battler = battle, battler
       current = SH.chips(get, ctx, chips)
     end
+    if words then SH.lead(current, words, up) end
     if #current == 0 then return end
     spot = byBox(side, spot) or spot
     local g = love and love.graphics
@@ -165,7 +177,7 @@ function Hints.install(opts)
       if enemyShown(b, wide) or (boxed and b.enemy and modBox("enemy")) then
         local shake = not wide and b.fx and b.fx.hudShakeX or 0
         if shake ~= 0 then love.graphics.push(); love.graphics.translate(shake, 0) end
-        local ok, err = pcall(drawFor, b, b.enemy, spots.enemy, boxed and "enemy" or nil, "enemy", busy)
+        local ok, err = pcall(drawFor, b, b.enemy, spots.enemy, boxed and "enemy" or nil, "enemy", busy, b)
         if shake ~= 0 then love.graphics.pop() end
         if not ok then error(err, 0) end
       end
@@ -174,7 +186,8 @@ function Hints.install(opts)
       end
     end
     local function ours(b)
-      if type(b) ~= "table" or b.blankForAskName or b.blackoutBlank or not on() then return false end
+      if type(b) ~= "table" or b.blankForAskName or b.blackoutBlank then return false end
+      if not (on() or state.hint) then return false end
       return not (state.data and b.data and b.data ~= state.data)
     end
     local okB, BS = pcall(require, "src.battle.BattleState")
@@ -218,15 +231,21 @@ function Hints.install(opts)
         if colour then state.pending = b; return end
         drawSides(b, Hints.CLASSIC, false)
       end
-      function state.zone(b, sx, sy)
-        if state.pending ~= b then return end
-        state.pending = nil
+      local function coloured(b, sx, sy)
         local g = love.graphics
         local moved = (sx or 0) ~= 0 or (sy or 0) ~= 0
         if moved then g.push(); g.translate(sx or 0, sy or 0) end
         local ok, err = pcall(drawSides, b, Hints.CLASSIC, false)
         if moved then g.pop() end
         if not ok then error(err, 0) end
+      end
+      -- over the pictures, which a colour frame draws after this pass (src/gen12/front.lua)
+      local front = opts.front and opts.front.red(BS)
+      function state.zone(b, sx, sy)
+        if state.pending ~= b then return end
+        state.pending = nil
+        if front and front.waiting then return front.later(safely, coloured, b, sx, sy) end
+        coloured(b, sx, sy)
       end
       hub.hud, hub.zone, hub.safely, hub.state = state.hud, state.zone, safely, state
       state.classicWithBoxes = true
@@ -248,7 +267,7 @@ function Hints.install(opts)
     return nil
   end
   local function after(self, side)
-    if not on() then return end
+    if not (on() or state.hint) then return end
     local data = self.data or (self.game and self.game.data)
     if state.data and data and data ~= state.data then return end
     local shown
@@ -256,7 +275,7 @@ function Hints.install(opts)
     if not (shown and self:statusHUDVisible() and not self:hudCleared(side)) then return end
     local mon = self:activeMon(side)
     if type(mon) ~= "table" or type(self.battle) ~= "table" then return end
-    drawFor(self.battle, mon, Hints.CLASSIC[side], side, side, self.phase == "resolving")
+    drawFor(self.battle, mon, Hints.CLASSIC[side], side, side, self.phase == "resolving", self)
   end
   -- the hold on Gold: each move's stages read as Battle:useMove starts, kept on the first event it
   -- makes (weak: gone with the event), taken when the screen pops that event
@@ -335,7 +354,13 @@ function Hints.install(opts)
       return a, b
     end
   end
-  hub.after, hub.safely, hub.state = after, safely, state
+  -- the foe's wait for the pictures, which Gold draws after its HUD (src/gen12/front.lua)
+  local front = opts.front and opts.front.gold(GS)
+  hub.after = not front and after or function(self, side)
+    if front.waiting then return front.later(safely, after, self, side) end
+    return after(self, side)
+  end
+  hub.safely, hub.state = safely, state
   hub.popped, hub.before, hub.note = popped, before, note
   hub.watch = state.shape and state.shape.watch or nil
   return state

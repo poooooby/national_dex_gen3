@@ -56,10 +56,20 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 
 ### Items and Shopping
 
-- 🏪 **Vending machines** in the department store sell [the new items](docs/Item-Guide.md) and [TMs](docs/TM-Guide.md)
+- 🏪 **Vending machines** in the department store sell [the new items](docs/Item-Guide.md), [TMs](docs/TM-Guide.md), and the newer Balls, Mints and training items (TRAINER EXPRESS)
 - 🎒 **Modern held items**, evolution items, Linking Cord, Exp. Candies and the form-change items
 - 🍯 **Honey**: a Pokémon with Honey Gather may find some after a battle, and using it from the Bag
   draws out a wild Pokémon, like Sweet Scent
+- ⚾ **Newer Poké Balls**: Heal, Dusk, Quick, Dream and Beast Balls, each catching as it does today
+- 🌿 **Mints, Bottle Caps, the Ability Capsule and feathers**: a Mint makes a Pokémon's stats grow as
+  another nature's would, a Bottle Cap trains a stat to its best from Lv. 50 (a Gold Bottle Cap
+  every stat), the Ability Capsule switches it to its species' other ability, and feathers add a
+  little effort to one stat. Its own nature and stats from birth never change, so its shininess,
+  gender and Hidden Power stay as they are
+- 🍀 **Charms** for filling the Pokédex: the Exp. Charm (150 caught), Catching Charm (300), Oval
+  Charm (500) and Shiny Charm (all 1025)
+- 🎁 **Wild Pokémon of the newer species hold items** as they do in their own games (not in Red,
+  Blue and Yellow), and Pickup now and then finds a Bottle Cap on FireRed to Emerald
 - 🍓 **EV-lowering berries** (Pomeg, Kelpsy, Qualot, Hondew, Grepa, Tamato) lower an EV and raise friendship in every Gen 3 game
 
 ### In Battle
@@ -67,6 +77,12 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 - 🎬 **Animations from the Gen 9 Move Animation Project** for the newer moves and the original ones, on every game
 - 🏷️ **Type badges** beside each HP box
 - 📊 **Stat Hints** show each stat change and what it multiplies by ("ATK 2x")
+- 🎯 **Type Hints**: while you pick a move, the foe's HP box says what it will do: "SUPER 2x",
+  "NOT VERY 0.5x" or "NO EFFECT", going by the foe's types in this battle and the type the move
+  will really have. In a double battle each foe has its own
+- ⚖️ **Modern Rules**: battle by today's rules (critical hits, burn, paralysis, sleep, confusion,
+  powders, trapping, weather), on every game
+- 📐 **Move Updates**: the original moves with today's power, accuracy and PP (Tackle 40, Surf 90)
 
 ### Quality of Life
 
@@ -83,7 +99,7 @@ All of the above, plus:
 
 - 🌿 **Natures** and **abilities** for every Pokémon
 - 🌦️ **Weather and terrain**
-- ⚖️ **Modern battle rules** in Red, Blue and Yellow (no 1-in-256 misses, today's critical hits)
+- ⚖️ **Modern Rules on by default** in Red, Blue and Yellow, which also fix the Gen 1 bugs (no 1-in-256 misses, Focus Energy works)
 - 📈 **Separate Sp. Atk and Sp. Def** in Red, Blue and Yellow
 - ♂️ **Gender, shinies, held items and breeding** in Red, Blue and Yellow
 
@@ -143,9 +159,11 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 | **Bigger Bag** | On / Off | On | Room for 300 kinds of items; turning it off loses nothing |
 | **Register Owned** | On / Off | On | Counts your party and PC as caught in the Pokédex |
 | **Type Badges** | On / Off | On | Type badges beside each HP box |
+| **Type Hints** | On / Off | On | While you pick a move, what it will do to the foe, by its HP box |
 | **Stat Hints** | On / Off | On | Stat changes beside each HP box |
 | **Stat Hint Look** | Smooth / Pixel | Smooth | FireRed to Emerald: sharp text at your screen's resolution, or pixel letters like the game's |
-| **Modern Rules** | On / Off | On | Red, Blue and Yellow only: today's battle rules |
+| **Modern Rules** | On / Off | On in Red, Blue and Yellow; Off elsewhere | Today's battle rules: critical hits, burn, paralysis, sleep, confusion and more (Red, Blue and Yellow also lose their Gen 1 bugs). Link battles keep the game's rules |
+| **Move Updates** | On / Off | Off | The original moves get today's power, accuracy and PP. Link battles keep the game's numbers |
 | **Move Split** | On / Off | Off | Physical or special by the move itself, as in today's games, instead of by its type |
 
 ## 💾 Installation
@@ -160,9 +178,9 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 - 🎞️ [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3): **the pictures.** Needed, or new Pokémon show blank
 - 🗺️ [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns): **the wild.** Pokémon from every generation in every area
 - 🌿 [Wilds of Hoenn](https://github.com/poooooby/wilds-of-hoenn): Pokémon roaming the overworld
-- 🔍 [WoobleView](https://github.com/poooooby/gen3-hd-sprites): true-to-size battles, with the Stat Hints placed to match
+- 🔍 [WoobleView](https://github.com/poooooby/gen3-hd-sprites): true-to-size battles, with the Stat Hints and Type Hints placed to match
 - 💎 [Facets](https://github.com/ElvieBlooms/facets): type badges and Stat Hints follow its battle boxes
-- 🖥️ [OmniUI](https://github.com/1Jamie/omni_ui) (0.5.2 or later is best): type badges and Stat Hints sit on its battle cards (all four in doubles) and its move labels follow Move Split, on every game; on FireRed to Emerald its Summary also gets a **Dynamax** tab and its PC shows the G-MAX mark
+- 🖥️ [OmniUI](https://github.com/1Jamie/omni_ui) (0.5.2 or later is best): type badges, Stat Hints and Type Hints sit on its battle cards (all four in doubles), each move card shows what it will do to the foe, and its move labels follow Move Split, on every game; on FireRed to Emerald its Summary also gets a **Dynamax** tab and its PC shows the G-MAX mark
 - 🏆 **Recomp Achievements**: shows WoobleDex's achievements
 - 🎁 [Event Distributions](https://github.com/CapnJames95/gen1recomp-event-distributions): event gifts arrive as usual
 

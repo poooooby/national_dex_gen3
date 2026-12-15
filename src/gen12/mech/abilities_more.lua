@@ -663,6 +663,8 @@ return function(core, opts)
     local v = A:vol(b)
     local id = ab(A, b)
     if id == "UNBURDEN" and v.consumed and not A:item(b) then s = s * 2 end
+    -- Quick Feet: paralysis doesn't slow it (the games' quarter put back; its 1.5x is the data's)
+    if id == "QUICKFEET" and A:status(b) == "PAR" then s = s * 4 end
     if boosted(A, b) == "speed" then s = s * 1.5 end
     if v.statOver and v.statOver.speed then s = s * v.statOver.speed / math.max(1, A:stat(b, "speed")) end
     return s

@@ -58,6 +58,8 @@ file:
   - The pictures in assets/forms/tera.png (Terapagos's Terastal Form effect),
     from Lucidious89's [DBK] Terastallization plugin for Pokemon Essentials
     (see CREDITS.md).
+  - What wild Pokemon hold in data/wild_items.lua, based off RHH's
+    pokeemerald-expansion (see CREDITS.md).
   - The move flags and item facts in data/gen12/api/ (moves.lua `flags`,
     item_flags.lua), taken from Pokemon Showdown's data
     (https://github.com/smogon/pokemon-showdown) under its MIT License, which

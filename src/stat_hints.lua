@@ -40,8 +40,13 @@ StatHints.STATS = {
 -- a chip's colour: green for a rise, red for a drop
 StatHints.UP = { 0.16, 0.74, 0.30 }
 StatHints.DOWN = { 0.90, 0.20, 0.18 }
+StatHints.WHITE = { 1, 1, 1 }
 StatHints.FILL = { 1, 1, 1, 0.75 }                -- the ground: white, 25% see-through
-function StatHints.color(up) return up and StatHints.UP or StatHints.DOWN end
+StatHints.NONE = { 0.42, 0.44, 0.50 }             -- a type hint's "no effect" (src/effect_hint.lua)
+function StatHints.color(up)
+  if up == nil then return StatHints.NONE end
+  return up and StatHints.UP or StatHints.DOWN
+end
 local ACCURACY = { accuracy = true, evasion = true }
 
 -- what a stage multiplies by: the five stats (2 + n) / 2 or 2 / (2 - n); accuracy and evasion
@@ -97,6 +102,22 @@ function StatHints.chips(get, src, out)
   return out
 end
 
+-- a type hint's chip (src/effect_hint.lua: what the move being picked does to this foe) at the
+-- head of the list: filled, its letters white. The next StatHints.chips call drops it.
+function StatHints.lead(chips, text, up)
+  local c = chips.lead
+  if not c then c = { solid = true }; chips.lead = c end
+  c.text, c.up = text, up
+  for i = #chips, 1, -1 do chips[i + 1] = chips[i] end
+  chips[1] = c
+  return chips
+end
+-- no stat chips (the option is off) but a list for StatHints.lead to head
+function StatHints.none(out)
+  for i = #out, 1, -1 do out[i] = nil end
+  return out
+end
+
 -- ------- cause, then effect
 -- Every engine works a move out before it shows it: the stat has its new stage while the move's
 -- animation and its lines still play. So the chips read a HOLD, a copy of the stages taken when
@@ -128,6 +149,9 @@ end
 
 -- ------- the font and the chips
 local GLYPH = {
+  ["N"] = { "110", "101", "101", "101", "101" }, ["O"] = { "010", "101", "101", "101", "010" },
+  ["R"] = { "110", "101", "110", "101", "101" }, ["U"] = { "101", "101", "101", "101", "111" },
+  ["Y"] = { "101", "101", "010", "010", "010" },
   ["A"] = { "010", "101", "111", "101", "101" }, ["C"] = { "011", "100", "100", "100", "011" },
   ["D"] = { "110", "101", "101", "101", "110" }, ["E"] = { "111", "100", "110", "100", "111" },
   ["F"] = { "111", "100", "110", "100", "100" }, ["K"] = { "101", "101", "110", "101", "101" },
@@ -159,18 +183,20 @@ function StatHints.width(text)
   return w - 1 + 4                                -- the last character's gap; a clear pixel and the outline each side
 end
 
--- the chip's pixels: a rounded outline and the letters in green (a rise) or red (a drop) on white
-function StatHints.imageData(text, up)
+-- the chip's pixels: a rounded outline and the letters in green (a rise) or red (a drop) on white;
+-- solid (a type hint): filled with the colour, its letters white
+function StatHints.imageData(text, up, solid)
   local w, h = StatHints.width(text), StatHints.H
   local c = StatHints.color(up)
+  local ink = solid and StatHints.WHITE or c
   local d = love.image.newImageData(w, h)
   for y = 0, h - 1 do
     for x = 0, w - 1 do
       local edgeX, edgeY = x == 0 or x == w - 1, y == 0 or y == h - 1
       if (edgeX or edgeY) and not (edgeX and edgeY) then d:setPixel(x, y, c[1], c[2], c[3], 1)
       elseif not (edgeX or edgeY) then
-        local f = StatHints.FILL
-        d:setPixel(x, y, f[1], f[2], f[3], f[4])
+        local f = solid and c or StatHints.FILL
+        d:setPixel(x, y, f[1], f[2], f[3], f[4] or 1)
       end
     end
   end
@@ -182,7 +208,7 @@ function StatHints.imageData(text, up)
       for gy = 1, 5 do
         local row = g[gy]
         for gx = 1, #row do
-          if row:sub(gx, gx) == "1" then d:setPixel(x0 + gx - 1, gy + 1, c[1], c[2], c[3], 1) end
+          if row:sub(gx, gx) == "1" then d:setPixel(x0 + gx - 1, gy + 1, ink[1], ink[2], ink[3], 1) end
         end
       end
     end
@@ -195,13 +221,13 @@ end
 function StatHints.cache()
   local images = {}
   local hasLove = love and love.graphics and love.image and love.image.newImageData and true or false
-  return function(text, up)                       -- (a text is always the same way: > 1 a rise)
+  return function(text, up, solid)                -- (a text is always the same way: > 1 a rise)
     local img = images[text]
     if img == nil then
       img = false
       if hasLove then
         local ok, made = pcall(function()
-          local im = love.graphics.newImage(StatHints.imageData(text, up))
+          local im = love.graphics.newImage(StatHints.imageData(text, up, solid))
           im:setFilter("nearest", "nearest")
           return im
         end)
@@ -251,12 +277,12 @@ end
 -- the queue: this frame's chips at window resolution (slots kept from frame to frame)
 local queue, queued = {}, 0
 StatHints.QUEUE_MAX = 64
-function StatHints.enqueue(text, up, x, y, w, h)
+function StatHints.enqueue(text, up, x, y, w, h, solid)
   if queued >= StatHints.QUEUE_MAX then return false end
   queued = queued + 1
   local q = queue[queued]
   if not q then q = {}; queue[queued] = q end
-  q.text, q.up, q.x, q.y, q.w, q.h = text, up, x, y, w, h
+  q.text, q.up, q.x, q.y, q.w, q.h, q.solid = text, up, x, y, w, h, solid
   return true
 end
 function StatHints.queued() return queued, queue end
@@ -268,10 +294,10 @@ local function drawHi(q, X, Y, sx, sy)
   local x, y = math.floor(X + q.x * sx + 0.5), math.floor(Y + q.y * sy + 0.5)
   local w, h = math.floor(q.w * sx + 0.5), math.floor(q.h * sy + 0.5)
   local r = HI.RADIUS * sy
-  local f = StatHints.FILL
-  G.setColor(f[1], f[2], f[3], f[4])
-  G.rectangle("fill", x, y, w, h, r, r)
   local c = StatHints.color(q.up)
+  local f = q.solid and c or StatHints.FILL
+  G.setColor(f[1], f[2], f[3], f[4] or 1)
+  G.rectangle("fill", x, y, w, h, r, r)
   G.setColor(c[1], c[2], c[3], 1)
   local lw = math.max(1, math.floor(HI.LINE * sy + 0.5))
   G.setLineWidth(lw)
@@ -279,6 +305,7 @@ local function drawHi(q, X, Y, sx, sy)
   local font = fontOf(math.max(6, math.floor(HI.EM * sy + 0.5)))
   if not font then return end
   G.setFont(font)
+  if q.solid then G.setColor(1, 1, 1, 1) end
   -- the capitals centred in the chip (a cap is ~0.73 of the font's size)
   local cap = font:getHeight() / 1.164 * 0.73
   local ty = y + (h - cap) / 2 + cap - font:getBaseline()
@@ -559,15 +586,15 @@ function StatHints.install(opts)
   end
 
   -- one chip (state.drawChip: the seam tests watch): queued at window resolution, or drawn now
-  state.drawChip = function(text, up, x, y, w, h)
+  state.drawChip = function(text, up, x, y, w, h, solid)
     if state.hiNow then
       -- (main.lua holds render.hud only while chips are queued)
       if state.wantHud then state.wantHud() end
       -- a full queue: render.hud never came to draw and clear it
-      if not StatHints.enqueue(text, up, x, y, w, h) then broke("no render.hud") end
+      if not StatHints.enqueue(text, up, x, y, w, h, solid) then broke("no render.hud") end
       return
     end
-    local img = image(text, up)
+    local img = image(text, up, solid)
     if img then love.graphics.draw(img, x, y) end
   end
   -- where a box's chips go (into `out`, one table for every frame); img: another mod's box picture
@@ -651,17 +678,26 @@ function StatHints.install(opts)
   end
   local function heldOf(battler, k) return hold.read(battler, k) end
   local spotNow, chipsNow
-  local function place(i, x, y, w, h) state.drawChip(chipsNow[i].text, chipsNow[i].up, x, y, w, h) end
+  local function place(i, x, y, w, h)
+    local c = chipsNow[i]
+    state.drawChip(c.text, c.up, x, y, w, h, c.solid)
+  end
   local function drawChips(battler)
     if not (boxX and type(battler) == "table") then return end
     local okOn, on = pcall(state.enabled)
-    if okOn and on == false then return end
-    if state.playing() then
+    -- the move being picked, against this foe (main.lua points it at src/effect_hint.lua)
+    local words, up
+    if boxSide == "enemy" and state.hint then words, up = state.hint(battler) end
+    if okOn and on == false then
+      if not words then return end
+      chipsNow = StatHints.none(chips)
+    elseif state.playing() then
       chipsNow = StatHints.chips(heldOf, battler, chips)
     else
       hold.take(battler, stageOf, battler)
       chipsNow = StatHints.chips(stageOf, battler, chips)
     end
+    if words then StatHints.lead(chipsNow, words, up) end
     if #chipsNow == 0 then return end
     spotNow = state.spot(boxSide, boxX, boxY, boxDoubles, spotT, boxImg)
     state.hiNow = state.hiWanted()

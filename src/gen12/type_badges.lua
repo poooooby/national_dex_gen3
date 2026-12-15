@@ -95,7 +95,7 @@ function Badges.imageData(G, typeId)
 end
 
 -- opts: { require, generation, glyphs (src/type_badges.lua), enabled = fn() -> bool, data, log,
---   shape = src/box_shape.lua (optional) }
+--   shape = src/box_shape.lua, front = src/gen12/front.lua (both optional) }
 -- Returns the state (state.overlay: Red's hook body), or nil. Gold's wraps are made once per
 -- process (games switch in-process) and ask the last install's state; `data` is that game's
 -- data, so a later game without this mod draws none.
@@ -242,15 +242,21 @@ function Badges.install(opts)
         if colour then state.pending = b; return end
         drawSides(b, Badges.CLASSIC, false)
       end
-      function state.zone(b, sx, sy)
-        if state.pending ~= b then return end
-        state.pending = nil
+      local function coloured(b, sx, sy)
         local g = love.graphics
         local moved = (sx or 0) ~= 0 or (sy or 0) ~= 0
         if moved then g.push(); g.translate(sx or 0, sy or 0) end
         local ok, err = pcall(drawSides, b, Badges.CLASSIC, false)
         if moved then g.pop() end
         if not ok then error(err, 0) end
+      end
+      -- over the pictures, which a colour frame draws after this pass (src/gen12/front.lua)
+      local front = opts.front and opts.front.red(BS)
+      function state.zone(b, sx, sy)
+        if state.pending ~= b then return end
+        state.pending = nil
+        if front and front.waiting then return front.later(safely, coloured, b, sx, sy) end
+        coloured(b, sx, sy)
       end
       hub.hud, hub.zone, hub.safely, hub.state = state.hud, state.zone, safely, state
       state.classicWithBoxes = true
@@ -312,7 +318,13 @@ function Badges.install(opts)
       return a, b
     end
   end
-  hub.after, hub.safely, hub.state = after, safely, state
+  -- the foe's wait for the pictures, which Gold draws after its HUD (src/gen12/front.lua)
+  local front = opts.front and opts.front.gold(GS)
+  hub.after = not front and after or function(self, side)
+    if front.waiting then return front.later(safely, after, self, side) end
+    return after(self, side)
+  end
+  hub.safely, hub.state = safely, state
   hub.watch = state.shape and state.shape.watch or nil
   return state
 end

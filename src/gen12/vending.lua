@@ -1,10 +1,10 @@
--- The vending machines on Gen 1 / Gen 2: the Gen 3 path's two machines (data/vending.lua: EVO
--- EXPRESS for the evolution items, TM EXPRESS for the new TMs; their pictures, bezels, tabs and
--- badge gates) and its touch screen (src/vending_screen.lua, loaded as it is: everything it needs
+-- The vending machines on Gen 1 / Gen 2: the Gen 3 path's machines (data/vending.lua: EVO EXPRESS
+-- for the evolution items, HELD EXPRESS for held items, TM EXPRESS for the new TMs, TRAINER EXPRESS
+-- for the newer Balls and training items; their pictures, bezels, tabs and badge gates) and its touch screen (src/vending_screen.lua, loaded as it is: everything it needs
 -- from a game comes through its deps), in the Celadon / Goldenrod Dept. Stores:
---   Red / Blue / Yellow        EVO EXPRESS on Celadon 4F (19, 2), TM EXPRESS on Celadon 2F (19, 2)
---   Gold / Silver / Crystal    EVO EXPRESS on Goldenrod 4F (10, 1), TM EXPRESS on Goldenrod 5F (4, 1)
--- where they replace the Marts' stock of those items (src/gen12/main.lua stops stocking them).
+--   Red / Blue / Yellow        EVO and HELD on Celadon 4F, TM and TRAINER on Celadon 2F
+--   Gold / Silver / Crystal    EVO and HELD on Goldenrod 4F, TM and TRAINER on Goldenrod 5F
+-- (Vending.PLACES), where they replace the Marts' stock of those items (src/gen12/main.lua stops stocking them).
 --
 --   - the machines are runtime NPCs (mod.world:spawnNpc), placed once a run per map: on entering
 --     their map (or after a load) the input.step hook asks mod.world:npc for ours and spawns it
@@ -28,6 +28,8 @@ Vending.PLACES = {
            [2] = { map = "GOLDENROD_DEPT_STORE_4F", x = 11, y = 1, store = "Goldenrod Dept. Store 4F" } },
   tm = { [1] = { map = "CELADON_MART_2F", x = 19, y = 2, store = "Celadon Dept. Store 2F" },
          [2] = { map = "GOLDENROD_DEPT_STORE_5F", x = 4, y = 1, store = "Goldenrod Dept. Store 5F" } },
+  gear = { [1] = { map = "CELADON_MART_2F", x = 8, y = 2, store = "Celadon Dept. Store 2F" },
+           [2] = { map = "GOLDENROD_DEPT_STORE_5F", x = 5, y = 1, store = "Goldenrod Dept. Store 5F" } },
 }
 Vending.ANCHOR = { x = 8, y = 28 }       -- the 16 x 32 picture's foot row on its tile
 -- the screen's sounds, in each game's own
@@ -86,6 +88,8 @@ function Vending.new(opts)
   for _, row in ipairs(opts.gen3Items or {}) do gen3[row.slug] = row end
   -- (the form items, data/form_changes.lua: their words, and their own strip of icons)
   for _, row in ipairs(opts.formItems or {}) do gen3[row.slug] = gen3[row.slug] or row end
+  -- (the Balls and training items, data/training.lua)
+  for _, row in ipairs(opts.training or {}) do gen3[row.slug] = gen3[row.slug] or row end
   local kindOf = {}
   for _, row in ipairs(opts.items or {}) do kindOf[row.slug] = row.kind end
 
@@ -199,64 +203,48 @@ function Vending.new(opts)
     end
   end
 
-  -- the icon atlas: slug -> quad
+  -- an item's picture: { quad, image }, from the strip its row belongs to (24 x 24 cells, 16 a row;
+  -- the form items' strip is one row), else the evolution items' atlas
+  local function sheet(name)
+    local ok, img = pcall(love.graphics.newImage, mod.path .. "/assets/items/" .. name .. ".png")
+    if not (ok and img) then return nil end
+    pcall(img.setFilter, img, "nearest", "nearest")
+    return img
+  end
+  local STRIPS = { { rows = opts.held, file = "held_icons" }, { rows = opts.formItems, file = "forms", cells = 1000 },
+    { rows = opts.training, file = "training" } }
+  local stripOf = {}                     -- item id -> { quad, image } | false
   local atlas
+  local function stripIcon(id)
+    local hit = stripOf[id]
+    if hit ~= nil then return hit end
+    stripOf[id] = false
+    for _, strip in ipairs(STRIPS) do
+      for _, row in ipairs(strip.rows or {}) do
+        if row.id == id and row.icon then
+          if strip.image == nil then strip.image = sheet(strip.file) or false end
+          if strip.image then
+            local n = strip.cells or 16
+            stripOf[id] = { love.graphics.newQuad((row.icon % n) * 24, math.floor(row.icon / n) * 24, 24, 24,
+              strip.image:getDimensions()), strip.image }
+          end
+          return stripOf[id]
+        end
+      end
+    end
+    return false
+  end
   local function iconFor(id)
     if atlas == nil then
       atlas = false
-      local G = love and love.graphics
-      if G and G.newImage and opts.icons then
-        local ok, img = pcall(G.newImage, mod.path .. "/assets/items/icons.png")
-        if ok and img then
-          pcall(img.setFilter, img, "nearest", "nearest")
-          atlas = { image = img, quads = {} }
-        end
+      if love and love.graphics and love.graphics.newImage and opts.icons then
+        local img = sheet("icons")
+        if img then atlas = { image = img, quads = {} } end
       end
     end
     if not atlas then return nil end
-    -- the newer held items: their own atlas (assets/items/held_icons.png, 16 cells a row)
-    local hq = atlas.held and atlas.held[id]
-    if hq == nil and opts.held then
-      atlas.held = atlas.held or {}
-      hq = false
-      for _, row in ipairs(opts.held) do
-        if row.id == id and row.icon then
-          if atlas.heldImage == nil then
-            local ok, img = pcall(love.graphics.newImage, mod.path .. "/assets/items/held_icons.png")
-            atlas.heldImage = ok and img or false
-            if atlas.heldImage then pcall(img.setFilter, img, "nearest", "nearest") end
-          end
-          if atlas.heldImage then
-            hq = love.graphics.newQuad((row.icon % 16) * 24, math.floor(row.icon / 16) * 24, 24, 24,
-              atlas.heldImage:getDimensions())
-          end
-          break
-        end
-      end
-      atlas.held[id] = hq
-    end
-    if hq then return hq, atlas.heldImage end
-    -- the form items: assets/items/forms.png, a cell each, left to right
-    local fq = atlas.form and atlas.form[id]
-    if fq == nil and opts.formItems then
-      atlas.form = atlas.form or {}
-      fq = false
-      for _, row in ipairs(opts.formItems) do
-        if row.id == id and row.icon then
-          if atlas.formImage == nil then
-            local ok, img = pcall(love.graphics.newImage, mod.path .. "/assets/items/forms.png")
-            atlas.formImage = ok and img or false
-            if atlas.formImage then pcall(img.setFilter, img, "nearest", "nearest") end
-          end
-          if atlas.formImage then
-            fq = love.graphics.newQuad(row.icon * 24, 0, 24, 24, atlas.formImage:getDimensions())
-          end
-          break
-        end
-      end
-      atlas.form[id] = fq
-    end
-    if fq then return fq, atlas.formImage end
+    local strip = stripIcon(id)
+    if strip then return strip[1], strip[2] end
     local q = atlas.quads[id]
     if q == nil then
       q = false

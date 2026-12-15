@@ -25,17 +25,27 @@ for _, version in ipairs(H.versions()) do
   local run = H.load(version)
   local data = run.data
   local V = run.loader.exports.national_dex_gen3._vending
-  T.check(V and #V.machines == 3, version .. ": three machines")
+  T.check(V and #V.machines == 4, version .. ": four machines")
   if V then
     local where = {}
     for _, e in ipairs(V.machines) do where[e.m.id] = e.place.map end
     T.eq(where.evo, gen == 1 and "CELADON_MART_4F" or "GOLDENROD_DEPT_STORE_4F", version .. ": EVO EXPRESS")
     T.eq(where.tm, gen == 1 and "CELADON_MART_2F" or "GOLDENROD_DEPT_STORE_5F", version .. ": TM EXPRESS")
     T.eq(where.held, gen == 1 and "CELADON_MART_4F" or "GOLDENROD_DEPT_STORE_4F", version .. ": HELD EXPRESS")
-    local evo, tm, held
+    T.eq(where.gear, gen == 1 and "CELADON_MART_2F" or "GOLDENROD_DEPT_STORE_5F", version .. ": TRAINER EXPRESS")
+    local evo, tm, held, gear
     for _, e in ipairs(V.machines) do
-      if e.m.id == "evo" then evo = e.m elseif e.m.id == "tm" then tm = e.m else held = e.m end
+      if e.m.id == "evo" then evo = e.m elseif e.m.id == "tm" then tm = e.m
+      elseif e.m.id == "held" then held = e.m elseif e.m.id == "gear" then gear = e.m end
     end
+    local gcount, gsaw = 0, {}
+    for _, tab in ipairs(V.stock(gear, data)) do
+      gcount = gcount + #tab.entries
+      for _, e in ipairs(tab.entries) do gsaw[e.id] = true end
+    end
+    T.eq(gcount, 35, version .. ": TRAINER EXPRESS sells the 5 Balls, 9 training items and 21 Mints")
+    T.check(gsaw.HEAL_BALL and gsaw.ADAMANT_MINT and gsaw.GOLD_BOTTLE_CAP and not gsaw.SHINY_CHARM,
+      version .. ": ... and no Charm")
     local hcount, hlabels, hsaw = 0, {}, {}
     for _, tab in ipairs(V.stock(held, data)) do
       hlabels[#hlabels + 1] = tab.label

@@ -19,6 +19,11 @@ ships are fan-made, and the credits below belong to their authors.
 - **PLZA item sprites:** Caruban
 - **Dynamax Candy, Dynamax Crystal, Max Mushrooms, Max Honey:** the pokesprite project
   (msikma/pokesprite, MIT), fitted to the Bag's 24 x 24 cell (assets/items/dynamax/)
+- **Heal, Dusk, Quick, Dream and Beast Balls, the Mints, Bottle Caps, Ability Capsule, feathers and
+  Charms (Bag icons):** the pokesprite project (msikma/pokesprite, MIT), fitted to the Bag's 24 x 24
+  cell (assets/items/training.png)
+- **The newer Balls as they are thrown in battle:** the Ball graphics of **Pokémon Essentials** and
+  of the **Gen 9 Pack** for Essentials (assets/items/balls.png)
 - **Auspicious Armor:** Wooble
 - **Malicious Armor:** Wooble
 - **Black Augurite:** Anarlaurendil
@@ -65,6 +70,11 @@ ships are fan-made, and the credits below belong to their authors.
   (Guangcong Luo and contributors, <https://github.com/smogon/pokemon-showdown>, MIT License; the
   licence text is in [LICENSE](LICENSE)). The descriptions of what each ability does are written
   for this mod.
+
+## Wild held items
+
+- What wild Pokémon of the newer species hold (`data/wild_items.lua`) is based off **RHH's
+  pokeemerald-expansion** (<https://github.com/rh-hideout/pokeemerald-expansion/>).
 
 ## Shop prices
 

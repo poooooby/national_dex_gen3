@@ -5,6 +5,8 @@
 --                                 Stat Hints chips (option stat_hints), laid out as on Gen 3 (under
 --                                 a foe's card, above yours). The chips are src/gen12/stat_hints.lua's
 --                                 (state.chipsFor): cause, then effect, as by the HUDs.
+--   registerBattleWidget          the type hint (src/gen12/effect_hint.lua) as a tag on each move card;
+--                                 the chosen move's heads the foe's row too
 --   registerMoveCategoryProvider  a damaging move's PHYSICAL / SPECIAL as this game's battle has it
 --                                 (the Move Split option, else by type with this mod's types: Steel
 --                                 and Fairy on Red, Fairy on Gold).
@@ -19,7 +21,8 @@ Omni12.IDS = { enemy = "woobledex12_enemy", player = "woobledex12_player" }
 -- opts: { require, generation, layout = src/omni.lua (Omni.TYPE_NAMES, flow, flowBeside, sizes),
 -- badges = src/gen12/type_badges.lua, colors = src/type_badges.lua COLORS, chips = src/stat_hints.lua,
 -- hints = fn() -> the Gen 1/2 Stat Hints state (or nil), option = fn(key) -> value, game = fn() ->
--- the running game, mech = fn() -> mod.exports._mech }. api: OmniUI's exports.
+-- the running game, mech = fn() -> mod.exports._mech, hint = src/gen12/effect_hint.lua's state
+-- (optional) }. api: OmniUI's exports.
 function Omni12.install(api, opts)
   if type(api) ~= "table" or type(api.registerBattlerBadge) ~= "function" then return false end
   local require, gen, L = opts.require, opts.generation, opts.layout
@@ -105,6 +108,14 @@ function Omni12.install(api, opts)
   for i = 1, 12 do items[i] = { w = 0 } end
   local function collect(side, slot)
     local n = 0
+    if opts.hint and side == "enemy" then
+      local text, up = opts.hint.forFoe(activeBattle())
+      if text then
+        n = 1
+        local it = items[1]
+        it.kind, it.text, it.up, it.w = "hint", text, up, width(text)
+      end
+    end
     if option("type_badges") and opts.badges then
       local ids = opts.badges.ids(slot.types, typeIds)
       for k = 1, #ids do
@@ -146,6 +157,10 @@ function Omni12.install(api, opts)
     if it.kind == "type" then
       typeOpts.width, typeOpts.color, typeOpts.borderColor = it.w, fills[it.type], rims[it.type]
       Layout.drawBadge(x, y, it.text, typeOpts)
+    elseif it.kind == "hint" then
+      local c = opts.chips.color(it.up)
+      typeOpts.width, typeOpts.color, typeOpts.borderColor = it.w, c, c
+      Layout.drawBadge(x, y, it.text, typeOpts)
     else
       local ink = it.up and (C.hpGreen or GREEN) or (C.hpRed or RED)
       chipOpts.width, chipOpts.color, chipOpts.textColor, chipOpts.borderColor = it.w, C.surfaceHigh or C.surface, ink, ink
@@ -171,6 +186,21 @@ function Omni12.install(api, opts)
       L.flow(items, n, x, y - L.MARGIN, cw, true, place)
     end
     drawTheme = nil
+  end
+  -- each move card's tag
+  local cardScreen
+  local function card(i) return opts.hint.card(cardScreen, i) end
+  hub.cards = opts.hint and function(layout)
+    local rects = type(layout) == "table" and layout.moveRects
+    cardScreen = type(rects) == "table" and here() and activeBattle() or nil
+    if cardScreen then L.drawTags(Layout, rects, card, width, opts.chips) end
+  end or nil
+  if type(api.registerBattleWidget) == "function" and not hub.registered[api.registerBattleWidget] then
+    hub.registered[api.registerBattleWidget] = true
+    api.registerBattleWidget({ id = "woobledex12_type_hints", render = function(_, layout)
+      local f = hub.cards
+      if f then f(layout) end
+    end })
   end
   if not hub.registered[api.registerBattlerBadge] then
     hub.registered[api.registerBattlerBadge] = true

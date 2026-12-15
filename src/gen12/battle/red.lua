@@ -124,7 +124,8 @@ function RedA:setTypes(b, list)
   local Types = self.deps.types
   local out = {}
   for i, t in ipairs(list) do out[i] = Types and Types.cartId(t) or t end
-  if #out == 1 then out[2] = out[1] end
+  -- (a single type once, as the species records have it: twice, the chart would count it twice)
+  if out[2] == out[1] then out[2] = nil end
   b.curTypes = out
 end
 -- BRN / PAR / PSN / TOX / SLP / FRZ, or nil
@@ -563,7 +564,11 @@ function Red.record(spec, deps)
         forceCrit = crit and true or nil, ndxStats = spec.stats })
       if spec.mult and dmg and dmg > 0 and info and (info.typeMult or 10) > 0 then
         local k = spec.mult(A, ctx.user, ctx.target, m, info)
-        if k and k ~= 1 then dmg = math.max(1, math.floor(dmg * k)) end
+        if k and k ~= 1 then
+          dmg = math.max(1, math.floor(dmg * k))
+          -- (a type matchup of the move's own: the battle's "super effective" goes by it)
+          if spec.typed then info.typeMult = math.floor((info.typeMult or 10) * k) end
+        end
       end
       if spec.cap and dmg and dmg > 0 and not ctx.target.substituteHP then
         local most = spec.cap(A, ctx.user, ctx.target, m)

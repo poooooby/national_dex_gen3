@@ -2420,3 +2420,90 @@ without the fix.
   the game words the TM's lines in the cart's font (`RS native font manifest missing` headless), so
   the test checks what was decided (the move taught, the TM used up, Magikarp's refusal through
   `canLearnTmItem`) when only the wording fails.
+
+## Newer items, rules and hints (2026-12-14, branch `modern-items`)
+
+What pokeemerald-expansion has that WoobleDex lacked, minus the Apricorn Balls (owner's call).
+
+### Balls, training items and Charms (`data/training.lua`, `src/training/`, `src/balls.lua`, `src/charms.lua`)
+
+- `data/training.lua` is hand-written. Item numbers are the same on Gold to Crystal and FireRed to
+  Emerald and are saved (a Ball's is on every Pokemon caught in it): 1600-1619 Balls, 1620-1659
+  training, 1660-1669 Charms, append-only. Icons: `tools/build_training.py` ->
+  `assets/items/training.png` (CELLS append-only) and `assets/items/balls.png` (the Balls' battle
+  pictures, one column each).
+- `src/training/core.lua` is engine-free: Mints, Bottle Caps, the Ability Capsule and feathers. Nothing
+  the Pokemon was born with is written (nature, IVs, DVs, personality: shininess, gender, Hidden Power
+  and breeding follow them). What an item did is a mark on `mon.extra.national_dex_gen3`: `mint`
+  (0-24), `trained` (stat -> true) and on Red to Crystal `abilitySlot`. The stat sums read the marks:
+  Gen 3 wraps `Pokemon.calcStats` (31 for a trained IV, the Mint's nature in the personality's place);
+  Red `Stats.calc` / Gold `Mon.stats` get a DV table and no Pokemon, so `core.markedFor(dvs)` finds
+  whose it is (`src/gen12/mech/traits.lua`). Gen 1/2's one SPECIAL DV trains as one stat. Feathers add
+  EVs (stat exp. on Red to Crystal) through each game's own rules.
+- `src/balls.lua`: `Balls.rate(id, facts)` is shared (Scarlet / Violet's numbers). Gen 3 goes through
+  `Catching.ballMultiplier` and teaches `BallOpen.ballIdForItem` / `Ui.ballQuad` the new pictures (the
+  burst borrows a cart Ball's, `burst` in the data). A save without the mod shows a Poke Ball.
+- `src/charms.lua`: given at the next outdoor step once the Pokedex counts enough (150 / 300 / 500 /
+  1025), never sold, nothing saved but the item. The Pokedex is only recounted after something may
+  have changed it.
+- `src/wild_items.lua` + `data/wild_items.lua` (`tools/build_wild_items.py`, from pokeemerald-expansion,
+  credited): only this mod's species and forms get wild items (Gen 3 meta `itemCommon`/`itemRare`,
+  Gold the record's two items). Red to Yellow have none.
+- Pickup: 1 in 100 for a Lv. 50+ Pokemon that found nothing else gets a Bottle Cap (Gen 3, a
+  `Prize.pickup` wrap).
+- TRAINER EXPRESS (`data/vending.lua` id `gear`, `assets/shop/GEARvendor2.png`): Lilycove 2F (7, 2),
+  Celadon 2F (8, 5) on Gen 3; Celadon Mart 2F (8, 2) on Red to Yellow, Goldenrod 5F (5, 1) on Gold to
+  Crystal (`src/gen12/vending.lua` PLACES).
+- Tests: `tests/training_test.lua [game]`, `tests/gen12_training_test.lua`; drivers
+  `tests/drivers/training_probe.lua`, `gen12_training_probe.lua`.
+
+### Modern Rules everywhere (`src/modern_rules.lua`, `src/gen12/modern_rules.lua`)
+
+One key, `modern_rules`. Default on for Red / Blue / Yellow (`byGeneration` in
+`src/gen12/options.lua`), off on Gold to Emerald. Never in a link battle.
+
+- Gen 3: process-wide wraps installed once (hub `Rules.__ndxModern`), before Move Split, whose
+  `Damage.calc` / `Hit.run` wraps stay outermost. Critical stages 1/24, 1/8, 1/2, always, x1.5; burn
+  1/16; paralysis Speed x0.5 and no Electric; sleep 1-3; confusion 1/3; powders and Effect Spore vs
+  Grass; Toxic from a Poison type; Ghosts never trapped (the keeper hidden while the engine asks);
+  ability weather 5 turns (8 with the rock); sandstorm Rock Sp. Def x1.5; binding 1/8; Explosion keeps
+  Defense; spread moves 75%.
+- Red: the hidden ruleset plus a `battle.damage` crit wrap (as before). Gold: a `battle.crit` wrap,
+  burn 1/16, binding 1/8. Both: `ModernRules.mechanics` on the mechanics layer's hooks for the shared
+  rules (paralysis, powders, Ghosts, Toxic, sleep, confusion, Explosion).
+- Tests: `tests/modern_rules_test.lua [game]`, `tests/gen12_modern_rules_test.lua`; drivers `tests/drivers/rules_probe.lua`, `gen12_rules_probe.lua` (Modern Rules and Move
+  Updates as the options set them: Tackle's row and a burn over one real turn; run them both ways).
+
+### Move Updates (`src/move_updates.lua`, `data/move_updates.lua`)
+
+Option `move_updates`, off by default, every game. `tools/build_move_updates.py` writes today's power,
+accuracy and PP for the original moves. The game's own rows are written in place while on and put back
+when off; the originals live on `Fingerprint.__ndxMoveUpdates` (weak by row) so a second mod load
+knows them. Left alone: rows with no fixed number (power 0/1, accuracy 0) and Red's binding moves.
+Link battles and link fingerprints see the game's numbers (`suspended(fn)`). PP fits the new limit at
+the next heal. Test: `tests/move_updates_test.lua [game]`.
+
+### Type Hints (`src/effect_hint.lua`, `src/gen12/effect_hint.lua`)
+
+Option `type_hints`, on by default, every game. A filled chip at the head of the foe's Stat Hints row
+(`state.hint` in `src/stat_hints.lua`, the 7th `drawChip` argument `solid`; Gen 1/2's `drawChip(text,
+up, x, y, solid)`), so it goes wherever Stat Hints go (WoobleView's uiMap, Facets' boxes, smooth and
+pixel looks, doubles), and is drawn with Stat Hints off. The foe's spot was chosen because WoobleView's
+Battle Text Box moves the move menu into its own bar and Ruby / Sapphire's PP box has no room.
+
+- Gen 3 numbers: the wrapped `Damage.calc` with `noRandom`, `noCrit`, `forceCrit = false`, a steady
+  rng and the adapter's `roll` shadowed for the one call (no battle dice: link safe). Cached per foe
+  and slot, asked again on a change of move, types, turn or `state.forget()` (options changed).
+  Nothing for 1x, status moves, Struggle, Future Sight / Doom Desire, Beat Up; fixed damage only ever
+  says NO EFFECT. Abilities (Levitate) and held items are not given away.
+- Gen 1/2 numbers: the mechanics layer as the damage sum asks it (core "moveType", "dropTypes",
+  `spec.type`, `spec.typed` mult: Freeze-Dry, Flying Press). Red `phase == "moveSelect"`, Gold
+  `phase == "moves"`, `screen.moveIndex`.
+- OmniUI: the chip heads the foe's card row; each move card gets a tag ("2x", doubles "2x / 0.5x",
+  upper foe first) through `registerBattleWidget` with `lastLayout.moveRects` (`Omni.drawTags`; widget
+  ids `woobledex_type_hints`, `woobledex12_type_hints`).
+- Found on the way, fixed: Freeze-Dry was not x4 on Water on Red to Crystal (`power.lua`); Red's
+  `RedA:setTypes` stored a single new type twice, doubling its matchups.
+- Tests: `tests/type_hints_test.lua [game]`, `tests/gen12_type_hints_test.lua`; drivers
+  `tests/drivers/type_hints_probe.lua` (singles: the four answers through the real menu; doubles:
+  both foes, moves and target prompt), `gen12_type_hints_probe.lua`.

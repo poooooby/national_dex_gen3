@@ -85,6 +85,7 @@ return function(mod)
   -- optional: the type badges beside the battle's HP boxes
   local TypeBadges = loadSibling(mod, "src/type_badges.lua")
   local StatHints = loadSibling(mod, "src/stat_hints.lua")
+  local EffectHint = loadSibling(mod, "src/effect_hint.lua")
   -- optional: another mod's battle box pictures measured, so the badges and chips follow them
   local BoxShape = loadSibling(mod, "src/box_shape.lua")
   -- optional: the badges, chips and Dynamax marks through OmniUI's API, when it is installed
@@ -96,6 +97,8 @@ return function(mod)
   if EssAnims then EssAnims.Core = loadSibling(mod, "src/ess_core.lua") end
   -- the Modern Moves option: the original 386 also learn their newer moves
   local ModernLearnsets = loadSibling(mod, "src/modern_learnsets.lua")
+  -- the Move Updates option: the original moves with today's power, accuracy and PP
+  local MoveUpdates = loadSibling(mod, "src/move_updates.lua")
   -- optional: without it the newer moves have no TMs
   local Tms = loadSibling(mod, "src/tms.lua")
   -- optional: without it every newer ability stays the closest Gen 3 one
@@ -114,6 +117,8 @@ return function(mod)
   if MoreAbilities then MoreAbilities.hooks(mod) end
   -- the Move Split option (physical / special by the move): without it, by type as Gen 3 does
   local MoveSplit = loadSibling(mod, "src/move_split.lua")
+  local ModernRules = loadSibling(mod, "src/modern_rules.lua")
+  if ModernRules then ModernRules.hooks(mod) end
   -- optional: without it the newer held items are not in the game (src/held/gen3.lua)
   local HeldItems = loadSibling(mod, "src/held/gen3.lua")
   if HeldItems then HeldItems.hooks(mod) end
@@ -238,6 +243,36 @@ return function(mod)
       FormChanges = nil
     end
   end
+  -- what the session's Pokedex has caught and seen, by National number and by form id (the
+  -- achievements, the Charms); nil with no game loaded
+  local function pokedexReader()
+    local okR, Runtime = pcall(require, "src.core.game3.runtime")
+    local session = okR and Runtime.getSession and Runtime.getSession() or nil
+    local dex = type(session) == "table" and session.dex or nil
+    if type(dex) ~= "table" then return nil end
+    local Dex = require("src.core.game3.dex")
+    local P = require("src.core.game3.pokemon")
+    local function slotOf(n) return P.speciesFromNational(n) end
+    return {
+      caught = function(n) local s = slotOf(n); return s ~= nil and Dex.isCaught(dex, s) end,
+      seen = function(n) local s = slotOf(n); return s ~= nil and Dex.isSeen(dex, s) end,
+      formCaught = function(id) local s = slotById[id]; return s ~= nil and Dex.isCaught(dex, s) end,
+    }
+  end
+  -- newer Balls, Mints, Bottle Caps, the Ability Capsule, feathers and the Charms (src/training/,
+  -- src/balls.lua, src/charms.lua)
+  local Training = loadSibling(mod, "src/training/gen3.lua")
+  if Training then
+    local okT, nT = pcall(Training.register, { mod = mod, require = require, load = read, fx = FormFx,
+      hidden = HiddenAbility, reader = pokedexReader, log = mod.log,
+      isNight = function(session) return Clock.isNight(session, clockSource()) end })
+    if okT then
+      mod.log:info("registered %d Balls, training items and Charms", nT)
+    else
+      mod.log:warn("the newer Balls and training items are off: %s", tostring(nT))
+      Training = nil
+    end
+  end
   -- (a form's id by its slot, filled once the forms are registered below)
   local formIdBySlot = {}
   local Dynamax = nil
@@ -319,6 +354,30 @@ return function(mod)
     if okM then applyModern = fn else mod.log:warn("modern moves are off: %s", tostring(fn)) end
     -- the Move Reminder past a learnset's 20th row (this mod's species have longer ones too)
     pcall(ModernLearnsets.installRelearner, require)
+  end
+  -- the Move Updates option (src/move_updates.lua): the battle's move rows and the species module's
+  -- own copy (the Summary, PP), again after either is loaded anew
+  local function installMoveUpdates()
+    if not MoveUpdates then return end
+    local on = false
+    local function read1() on = opt("move_updates", false) == true end
+    read1()
+    local okU, state = pcall(MoveUpdates.install, { data = read("data/move_updates.lua") or {}, require = require,
+      log = mod.log, generation = 3, enabled = function() return on end,
+      tables = function()
+        local Moves = require("src.core.game3.battle.moves")
+        local P = require("src.core.game3.pokemon")
+        return { Moves._rom or Moves.romRows() or {}, P._battleMoves or {} }
+      end })
+    if not okU then mod.log:warn("move updates are off: %s", tostring(state)) return end
+    MoveUpdates.listen(mod, state, read1)
+    for _, name in ipairs({ "src.core.game3.battle.moves", "src.core.game3.pokemon" }) do
+      local okR, M = pcall(require, name)
+      if okR and type(M) == "table" and M.onReload then
+        M.onReload(function() state.apply() end, "national_dex_gen3.move_updates")
+      end
+    end
+    mod.exports._moveUpdates = state
   end
   local function installTms()
     if not (Tms and #registeredTms > 0) then return end
@@ -473,6 +532,7 @@ return function(mod)
       if not okEss then mod.log:warn("Gen 9 project move animations are off: %s", tostring(essErr)) end
     end
     installModern()
+    installMoveUpdates()
     installTms()
   end
   -- game.ready, step 2: the battle: move mechanics and rules, abilities, field moves, held items, Move Split
@@ -535,6 +595,25 @@ return function(mod)
         log = mod.log, flags = readOnce("data/move_flags.lua"), abilities = RealAbilities, moveField = MoveField,
         moveEffects = MoveEffects, moveRules = MoveRules, held = HeldItems })
       if not okMa then mod.log:warn("the other newer abilities are off: %s", tostring(maErr)) end
+    end
+    -- the Modern Rules option (src/modern_rules.lua): today's critical hits, status problems,
+    -- type immunities and weather, before Move Split so its wraps stay the outermost
+    if ModernRules then
+      local rulesOn = false
+      local function readRules() rulesOn = opt("modern_rules", false) == true end
+      readRules()
+      mod.events:on("mod.options_changed", function(e)
+        if type(e) == "table" and e.mod == mod.id and e.key == "modern_rules" then readRules() end
+      end)
+      local okMr, mrErr = pcall(ModernRules.install, { require = require, log = mod.log,
+        enabled = function() return rulesOn end, flags = readOnce("data/move_flags.lua"), abilities = RealAbilities,
+        -- the weather rocks' 8 turns (src/held/gen3.lua)
+        lengthen = function(ad, b, st, before)
+          local held = require("src.core.game3.battle.held_items").__ndxHeldHub
+          if held and held.env and held.lengthen then held.lengthen(ad, b, nil, st, { nil, nil, nil, before }) end
+        end })
+      if not okMr then mod.log:warn("modern rules are off: %s", tostring(mrErr)) end
+      mod.exports._modernRules = ModernRules
     end
     -- the Move Split option (src/move_split.lua): last of the battle's wraps, so the move rules,
     -- field moves, abilities and held items all ask inside the move. The option is read once and
@@ -646,6 +725,7 @@ return function(mod)
       for k, v in pairs(ExpCandies and ExpCandies.icons() or {}) do all[k] = v end
       if Dynamax then for k, v in pairs(Dynamax.icons()) do all[k] = v end end
       if FormChanges then for k, v in pairs(FormChanges.icons()) do all[k] = v end end
+      if Training then for k, v in pairs(Training.icons()) do all[k] = v end end
       allIcons = all
       return all
     end)
@@ -660,6 +740,11 @@ return function(mod)
     end
     -- what ends a form (the PC, the Day Care, night, a freeze) and the battle's side of it
     installFormChanges()
+    if Training then
+      local okT, errT = pcall(Training.install, { itemIndex = Species.itemIndex(mod),
+        slots = { species = registered, forms = registeredForms } })
+      if not okT then mod.log:warn("the newer Balls and training items: %s", tostring(errT)) end
+    end
     if ExpCandies then pcall(ExpCandies.installMenu) end
     -- after DexPatch, which replaces the RSE screen's functions (and its Host) with its copy's
     DexRepeat.install(require)
@@ -686,10 +771,10 @@ return function(mod)
       end)
       local okS, done, why = pcall(DynamaxSummary.install, { which = which, dynamax = Dynamax, require = require, icon = icon,
         -- (a form that ends by itself, a fused Pokemon: a line in the picture's frame)
-        note = FormChanges and function(mon)
-          local F = FormChanges.forms and FormChanges.forms()
-          return F and F.noteText and F.noteText(mon) or nil
-        end or nil })
+        note = function(mon)
+          local F = FormChanges and FormChanges.forms and FormChanges.forms()
+          return F and F.noteText and F.noteText(mon) or Training and Training.note(mon) or nil
+        end })
       if not (okS and done) then mod.log:warn("the summary's Dynamax marks are off: %s", tostring(okS and why or done)) end
     end
     -- the type badges beside the battle's HP boxes (src/type_badges.lua), option type_badges
@@ -703,6 +788,23 @@ return function(mod)
       end)
       pcall(TypeBadges.install, { require = require, log = mod.log, enabled = function() return badgesOn end,
         shape = BoxShape })
+    end
+    -- what the move being picked does to the foe (src/effect_hint.lua), option type_hints: a chip at
+    -- the head of the foe's Stat Hints, and on OmniUI's cards
+    local typeHints
+    if EffectHint then
+      local typeHintsOn = true
+      local function readTypeHints() typeHintsOn = opt("type_hints", true) ~= false end
+      readTypeHints()
+      local okE, made = pcall(EffectHint.install, { require = require, log = mod.log,
+        enabled = function() return typeHintsOn end })
+      typeHints = okE and made or nil
+      mod.events:on("mod.options_changed", function(ev)
+        if type(ev) ~= "table" or ev.mod ~= mod.id then return end
+        readTypeHints()
+        if typeHints then typeHints.forget() end     -- (a rules option may have changed what a move does)
+      end)
+      mod.exports._typeHints = typeHints
     end
     -- the stat chips by the battle's HP boxes (src/stat_hints.lua), option stat_hints
     if StatHints then
@@ -735,6 +837,7 @@ return function(mod)
         enabled = function() return hintsOn end, smooth = function() return hintsSmooth end,
         view = wooble, shape = BoxShape })
       hints = okI and installed or nil
+      if type(hints) == "table" then hints.hint = typeHints and typeHints.forFoe or nil end
       if type(hints) == "table" and type(hints.hud) == "function" then
         -- render.hud draws the queued chips; held only while there are some (from the first chip
         -- queued to the first frame with none: src/hook_slot.lua)
@@ -760,7 +863,8 @@ return function(mod)
         local found = type(mod.find) == "function" and mod.find("omni_ui") or nil
         local api = type(found) == "table" and found.exports or nil
         if type(api) == "table" and OmniBridge.install(api, { require = require, log = mod.log,
-            colors = TypeBadges and TypeBadges.COLORS, chips = StatHints, dynamax = Dynamax }) then
+            colors = TypeBadges and TypeBadges.COLORS, chips = StatHints, dynamax = Dynamax,
+            hint = typeHints }) then
           mod.log:info("OmniUI: type badges, Stat Hints and the Dynamax tab on its screens")
         end
       end)
@@ -911,23 +1015,8 @@ return function(mod)
   local Achievements = not inEditor and loadSibling(mod, "src/achievements.lua") or nil
   local achievementRows = Achievements and read("data/achievements.lua")
   if Achievements and achievementRows then
-    local formSlot = formSlotById
-    local function reader()
-      local okR, Runtime = pcall(require, "src.core.game3.runtime")
-      local session = okR and Runtime.getSession and Runtime.getSession() or nil
-      local dex = type(session) == "table" and session.dex or nil
-      if type(dex) ~= "table" then return nil end
-      local Dex = require("src.core.game3.dex")
-      local P = require("src.core.game3.pokemon")
-      local function slotOf(n) return P.speciesFromNational(n) end
-      return {
-        caught = function(n) local s = slotOf(n); return s ~= nil and Dex.isCaught(dex, s) end,
-        seen = function(n) local s = slotOf(n); return s ~= nil and Dex.isSeen(dex, s) end,
-        formCaught = function(id) local s = formSlot[id]; return s ~= nil and Dex.isCaught(dex, s) end,
-      }
-    end
     local okA, errA = pcall(Achievements.install, mod, { data = achievementRows, species = registered,
-      forms = registeredForms, reader = reader, log = mod.log })
+      forms = registeredForms, reader = pokedexReader, log = mod.log })
     if not okA then mod.log:warn("achievements are off: %s", tostring(errA)) end
   end
   -- (form changes, for this mod's own tests and drivers)
@@ -935,12 +1024,17 @@ return function(mod)
   mod.exports._formsBattle = FormBattle
   mod.exports._formsFx = FormFx
   mod.exports._hiddenAbility = HiddenAbility
+  mod.exports._training = Training
   -- For another mod's screens (a party screen, a summary):
   --   exports.forms.usable(item, mon) -> true | false, nil when the item is not a form item
   --   exports.forms.note(mon, short) -> "5 DAYS LEFT" | "WITH RESHIRAM" | nil
   if FormChanges then
     mod.exports.forms = {
-      usable = function(item, mon) return FormChanges.ableWith(item, mon) end,
+      usable = function(item, mon)
+        local able = FormChanges.ableWith(item, mon)
+        if able == nil and Training then able = Training.ableWith(item, mon) end
+        return able
+      end,
       note = function(mon, short)
         local F = FormChanges.forms and FormChanges.forms()
         return F and F.noteText and F.noteText(mon, short) or nil

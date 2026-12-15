@@ -3,6 +3,53 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [Unreleased]
+
+### Added
+
+- **Type Hints** (on by default, every game): while you pick a move, the foe's HP box says what it
+  will do: "SUPER 2x", "NOT VERY 0.5x" or "NO EFFECT". It goes by the foe's types in this battle and
+  the type the move will really have (Hidden Power, Weather Ball, Judgment...). In a double battle
+  each foe has its own, also while you pick the target. It follows WoobleView's Fill Screen and Battle
+  Text Box, Facets' boxes and Stat Hint Look, and works with Stat Hints off. With OmniUI the hint
+  sits on the foe's card and every move card shows its number. Abilities like Levitate are not
+  given away.
+- **Modern Rules on FireRed to Emerald and Gold to Crystal** (off by default there, a switch away):
+  critical hits 1 in 24 for 1.5x damage, burns take 1/16, paralysis halves Speed and never affects
+  Electric types, powders don't affect Grass types, nothing traps a Ghost, Toxic never misses from a
+  Poison type, sleep lasts 1 to 3 turns, confusion hits itself 1 time in 3, binding moves take 1/8,
+  and Explosion no longer halves Defense. FireRed to Emerald also get 5-turn ability weather (8 with
+  its rock), the sandstorm Sp. Def boost for Rock types and 75% spread moves. Red, Blue and Yellow
+  gain the shared rules too. Link battles keep the game's rules.
+- **Move Updates** (off by default, every game): the original moves get today's power, accuracy and
+  PP (Tackle 40 and 100%, Leech Life 80, Surf 90, Recover 5 PP). Types and effects stay the game's.
+  Link battles keep the game's numbers.
+- **Newer Poké Balls** on every game: the Heal Ball (heals what it catches), Dusk Ball (x3 at night
+  or in a cave), Quick Ball (x5 on the first turn), Dream Ball (x4 on a sleeping Pokémon) and Beast
+  Ball (x5 on an Ultra Beast, x0.1 on anything else).
+- **Mints, Bottle Caps, the Ability Capsule and feathers** on every game. A Mint makes a Pokémon's
+  stats grow as another nature's would, a Bottle Cap trains one stat to its best from Lv. 50 (a Gold
+  Bottle Cap all of them), the Ability Capsule switches to the species' other ability, and a feather
+  adds a little effort to one stat. Nothing the Pokémon was born with changes, so its shininess,
+  gender and Hidden Power stay as they are.
+- **TRAINER EXPRESS**, a fourth vending machine selling the Balls, Mints and training items, gated by
+  badges like the others: Lilycove Dept. Store 2F, Celadon Dept. Store 2F (FireRed, LeafGreen, Red,
+  Blue, Yellow) and Goldenrod Dept. Store 5F.
+- **Charms for the Pokédex** on every game, handed over as you catch enough: the Exp. Charm (150
+  caught, x1.5 Exp.), Catching Charm (300, better catches), Oval Charm (500, Eggs found more often)
+  and Shiny Charm (all 1025, three times the shiny chance).
+- **Wild Pokémon of the newer species hold items** on FireRed to Emerald and Gold to Crystal, as in
+  their own games, and Pickup now and then finds a Bottle Cap for a Pokémon of Lv. 50 or higher on
+  FireRed to Emerald.
+
+### Fixed
+
+- **Freeze-Dry is super effective on Water types on Red to Crystal.**
+- **A Pokémon given a single new type on Red, Blue and Yellow** (Soak, Burn Up, Protean, Color
+  Change...) no longer has its matchups counted twice.
+- **Status chips draw in front of the Pokémon** on Red to Crystal with WoobleSpritePack, not behind
+  it.
+
 ## [1.24.0] - 2026-12-11
 
 ### Added

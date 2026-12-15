@@ -461,8 +461,12 @@ stone (the only way for a trade item there); see the
 
 ## Other items
 
-Not for evolving: the Exp. Candies, and the Dynamax items for a Pokémon's Dynamax Level and
-Gigantamax Factor (shown on its summary and in the PC; FireRed to Emerald only).
+Not for evolving: the Exp. Candies, the Dynamax items for a Pokémon's Dynamax Level and
+Gigantamax Factor (shown on its summary and in the PC; FireRed to Emerald only), the form items,
+and the newer Balls and training items sold by the TRAINER EXPRESS vending machine (Celadon Dept.
+Store 2F in FireRed / LeafGreen and Red / Blue / Yellow, Lilycove Dept. Store 2F in Ruby /
+Sapphire / Emerald, Goldenrod Dept. Store 5F in Gold / Silver / Crystal). The Charms are not
+sold: the Pokédex gives them.
 
 | Item | Price | FireRed / LeafGreen | Ruby / Sapphire / Emerald | Red / Blue / Yellow | Gold / Silver / Crystal |
 |---|---|---|---|---|---|
@@ -491,6 +495,45 @@ Gigantamax Factor (shown on its summary and in the PC; FireRed to Emerald only).
 | ABILITYPATCH | ₽10000 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
 | ASH'S CAP | ₽10000 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
 | CLIPPERS | ₽3000 | Celadon Dept. Store 4F (evolution item machine) | Lilycove Dept. Store 2F (evolution item machine) | Celadon Dept. Store 4F (evolution item machine) | Goldenrod Dept. Store 4F (evolution item machine) |
+| HEAL BALL | ₽300 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| DUSK BALL | ₽1000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| QUICK BALL | ₽1000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| DREAM BALL | ₽1500 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| BEAST BALL | ₽3000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| BOTTLE CAP | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| GOLD BTL. CAP | ₽50000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| ABIL. CAPSULE | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| HEALTH FEATHER | ₽500 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| MUSCLE FEATHER | ₽500 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| RESIST FEATHER | ₽500 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| GENIUS FEATHER | ₽500 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| CLEVER FEATHER | ₽500 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| SWIFT FEATHER | ₽500 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| LONELY MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| BRAVE MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| ADAMANT MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| NAUGHTY MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| BOLD MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| RELAXED MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| IMPISH MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| LAX MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| TIMID MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| HASTY MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| SERIOUS MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| JOLLY MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| NAIVE MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| MODEST MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| MILD MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| QUIET MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| RASH MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| CALM MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| GENTLE MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| SASSY MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| CAREFUL MINT | ₽10000 | Celadon Dept. Store 2F (Ball and training machine) | Lilycove Dept. Store 2F (Ball and training machine) | Celadon Dept. Store 2F (Ball and training machine) | Goldenrod Dept. Store 5F (Ball and training machine) |
+| EXP. CHARM | not sold | not sold | not sold | not sold | not sold |
+| CATCH. CHARM | not sold | not sold | not sold | not sold | not sold |
+| OVAL CHARM | not sold | not sold | not sold | not sold | not sold |
+| SHINY CHARM | not sold | not sold | not sold | not sold | not sold |
 
 ### EXP. CANDY XS
 
@@ -616,6 +659,201 @@ Gigantamax Factor (shown on its summary and in the PC; FireRed to Emerald only).
 
 - Price: ₽3000
 - Use it on Furfrou: it gets the next trim (Heart, Star, Diamond, Debutante, Matron, Dandy, La Reine, Kabuki, Pharaoh, then its natural coat). The fur grows back after five days, or in the PC. It is not used up.
+
+### HEAL BALL
+
+- Price: ₽300
+- A Ball that catches as well as a Poké Ball and heals the Pokémon it catches (HP, status and PP).
+
+### DUSK BALL
+
+- Price: ₽1000
+- x3 at night (8 p.m. to 4 a.m.) or in a cave; x1 otherwise.
+
+### QUICK BALL
+
+- Price: ₽1000
+- x5 on a battle's first turn; x1 after it.
+
+### DREAM BALL
+
+- Price: ₽1500
+- x4 on a sleeping Pokémon; x1 otherwise.
+
+### BEAST BALL
+
+- Price: ₽3000
+- x5 on an Ultra Beast; x0.1 on any other Pokémon.
+
+### BOTTLE CAP
+
+- Price: ₽10000
+- Use it on a Pokémon of Lv. 50 or higher: one stat you choose is trained to its best, as if its IV were 31 (on Red to Crystal, its DV 15). Its own IVs stay. Used up.
+
+### GOLD BTL. CAP
+
+- Price: ₽50000
+- Use it on a Pokémon of Lv. 50 or higher: every stat is trained to its best. Used up.
+
+### ABIL. CAPSULE
+
+- Price: ₽10000
+- Use it on a Pokémon whose species has two abilities: it switches to the other one. Used up.
+
+### HEALTH FEATHER
+
+- Price: ₽500
+- Use it on a Pokémon: 4 effort points in HP (stat experience on Red to Crystal), within the usual limits, and a little friendship. Used up.
+
+### MUSCLE FEATHER
+
+- Price: ₽500
+- Use it on a Pokémon: 4 effort points in Attack (stat experience on Red to Crystal), within the usual limits, and a little friendship. Used up.
+
+### RESIST FEATHER
+
+- Price: ₽500
+- Use it on a Pokémon: 4 effort points in Defense (stat experience on Red to Crystal), within the usual limits, and a little friendship. Used up.
+
+### GENIUS FEATHER
+
+- Price: ₽500
+- Use it on a Pokémon: 4 effort points in Sp. Atk (stat experience on Red to Crystal), within the usual limits, and a little friendship. Used up.
+
+### CLEVER FEATHER
+
+- Price: ₽500
+- Use it on a Pokémon: 4 effort points in Sp. Def (stat experience on Red to Crystal), within the usual limits, and a little friendship. Used up.
+
+### SWIFT FEATHER
+
+- Price: ₽500
+- Use it on a Pokémon: 4 effort points in Speed (stat experience on Red to Crystal), within the usual limits, and a little friendship. Used up.
+
+### LONELY MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Lonely Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### BRAVE MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Brave Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### ADAMANT MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Adamant Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### NAUGHTY MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Naughty Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### BOLD MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Bold Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### RELAXED MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Relaxed Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### IMPISH MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Impish Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### LAX MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Lax Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### TIMID MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Timid Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### HASTY MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Hasty Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### SERIOUS MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Serious Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### JOLLY MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Jolly Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### NAIVE MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Naive Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### MODEST MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Modest Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### MILD MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Mild Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### QUIET MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Quiet Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### RASH MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Rash Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### CALM MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Calm Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### GENTLE MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Gentle Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### SASSY MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Sassy Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### CAREFUL MINT
+
+- Price: ₽10000
+- Use it on a Pokémon from the Bag: its stats grow as a Careful Pokémon's would. Its own nature stays (as do its shininess, gender and Hidden Power). Used up.
+
+### EXP. CHARM
+
+- Not sold
+- Not sold: given when your Pokédex has 150 Pokémon caught. Your Pokémon get 1.5x the Exp. Points from battles. It works for as long as you have it.
+
+### CATCH. CHARM
+
+- Not sold
+- Not sold: given when your Pokédex has 300 Pokémon caught. Every Ball catches 1.2x as well. It works for as long as you have it.
+
+### OVAL CHARM
+
+- Not sold
+- Not sold: given when your Pokédex has 500 Pokémon caught. The Day Care finds Eggs more often. It works for as long as you have it.
+
+### SHINY CHARM
+
+- Not sold
+- Not sold: given when your Pokédex has 1025 Pokémon caught. Three times the chance of a shiny Pokémon, wild or from an Egg. It works for as long as you have it.
 
 ## Held items
 
@@ -840,19 +1078,23 @@ a game's own held items too.
 
 - **Celadon Dept. Store 5F (battle items)**: DYNAMAX CANDY (₽3000), MAX MUSHROOMS (₽1500), MAX HONEY (₽3000)
 - **Celadon Dept. Store 4F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100), GRACIDEA (₽3000), REVEAL GLASS (₽5000), ZYGARDE CUBE (₽5000), PRISONBOTTLE (₽5000), ROTOMCATALOG (₽5000), RED NECTAR (₽300), YELLO NECTAR (₽300), PINK NECTAR (₽300), PURPL NECTAR (₽300), DNA SPLICERS (₽8000), N-SOLARIZER (₽8000), N-LUNARIZER (₽8000), UNITY REINS (₽8000), CLIPPERS (₽3000), ABILITYPATCH (₽10000), ASH'S CAP (₽10000)
+- **Celadon Dept. Store 2F (Ball and training machine)**: HEAL BALL (₽300), DUSK BALL (₽1000), QUICK BALL (₽1000), DREAM BALL (₽1500), BEAST BALL (₽3000), HEALTH FEATHER (₽500), MUSCLE FEATHER (₽500), RESIST FEATHER (₽500), GENIUS FEATHER (₽500), CLEVER FEATHER (₽500), SWIFT FEATHER (₽500), BOTTLE CAP (₽10000), GOLD BTL. CAP (₽50000), ABIL. CAPSULE (₽10000), LONELY MINT (₽10000), BRAVE MINT (₽10000), ADAMANT MINT (₽10000), NAUGHTY MINT (₽10000), BOLD MINT (₽10000), RELAXED MINT (₽10000), IMPISH MINT (₽10000), LAX MINT (₽10000), TIMID MINT (₽10000), HASTY MINT (₽10000), SERIOUS MINT (₽10000), JOLLY MINT (₽10000), NAIVE MINT (₽10000), MODEST MINT (₽10000), MILD MINT (₽10000), QUIET MINT (₽10000), RASH MINT (₽10000), CALM MINT (₽10000), GENTLE MINT (₽10000), SASSY MINT (₽10000), CAREFUL MINT (₽10000)
 
 ### Ruby / Sapphire / Emerald
 
 - **Lilycove Dept. Store (battle items)**: DYNAMAX CANDY (₽3000), MAX MUSHROOMS (₽1500), MAX HONEY (₽3000)
 - **Lilycove Dept. Store 2F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100), GRACIDEA (₽3000), REVEAL GLASS (₽5000), ZYGARDE CUBE (₽5000), PRISONBOTTLE (₽5000), ROTOMCATALOG (₽5000), RED NECTAR (₽300), YELLO NECTAR (₽300), PINK NECTAR (₽300), PURPL NECTAR (₽300), DNA SPLICERS (₽8000), N-SOLARIZER (₽8000), N-LUNARIZER (₽8000), UNITY REINS (₽8000), CLIPPERS (₽3000), ABILITYPATCH (₽10000), ASH'S CAP (₽10000)
+- **Lilycove Dept. Store 2F (Ball and training machine)**: HEAL BALL (₽300), DUSK BALL (₽1000), QUICK BALL (₽1000), DREAM BALL (₽1500), BEAST BALL (₽3000), HEALTH FEATHER (₽500), MUSCLE FEATHER (₽500), RESIST FEATHER (₽500), GENIUS FEATHER (₽500), CLEVER FEATHER (₽500), SWIFT FEATHER (₽500), BOTTLE CAP (₽10000), GOLD BTL. CAP (₽50000), ABIL. CAPSULE (₽10000), LONELY MINT (₽10000), BRAVE MINT (₽10000), ADAMANT MINT (₽10000), NAUGHTY MINT (₽10000), BOLD MINT (₽10000), RELAXED MINT (₽10000), IMPISH MINT (₽10000), LAX MINT (₽10000), TIMID MINT (₽10000), HASTY MINT (₽10000), SERIOUS MINT (₽10000), JOLLY MINT (₽10000), NAIVE MINT (₽10000), MODEST MINT (₽10000), MILD MINT (₽10000), QUIET MINT (₽10000), RASH MINT (₽10000), CALM MINT (₽10000), GENTLE MINT (₽10000), SASSY MINT (₽10000), CAREFUL MINT (₽10000)
 
 ### Red / Blue / Yellow
 
 - **Celadon Dept. Store 4F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100), GRACIDEA (₽3000), REVEAL GLASS (₽5000), ZYGARDE CUBE (₽5000), PRISONBOTTLE (₽5000), ROTOMCATALOG (₽5000), RED NECTAR (₽300), YELLO NECTAR (₽300), PINK NECTAR (₽300), PURPL NECTAR (₽300), DNA SPLICERS (₽8000), N-SOLARIZER (₽8000), N-LUNARIZER (₽8000), UNITY REINS (₽8000), CLIPPERS (₽3000), ABILITYPATCH (₽10000), ASH'S CAP (₽10000), DEEP SEA SCALE (₽2100), DEEP SEA TOOTH (₽2100), DRAGON SCALE (₽2100), FIRE STONE (₽2100), KING'S ROCK (₽2100), LEAF STONE (₽2100), METAL COAT (₽2100), MOON STONE (₽2100), PRISM SCALE (₽2100), SUN STONE (₽2100), THUNDER STONE (₽2100), UP-GRADE (₽2100), WATER STONE (₽2100)
+- **Celadon Dept. Store 2F (Ball and training machine)**: HEAL BALL (₽300), DUSK BALL (₽1000), QUICK BALL (₽1000), DREAM BALL (₽1500), BEAST BALL (₽3000), HEALTH FEATHER (₽500), MUSCLE FEATHER (₽500), RESIST FEATHER (₽500), GENIUS FEATHER (₽500), CLEVER FEATHER (₽500), SWIFT FEATHER (₽500), BOTTLE CAP (₽10000), GOLD BTL. CAP (₽50000), ABIL. CAPSULE (₽10000), LONELY MINT (₽10000), BRAVE MINT (₽10000), ADAMANT MINT (₽10000), NAUGHTY MINT (₽10000), BOLD MINT (₽10000), RELAXED MINT (₽10000), IMPISH MINT (₽10000), LAX MINT (₽10000), TIMID MINT (₽10000), HASTY MINT (₽10000), SERIOUS MINT (₽10000), JOLLY MINT (₽10000), NAIVE MINT (₽10000), MODEST MINT (₽10000), MILD MINT (₽10000), QUIET MINT (₽10000), RASH MINT (₽10000), CALM MINT (₽10000), GENTLE MINT (₽10000), SASSY MINT (₽10000), CAREFUL MINT (₽10000)
 - **Celadon Dept. Store 5F (vitamins)**: EXP. CANDY XS (₽20), EXP. CANDY S (₽240), EXP. CANDY M (₽1000), EXP. CANDY L (₽3000), EXP. CANDY XL (₽10000)
 
 ### Gold / Silver / Crystal
 
 - **Goldenrod Dept. Store 4F (evolution item machine)**: DAWN STONE (₽2100), DUSK STONE (₽2100), SHINY STONE (₽2100), ICE STONE (₽3000), BLACK AUGURITE (₽1000), PEAT BLOCK (₽1000), LINKING CORD (₽2100), PROTECTOR (₽2100), ELECTIRIZER (₽2100), MAGMARIZER (₽2100), DUBIOUS DISC (₽2100), REAPER CLOTH (₽2100), SACHET (₽2100), WHIPPED DREAM (₽2100), RAZOR CLAW (₽2100), RAZOR FANG (₽2100), OVAL STONE (₽2100), LEADER'S CREST (₽2100), STRAWBRY SWEET (₽2100), BERRY SWEET (₽2100), LOVE SWEET (₽2100), STAR SWEET (₽2100), CLOVER SWEET (₽2100), FLOWER SWEET (₽2100), RIBBON SWEET (₽2100), TART APPLE (₽2100), SWEET APPLE (₽2100), SYRUPY APPLE (₽2100), CRACKED POT (₽3000), CHIPPED POT (₽3000), UNREMARK. CUP (₽2100), MASTERPC. CUP (₽2100), AUSPIC. ARMOR (₽2100), MALIC. ARMOR (₽2100), METAL ALLOY (₽3000), DARK SCROLL (₽2100), WATER SCROLL (₽2100), GALARICA CUFF (₽2100), GALAR. WREATH (₽2100), GRACIDEA (₽3000), REVEAL GLASS (₽5000), ZYGARDE CUBE (₽5000), PRISONBOTTLE (₽5000), ROTOMCATALOG (₽5000), RED NECTAR (₽300), YELLO NECTAR (₽300), PINK NECTAR (₽300), PURPL NECTAR (₽300), DNA SPLICERS (₽8000), N-SOLARIZER (₽8000), N-LUNARIZER (₽8000), UNITY REINS (₽8000), CLIPPERS (₽3000), ABILITYPATCH (₽10000), ASH'S CAP (₽10000), DEEP SEA SCALE (₽2100), DEEP SEA TOOTH (₽2100), DRAGON SCALE (₽2100), FIRE STONE (₽2100), KING'S ROCK (₽2100), LEAF STONE (₽2100), METAL COAT (₽2100), MOON STONE (₽2100), PRISM SCALE (₽2100), SUN STONE (₽2100), THUNDER STONE (₽2100), UP-GRADE (₽2100), WATER STONE (₽2100)
+- **Goldenrod Dept. Store 5F (Ball and training machine)**: HEAL BALL (₽300), DUSK BALL (₽1000), QUICK BALL (₽1000), DREAM BALL (₽1500), BEAST BALL (₽3000), HEALTH FEATHER (₽500), MUSCLE FEATHER (₽500), RESIST FEATHER (₽500), GENIUS FEATHER (₽500), CLEVER FEATHER (₽500), SWIFT FEATHER (₽500), BOTTLE CAP (₽10000), GOLD BTL. CAP (₽50000), ABIL. CAPSULE (₽10000), LONELY MINT (₽10000), BRAVE MINT (₽10000), ADAMANT MINT (₽10000), NAUGHTY MINT (₽10000), BOLD MINT (₽10000), RELAXED MINT (₽10000), IMPISH MINT (₽10000), LAX MINT (₽10000), TIMID MINT (₽10000), HASTY MINT (₽10000), SERIOUS MINT (₽10000), JOLLY MINT (₽10000), NAIVE MINT (₽10000), MODEST MINT (₽10000), MILD MINT (₽10000), QUIET MINT (₽10000), RASH MINT (₽10000), CALM MINT (₽10000), GENTLE MINT (₽10000), SASSY MINT (₽10000), CAREFUL MINT (₽10000)
 - **Goldenrod Dept. Store 4F (vitamins)**: EXP. CANDY XS (₽20), EXP. CANDY S (₽240), EXP. CANDY M (₽1000), EXP. CANDY L (₽3000), EXP. CANDY XL (₽10000)
 

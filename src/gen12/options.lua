@@ -72,6 +72,13 @@ Options.ROWS = {
     description = "Show each Pokemon's types as small badges beside its HP box in battle: right of a foe's name and HP bar, left of yours. They follow the battle: a Pokemon that used Conversion or Transform shows its new type.",
   },
   {
+    key = "type_hints",
+    label = "Type Hints",
+    type = "toggle",
+    default = true,
+    description = "While you pick a move, show what it will do to the foe by its HP box: SUPER 2x, NOT VERY 0.5x or NO EFFECT. It goes by the foe's types as they are in this battle and the type the move will really have, Hidden Power's included. With OmniUI, every move card shows its number too.",
+  },
+  {
     key = "stat_hints",
     label = "Stat Hints",
     type = "toggle",
@@ -83,8 +90,18 @@ Options.ROWS = {
     label = "Modern Rules",
     type = "toggle",
     default = true,
-    generations = { [1] = true },
-    description = "Battle by today's rules: no 1-in-256 misses, Focus Energy works, Hyper Beam always needs a rest, foes use up PP, critical hits come 1 in 24 (more with Focus Energy or a high-critical move) and do 1.5x damage. Off: the game's own Gen 1 rules, bugs and all.",
+    description = "Battle by today's rules: no 1-in-256 misses, Focus Energy works, Hyper Beam always needs a rest, foes use up PP, critical hits come 1 in 24 for 1.5x damage, paralysis halves Speed and never affects Electric types, powders don't affect Grass types, nothing traps a Ghost, sleep is 1 to 3 turns and confusion 1 in 3. Off: the game's own Gen 1 rules, bugs and all.",
+    byGeneration = { [2] = {
+      default = false,
+      description = "Battle by today's rules: critical hits are 1 in 24 for 1.5x damage, burns take 1/16, paralysis halves Speed and never affects Electric types, powders don't affect Grass types, nothing traps a Ghost, sleep is 1 to 3 turns, confusion is 1 in 3 and binding moves take 1/8. Link battles keep the game's rules.",
+    } },
+  },
+  {
+    key = "move_updates",
+    label = "Move Updates",
+    type = "toggle",
+    default = false,
+    description = "Give the original moves today's power, accuracy and PP: Tackle 40 power and 100% accuracy, Leech Life 80, Surf 90, Recover 5 PP. Their types and effects stay the game's. A Pokemon's PP fits the new limit after its next heal. Link battles keep the game's numbers.",
   },
   {
     key = "move_split",

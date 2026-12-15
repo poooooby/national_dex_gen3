@@ -338,6 +338,50 @@ end
 
 local function join(list, sep) return table.concat(list, sep) end
 
+-- the Balls, training items and Charms (data/training.lua; src/balls.lua, src/training/core.lua,
+-- src/charms.lua), sold by TRAINER EXPRESS but the Charms, which the Pokedex gives
+do
+  local STAT = { hp = "HP", attack = "Attack", defense = "Defense", spAtk = "Sp. Atk", spDef = "Sp. Def",
+    speed = "Speed" }
+  local NATURES = { "Hardy", "Lonely", "Brave", "Adamant", "Naughty", "Bold", "Docile", "Relaxed", "Impish",
+    "Lax", "Timid", "Hasty", "Serious", "Jolly", "Naive", "Modest", "Mild", "Quiet", "Bashful", "Rash", "Calm",
+    "Gentle", "Sassy", "Careful", "Quirky" }
+  local BALL = {
+    HEAL_BALL = "A Ball that catches as well as a Poké Ball and heals the Pokémon it catches (HP, status and PP).",
+    DUSK_BALL = "x3 at night (8 p.m. to 4 a.m.) or in a cave; x1 otherwise.",
+    QUICK_BALL = "x5 on a battle's first turn; x1 after it.",
+    DREAM_BALL = "x4 on a sleeping Pokémon; x1 otherwise.",
+    BEAST_BALL = "x5 on an Ultra Beast; x0.1 on any other Pokémon.",
+  }
+  local CHARM = {
+    exp = "Your Pokémon get 1.5x the Exp. Points from battles.",
+    catching = "Every Ball catches 1.2x as well.",
+    oval = "The Day Care finds Eggs more often.",
+    shiny = "Three times the chance of a shiny Pokémon, wild or from an Egg.",
+  }
+  local KIND = {
+    mint = function(r)
+      return "Use it on a Pokémon from the Bag: its stats grow as a " .. NATURES[r.nature + 1] .. " Pokémon's would. "
+        .. "Its own nature stays (as do its shininess, gender and Hidden Power). Used up."
+    end,
+    cap = function() return "Use it on a Pokémon of Lv. 50 or higher: one stat you choose is trained to its best, "
+      .. "as if its IV were 31 (on Red to Crystal, its DV 15). Its own IVs stay. Used up." end,
+    goldCap = function() return "Use it on a Pokémon of Lv. 50 or higher: every stat is trained to its best. Used up." end,
+    capsule = function() return "Use it on a Pokémon whose species has two abilities: it switches to the other one. Used up." end,
+    feather = function(r) return "Use it on a Pokémon: 4 effort points in " .. STAT[r.stat] .. " (stat experience on "
+      .. "Red to Crystal), within the usual limits, and a little friendship. Used up." end,
+  }
+  for _, r in ipairs(load("data/training.lua").items) do
+    local use
+    if r.kind == "ball" then use = BALL[r.id]
+    elseif r.kind == "charm" then
+      use = "Not sold: given when your Pokédex has " .. r.species .. " Pokémon caught. " .. CHARM[r.charm]
+        .. " It works for as long as you have it."
+    elseif KIND[r.kind] then use = KIND[r.kind](r) end
+    others[#others + 1] = { slug = r.slug, name = r.name, price = r.price, use = use }
+  end
+end
+
 -- the older evolution items the Red to Crystal machine sells as well (data/gen12/items.lua rows
 -- that are not this mod's own items): { name, price }
 local older = {}
@@ -416,20 +460,25 @@ end
 if #others > 0 then
   L[#L + 1] = "## Other items"
   L[#L + 1] = ""
-  L[#L + 1] = "Not for evolving: the Exp. Candies, and the Dynamax items for a Pokémon's Dynamax Level and"
-  L[#L + 1] = "Gigantamax Factor (shown on its summary and in the PC; FireRed to Emerald only)."
+  L[#L + 1] = "Not for evolving: the Exp. Candies, the Dynamax items for a Pokémon's Dynamax Level and"
+  L[#L + 1] = "Gigantamax Factor (shown on its summary and in the PC; FireRed to Emerald only), the form items,"
+  L[#L + 1] = "and the newer Balls and training items sold by the TRAINER EXPRESS vending machine (Celadon Dept."
+  L[#L + 1] = "Store 2F in FireRed / LeafGreen and Red / Blue / Yellow, Lilycove Dept. Store 2F in Ruby /"
+  L[#L + 1] = "Sapphire / Emerald, Goldenrod Dept. Store 5F in Gold / Silver / Crystal). The Charms are not"
+  L[#L + 1] = "sold: the Pokédex gives them."
   L[#L + 1] = ""
   local heads, dashes = groupHeads()
   L[#L + 1] = "| Item | Price | " .. heads .. " |"
   L[#L + 1] = "|---|---|" .. dashes .. "|"
   for _, it in ipairs(others) do
-    L[#L + 1] = string.format("| %s | ₽%d | %s |", it.name, it.price, groupCells(it.slug, it.gen3Only))
+    L[#L + 1] = string.format("| %s | %s | %s |", it.name, it.price > 0 and ("₽" .. it.price) or "not sold",
+      groupCells(it.slug, it.gen3Only))
   end
   L[#L + 1] = ""
   for _, it in ipairs(others) do
     L[#L + 1] = "### " .. it.name
     L[#L + 1] = ""
-    L[#L + 1] = "- Price: ₽" .. it.price
+    L[#L + 1] = it.price > 0 and ("- Price: ₽" .. it.price) or "- Not sold"
     if it.use then L[#L + 1] = "- " .. it.use end
     L[#L + 1] = ""
   end
