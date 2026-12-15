@@ -1,6 +1,7 @@
 # Excluded from the packaged mod (modkit matches exact relative paths).
 CLAUDE.md
 DEVELOPMENT.md
+TODO.md
 tools/build_species.py
 tools/build_items.py
 tools/build_cries.py
