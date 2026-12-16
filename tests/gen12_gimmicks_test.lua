@@ -1,0 +1,159 @@
+-- Mega Evolution, Z-Moves, Terastallization and Primal Reversion on Red to Crystal
+-- (src/gen12/gimmicks/). From the gen1recomp root:
+--   luajit mods/national_dex_gen3/tests/gen12_gimmicks_test.lua [red|yellow|gold|crystal]
+package.path = "./?.lua;./?/init.lua;./mods/national_dex_gen3/?.lua;" .. package.path
+local H = require("mods.national_dex_gen3.tests._gen12")
+local T = require("tests.modkit")
+
+local version = arg and arg[1] or "red"
+local sim = H.sim(version)
+local gen, data, api = sim.gen, sim.data, sim.api
+local G = api and api._gimmicks12
+T.check(G ~= nil, version .. ": the gimmicks are on")
+if not G then T.finish("national_dex_gen3 battle gimmicks (" .. version .. ")") return end
+local Bt = G.battle
+
+-- the items
+for _, id in ipairs({ "MEGA_RING", "Z_RING", "TERA_ORB", "CHARIZARDITE_X", "RED_ORB", "FIRIUM_Z", "FIRE_SHARD" }) do
+  T.check(data.items[id] ~= nil, version .. ": " .. id .. " is an item")
+end
+if gen == 2 then T.eq(data.items.CHARIZARDITE_X.index, 1721, "Gold keeps the Gen 3 number") end
+T.check(data.items.MEGA_RING.keyItem == true or data.items.MEGA_RING.pocket == "KEY_ITEM", "the Mega Ring is a key item")
+-- the moves
+for _, id in ipairs({ "INFERNO_OVERDRIVE", "BREAKNECK_BLITZ", "TERA_BLAST" }) do
+  T.check(data.moves[id] ~= nil, version .. ": " .. id .. " is a move")
+end
+
+G.has = function() return true end      -- (every key item in the Bag)
+local function hold(w, id)
+  local mon = w.mon("player")
+  if gen == 1 then
+    mon.extra = mon.extra or {}
+    mon.extra.national_dex_gen3 = mon.extra.national_dex_gen3 or {}
+    mon.extra.national_dex_gen3.item = id
+  else
+    mon.item = id
+  end
+end
+local function setMoves(w, ids)
+  local list = {}
+  for i, id in ipairs(ids) do list[i] = { id = id, pp = 10, maxPp = 10 } end
+  local b = w.battler("player")
+  if gen == 1 then b.curMoves = list; b.mon.moves = list else b.moves = list end
+  return list
+end
+local function action(w, list, i)
+  if gen == 1 then return list[i] end
+  return { kind = "move", move = list[i].id }
+end
+local function turn(w, list, i)
+  Bt.turnStarted({ battle = w.battle, playerAction = action(w, list, i) })
+  w.flush()
+end
+local function speciesNow(w)
+  local b = w.battler("player")
+  if gen == 1 then return b.__ndxFormId or b.mon.species end
+  return b.species
+end
+local function has(list, v) for _, x in ipairs(list or {}) do if x == v then return true end end return false end
+
+-- Mega Evolution
+do
+  local w = sim.fresh({ mine = "CHARIZARD", foe = "RATTATA", level = 50 })
+  hold(w, "CHARIZARDITE_X")
+  local list = setMoves(w, { "EMBER", "SCRATCH" })
+  T.check(Bt.offers(w.battle).mega, "Charizard holding Charizardite X can Mega Evolve")
+  T.eq(Bt.toggle(w.battle, 1), "mega", "the toggle picks Mega Evolution")
+  turn(w, list, 1)
+  T.eq(speciesNow(w), "CHARIZARD_MEGA_X", "Mega Charizard X")
+  T.check(has(w.types("player"), "DRAGON"), "a Fire / Dragon type (" .. table.concat(w.types("player"), "/") .. ")")
+  T.eq(Bt.markOf(w.battle, w.battler("player")), "mega", "marked Mega")
+  T.check(not Bt.offers(w.battle).mega, "once a battle")
+  local said = table.concat(w.texts(), " | ")
+  T.check(said:find("MEGA RING", 1, true) ~= nil, "the stone reacts (" .. said .. ")")
+end
+
+-- not in a link battle
+do
+  local w = sim.fresh({ mine = "CHARIZARD", foe = "RATTATA", level = 50 })
+  hold(w, "CHARIZARDITE_X")
+  if gen == 1 then w.battle.kind = "link" else w.battle.linkBattle = true end
+  T.check(next(Bt.offers(w.battle)) == nil, "nothing in a link battle")
+end
+
+-- Terastallization
+do
+  local w = sim.fresh({ mine = "CHARIZARD", foe = "RATTATA", level = 50 })
+  local mon = w.mon("player")
+  mon.extra = mon.extra or {}
+  mon.extra.national_dex_gen3 = mon.extra.national_dex_gen3 or {}
+  mon.extra.national_dex_gen3.teraType = "FIRE"
+  T.eq(G.teraTypeOf(mon), "FIRE", "the Tera Type a shard gave")
+  local list = setMoves(w, { "EMBER", "WATER_GUN", "WING_ATTACK", "FLAMETHROWER" })
+  T.check(Bt.offers(w.battle).tera, "Terastallization on offer")
+  Bt.gim(w.battle).pending = "tera"
+  turn(w, list, 1)
+  T.eq(table.concat(w.types("player"), "/"), "FIRE", "its type is its Tera Type")
+  T.eq(Bt.markOf(w.battle, w.battler("player")), "tera", "marked Tera")
+  local core, A = sim.mech.core, w.adapter()
+  local u, t = w.battler("player"), w.battler("enemy")
+  local function k(id) return core:fold("damageMult", 1, A, u, t, data.moves[id], { typeMult = 10 }) end
+  T.check(math.abs(k("FLAMETHROWER") - 2 / 1.5) < 1e-6, "Fire moves: 2x STAB (" .. k("FLAMETHROWER") .. ")")
+  T.check(math.abs(k("EMBER") - 2) < 1e-6, "Ember: 2x STAB at 60 power (" .. k("EMBER") .. ")")
+  T.check(math.abs(k("WING_ATTACK") - 1.5) < 1e-6, "Flying moves keep 1.5x (" .. k("WING_ATTACK") .. ")")
+  T.check(math.abs(k("WATER_GUN") - 1) < 1e-6, "Water moves: none")
+end
+
+-- a fresh Pokemon's Tera Type is one of its own types, with nothing written
+do
+  local w = sim.fresh({ mine = "CHARIZARD", foe = "RATTATA", level = 50 })
+  local mon = w.mon("player")
+  local t = G.teraTypeOf(mon)
+  T.check(t == "FIRE" or t == "FLYING", "one of its own types (" .. tostring(t) .. ")")
+  local x = type(mon.extra) == "table" and mon.extra.national_dex_gen3
+  T.check(not (type(x) == "table" and x.teraType), "nothing written")
+end
+
+-- Z-Moves
+do
+  local w = sim.fresh({ mine = "CHARIZARD", foe = "RATTATA", level = 50 })
+  hold(w, "FIRIUM_Z")
+  local list = setMoves(w, { "EMBER", "SCRATCH" })
+  local z = Bt.zFor(w.battle, 1)
+  T.eq(z and z.id, "INFERNO_OVERDRIVE", "Ember becomes Inferno Overdrive")
+  T.eq(z and z.power, 100, "at 100 power")
+  T.eq(Bt.zFor(w.battle, 2), nil, "Scratch does not")
+  Bt.gim(w.battle).pending = "z"
+  turn(w, list, 1)
+  local g = Bt.gim(w.battle)
+  T.eq(g.z and g.z.zid, "INFERNO_OVERDRIVE", "the Z-Move waits for the turn")
+  local spec = sim.mech.specs and sim.mech.specs.INFERNO_OVERDRIVE
+  T.check(spec ~= nil and spec.power(w.adapter(), w.battler("player")) == 100, "its power is the base move's")
+  if gen == 1 then
+    local def = w.battle:moveDef(list[1])
+    T.eq(def and def.id, "INFERNO_OVERDRIVE", "the move used is the Z-Move")
+    T.eq(w.battle:moveDef(list[2]).id, "SCRATCH", "the other moves stay")
+  else
+    local hp = w.hp("enemy")
+    w.battle:useMove(w.battler("player"), w.battler("enemy"), "EMBER")
+    local used = false
+    for _, ev in ipairs(w.battle.events or {}) do if ev.kind == "move" and ev.move == "INFERNO_OVERDRIVE" then used = true end end
+    T.check(used, "the move used is the Z-Move")
+    T.check(w.hp("enemy") < hp, "and it hit")
+    T.eq(list[1].pp, 9, "Ember's PP spent")
+  end
+  T.check(not Bt.offers(w.battle).z, "once a battle")
+end
+
+-- Primal Reversion, as it comes in
+do
+  local w = sim.fresh({ mine = "GROUDON", foe = "RATTATA", level = 60 })
+  hold(w, "RED_ORB")
+  Bt.entered(w.battle, w.battler("player"))
+  w.flush()
+  T.eq(speciesNow(w), "GROUDON_PRIMAL", "Primal Groudon")
+  T.eq(Bt.markOf(w.battle, w.battler("player")), "primal", "marked Primal")
+end
+
+sim.release()
+T.finish("national_dex_gen3 battle gimmicks (" .. version .. ")")

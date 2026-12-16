@@ -1,0 +1,422 @@
+-- Mega Evolution, Ultra Burst, Z-Moves, Terastallization and Primal Reversion in a Red to Crystal
+-- battle, over the mechanics layer's adapter (src/gen12/battle/red.lua / gold.lua: the same calls
+-- on both games) and the form presenters (src/forms/battle_red.lua / battle_gold.lua).
+--
+--   Bt = Battle.new(opts)  opts: { mod, generation, require, Core, data = data/gimmicks.lua,
+--                                  G = src/gen12/gimmicks/main.lua's, forms = fn -> FormBattle,
+--                                  mech = fn -> { core, adapter, deps }, option = fn(key) -> bool,
+--                                  moveId = fn(National) -> move id, look = fn(A, b, kind, row) |
+--                                  nil (the cut-in, src/gen12/gimmicks/ui.lua), log }
+--   Bt.install()           the seams (once a run: hubs on the engine's modules)
+--   Bt.offers(battle)      what the player's battler can do this turn: { kind = true }
+--   Bt.pending(battle)     the one picked in the move menu (nil: none)
+--   Bt.toggle(battle, slot) the next one on offer for that move slot, then none
+--   Bt.zFor(battle, slot)  the Z-Move that slot becomes, or nil
+--   Bt.markOf(battle, b)   "mega" | "ultra" | "primal" | "tera", and the Tera Type
+--
+-- The seams: battle.turn_started (the player's move is chosen, neither has moved: the change, its
+-- line and look go before both), Red's BattleState.moveDef / Gold's Battle.useMove (the Z-Move in
+-- the move's place for that turn; the move's own PP is spent), battle.started and
+-- battle.battler_switched (Primal Reversion as Groudon or Kyogre comes in; a Terastallized
+-- Pokemon keeps its Tera Type when it comes back in). Never in a link battle: the game sends only
+-- the move slot to the other side.
+--
+-- Turn order: Red orders the turn before the change is made (Gen 6's way: the Mega Evolved speed
+-- counts from the next turn); Gold changes the stats at once (Gen 7's way).
+local Battle = {}
+
+local OFFERS = { "mega", "ultra", "z", "tera" }
+local Z_STATS = { atk = "attack", def = "defense", spa = "spAtk", spd = "spDef", spe = "speed",
+  accuracy = "accuracy", evasion = "evasion" }
+local Z_ORDER = { "atk", "def", "spa", "spd", "spe", "accuracy", "evasion" }
+
+function Battle.new(opts)
+  local gen, Core, data, G = opts.generation, opts.Core, opts.data or {}, opts.G
+  local Bt = {}
+  local core = G.core
+
+  local function req(name)
+    local ok, m = pcall(opts.require, name)
+    return ok and type(m) == "table" and m or nil
+  end
+  local function mech()
+    local ok, m = pcall(opts.mech or function() end)
+    return ok and type(m) == "table" and m or nil
+  end
+  local function adapter(battle)
+    local m = mech()
+    if not (m and m.adapter and battle) then return nil end
+    local ok, A = pcall(m.adapter.adapter, battle, m.deps)
+    return ok and A or nil
+  end
+
+  -- ---------------------------------------------------------------- the battle's own record
+  function Bt.gim(battle)
+    local g = rawget(battle, "__ndxGim")
+    if not g then
+      g = { uses = Core.newUses(), tera = setmetatable({}, { __mode = "k" }),
+        own = setmetatable({}, { __mode = "k" }), done = setmetatable({}, { __mode = "k" }) }
+      rawset(battle, "__ndxGim", g)
+    end
+    return g
+  end
+  local function isLink(battle)
+    if gen == 1 then return battle.kind == "link" end
+    return battle.linkBattle == true
+  end
+  local function monOf(b) if gen == 1 then return b and b.mon end return b end
+  local function playerOf(battle) return battle.player end
+  local function playerName(battle)
+    if gen == 1 then
+      local g = battle.game
+      local p = g and g.save and g.save.player
+      return p and p.name or ""
+    end
+    local ok, n = pcall(battle.playerName, battle)
+    return ok and n or ""
+  end
+  local function itemName(id)
+    local it = G.byId[id]
+    return it and (it.gen2Name or it.name) or tostring(id)
+  end
+  local function speciesName(battle, id)
+    local d = battle.data and battle.data.pokemon and battle.data.pokemon[id]
+    return d and d.name or tostring(id)
+  end
+  local function opt(key) return not opts.option or opts.option(key) ~= false end
+
+  local function ctxOf(battle, A, b)
+    return { side = 0, player = true, link = isLink(battle), hasKey = G.has, option = opt,
+      key = monOf(b), turn = A and A:turn() or 0 }
+  end
+
+  -- the move in a slot: its id and what the core wants to know of it
+  local function slotMove(A, b, slot)
+    local list = A:moves(b) or {}
+    local entry = list[slot]
+    local id = type(entry) == "table" and (entry.id or entry.move) or entry
+    if not id then return nil end
+    local def = A:moveDef(id)
+    if not def then return nil end
+    local category = (tonumber(def.power) or 0) <= 0 and "status" or (A:category(def) or "physical")
+    return id, { type = A:moveType(def), category = category, power = def.power }, entry
+  end
+
+  -- ---------------------------------------------------------------- who can
+  local function can(battle, A, b, kind, slot)
+    if not (b and A) or A:hp(b) <= 0 then return false end
+    local g = Bt.gim(battle)
+    local mon = monOf(b)
+    if g.done[mon] then return false end
+    if not Core.ready(g.uses, kind, ctxOf(battle, A, b)) then return false end
+    if kind == "mega" then return core:mega(mon) ~= nil end
+    if kind == "ultra" then return core:ultra(mon) ~= nil end
+    if kind == "tera" then return true end
+    if kind == "z" then
+      if slot then
+        local id, info = slotMove(A, b, slot)
+        return id ~= nil and core:zMove(mon, id, info) ~= nil
+      end
+      for s = 1, 4 do
+        local id, info = slotMove(A, b, s)
+        if id and core:zMove(mon, id, info) then return true end
+      end
+    end
+    return false
+  end
+
+  function Bt.offers(battle)
+    local A = adapter(battle)
+    local b = A and playerOf(battle)
+    local out = {}
+    if not b or isLink(battle) then return out end
+    for _, k in ipairs(OFFERS) do if can(battle, A, b, k) then out[k] = true end end
+    return out
+  end
+  function Bt.pending(battle) return battle and rawget(battle, "__ndxGim") and battle.__ndxGim.pending or nil end
+  function Bt.toggle(battle, slot)
+    local A = adapter(battle)
+    local b = A and playerOf(battle)
+    if not b then return nil end
+    local g = Bt.gim(battle)
+    local past = g.pending == nil
+    local nextKind = nil
+    for _, k in ipairs(OFFERS) do
+      if past and can(battle, A, b, k, k == "z" and slot or nil) then nextKind = k break end
+      if k == g.pending then past = true end
+    end
+    g.pending = nextKind
+    return nextKind
+  end
+  function Bt.zFor(battle, slot)
+    local A = adapter(battle)
+    local b = A and playerOf(battle)
+    if not b then return nil end
+    local id, info = slotMove(A, b, slot)
+    if not id then return nil end
+    local z = core:zMove(monOf(b), id, info)
+    if z and not z.status and z.id then z.moveId = opts.moveId and opts.moveId(z.num) or z.id end
+    return z
+  end
+  function Bt.markOf(battle, b)
+    local g = battle and rawget(battle, "__ndxGim")
+    local mon = monOf(b)
+    if not (g and mon) then return nil end
+    if g.tera[mon] then return "tera", g.tera[mon] end
+    return g.done[mon]
+  end
+
+  -- ---------------------------------------------------------------- the changes
+  -- the form presenter's show, its rows queued in turn order (Red queues only while its rows
+  -- play: the turn's are about to)
+  local function show(battle, b, id, text)
+    local FB = opts.forms and opts.forms()
+    if not FB then return false end
+    local was = battle.phase
+    if gen == 1 then battle.phase = "messages" end
+    local ok, r = pcall(FB.show, battle, gen == 1 and b or monOf(b), id, text, { scope = "battle" })
+    if gen == 1 then battle.phase = was end
+    return ok and r
+  end
+  local function look(A, b, kind, row)
+    if opts.look then pcall(opts.look, A, b, kind, row) end
+  end
+
+  local function teraTypes(A, b, t)
+    if t ~= "STELLAR" then A:setTypes(b, { t }) end
+  end
+
+  local function change(battle, A, b, kind, slot)
+    local mon = monOf(b)
+    local who = A:name(b)
+    local trainer = playerName(battle)
+    local g = Bt.gim(battle)
+    if kind == "tera" then
+      local t = G.teraTypeOf(mon) or "NORMAL"
+      A:say(A:text("%s is reacting to\n%s's %s!", who, trainer, itemName("TERA_ORB")))
+      look(A, b, "tera", { type = t })
+      g.own[mon] = A:types(b)
+      g.tera[mon] = t
+      local form = core:teraForm(mon)
+      local line = A:text("%s Terastallized\ninto the %s-type!", who, t)
+      if form then show(battle, b, form, line) else A:say(line) end
+      teraTypes(A, b, t)
+    elseif kind == "z" then
+      local id, info = slotMove(A, b, slot)
+      local z = id and core:zMove(mon, id, info)
+      if not z then return false end
+      A:say(A:text("%s surrounded\nitself with its\nZ-Power!", who))
+      look(A, b, "z", z)
+      if z.status then
+        Bt.zStatus(A, b, z, who)
+      else
+        local zid = opts.moveId and opts.moveId(z.num) or z.id
+        g.z = { mon = mon, base = id, zid = zid, power = z.power, entry = select(3, slotMove(A, b, slot)) }
+      end
+    else
+      local row = kind == "mega" and core:mega(mon) or core:ultra(mon)
+      if not row then return false end
+      if kind == "mega" then
+        if row.message == "wish" then
+          A:say(A:text("%s's fervent wish\nhas reached %s!", trainer, who))
+        else
+          A:say(A:text("%s's %s\nis reacting to %s's\n%s!", who, itemName(row.stone), trainer, itemName("MEGA_RING")))
+        end
+      else
+        A:say(A:text("Bright light is about\nto burst out of\n%s!", who))
+      end
+      look(A, b, kind, row)
+      local text
+      if kind == "mega" then
+        local suffix = tostring(row.form):match("_MEGA_([A-Z])$")
+        text = A:text("%s has Mega\nEvolved into MEGA\n%s%s!", who, speciesName(battle, row.base), suffix and (" " .. suffix) or "")
+      else
+        text = A:text("%s regained its\ntrue power through\nUltra Burst!", who)
+      end
+      show(battle, b, row.form, text)
+    end
+    g.done[mon] = kind
+    Core.use(g.uses, kind, ctxOf(battle, A, b))
+    return true
+  end
+  Bt.change = change
+
+  -- a status move's Z-Power effect, before the move
+  function Bt.zStatus(A, b, z, who)
+    local zs = z.status or {}
+    local effect = zs.effect
+    if effect == "curse" then effect = A:hasType(b, "GHOST") and "heal" or nil end
+    if zs.boost then
+      -- (the game's own lines: "CHARIZARD's ATTACK rose!")
+      local t, any = {}, false
+      for _, k in ipairs(Z_ORDER) do
+        local n = tonumber(zs.boost[k])
+        if n and n > 0 and Z_STATS[k] then t[Z_STATS[k]] = n; any = true end
+      end
+      if any then A:stages(b, t) end
+    elseif effect == "heal" then
+      local hp, max = A:hp(b), A:maxHp(b)
+      if hp < max then
+        A:heal(b, max - hp)
+        A:say(A:text("%s restored its\nHP using its\nZ-Power!", who))
+      end
+    elseif effect == "crit2" then
+      A:vol(b).zCrit = true
+      A:say(A:text("%s boosted its\ncritical-hit ratio\nusing its Z-Power!", who))
+    elseif effect == "clearnegativeboost" then
+      local any = false
+      for _, s in pairs(Z_STATS) do
+        if (A:stage(b, s) or 0) < 0 then A:setStage(b, s, 0); any = true end
+      end
+      if any then A:say(A:text("%s returned its\ndecreased stats to\nnormal using its\nZ-Power!", who)) end
+    elseif effect == "healreplacement" then
+      Bt.gim(A.battle).zHeal = true
+    end
+  end
+
+  -- ---------------------------------------------------------------- the turn
+  local function chosenSlot(battle, A, b, action)
+    if type(action) ~= "table" then return nil end
+    local id
+    if gen == 1 then
+      if action.kind ~= nil then return nil end
+      id = action.id
+    else
+      if action.kind ~= "move" then return nil end
+      id = action.move
+    end
+    if not id then return nil end
+    for i, e in ipairs(A:moves(b) or {}) do
+      if e == action or (type(e) == "table" and (e.id or e.move) == id) or e == id then return i end
+    end
+    return nil
+  end
+
+  function Bt.turnStarted(ev)
+    local battle = type(ev) == "table" and ev.battle
+    if not battle or isLink(battle) then return end
+    local g = rawget(battle, "__ndxGim")
+    local kind = g and g.pending
+    if not kind then return end
+    g.pending = nil
+    local A = adapter(battle)
+    local b = A and playerOf(battle)
+    if not b then return end
+    local slot = chosenSlot(battle, A, b, ev.playerAction)
+    if not slot or not can(battle, A, b, kind, kind == "z" and slot or nil) then return end
+    local ok, err = pcall(change, battle, A, b, kind, slot)
+    if not ok and opts.log then opts.log:warn("battle gimmick %s failed: %s", kind, tostring(err)) end
+  end
+
+  -- Primal Reversion (either side), the Tera Type kept, a Z-Memento's heal: as a Pokemon comes in
+  function Bt.entered(battle, b)
+    if not (battle and b) or isLink(battle) then return end
+    local A = adapter(battle)
+    if not A then return end
+    local g = Bt.gim(battle)
+    local mon = monOf(b)
+    if g.tera[mon] then teraTypes(A, b, g.tera[mon]) end
+    if b == playerOf(battle) and g.zHeal then
+      g.zHeal = nil
+      if A:hp(b) > 0 and A:hp(b) < A:maxHp(b) then
+        A:heal(b, A:maxHp(b) - A:hp(b))
+        A:say(A:text("The Z-Power healed\n%s!", A:name(b)))
+      end
+    end
+    if not opt(Core.OPTION.primal) or g.done[mon] then return end
+    local row = core:primal(mon)
+    if not row then return end
+    g.done[mon] = "primal"
+    look(A, b, "primal", row)
+    show(battle, b, row.form, A:text("%s's Primal\nReversion! It\nreverted to its\nprimal form!", A:name(b)))
+  end
+
+  -- ---------------------------------------------------------------- the seams
+  function Bt.install()
+    local mod = opts.mod
+    mod.events:on("battle.turn_started", function(ev) Bt.turnStarted(ev) end)
+    mod.events:on("battle.started", function(ev)
+      local battle = type(ev) == "table" and ev.battle
+      if not battle then return end
+      rawset(battle, "__ndxGim", nil)
+      Bt.entered(battle, battle.player)
+      Bt.entered(battle, battle.enemy)
+    end)
+    mod.events:on("battle.battler_switched", function(ev)
+      if type(ev) ~= "table" or not ev.battle then return end
+      local b = ev.battler
+      if type(b) ~= "table" then
+        local side = ev.side
+        b = (side == "player" or side == ev.battle.player) and ev.battle.player or ev.battle.enemy
+      end
+      Bt.entered(ev.battle, b)
+    end)
+    mod.events:on("battle.turn_ended", function(ev)
+      local g = type(ev) == "table" and ev.battle and rawget(ev.battle, "__ndxGim")
+      if g then g.z = nil end
+    end)
+
+    if gen == 1 then
+      local BS = req("src.battle.BattleState")
+      if BS and not rawget(BS, "__ndxGimmicks") then
+        local hub = {}
+        rawset(BS, "__ndxGimmicks", hub)
+        local moveDef = BS.moveDef
+        BS.moveDef = function(self, inst, ...)
+          local swap = hub.swap
+          if swap then
+            local r = swap(self, inst)
+            if r then return r end
+          end
+          return moveDef(self, inst, ...)
+        end
+      end
+      local hub = BS and rawget(BS, "__ndxGimmicks")
+      if hub then
+        hub.swap = function(battle, inst)
+          local g = rawget(battle, "__ndxGim")
+          local z = g and g.z
+          if not (z and z.entry ~= nil and z.entry == inst and battle.data and battle.data.moves) then return nil end
+          return battle.data.moves[z.zid]
+        end
+      end
+    else
+      local B2 = req("src.battle.gen2.Battle")
+      if B2 and not rawget(B2, "__ndxGimmicks") then
+        local hub = {}
+        rawset(B2, "__ndxGimmicks", hub)
+        local useMove = B2.useMove
+        B2.useMove = function(self, attacker, defender, moveId, ...)
+          local swap = hub.swap
+          if swap then
+            local zid = swap(self, attacker, moveId)
+            if zid then return useMove(self, attacker, defender, zid, ...) end
+          end
+          return useMove(self, attacker, defender, moveId, ...)
+        end
+      end
+      local hub = B2 and rawget(B2, "__ndxGimmicks")
+      if hub then
+        hub.swap = function(battle, attacker, moveId)
+          local g = rawget(battle, "__ndxGim")
+          local z = g and g.z
+          if not (z and not z.used and z.mon == attacker and z.base == moveId) then return nil end
+          z.used = true
+          -- (the move's own PP: the Z-Move is not in its list, so the game spends none)
+          for _, e in ipairs(attacker.moves or {}) do
+            if type(e) == "table" and (e.id or e.move) == moveId then
+              e.pp = math.max(0, (tonumber(e.pp) or 1) - 1)
+              break
+            end
+          end
+          return z.zid
+        end
+      end
+    end
+    return true
+  end
+
+  return Bt
+end
+
+return Battle

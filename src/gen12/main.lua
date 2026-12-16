@@ -747,6 +747,64 @@ return function(mod, loadSibling)
     end
   end
 
+  -- Mega Evolution, Primal Reversion, Z-Moves and Terastallization (src/gen12/gimmicks/ over
+  -- src/gimmicks/core.lua): their items while mods load, the battle's seams, the Mega Ring, Z-Ring
+  -- and Tera Orb handed over by Gym Badges (src/charms.lua's hand-over)
+  do
+    local GCore = loadSibling(mod, "src/gimmicks/core.lua")
+    local GMain = GCore and loadSibling(mod, "src/gen12/gimmicks/main.lua")
+    local GBattle = GMain and loadSibling(mod, "src/gen12/gimmicks/battle.lua")
+    local gData = GBattle and readData("data/gimmicks.lua")
+    if gData then
+      local okG, errG = pcall(function()
+        local formBase = {}
+        for _, f in ipairs(forms or {}) do if f.id and f.baseSpecies then formBase[f.id] = f.baseSpecies end end
+        -- a move id -> its National number (the carts' own numbers, then the registered moves')
+        local national
+        local function nationalOf(id)
+          if not national then
+            national = {}
+            local maxMove = generation == 1 and 165 or 251
+            for mid, rec in mod.content.moves:each() do
+              local n = type(rec) == "table" and tonumber(rec.index)
+              if n and n >= 1 and n <= maxMove then national[mid] = n end
+            end
+            for n, mid in pairs(moveState and moveState.byNumber or {}) do national[mid] = n end
+          end
+          return national[id]
+        end
+        local G = GMain.new({ mod = mod, generation = generation, require = require, Core = GCore, data = gData,
+          log = mod.log, game = theGame, national = nationalOf, formBase = formBase })
+        G.register()
+        local Bt = GBattle.new({ mod = mod, generation = generation, require = require, Core = GCore, data = gData,
+          G = G, forms = function() return mod.exports._formsBattle end,
+          mech = function() return mod.exports._mech end, option = shown, moveId = directMove, log = mod.log })
+        Bt.install()
+        G.battle = Bt
+        local Charms = loadSibling(mod, "src/charms.lua")
+        local rows, optionOf = {}, {}
+        for kind, key in pairs(GCore.KEY) do optionOf[key] = optionOf[key] or GCore.OPTION[kind] end
+        for _, it in ipairs(gData.items or {}) do
+          local need = GCore.KEY_BADGES[it.id]
+          if need then
+            rows[#rows + 1] = { id = it.id, index = it.index, name = it.name, gen2Name = it.gen2Name, badges = need }
+          end
+        end
+        table.sort(rows, function(a, b) return a.badges < b.badges end)
+        local keys = Charms and Charms.new({ mod = mod, generation = generation, require = require, rows = rows,
+          log = mod.log, state = theGame, badges = G.badges,
+          allowed = function(row) return option(optionOf[row.id] or "") end }) or nil
+        if keys then
+          keys.watch()
+          G.keys = keys
+        end
+        mod.exports._gimmicks12 = G
+        mod.log:info("battle gimmicks: %d items", #G.items)
+      end)
+      if not okG then mod.log:warn("the battle gimmicks are off: %s", tostring(errG)) end
+    end
+  end
+
   if vendingOn and itemState then
     local okV, err = pcall(function()
       local BadgeIds = loadSibling(mod, "src/gen12/type_badges.lua")

@@ -56,6 +56,7 @@ Core.FAMILIES = {
   "src/gen12/mech/held.lua",
   "src/gen12/mech/abilities.lua",
   "src/gen12/mech/abilities_more.lua",
+  "src/gen12/gimmicks/mech.lua",
 }
 
 function Core.new(opts)
