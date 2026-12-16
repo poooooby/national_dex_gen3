@@ -196,7 +196,7 @@ function RealAbilities.hooks(mod)
       local d = tonumber(dmg)
       local eff = tonumber(info.effectiveness) or 1
       local mtype = tonumber(info.moveType)
-      if ua == "ADAPTABILITY" and (tonumber(info.stab) or 1) > 1 then d = d * 2 / 1.5 end
+      if ua == "ADAPTABILITY" and (tonumber(info.stab) or 1) > 1 and not info.teraStab then d = d * 2 / 1.5 end
       if ua == "SNIPER" and info.critical then d = d * 1.5 end
       if ua == "TINTED_LENS" and eff > 0 and eff < 1 then d = d * 2 end
       if ta == "MULTISCALE" and ad and ad:hp(c.target) >= ad:maxHp(c.target) then d = d / 2 end

@@ -184,6 +184,8 @@ T.check(lines:find("Mega Evolved", 1, true) ~= nil, "and says it Mega Evolved")
 T.check(lines:find("MEGA VENUSAUR", 1, true) ~= nil, "into MEGA VENUSAUR")
 T.eq(G.selected(st.player), nil, "the pick is spent")
 T.eq(G.can(st, st.player, "mega"), nil, "once a battle")
+T.eq(G.markOf(st.player), "mega", "its HP box marks a Mega")
+T.eq(G.markOf(st.enemy), nil, "(the foe's none)")
 -- the next turn: no second Mega, and the move goes on as Mega Venusaur
 st.turn = 2
 G.select(st, st.player, "mega")
@@ -438,6 +440,159 @@ do
   st = battle({ charm() }, chansey())
   st.link = true
   T.eq(G.can(st, st.player, "z"), nil, "no Z-Moves in a link battle")
+  G.testKeys({ MEGA_RING = true })
+end
+
+-- ------------------------------------------------------------------ Terastallization
+do
+  local Types = require("src.core.game3.battle.types")
+  local Damage = require("src.core.game3.battle.damage")
+  local idxOf = {}
+  for _, r in ipairs(H.module("data/moves.lua")) do if r.api then idxOf[r.api] = r.index end end
+  local TERA_BLAST = idxOf[851]
+  local FIRE, WATER = Types.ID.FIRE, Types.ID.WATER
+  local function charm(extra)
+    local o = { moves = { 52, 55, TERA_BLAST }, pp = { 25, 25, 10 }, maxPp = { 25, 25, 10 } }
+    for k, v in pairs(extra or {}) do o[k] = v end
+    return mon("CHARMANDER", o)
+  end
+  local function chansey() return mon("CHANSEY", { level = 100 }) end
+  local FIXED = { noRandom = true, noCrit = true }
+  -- (against a weak Pokemon: big numbers, so the rounding hardly shows in the ratios)
+  local dummy = State.makeBattler(mon("MACHOP", { level = 5 }), "enemy", {})
+  local function dmg(st, move) return (Damage.calc(st.player, dummy, move, FIXED)) end
+
+  G.testKeys({})
+  st, ad = battle({ charm() }, chansey())
+  T.eq(G.can(st, st.player, "tera"), nil, "no Tera Orb, no Terastallization")
+  G.testKeys({ TERA_ORB = true })
+  local row = G.can(st, st.player, "tera")
+  T.eq(row and row.type, "FIRE", "with the Tera Orb: Charmander's Tera Type is Fire (its own type)")
+  T.eq(G.offer(st, st.player), "tera", "the button offers it")
+  local U = rawget(require("src.core.game3.battle.ui"), "__ndxGimmickUi").U
+  local BUi = require("src.core.game3.battle.ui")
+  local oldSt, oldMode = BUi._st, BUi._mode
+  BUi._st, BUi._mode = st, "moves"
+  local k, on, tt = U.shown()
+  T.check(k == "tera" and on == false and tt == "FIRE", "the button: unlit, with the Fire row to light (" .. tostring(tt) .. ")")
+  BUi._st, BUi._mode = oldSt, oldMode
+
+  local before = dmg(st, 52)
+  G.select(st, st.player, "tera")
+  actions, ran = turn(st, ad, fight(st), foeMove(st))
+  T.eq(ran[1].ndxGimmick, "tera", "it Terastallizes before the first move")
+  T.eq(st.player.__ndxTera, "FIRE", "it is Terastallized")
+  local mk, mt = G.markOf(st.player)
+  T.check(mk == "tera" and mt == "FIRE", "its HP box marks the Fire Tera Type")
+  T.check(words(ran[1].out):find("Terastallized into the FIRE-type", 1, true) ~= nil, "with its line (" .. words(ran[1].out) .. ")")
+  T.check(st.player.type1 == FIRE and st.player.type2 == FIRE, "Fire alone now")
+  local after = dmg(st, 52)
+  T.check(math.abs(after / before - 2 / 1.5) < 0.05, ("Ember: STAB 2 for a Tera Type it had (%d -> %d)"):format(before, after))
+  T.eq(G.can(st, st.player, "tera"), nil, "once a battle")
+  -- back in after a switch: still Terastallized
+  local again = State.makeBattler(st.player.mon, "player", { st = st, partyIndex = 1 })
+  T.eq(again.__ndxTera, "FIRE", "still Terastallized when it comes back in")
+  T.eq(st.player.mon.extra and st.player.mon.extra.national_dex_gen3 and st.player.mon.extra.national_dex_gen3.tera, nil,
+    "(nothing on the Pokemon)")
+
+  -- a Tera Type it did not have: Water; Ember keeps 1.5, Water Gun gains it at 60 power at least
+  local wet = charm({ extra = { national_dex_gen3 = { teraType = "WATER" } } })
+  st, ad = battle({ wet }, chansey())
+  T.eq(G.can(st, st.player, "tera").type, "WATER", "a saved Tera Type: Water")
+  local ember0, gun0 = dmg(st, 52), dmg(st, 55)
+  G.select(st, st.player, "tera")
+  turn(st, ad, fight(st), foeMove(st))
+  T.check(st.player.type1 == WATER, "Water now")
+  T.check(math.abs(dmg(st, 52) / ember0 - 1) < 0.05, "Ember: still 1.5 (an own type)")
+  local seenPower
+  local calc = Damage.calc
+  Damage.calc = function(a, d, m, o, ...)
+    local x, info = calc(a, d, m, o, ...)
+    if a == st.player and info then seenPower = info.power end
+    return x, info
+  end
+  local hp = st.enemy.mon.hp
+  turn(st, ad, Commands.playerAction(st, 1, 2), foeMove(st))
+  Damage.calc = calc
+  T.eq(seenPower, 60, "Water Gun (40) hits at 60 power once Terastallized into Water")
+  T.check(st.enemy.mon.hp < hp, "and hits")
+
+  -- Tera Blast: the Tera Type's
+  st, ad = battle({ charm() }, chansey())
+  G.select(st, st.player, "tera")
+  turn(st, ad, fight(st), foeMove(st))
+  local seenType
+  Damage.calc = function(a, d, m, o, ...)
+    local x, info = calc(a, d, m, o, ...)
+    if a == st.player and info then seenType = info.moveType end
+    return x, info
+  end
+  turn(st, ad, Commands.playerAction(st, 1, 3), foeMove(st))
+  Damage.calc = calc
+  T.eq(seenType, FIRE, "Tera Blast takes the Tera Type (Fire)")
+  BUi._st, BUi._mode = st, "moves"
+  T.eq(U.teraBlastType(st.player.mon, 3), FIRE, "the move menu shows Tera Blast as Fire")
+  T.eq(U.teraBlastType(st.player.mon, 1), nil, "(Ember as it is)")
+  local card = U.zCard(3)
+  T.eq(card and card.type, "FIRE", "OmniUI's card too")
+  BUi._st, BUi._mode = oldSt, oldMode
+
+  -- Stellar: its own types stay; Tera Blast at 100 power lowers its Attack and Sp. Atk; a type's
+  -- boost once
+  local star = charm({ extra = { national_dex_gen3 = { teraType = "STELLAR" } } })
+  st, ad = battle({ star }, chansey())
+  local e0 = dmg(st, 52)
+  G.select(st, st.player, "tera")
+  -- (Water Gun that turn: Water's boost spent, Fire's not yet)
+  turn(st, ad, Commands.playerAction(st, 1, 2), foeMove(st))
+  T.eq(st.player.__ndxTera, "STELLAR", "Stellar")
+  T.eq(st.player.type1, FIRE, "keeps its own types")
+  T.check(math.abs(dmg(st, 52) / e0 - 2 / 1.5) < 0.05, "Ember: 2 the first time")
+  turn(st, ad, fight(st), foeMove(st))
+  T.check(math.abs(dmg(st, 52) / e0 - 1) < 0.05, "then 1.5 again")
+  seenPower = nil
+  Damage.calc = function(a, d, m, o, ...)
+    local x, info = calc(a, d, m, o, ...)
+    if a == st.player and info then seenPower = info.power end
+    return x, info
+  end
+  turn(st, ad, Commands.playerAction(st, 1, 3), foeMove(st))
+  Damage.calc = calc
+  T.eq(seenPower, 100, "Stellar Tera Blast: 100 power")
+  T.check(st.player.stages.attack == -1 and st.player.stages.spAtk == -1, "and lowers its Attack and Sp. Atk")
+
+  -- R goes through each change it can make: a Z-Crystal holder may Terastallize instead
+  G.testKeys({ TERA_ORB = true, Z_RING = true })
+  st, ad = battle({ charm({ item = itemOf.FIRIUM_Z }) }, chansey())
+  T.eq(G.nextOffer(st, st.player, nil), "z", "R: Z-Power first")
+  T.eq(G.nextOffer(st, st.player, "z"), "tera", "then Terastallization")
+  T.eq(G.nextOffer(st, st.player, "tera"), nil, "then none")
+
+  -- in place: the form effects' Tera
+  local look = G._state.look
+  G._state.look = function() return "inplace" end
+  st, ad = battle({ charm() }, chansey())
+  G.select(st, st.player, "tera")
+  local mark = ad:eventMark()
+  turn(st, ad, fight(st), foeMove(st))
+  local fx
+  for _, ev in ipairs(ad:eventsSince(mark)) do
+    if ev.kind == "anim" and tostring(ev.name):find("^NDX_FORM_FX:") then fx = ev.name end
+  end
+  G._state.look = look
+  T.check(fx ~= nil, "in place: the Tera effect on the field (" .. tostring(fx) .. ")")
+
+  -- Ogerpon: its Tera form
+  local og = Pokemon.speciesFromName("OGERPON")
+  if og then
+    st, ad = battle({ mon("OGERPON") }, chansey())
+    local r, slot = G.can(st, st.player, "tera")
+    T.eq(r and r.type, "GRASS", "Ogerpon's Tera Type is Grass")
+    T.eq(slot, Pokemon.speciesFromName("OGERPON_TERA"), "and it takes its Terastal form")
+    G.select(st, st.player, "tera")
+    turn(st, ad, fight(st), foeMove(st))
+    T.eq(st.player.species, slot, "Ogerpon Terastallized is in its Terastal form")
+  end
   G.testKeys({ MEGA_RING = true })
 end
 

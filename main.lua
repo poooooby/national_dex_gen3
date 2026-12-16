@@ -1003,7 +1003,7 @@ return function(mod)
     local okI, doneI, whyI = pcall(Gimmicks.install, { require = require, Core = GimmickCore, data = gimmickData,
       forms = FormBattle, slotOf = slotOf, formIds = formIdBySlot, formBase = formBase,
       itemIndex = function(id) return Species.itemIndex(mod)(id) end, moveIndex = formMoveIndex,
-      moveNational = moveNational, abilities = RealAbilities, scene = scene, log = mod.log,
+      moveNational = moveNational, abilities = RealAbilities, scene = scene, log = mod.log, formFx = FormFx,
       option = gimmickOption, look = function() return gimmickOption("gimmick_look") end })
     if not (okI and doneI) then
       mod.log:warn("Mega Evolution is off: %s", tostring(okI and whyI or doneI))
@@ -1016,7 +1016,7 @@ return function(mod)
         return okF and type(found) == "table" and type(found.exports) == "table" and found.exports or nil
       end
       local okU, doneU, whyU = pcall(GimmickUi.install, { require = require, gimmicks = Gimmicks, fx = fx, image = image,
-        view = view, mod = mod, Slot = HookSlot })
+        view = view, mod = mod, Slot = HookSlot, log = mod.log })
       if not (okU and doneU) then mod.log:warn("the Mega Evolution button is off: %s", tostring(okU and whyU or doneU)) end
     end
   end

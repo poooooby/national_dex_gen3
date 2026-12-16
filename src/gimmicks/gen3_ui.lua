@@ -1,6 +1,7 @@
--- The move menu's button for Mega Evolution, Ultra Burst and Z-Moves on a Gen 3 game: the Deluxe
--- Battle Kit's own button (its art: off, then lit when picked) over the move menu's top left
--- corner while the Pokemon choosing can, and R to pick it (or put it back). Backing out of the
+-- The move menu's button for Mega Evolution, Ultra Burst, Z-Moves and Terastallization on a Gen 3
+-- game: the Deluxe Battle Kit's own button (its art: off, then lit when picked; Terastallization's
+-- lit in its Tera Type) over the move menu's top left corner while the Pokemon choosing can, and R
+-- to pick it, then the next it can make (a Z-Crystal holder may Terastallize instead), then none. Backing out of the
 -- move menu puts it back too. With Z-Power picked the menu shows the Z-Moves (and a doubles
 -- battle's target choice works on them): a status move as "Z-" and its name, a move with no Z-Move
 -- as "-", which A refuses.
@@ -14,6 +15,11 @@
 -- battle deck on (its overlay hides the game's move menu) the button stands over the deck's top
 -- left corner at window resolution instead, drawn from its battle widget (src/omni.lua), and its
 -- move cards show the Z-Moves (its move card provider, src/omni.lua, asks U.zCard).
+--
+-- On the field: a Terastallized Pokemon wears its type's pattern (a second pass of its picture,
+-- caught as Ui.draw draws it: U.catch), and the player's HP box the plugin's databox mark (Mega,
+-- Primal, Ultra Burst, the Tera Type) in its empty corner, drawn from src/type_badges.lua's box wrap
+-- (Healthbox.__ndxBoxMark).
 local U = {}
 
 U.BUTTON = { x = 2, y = 98, h = 15 }     -- in the game's 240 x 160, over the move menu
@@ -34,7 +40,7 @@ end
 -- the button's art for a change: its cell in the atlas (two halves: off, then on)
 local CURSOR = { mega = "cursor_mega", ultra = "cursor_ultra", z = "cursor_zmove", tera = "cursor_tera" }
 
--- whether the button shows now, and for what: kind, picked
+-- whether the button shows now, and for what: kind, picked, and for Terastallization the Tera Type
 function U.shown()
   local Ui, State, G = state.Ui, state.State, state.G
   local st = Ui and Ui._st
@@ -42,36 +48,57 @@ function U.shown()
   local b = activeBattler(Ui, State, st)
   if not b or b.side ~= "player" then return nil end
   local picked = G.selected(b)
-  if picked then return picked, true end
-  local kind = G.offer(st, b)
-  return kind, false
+  local kind, on = picked, true
+  if not picked then kind, on = G.offer(st, b), false end
+  if kind == "tera" then
+    local row = G.teraOf(b)
+    return kind, on, row and row.type
+  end
+  return kind, on
 end
 
--- the button's page and its half's quad (off / on), or nil
-local function buttonArt(kind, on)
+-- the Tera button's art: a row a type (Gen 3's order, Fairy, Stellar) under the unlit one
+U.TERA_ROWS = 21
+
+-- an atlas page (data/gimmick_fx.lua's), loaded once, or nil
+local function pageOf(n)
+  local page = state.pages[n]
+  if page == nil then
+    local fx = state.fx
+    page = fx and fx.pages[n] and state.image(fx.pages[n].file) or false
+    if page then page:setFilter("linear", "linear") end
+    state.pages[n] = page
+  end
+  return page or nil
+end
+
+-- the button's page and its half's quad (off / on; Terastallization: unlit / its type's), or nil
+local function buttonArt(kind, on, teraType)
   local fx = state.fx
   local name = CURSOR[kind]
   local c = name and fx and fx.cells and fx.cells[name]
   if not c then return end
-  local page = state.pages[c.page]
-  if page == nil then
-    page = state.image(fx.pages[c.page].file) or false
-    if page then page:setFilter("linear", "linear") end
-    state.pages[c.page] = page
-  end
+  local page = pageOf(c.page)
   if not page then return end
-  local half = c.h / 2
+  local half, y = c.h / 2, 0
+  if kind == "tera" then
+    half = c.h / U.TERA_ROWS
+    local row = on and state.G.TERA_ROW[teraType or ""]
+    y = row and (row + 1) * half or 0
+  elseif on then
+    y = half
+  end
   local q = state.quad
   if not q then
     q = love.graphics.newQuad(0, 0, 1, 1, page:getDimensions())
     state.quad = q
   end
-  q:setViewport(c.x, c.y + (on and half or 0), c.w, half, page:getDimensions())
+  q:setViewport(c.x, c.y + y, c.w, half, page:getDimensions())
   return page, q, c.w, half
 end
 
-local function drawButton(kind, on)
-  local page, q, _, half = buttonArt(kind, on)
+local function drawButton(kind, on, teraType)
+  local page, q, _, half = buttonArt(kind, on, teraType)
   if not page then return end
   local B = U.BUTTON
   local k = B.h / half
@@ -86,9 +113,9 @@ local omniAt = { x = 0, y = 0, w = 0, h = 0, frame = -9 }
 function U.omniDraw(layout)
   local deck = type(layout) == "table" and layout.deck
   if not (type(deck) == "table" and tonumber(deck.x) and tonumber(deck.y)) then return end
-  local okS, kind, on = pcall(U.shown)
+  local okS, kind, on, teraType = pcall(U.shown)
   if not (okS and kind) then return end
-  local page, q, w, half = buttonArt(kind, on)
+  local page, q, w, half = buttonArt(kind, on, teraType)
   if not page then return end
   local G = love.graphics
   local d = G.getDPIScale and G.getDPIScale() or 1
@@ -110,16 +137,209 @@ end
 local function omniLive() return (state.frame or 0) - omniAt.frame <= 2 end
 U.omniLive = omniLive
 
-U.drawButton = function(kind, on) return drawButton(kind, on) end
+U.drawButton = function(kind, on, teraType) return drawButton(kind, on, teraType) end
+
+-- ------------------------------------------------------------------ the Terastal look
+
+-- The type's pattern over a Terastallized Pokemon (the plugin's: 150 of 255 strong, scrolling right
+-- and trembling up and down), a second pass of its picture through PATTERN_SRC: the pattern's cell
+-- of the atlas, tiled, where the picture is opaque. K: cell texels to a battle pixel; SPEED: texels
+-- a second; JITTER: the most it trembles each STEP seconds. The uniforms are named as the battle's
+-- stat-change pattern's (origin, size, flip, maskTex: the picture's place in the battle's pixels),
+-- so WoobleView carries it onto its full-resolution battlers as it carries that one.
+U.PATTERN = { K = 0.8, SPEED = 10, JITTER = 1.7, STEP = 0.05, ALPHA = 150 / 255 }
+local PATTERN_SRC = [[
+extern Image maskTex;
+extern vec2 origin;
+extern vec2 size;
+extern float flip;
+extern vec4 cell;
+extern vec2 maskSize;
+extern vec2 scroll;
+extern float k;
+extern float eva;
+vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
+  float a = Texel(tex, tc).a;
+  if (a < 0.01) discard;
+  vec2 t = tc;
+  if (flip > 0.5) t.x = 1.0 - t.x;
+  vec2 pos = origin + t * size;
+  vec2 c = mod(pos * k + scroll, cell.zw);
+  c = clamp(c, vec2(0.5), cell.zw - vec2(0.5));
+  vec4 p = Texel(maskTex, (cell.xy + c) / maskSize);
+  return vec4(p.rgb, eva * a * p.a * color.a);
+}
+]]
+local pat = { tried = false, sh = nil, page = nil, cells = {}, o = { 0, 0 }, s = { 0, 0 }, sc = { 0, 0 },
+  cell = { 0, 0, 1, 1 }, ms = { 1, 1 }, jy = 0, jt = 0, now = 0,
+  -- (the picture Ui.sidePic handed out last, and its Tera Type or false: the draw after it is it)
+  img = nil, t = false, on = false, draws = 0 }
+U._pat = pat
+
+local function patternShader()
+  if not pat.tried then
+    pat.tried = true
+    local ok, sh = pcall(love.graphics.newShader, PATTERN_SRC)
+    pat.sh = ok and sh or nil
+    if not ok and state.log then state.log:warn("battle gimmicks: the Tera pattern's shader failed (%s)", tostring(sh)) end
+  end
+  return pat.sh
+end
+
+local function sendPattern(sh, flip, eva)
+  sh:send("maskTex", pat.page)
+  sh:send("maskSize", pat.ms)
+  sh:send("origin", pat.o)
+  sh:send("size", pat.s)
+  sh:send("flip", flip)
+  sh:send("cell", pat.cell)
+  sh:send("scroll", pat.sc)
+  sh:send("k", U.PATTERN.K)
+  sh:send("eva", eva)
+end
+
+-- the pattern over a picture just drawn by `draw` at (x, y), scaled (sx, sy) about (ox, oy)
+local function patternOver(draw, img, x, y, sx, sy, ox, oy, t)
+  local sh = patternShader()
+  local c = pat.cells[t]
+  if c == nil then
+    local cells = state.fx and state.fx.cells or {}
+    c = cells["pattern_" .. tostring(t)] or cells.pattern_PLAIN or false
+    pat.cells[t] = c
+  end
+  local page = c and pageOf(c.page)
+  if not (sh and page) then return end
+  if pat.page ~= page then
+    pat.page = page
+    pat.ms[1], pat.ms[2] = page:getDimensions()
+  end
+  local iw, ih = img:getDimensions()
+  local ax, ay = math.abs(sx), math.abs(sy)
+  pat.o[1] = sx >= 0 and (x - ox * sx) or (x + (iw - ox) * sx)
+  pat.o[2] = sy >= 0 and (y - oy * sy) or (y + (ih - oy) * sy)
+  pat.s[1], pat.s[2] = iw * ax, ih * ay
+  pat.cell[1], pat.cell[2], pat.cell[3], pat.cell[4] = c.x, c.y, c.w, c.h
+  -- (scrolling right: the pattern's texels further left each moment)
+  pat.sc[1] = (-pat.now * U.PATTERN.SPEED) % c.w
+  pat.sc[2] = pat.jy % c.h
+  local G = love.graphics
+  local r, g, b, a = G.getColor()
+  if not pcall(sendPattern, sh, sx < 0 and 1 or 0, U.PATTERN.ALPHA) then return end
+  pat.draws = pat.draws + 1
+  local sh0 = G.getShader()
+  G.setShader(sh)
+  G.setColor(1, 1, 1, a)
+  draw(img, x, y, 0, sx, sy, ox, oy)
+  G.setShader(sh0)
+  G.setColor(r, g, b, a)
+end
+
+-- love.graphics.draw while the battle draws (only while a Terastallized Pokemon is on the field):
+-- the draw of the picture Ui.sidePic just handed out for one gets the pattern over it
+local realDraw = nil
+local function catcher(img, x, y, rot, sx, sy, ox, oy, kx, ky)
+  realDraw(img, x, y, rot, sx, sy, ox, oy, kx, ky)
+  if pat.t and img == pat.img and type(x) == "number" then
+    local t = pat.t
+    pat.t, pat.img = false, nil
+    if (tonumber(rot) or 0) == 0 then
+      local nsx = tonumber(sx) or 1
+      pcall(patternOver, realDraw, img, x, tonumber(y) or 0, nsx, tonumber(sy) or nsx, tonumber(ox) or 0,
+        tonumber(oy) or 0, t)
+    end
+  end
+end
+
+-- the battler as drawn now (its held look until its line), and whether any on the field shows a Tera
+local function shows(b)
+  return type(b) == "table" and (state.G.heldOf(b) or b).__ndxTera or nil
+end
+local function teraShown(Ui, State, st)
+  if st.double then
+    for id = 0, 3 do
+      local okB, b = pcall(State.battler, st, id)
+      if okB and shows(b) then return true end
+    end
+    return false
+  end
+  return (shows(st.player) or shows(st.enemy)) and true or false
+end
+U.teraShown = teraShown
+
+-- ------------------------------------------------------------------ the HP box's mark
+
+-- The Deluxe Battle Kit's databox icon on the HP box (Mega, Primal, Ultra Burst, the Tera Type), in
+-- the box's empty corner under the name (the game's own boxes; another mod's are left alone):
+-- where, from the box's top left, and its size in game pixels.
+U.MARK = { player = { x = 16, y = 15, size = 12 }, enemy = { x = 12, y = 14, size = 10 } }
+local MARK_CELL = { mega = "icon_mega", ultra = "icon_ultra",
+  primal = { GROUDON = "icon_primal_GROUDON", KYOGRE = "icon_primal_KYOGRE" } }
+U.TERA_ICONS = 20
+
+function U.boxMark(b, side, x, y, game)
+  local G, fx = state.G, state.fx
+  local spot = U.MARK[side]
+  if not (game and G and fx and spot and type(b) == "table") then return end
+  local shown = G.heldOf(b) or b
+  local kind, what = G.markOf(shown)
+  if not kind then return end
+  local name = MARK_CELL[kind]
+  if type(name) == "table" then name = name[what] end
+  if kind == "tera" then name = "tera_types" end
+  local c = name and fx.cells[name]
+  local page = c and pageOf(c.page)
+  if not page then return end
+  local cy, h = c.y, c.h
+  if kind == "tera" then
+    local row = G.TERA_ROW[what]
+    if not row then return end
+    h = c.h / U.TERA_ICONS
+    cy = c.y + row * h
+  end
+  local q = state.markQuad
+  if not q then
+    q = love.graphics.newQuad(0, 0, 1, 1, page:getDimensions())
+    state.markQuad = q
+  end
+  q:setViewport(c.x, cy, c.w, h, page:getDimensions())
+  local k = spot.size / math.max(c.w, h)
+  local Gr = love.graphics
+  Gr.setColor(1, 1, 1, 1)
+  Gr.draw(page, q, x + spot.x + (spot.size - c.w * k) / 2, y + spot.y + (spot.size - h * k) / 2, 0, k, k)
+end
 
 -- OmniUI's move card for a slot (its deck, not the game's menu, shows the moves): the Z-Move's
 -- while Z-Power is picked, else nil
+-- (and Tera Blast's, once Terastallized: its Tera Type; one table a type, made once)
+local teraCards = {}
 function U.zCard(slot)
   local Ui, G = state.Ui, state.G
   local st = Ui and Ui._st
   local b = st and activeBattler(Ui, state.State, st)
-  if not (b and G and G.selected(b) == "z") then return nil end
-  return G.zCard(b, tonumber(slot))
+  if not (b and G) then return nil end
+  slot = tonumber(slot)
+  if G.selected(b) == "z" then return G.zCard(b, slot) end
+  local t = slot and U.teraBlastType(b.mon, slot) and b.__ndxTera
+  if not t then return nil end
+  local c = teraCards[t]
+  if not c then
+    c = { type = t }
+    teraCards[t] = c
+  end
+  return c
+end
+
+-- Tera Blast's type in the move menu once its Pokemon is Terastallized (not Stellar: no such type
+-- on the game's own screens): the type's id, or nil
+function U.teraBlastType(mon, slot)
+  local G = state.G
+  local tb = G and G._state.teraBlast
+  if not (tb and type(mon) == "table" and mon.moves and mon.moves[slot] == tb) then return nil end
+  local b = U.battlerOf(mon)
+  local t = b and b.__ndxTera
+  if not t or t == "STELLAR" then return nil end
+  local Types = G.E and G.E.Types
+  return Types and Types.ID and Types.ID[t] or nil
 end
 
 -- a tap or click to the game's 240 x 160: where WoobleView put the UI (its uiMap, window units; the
@@ -145,17 +365,18 @@ end
 local function buttonW(kind)
   local c = state.fx and state.fx.cells and state.fx.cells[CURSOR[kind] or ""]
   if not c then return 0 end
-  return c.w * U.BUTTON.h / (c.h / 2)
+  return c.w * U.BUTTON.h / (c.h / (kind == "tera" and U.TERA_ROWS or 2))
 end
 
--- pick the button (or put it back) for the Pokemon choosing: R or a tap
+-- R or a tap for the Pokemon choosing: the first change it can make, then the next (a Pokemon
+-- holding a Z-Crystal may Terastallize instead), then none
 function U.toggle()
   local Ui, G = state.Ui, state.G
   local st = Ui and Ui._st
   local b = st and activeBattler(Ui, state.State, st)
   local kind, picked = U.shown()
   if not (b and kind) then return false end
-  G.select(st, b, (not picked) and kind or nil)
+  G.select(st, b, G.nextOffer(st, b, picked and kind or nil))
   if state.Audio and state.Audio.playSe and state.Se and state.Se.SE_SELECT then pcall(state.Audio.playSe, state.Se.SE_SELECT) end
   return true
 end
@@ -179,6 +400,43 @@ function U.pointer(nxt, game, ev)
   return nxt(game, ev)
 end
 
+-- the battler on the field a Pokemon is, or nil
+function U.battlerOf(mon)
+  local Ui, State = state.Ui, state.State
+  local st = Ui and Ui._st
+  if not (st and mon) then return nil end
+  if st.double then
+    for id = 0, 3 do
+      local okB, b = pcall(State.battler, st, id)
+      if okB and type(b) == "table" and b.mon == mon then return b end
+    end
+    return nil
+  end
+  local p, e = st.player, st.enemy
+  if type(p) == "table" and p.mon == mon then return p end
+  if type(e) == "table" and e.mon == mon then return e end
+  return nil
+end
+
+-- the Tera Type a Pokemon on the field shows now (its battler as drawn: not before its line), or nil
+function U.teraOfMon(mon)
+  if not state.G then return nil end
+  return shows(U.battlerOf(mon))
+end
+
+-- love.graphics.draw caught (true) or given back (false); -> whether it is caught
+function U.catch(on)
+  local G = love.graphics
+  if on then
+    if G.draw == catcher then return true end
+    realDraw = G.draw
+    G.draw = catcher
+    return true
+  end
+  if G.draw == catcher and realDraw then G.draw = realDraw end
+  return false
+end
+
 function U.install(opts)
   local require = opts.require
   state.Ui = req(require, "src.core.game3.battle.ui")
@@ -187,6 +445,7 @@ function U.install(opts)
   state.Se = req(require, "src.core.game3.se_ids")
   state.Moves = req(require, "src.core.game3.battle.moves")
   state.G, state.fx, state.image = opts.gimmicks, opts.fx, opts.image
+  state.log = opts.log
   state.view = opts.view or function() return nil end
   state.Viewport = req(require, "src.render.GameViewport")
   state.Display = req(require, "src.core.game3.display")
@@ -264,7 +523,25 @@ function U.install(opts)
         s.labels = swapped
       end
     end
+    -- (the Tera pattern: love.graphics.draw caught while one shows)
+    local pt = u and u._pat
+    local catching = false
+    if pt and st and love and love.graphics then
+      local okT, any = pcall(u.teraShown, Ui, s.State, st)
+      if okT and any then
+        local now = love.timer and love.timer.getTime() or 0
+        pt.now = now
+        if now - pt.jt >= u.PATTERN.STEP then
+          pt.jt = now
+          pt.jy = pt.jy + (math.random() * 2 - 1) * u.PATTERN.JITTER
+        end
+        pt.on, pt.t, pt.img = true, false, nil
+        catching = u.catch(true)
+      end
+    end
     local ok, a, b2, c = pcall(draw, w, h, ...)
+    if catching then u.catch(false) end
+    if pt then pt.on, pt.t, pt.img = false, false, nil end
     if swapped then
       s.G.zSwapOut(b)
       s.labels = false
@@ -273,14 +550,54 @@ function U.install(opts)
     if u and love and love.graphics then
       local s = u._state
       s.frame = (s.frame or 0) + 1
-      local okS, kind, on = pcall(u.shown)
-      if okS and kind and not u.omniLive() then pcall(u.drawButton, kind, on) end
+      local okS, kind, on, teraType = pcall(u.shown)
+      if okS and kind and not u.omniLive() then pcall(u.drawButton, kind, on, teraType) end
       local slot = s.slot
       if slot then
         if okS and kind then pcall(slot.on, slot) elseif slot:held() then slot:off() end
       end
     end
     return a, b2, c
+  end
+
+  -- (the picture each Pokemon is drawn with: a Terastallized one's draw next gets the pattern)
+  if type(Ui.sidePic) == "function" then
+    local sidePic = Ui.sidePic
+    Ui.sidePic = function(back, ign, picSp, form, shiny, personality, mon, ...)
+      local entry = sidePic(back, ign, picSp, form, shiny, personality, mon, ...)
+      local u = hub.U
+      local pt = u and u._pat
+      if pt and pt.on then
+        pt.img, pt.t = nil, false
+        if mon and type(entry) == "table" and entry.image then
+          local t = u.teraOfMon(mon)
+          if t then pt.img, pt.t = entry.image, t end
+        end
+      end
+      return entry
+    end
+  end
+
+  -- (Tera Blast's type, once Terastallized)
+  if type(Ui.moveTypeOf) == "function" then
+    local moveTypeOf = Ui.moveTypeOf
+    Ui.moveTypeOf = function(mon, slot, def, ...)
+      local u = hub.U
+      if u and mon and slot then
+        local id = u.teraBlastType(mon, slot)
+        if id then return id end
+      end
+      return moveTypeOf(mon, slot, def, ...)
+    end
+  end
+
+  -- (the HP box's mark: src/type_badges.lua's Healthbox.draw wrap asks it after each box)
+  local Healthbox = req(require, "src.core.game3.battle.healthbox")
+  if Healthbox and not rawget(Healthbox, "__ndxBoxMark") then
+    rawset(Healthbox, "__ndxBoxMark", function(b, side, x, y, game)
+      local u = hub.U
+      if u then return u.boxMark(b, side, x, y, game) end
+    end)
   end
 
   local Help = req(require, "src.ui.game3.help_system")

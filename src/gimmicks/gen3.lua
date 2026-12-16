@@ -1,5 +1,5 @@
--- Mega Evolution, Primal Reversion, Ultra Burst and Z-Moves in a Gen 3 battle (FireRed, LeafGreen,
--- Ruby, Sapphire, Emerald). src/gimmicks/core.lua has the rules; this is the game's side.
+-- Mega Evolution, Primal Reversion, Ultra Burst, Z-Moves and Terastallization in a Gen 3 battle
+-- (FireRed, LeafGreen, Ruby, Sapphire, Emerald). src/gimmicks/core.lua has the rules; this is the game's side.
 --
 --   G.register(opts)  while mods load: the items (data/gimmicks.lua): the Mega Ring, the stones...
 --   G.install(opts)   on game.ready: the battle's seams, below
@@ -27,6 +27,20 @@
 --   Hit.run / Damage.calc       through Protect for a quarter, and its line
 --   Move Split's classes        the Z-Move strikes as its move's class, lent for the one use
 --
+-- Terastallization is an action of its own, as Mega Evolution. Its Tera Type is the Pokemon's
+-- saved one (mon.extra.national_dex_gen3.teraType, a Tera Shard's) or one of its own types picked
+-- by its personality (Core:teraType): nothing is written until a shard changes it. The battler
+-- takes the type (G.teraOn; Stellar keeps its own) and keeps it on the battle by party Pokemon
+-- (st.__ndxTera), for as long as the battle lasts; Ogerpon and Terapagos take their Terastal form
+-- through the form presenter. What is drawn (its types, the pattern, the HP box's mark) waits for
+-- its line: the presenter's held picture, a stand-in not yet Terastallized (G.heldOf). Then:
+--   Hit.run                     Tera Blast's type, class and Stellar power and drop; the 60 power
+--                               floor for a weak move of the Tera Type; a Stellar type's boost spent
+--   Damage.calc                 the STAB of Core.stab (2 on a Tera Type it had, Stellar's once a
+--                               type) over the game's own, Stellar Tera Blast on a Terastallized
+--                               foe (info.teraStab: src/abilities.lua's Adaptability leaves it be)
+--   State.makeBattler           back in after a switch: Terastallized still
+--
 -- Only the player's side, and never where the game's own rules must hold (a link battle, the
 -- Frontier and other facilities, the Safari, the tutorials). Once a battle each, a Pokemon never
 -- two in one turn (Core.ready).
@@ -36,7 +50,8 @@ local G = {}
 -- turn: Focus Punch's warning), told apart by the row's own mark (ndxGimmick)
 local MARK = 150                    -- Splash
 local ANIM = "NDX_GIMMICK:"         -- the general animation that plays it (":<n>")
-local state = { sel = {}, queue = {}, seq = 0, scripts = {}, zViews = setmetatable({}, { __mode = "k" }) }
+local state = { sel = {}, queue = {}, seq = 0, scripts = {}, zViews = setmetatable({}, { __mode = "k" }),
+  teraRows = setmetatable({}, { __mode = "k" }) }
 G._state = state
 G.MARK, G.ANIM = MARK, ANIM
 
@@ -268,6 +283,19 @@ end
 -- a move's facts for the core, { type = "FIRE", category, power }, read off the game's own row
 -- (no copy) and kept by move number until the next battle (the move menu asks every frame)
 local moveFacts, typeNames = {}, nil
+-- a type's name by its id ("FIRE"), or nil
+local function typeName(id)
+  if id == nil then return nil end
+  if not typeNames then
+    local Types = E.Types
+    if not (Types and Types.ID) then return nil end
+    typeNames = {}
+    for name, n in pairs(Types.ID) do typeNames[n] = name end
+  end
+  return typeNames[id]
+end
+G.typeName = typeName
+
 -- Move Split's hub (src/move_split.lua), or nil
 local function splitHub()
   local Types = E.Types
@@ -285,10 +313,6 @@ local function factsOf(move)
     moveFacts[n] = false
     return nil
   end
-  if not typeNames then
-    typeNames = {}
-    for name, id in pairs(Types.ID) do typeNames[id] = name end
-  end
   local power = tonumber(row.power) or 0
   local cat = "status"
   if power > 0 then
@@ -297,7 +321,7 @@ local function factsOf(move)
     if hub and hub.categoryOf then ok, c = pcall(hub.categoryOf, n, nil) end
     if ok and c then cat = c else cat = Types.isPhysical(row.type) and "physical" or "special" end
   end
-  f = { type = typeNames[row.type], category = cat, power = power }
+  f = { type = typeName(row.type), category = cat, power = power }
   moveFacts[n] = f
   return f
 end
@@ -451,6 +475,45 @@ function G.ownMove(b, slot)
   return mon and ownMoves(mon)[slot] or nil
 end
 
+-- ------------------------------------------------------------------ Terastallization: who, what
+
+-- the Tera Orb button's rows and the type icons: Gen 3's types by id, then Fairy and Stellar
+local TERA_ORDER = { "NORMAL", "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST", "STEEL",
+  "MYSTERY", "FIRE", "WATER", "GRASS", "ELECTRIC", "PSYCHIC", "ICE", "DRAGON", "DARK", "FAIRY", "STELLAR" }
+local TERA_ROW = {}
+for i, t in ipairs(TERA_ORDER) do TERA_ROW[t] = i - 1 end
+G.TERA_ROW = TERA_ROW
+
+-- the battle's own record of a party Pokemon (the battle works on copies)
+local function partyMon(b)
+  return b and (rawget(b, "_partyMon") or b.mon)
+end
+
+-- a battler's Tera: { type = "FIRE", form = "OGERPON_TERA" | nil } (its saved Tera Type, else its
+-- species', else one of its types by its personality: src/gimmicks/core.lua), kept a battler
+local function teraOf(b)
+  local mon = b and b.mon
+  if not (mon and state.core) then return nil end
+  local x = type(mon.extra) == "table" and mon.extra.national_dex_gen3
+  local saved = type(x) == "table" and x.teraType or nil
+  local c = state.teraRows[b]
+  if c and c.mon == mon and c.species == b.species and c.saved == saved then return c end
+  c = c or { own = {} }
+  state.teraRows[b] = c
+  c.mon, c.species, c.saved = mon, b.species, saved
+  local t1, t2 = b.type1, b.type2
+  local home = b.__ndxTeraOwn
+  if home then t1, t2 = home[1], home[2] end
+  local own = c.own
+  own[1], own[2] = typeName(t1), (t2 ~= t1) and typeName(t2) or nil
+  local okT, t = pcall(state.core.teraType, state.core, b, own, tonumber(mon.personality) or 0, saved)
+  c.type = okT and t or own[1] or "NORMAL"
+  local okF, form = pcall(state.core.teraForm, state.core, b)
+  c.form = okF and form or nil
+  return c
+end
+G.teraOf = teraOf
+
 -- a double battle: the partner picked it this turn already (one a side)
 local function partnerPicked(st, b, kind)
   if not st.double then return false end
@@ -477,6 +540,15 @@ function G.can(st, b, kind)
     local v = zView(b)
     if not (v and v.any) then return nil end
     return v
+  end
+  if kind == "tera" then
+    -- (a Pokemon a Mega Stone, Z-Crystal or orb changed does not; a Transform does, to its own)
+    if b.__ndxTera or b.__ndxGimmicked then return nil end
+    if not G.allowed(st) then return nil end
+    if not state.Core.ready(usesOf(st), "tera", ctxOf(st, b)) then return nil end
+    local row = teraOf(b)
+    if not (row and row.type) then return nil end
+    return row, (row.form and state.slotOf(row.form)) or b.species
   end
   if b.transformed or b.__ndxGimmicked then return nil end
   if not G.allowed(st) then return nil end
@@ -529,10 +601,19 @@ function G.select(st, b, kind)
   return state.sel[id]
 end
 -- the first change this battler can make, for the button
-local OFFERS = { "mega", "ultra", "z" }
+local OFFERS = { "mega", "ultra", "z", "tera" }
 function G.offer(st, b)
   for _, kind in ipairs(OFFERS) do
     if G.can(st, b, kind) then return kind end
+  end
+  return nil
+end
+-- what R picks after `kind` (nil: the first): the next this battler can, or nil (back to none)
+function G.nextOffer(st, b, kind)
+  local past = kind == nil
+  for _, k in ipairs(OFFERS) do
+    if past and G.can(st, b, k) then return k end
+    if k == kind then past = true end
   end
   return nil
 end
@@ -618,7 +699,68 @@ end
 -- ------------------------------------------------------------------ the changes
 
 -- the change itself, inside its action (or a switch-in): words, look, form
+-- Terastallization: the look, the form (Ogerpon's, Terapagos'), the Tera Type on the battler (Stellar
+-- keeps its own types), the line; remembered for the battle by party Pokemon
+-- the stand-in drawn for a battler while its old look is held (src/forms/battle_gen3.lua's), or nil
+local function heldOf(b)
+  local Anim = E.Anim
+  local present = Anim and rawget(Anim, "_present")
+  local p = type(present) == "table" and type(b) == "table" and rawget(present, b.id)
+  return p and p.shown or nil
+end
+G.heldOf = heldOf
+
+-- hold a battler's look (types and all) until its Tera line
+local function holdTera(b)
+  local Anim = E.Anim
+  if not (Anim and Anim.present and Anim.setShown) or Anim._headless or heldOf(b) then return end
+  pcall(Anim.setShown, b.id, setmetatable({ species = b.species, __ndxTera = false,
+    __ndxHeldTypes = { b.type1, b.type2 or false } }, { __index = b }))
+end
+
+local function teraChange(ad, st, b, row, slot)
+  local B = state.forms
+  local who = nameOf(ad, st, b)
+  local inplace = (state.look and state.look() or "cutin") == "inplace"
+  local t = row.type
+  if inplace then
+    ad:say(wrap(("%s is reacting to %s's %s!"):format(who, tostring(st.playerName or ""), itemName("TERA_ORB"))))
+    -- (the form effects' Tera, in the type's colour: src/forms/fx_gen3.lua)
+    local X = state.formFx
+    local n = X and X.queue and X.queue(b.id, { form = "TERA_" .. t, fx = { "tera", colour = "TYPE" } }, true, nil)
+    if n then pcall(ad.playAnim, ad, "general", X.name(n), b, b) end
+  else
+    local spec = sceneSpec(st, b, "tera", nil, slot)
+    spec.type = t
+    playLook(ad, b, { inplace = false, spec = spec })
+  end
+  -- (what is drawn stays as it was until the line: the form presenter's held picture, a stand-in
+  -- not yet Terastallized; the line's NDX_FORM mark lets the battler through, Tera look and all)
+  local line = wrap(("%s Terastallized into the %s-type!"):format(who, t))
+  local shown = slot and slot ~= b.species and B and B.show(ad, b, slot, line, { scope = "battle", cry = false })
+  if not shown then holdTera(b) end
+  local held = heldOf(b)
+  if held then rawset(held, "__ndxTera", false) end
+  G.teraOn(b, t)
+  st.__ndxTera = st.__ndxTera or setmetatable({}, { __mode = "k" })
+  st.__ndxTera[partyMon(b)] = t
+  if not shown then ad:say(line, "NDX_FORM:" .. tostring(b.id) .. ":") end
+  state.Core.use(usesOf(st), "tera", ctxOf(st, b))
+  if state.changed then pcall(state.changed, b, "tera", slot) end
+end
+
+-- the Tera Type on a battler: its own types kept aside (a Stellar Tera keeps them on)
+function G.teraOn(b, t)
+  if b.__ndxTera then return end
+  b.__ndxTeraOwn = { b.type1, b.type2, b.__ndxType3 }
+  b.__ndxTera = t
+  local Types = E.Types
+  local id = t ~= "STELLAR" and Types and Types.ID and Types.ID[t]
+  if id then b.type1, b.type2, b.__ndxType3 = id, id, nil end
+end
+
 local function change(ad, st, b, kind, row, slot)
+  if kind == "tera" then return teraChange(ad, st, b, row, slot) end
   local B = state.forms
   local who = nameOf(ad, st, b)
   local look = state.look and state.look() or "cutin"
@@ -653,6 +795,36 @@ local function change(ad, st, b, kind, row, slot)
   if state.changed then pcall(state.changed, b, kind, slot) end
 end
 G.change = change
+
+-- what a battler's HP box marks (the Deluxe Battle Kit's databox icon): "tera" and its Tera Type,
+-- "mega" / "ultra" / "primal" and the form (from its slot, so a switch back in keeps it), or nil
+local function markOf(b)
+  if type(b) ~= "table" then return nil end
+  if b.__ndxTera then return "tera", b.__ndxTera end
+  local kinds = state.formKinds
+  if not kinds then
+    kinds = {}
+    local data, slotOf = state.data or {}, state.slotOf
+    if slotOf then
+      for _, m in ipairs(data.megas or {}) do
+        local sl = m.form and slotOf(m.form)
+        if sl then kinds[sl] = { "mega", m.form } end
+      end
+      for _, p in ipairs(data.primals or {}) do
+        local sl = p.form and slotOf(p.form)
+        if sl then kinds[sl] = { "primal", p.base } end
+      end
+      local u = data.ultra
+      local sl = u and u.form and slotOf(u.form)
+      if sl then kinds[sl] = { "ultra", u.form } end
+    end
+    state.formKinds = kinds
+  end
+  local k = kinds[b.species]
+  if k then return k[1], k[2] end
+  return nil
+end
+G.markOf = markOf
 
 -- the rest of the turn's moves in order of Speed again (Generation VII: a Mega's new Speed counts
 -- the turn it changes)
@@ -876,6 +1048,126 @@ local function zHealIn(ad, st, b)
   ad:say(wrap(("The Z-Power healed %s!"):format(nameOf(ad, st, b))))
 end
 
+-- ------------------------------------------------------------------ Terastallization in the battle
+
+-- Gen 3's multi-hit move effects (no 60 power floor for them)
+local MULTI_HIT = { [29] = true, [44] = true, [77] = true, [104] = true, [154] = true }
+
+local function isTeraBlast(move, moveId)
+  local tb = state.teraBlast
+  if not tb then return false end
+  if tonumber(moveId) == tb then return true end
+  return type(move) == "table" and (tonumber(move.numId) == tb or move.id == "TERA_BLAST")
+end
+
+-- whether Stellar still boosts a type for this Pokemon (Terapagos: always)
+local function stellarFresh(st, b, t)
+  if state.terapagos and (b.species == state.terapagos[1] or b.species == state.terapagos[2]) then return true end
+  local spent = st and st.__ndxStellar and st.__ndxStellar[partyMon(b)]
+  return not (spent and spent[t])
+end
+
+-- a Terastallized Pokemon's move hit: Tera Blast's type, power and class; the 60 power floor; after
+-- it, Stellar's boost of that type spent and Stellar Tera Blast's cost
+local function teraHit(hitRun, M, ...)
+  local u, mv = M.user, M.move
+  local t = u.__ndxTera
+  local Types = E.Types
+  local teraId = t ~= "STELLAR" and Types.ID[t] or nil
+  local tb = isTeraBlast(mv, M.moveId)
+  local hub, idx, old, lent = nil, nil, nil, false
+  if tb and type(mv) == "table" then
+    mv.type = teraId or Types.ID.MYSTERY
+    if t == "STELLAR" then mv.power = 100 end
+    hub = splitHub()
+    if hub and hub.classes then
+      idx, old, lent = state.teraBlast, hub.classes[state.teraBlast], true
+      local mon = u.mon
+      local own = u.__ndxStat or mon
+      local atk = tonumber(own.attack or mon.attack) or 0
+      local spa = tonumber(own.spAtk or mon.spAtk or mon.spa) or 0
+      hub.classes[idx] = atk > spa and "p" or "s"
+    end
+  elseif teraId and type(mv) == "table" and tonumber(mv.type) == teraId then
+    local power = tonumber(mv.power) or 0
+    mv.power = state.Core.teraPower(power, t, t, { priority = tonumber(mv.priority) or 0,
+      multihit = MULTI_HIT[tonumber(mv.effect) or -1] or false, variable = power <= 1 })
+  end
+  local ok, r = pcall(hitRun, M, ...)
+  if lent then hub.classes[idx] = old end
+  if not ok then error(r, 0) end
+  if t == "STELLAR" and (M.hitsLanded or 0) > 0 and type(mv) == "table" then
+    local st = M.adapter and M.adapter._st
+    local tn = typeName(mv.type)
+    if st and tn then
+      st.__ndxStellar = st.__ndxStellar or setmetatable({}, { __mode = "k" })
+      local key = partyMon(u)
+      st.__ndxStellar[key] = st.__ndxStellar[key] or {}
+      st.__ndxStellar[key][tn] = true
+    end
+    if tb and E.Secondary then
+      pcall(E.Secondary.changeStat, M.adapter, u, "attack", -1, { user = true, certain = true })
+      pcall(E.Secondary.changeStat, M.adapter, u, "spAtk", -1, { user = true, certain = true })
+    end
+  end
+  return r
+end
+
+-- a Terastallized attacker's damage: the game's own STAB taken out (its types read as none for the
+-- one call), then Scarlet / Violet's (src/gimmicks/core.lua Core.stab); Stellar Tera Blast is super
+-- effective on a Terastallized target
+local stabScratch = { types = {} }
+local function teraCalc(calc, att, def, moveId, o, ...)
+  local Types = E.Types
+  local none = Types.ID.MYSTERY
+  local t1, t2, t3 = att.type1, att.type2, att.__ndxType3
+  att.type1, att.type2, att.__ndxType3 = none, none, nil
+  local ok, dmg, info = pcall(calc, att, def, moveId, o, ...)
+  att.type1, att.type2, att.__ndxType3 = t1, t2, t3
+  if not ok then error(dmg, 0) end
+  if not (type(dmg) == "number" and dmg > 0 and type(info) == "table") then return dmg, info end
+  if info.typeFlags and info.typeFlags.immune then return dmg, info end
+  local move = info.move
+  if type(move) == "table" and (move.id == "STRUGGLE" or tonumber(move.numId) == 165) then return dmg, info end
+  local mt = typeName(info.moveType)
+  if not mt then return dmg, info end
+  local t = att.__ndxTera
+  local own = att.__ndxTeraOwn or {}
+  local s = stabScratch
+  local list = s.types
+  for i = #list, 1, -1 do list[i] = nil end
+  for i = 1, 3 do
+    local n = typeName(own[i])
+    if n and n ~= "MYSTERY" then list[#list + 1] = n end
+  end
+  s.tera = t
+  local ad = E.Battle and E.Battle._adapter
+  local okA, ab = false, nil
+  if ad and ad.abilityOf then okA, ab = pcall(ad.abilityOf, ad, att) end
+  s.adaptability = t ~= "STELLAR" and okA and ab == "ADAPTABILITY" or false
+  s.stellarFresh = t == "STELLAR" and stellarFresh(ad and ad._st, att, mt) or false
+  local m = state.Core.stab(mt, s)
+  if m ~= 1 then
+    dmg = math.max(1, math.floor(dmg * m))
+    info.stab = m
+  end
+  -- (src/abilities.lua's Adaptability leaves a STAB of ours alone)
+  info.teraStab = true
+  if t == "STELLAR" and isTeraBlast(move, moveId) and type(def) == "table" and def.__ndxTera then
+    dmg = dmg * 2
+    if info.typeFlags then info.typeFlags.super = true end
+  end
+  return dmg, info
+end
+
+-- a battler made (sent out, or back in): its Tera of this battle back on
+local function teraEnter(b, o)
+  if type(b) ~= "table" or b.__ndxTera then return end
+  local st = type(o) == "table" and o.st or (E.Battle and E.Battle._st)
+  local t = type(st) == "table" and st.__ndxTera and st.__ndxTera[partyMon(b)]
+  if t then G.teraOn(b, t) end
+end
+
 -- ------------------------------------------------------------------ the look's animation
 
 local function script(entry)
@@ -935,6 +1227,12 @@ function G.install(opts)
   state.Core, state.forms, state.abilities = opts.Core, opts.forms, opts.abilities
   state.option, state.look, state.scene, state.slotOf = opts.option, opts.look, opts.scene, opts.slotOf
   state.moveIndex = opts.moveIndex
+  state.formFx = opts.formFx
+  state.data, state.formKinds = opts.data, nil
+  local tera = (opts.data or {}).tera or {}
+  state.teraBlast = opts.moveIndex and opts.moveIndex(tera.teraBlast or 851) or nil
+  state.terapagos = { opts.slotOf and opts.slotOf("TERAPAGOS_STELLAR") or false,
+    opts.slotOf and opts.slotOf("TERAPAGOS_TERASTAL") or false }
   state.zFull = {}
   for _, z in ipairs((opts.data or {}).zmoves or {}) do
     if z.id and z.full then state.zFull[z.id] = z.full end
@@ -1056,20 +1354,39 @@ function G.install(opts)
     local Hit = E.Hit
     if Hit and type(Hit.run) == "function" then
       local hitRun = Hit.run
+      local function teraRun(M, ...)
+        local u = M.user
+        if hub.teraHit and type(u) == "table" and u.__ndxTera then return hub.teraHit(hitRun, M, ...) end
+        return hitRun(M, ...)
+      end
       Hit.run = function(M, ...)
-        if not (hub.zHit and type(M) == "table" and M.__ndxZ) then return hitRun(M, ...) end
-        return hub.zHit(hitRun, M, ...)
+        if type(M) ~= "table" then return hitRun(M, ...) end
+        if hub.zHit and M.__ndxZ then return hub.zHit(teraRun, M, ...) end
+        return teraRun(M, ...)
       end
     end
     local Damage = E.Damage
     if Damage and type(Damage.calc) == "function" then
       local calc = Damage.calc
-      Damage.calc = function(att, def, moveId, o, ...)
+      local function quartered(att, def, moveId, o, ...)
         if not hub.quarter then return calc(att, def, moveId, o, ...) end
         local dmg, info = calc(att, def, moveId, o, ...)
         if type(dmg) == "number" and dmg > 0 then dmg = math.max(1, math.floor(dmg / 4)) end
         return dmg, info
       end
+      Damage.calc = function(att, def, moveId, o, ...)
+        if hub.teraCalc and type(att) == "table" and att.__ndxTera then
+          return hub.teraCalc(quartered, att, def, moveId, o, ...)
+        end
+        return quartered(att, def, moveId, o, ...)
+      end
+    end
+    local State = E.State
+    local make = State.makeBattler
+    State.makeBattler = function(mon, side, o, ...)
+      local b = make(mon, side, o, ...)
+      if hub.teraEnter then pcall(hub.teraEnter, b, o) end
+      return b
     end
     local tableScript = Anim.tableScript
     Anim.tableScript = function(kind, which, ...)
@@ -1160,6 +1477,7 @@ function G.install(opts)
   hub.action = gimmickAction
   hub.entered = primal
   hub.zResolve = zResolve
+  hub.teraHit, hub.teraCalc, hub.teraEnter = teraHit, teraCalc, teraEnter
   hub.zBegin = zBegin
   hub.healIn = function(ad, b)
     local st = ad._st or ad.st

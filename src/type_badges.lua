@@ -239,6 +239,15 @@ function TypeBadges.install(opts)
         state.warned = true
         opts.log:warn("type badge draw failed: %s", tostring(err))
       end
+      -- (a mark on the box itself, whatever the badges' option: Healthbox.__ndxBoxMark(battler,
+      -- side, x, y, gameShaped), src/gimmicks/gen3_ui.lua's Mega / Tera mark)
+      local mark = Healthbox.__ndxBoxMark
+      if mark then
+        local Shape = state.shape
+        local s = boxImg and Shape and Shape.of(boxImg)
+        local game = not s or Shape.likeGame(s, TypeBadges.EDGES[boxSide], boxSide)
+        pcall(mark, battler, boxSide, boxX, boxY, game and true or false, boxId)
+      end
       boxX = nil
     end
     return a, b
