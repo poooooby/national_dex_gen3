@@ -6,7 +6,8 @@
 --   B.show(battle, b, id, text, opts)   the battler becomes that form, queued as Transform's
 --        picture swap is (battle:actNext) with its line after it. opts.scope: "active" (default),
 --        "battle" (put back on when the Pokemon comes in again: battle.__ndxForms, by Pokemon,
---        on battle.battler_switched), "kept" (the Pokemon itself already is that species)
+--        on battle.battler_switched), "kept" (the Pokemon itself already is that species);
+--        opts.fx: the effect's rule (src/forms/fx.lua) instead of the form's own, false for none
 --   B.restore(battle, b, text)          back to what the battler came in as
 -- A kept form its status ends (Shaymin frozen) turns back when the turn ends: the party Pokemon
 -- IS the battle's, so the core's revert writes it, and the battler follows here.
@@ -45,10 +46,12 @@ local function insert(battle, row)
 end
 
 -- the change's effect (src/forms/fx.lua) for a battler going to form `id` (rule: the form's own,
--- else `back`, the rule of the form it leaves)
-local function effect(id, back)
+-- else `back`, the rule of the form it leaves; `own`: a rule the caller hands over, false: none)
+local function effect(id, back, own)
   local X, F = state.fx, state.forms and state.forms()
-  if not (X and F and X.inBattle()) then return nil end
+  if own == false or not (X and X.inBattle()) then return nil end
+  if type(own) == "table" then return X.spec(own, true) end
+  if not F then return nil end
   local rule = id and F.byId[id]
   if rule and not rule.toBase then return X.spec(rule, true) end
   return back and X.spec(back, false) or nil
@@ -184,7 +187,7 @@ function B.show(battle, b, id, text, opts)
       stats.hp = mon.stats.hp
       showHp(battle, b)
     end
-  end, text, b, text and effect(id, opts.back) or nil)
+  end, text, b, text and effect(id, opts.back, opts.fx) or nil)
   return true
 end
 

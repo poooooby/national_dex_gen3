@@ -8,7 +8,8 @@
 --        shown by a `transform` event (the screen swaps the picture when the event is read, its
 --        line with it). opts.scope: "active" (default), "battle" (put back on when it comes in
 --        again: battle.__ndxForms, on battle.battler_switched), "kept" (the Pokemon already is
---        that species: only the event)
+--        that species: only the event); opts.fx: the effect's rule (src/forms/fx.lua) instead of
+--        the form's own, false for none
 --   B.restore(battle, mon, text)         back to its own form now
 -- A kept form its status ends (Shaymin frozen) turns back as the status lands (Battle.applyStatus).
 local B = {}
@@ -77,12 +78,13 @@ end
 -- The change's event. With an effect (src/forms/fx_gb.lua), an event of ours goes in front of
 -- it carrying a move animation that is only a wait: the screen starts the effect with it, and
 -- changes the picture as it reads the `transform` event after.
-local function event(battle, mon, from, text, back)
+local function event(battle, mon, from, text, back, own)
   local X, F = state.fx, state.forms and state.forms()
-  if text and X and F and X.inBattle() then
+  if text and X and F and X.inBattle() and own ~= false then
     local rule = F.byId[mon.species]
     local spec
-    if rule and not rule.toBase then spec = X.spec(rule, true)
+    if type(own) == "table" then spec = X.spec(own, true)
+    elseif rule and not rule.toBase then spec = X.spec(rule, true)
     else
       back = back or F.byId[from]
       spec = back and X.spec(back, false) or nil
@@ -178,7 +180,7 @@ function B.show(battle, mon, id, text, opts)
       battle.__ndxForms[mon] = id
     end
   end
-  if opts.quiet ~= true then event(battle, mon, from, text) end
+  if opts.quiet ~= true then event(battle, mon, from, text, nil, opts.fx) end
   -- (the HP box climbs to the new HP, as a heal's does)
   if gain > 0 then
     emit(battle, { kind = "heal", side = battle:sideOf(mon), amount = gain, hp = mon.hp }, mon)

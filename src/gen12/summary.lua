@@ -8,14 +8,63 @@
 --         has four free rows (SummaryMenu.drawPanel wrapped once a process).
 -- Both show a line about the Pokemon's form when there is one (hub.note(mon, short), set by
 -- src/gen12/main.lua once the form changes are in): a form that ends by itself, a fused Pokemon.
+-- And its Tera Type (opts.tera(mon) -> a type name, nil while Terastallizing is off): TERA and
+-- the type's badge (src/gen12/type_badges.lua), Red beside SP.DEF, Gold beside IDNo.
 
 local Summary = {}
 
--- opts: { require, generation, core, data = fn() -> game data }
+-- opts: { require, generation, core, data = fn() -> game data, tera = fn(mon) -> type | nil,
+--   badges = src/gen12/type_badges.lua, glyphs = src/type_badges.lua }
 function Summary.install(opts)
   local require, gen, core = opts.require, opts.generation, opts.core
   local Font = require("src.render.Font")
   local Strings = require("src.core.Strings")
+  -- the Tera Type: worked out once a screen and Pokemon (a shard used since shows the next time the
+  -- screen opens); its badge made once a type (Stellar: the Tera jewel)
+  local teraScreen, teraMon, teraType = nil, nil, nil
+  local teraBadges = {}
+  local function teraOf(screen, mon)
+    if screen ~= teraScreen or mon ~= teraMon then
+      teraScreen, teraMon, teraType = screen, mon, nil
+      if opts.tera then
+        local ok, t = pcall(opts.tera, mon)
+        teraType = ok and type(t) == "string" and t or nil
+      end
+    end
+    return teraType
+  end
+  local function teraBadge(t)
+    local img = teraBadges[t]
+    if img == nil then
+      img = false
+      local B = opts.badges
+      if B and opts.glyphs and love and love.image and love.image.newImageData then
+        local id = B.idOf(t)
+        if id == nil then id = "tera" end
+        local ok, d = pcall(B.imageData, opts.glyphs, id)
+        if ok and d then
+          local okI, im = pcall(love.graphics.newImage, d)
+          if okI and im then im:setFilter("nearest", "nearest"); img = im end
+        end
+      end
+      teraBadges[t] = img
+    end
+    return img or nil
+  end
+  -- TERA at (x, y), the badge after it
+  local function drawTera(screen, mon, x, y)
+    local t = teraOf(screen, mon)
+    if not t then return end
+    local g = love.graphics
+    g.setColor(0, 0, 0, 1)
+    Font.draw(Strings("TERA"), x, y)
+    local img = teraBadge(t)
+    if img then
+      g.setColor(1, 1, 1, 1)
+      g.draw(img, x + 34, y - 1)
+      g.setColor(0, 0, 0, 1)
+    end
+  end
   -- the traits as exports.traitsOf reads them (src/gen12/traits_api.lua)
   local Tr = opts.traits
   local natureOf, genderOf = Tr.nature, Tr.gender
@@ -145,6 +194,7 @@ function Summary.install(opts)
         Font.draw(spdOf(spd), 72, 124)
       end
       if gender then Font.draw(gender == "F" and "♀" or "♂", 144, 72) end
+      drawTera(self, mon, 112, 124)
       -- (its form: "5 DAYS LEFT", "WITH RESHIRAM"; src/forms/core.lua F.noteText)
       local okN, note = pcall(noteOf, mon)
       if okN and note then Font.draw(note, 8, 136) end
@@ -183,6 +233,7 @@ function Summary.install(opts)
     Font.draw(first, 0, y + 8)
     if rest then Font.draw(rest, 8, y + 16) end
     if note then Font.draw(note, 0, 136) end
+    drawTera(self, mon, 32, 80)
   end
   return hub
 end

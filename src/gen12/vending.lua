@@ -1,9 +1,13 @@
 -- The vending machines on Gen 1 / Gen 2: the Gen 3 path's machines (data/vending.lua: EVO EXPRESS
 -- for the evolution items, HELD EXPRESS for held items, TM EXPRESS for the new TMs, TRAINER EXPRESS
--- for the newer Balls and training items; their pictures, bezels, tabs and badge gates) and its touch screen (src/vending_screen.lua, loaded as it is: everything it needs
--- from a game comes through its deps), in the Celadon / Goldenrod Dept. Stores:
---   Red / Blue / Yellow        EVO and HELD on Celadon 4F, TM and TRAINER on Celadon 2F
---   Gold / Silver / Crystal    EVO and HELD on Goldenrod 4F, TM and TRAINER on Goldenrod 5F
+-- for the newer Balls and training items, POWER EXPRESS for the Mega Stones, Z-Crystals and Tera
+-- Shards; their pictures, bezels, tabs and badge gates) and its touch screen (src/vending_screen.lua,
+-- loaded as it is: everything it needs from a game comes through its deps), in the Celadon /
+-- Goldenrod Dept. Stores:
+--   Red / Blue / Yellow        EVO and HELD on Celadon 4F, TM and TRAINER on Celadon 2F, POWER on
+--                              the roof beside its drink machines
+--   Gold / Silver / Crystal    EVO and HELD on Goldenrod 4F, TM and TRAINER on Goldenrod 5F, POWER
+--                              on 6F beside its drink machines
 -- (Vending.PLACES), where they replace the Marts' stock of those items (src/gen12/main.lua stops stocking them).
 --
 --   - the machines are runtime NPCs (mod.world:spawnNpc), placed once a run per map: on entering
@@ -30,6 +34,8 @@ Vending.PLACES = {
          [2] = { map = "GOLDENROD_DEPT_STORE_5F", x = 4, y = 1, store = "Goldenrod Dept. Store 5F" } },
   gear = { [1] = { map = "CELADON_MART_2F", x = 8, y = 2, store = "Celadon Dept. Store 2F" },
            [2] = { map = "GOLDENROD_DEPT_STORE_5F", x = 5, y = 1, store = "Goldenrod Dept. Store 5F" } },
+  power = { [1] = { map = "CELADON_MART_ROOF", x = 9, y = 1, store = "Celadon Dept. Store Rooftop" },
+            [2] = { map = "GOLDENROD_DEPT_STORE_6F", x = 12, y = 1, store = "Goldenrod Dept. Store 6F" } },
 }
 Vending.ANCHOR = { x = 8, y = 28 }       -- the 16 x 32 picture's foot row on its tile
 -- the screen's sounds, in each game's own
@@ -47,7 +53,7 @@ local function upper(s) return tostring(s):upper() end
 -- opts: { mod, generation, require, log, machines (data/vending.lua), screen (src/vending_screen.lua's
 -- factory), items (data/gen12/items.lua), itemId (fn slug -> this game's id), tms (data/tms.lua),
 -- moves (data/moves.lua: the newer moves' full names), gen3Items (data/items.lua), icons
--- (data/item_icons.lua), typeId (fn type name -> Gen 3 type id) }
+-- (data/item_icons.lua), typeId (fn type name -> Gen 3 type id), gimmicks (data/gimmicks.lua's items) }
 function Vending.new(opts)
   local mod, gen, require, log = opts.mod, opts.generation, opts.require, opts.log
   local V = { machines = {}, open = false }
@@ -90,6 +96,8 @@ function Vending.new(opts)
   for _, row in ipairs(opts.formItems or {}) do gen3[row.slug] = gen3[row.slug] or row end
   -- (the Balls and training items, data/training.lua)
   for _, row in ipairs(opts.training or {}) do gen3[row.slug] = gen3[row.slug] or row end
+  -- (the Mega Stones, Z-Crystals and Tera Shards, data/gimmicks.lua)
+  for _, row in ipairs(opts.gimmicks or {}) do gen3[row.slug] = gen3[row.slug] or row end
   local kindOf = {}
   for _, row in ipairs(opts.items or {}) do kindOf[row.slug] = row.kind end
 
@@ -212,7 +220,7 @@ function Vending.new(opts)
     return img
   end
   local STRIPS = { { rows = opts.held, file = "held_icons" }, { rows = opts.formItems, file = "forms", cells = 1000 },
-    { rows = opts.training, file = "training" } }
+    { rows = opts.training, file = "training" }, { rows = opts.gimmicks, file = "gimmicks" } }
   local stripOf = {}                     -- item id -> { quad, image } | false
   local atlas
   local function stripIcon(id)

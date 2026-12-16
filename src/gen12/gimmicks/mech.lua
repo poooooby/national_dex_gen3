@@ -55,7 +55,7 @@ return function(core, opts)
       local g = gim(A)
       if g and g.zThrough == t then
         g.zThrough = nil
-        A:say(A:text("%s couldn't fully\nprotect itself and\ngot hurt!", A:name(t)))
+        A:say(A:text("%s couldn't fully protect itself and got hurt!", A:name(t)))
       end
     end,
   })

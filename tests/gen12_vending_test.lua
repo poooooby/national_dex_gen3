@@ -25,7 +25,7 @@ for _, version in ipairs(H.versions()) do
   local run = H.load(version)
   local data = run.data
   local V = run.loader.exports.national_dex_gen3._vending
-  T.check(V and #V.machines == 4, version .. ": four machines")
+  T.check(V and #V.machines == 5, version .. ": five machines")
   if V then
     local where = {}
     for _, e in ipairs(V.machines) do where[e.m.id] = e.place.map end
@@ -33,11 +33,24 @@ for _, version in ipairs(H.versions()) do
     T.eq(where.tm, gen == 1 and "CELADON_MART_2F" or "GOLDENROD_DEPT_STORE_5F", version .. ": TM EXPRESS")
     T.eq(where.held, gen == 1 and "CELADON_MART_4F" or "GOLDENROD_DEPT_STORE_4F", version .. ": HELD EXPRESS")
     T.eq(where.gear, gen == 1 and "CELADON_MART_2F" or "GOLDENROD_DEPT_STORE_5F", version .. ": TRAINER EXPRESS")
-    local evo, tm, held, gear
+    T.eq(where.power, gen == 1 and "CELADON_MART_ROOF" or "GOLDENROD_DEPT_STORE_6F", version .. ": POWER EXPRESS")
+    local evo, tm, held, gear, power
     for _, e in ipairs(V.machines) do
       if e.m.id == "evo" then evo = e.m elseif e.m.id == "tm" then tm = e.m
-      elseif e.m.id == "held" then held = e.m elseif e.m.id == "gear" then gear = e.m end
+      elseif e.m.id == "held" then held = e.m elseif e.m.id == "gear" then gear = e.m
+      elseif e.m.id == "power" then power = e.m end
     end
+    local pcount, psaw, plabels = 0, {}, {}
+    for _, tab in ipairs(V.stock(power, data)) do
+      plabels[#plabels + 1] = tab.label .. " " .. #tab.entries
+      pcount = pcount + #tab.entries
+      for _, e in ipairs(tab.entries) do psaw[e.id] = e end
+    end
+    T.eq(pcount, 147, version .. ": POWER EXPRESS sells the stones, orbs, crystals and shards (" .. table.concat(plabels, ", ") .. ")")
+    T.check(psaw.CHARIZARDITE_X and psaw.FIRIUM_Z and psaw.FIRE_SHARD and not psaw.MEGA_RING,
+      version .. ": ... and no key item")
+    T.check(psaw.CHARIZARDITE_X and psaw.CHARIZARDITE_X.badges == 2 and psaw.RED_ORB and psaw.RED_ORB.badges == 8,
+      version .. ": ... behind Gym Badges")
     local gcount, gsaw = 0, {}
     for _, tab in ipairs(V.stock(gear, data)) do
       gcount = gcount + #tab.entries

@@ -5,12 +5,14 @@
 --   Bt = Battle.new(opts)  opts: { mod, generation, require, Core, data = data/gimmicks.lua,
 --                                  G = src/gen12/gimmicks/main.lua's, forms = fn -> FormBattle,
 --                                  mech = fn -> { core, adapter, deps }, option = fn(key) -> bool,
---                                  moveId = fn(National) -> move id, look = fn(A, b, kind, row) |
---                                  nil (the cut-in, src/gen12/gimmicks/ui.lua), log }
+--                                  moveId = fn(National) -> move id, look = fn(A, b, kind, info)
+--                                  -> the form presenter's effect rule | false | nil
+--                                  (src/gen12/gimmicks/look.lua), log }
 --   Bt.install()           the seams (once a run: hubs on the engine's modules)
 --   Bt.offers(battle)      what the player's battler can do this turn: { kind = true }
 --   Bt.pending(battle)     the one picked in the move menu (nil: none)
 --   Bt.toggle(battle, slot) the next one on offer for that move slot, then none
+--   Bt.shown(battle)       what the move menu shows: kind, picked (once a turn: no garbage a frame)
 --   Bt.zFor(battle, slot)  the Z-Move that slot becomes, or nil
 --   Bt.markOf(battle, b)   "mega" | "ultra" | "primal" | "tera", and the Tera Type
 --
@@ -145,8 +147,25 @@ function Battle.new(opts)
       if past and can(battle, A, b, k, k == "z" and slot or nil) then nextKind = k break end
       if k == g.pending then past = true end
     end
-    g.pending = nextKind
+    g.pending, g.shownTurn = nextKind, nil
     return nextKind
+  end
+  -- what the move menu shows (asked every frame: worked out once a turn) -> kind, picked
+  function Bt.shown(battle)
+    if not battle or isLink(battle) then return nil end
+    local g = Bt.gim(battle)
+    if g.pending then return g.pending, true end
+    local A = adapter(battle)
+    local b = A and playerOf(battle)
+    if not b then return nil end
+    local turn = A:turn()
+    if g.shownTurn ~= turn or g.shownFor ~= b then
+      g.shownTurn, g.shownFor, g.shownKind = turn, b, false
+      for _, k in ipairs(OFFERS) do
+        if can(battle, A, b, k) then g.shownKind = k break end
+      end
+    end
+    return g.shownKind or nil, false
   end
   function Bt.zFor(battle, slot)
     local A = adapter(battle)
@@ -169,17 +188,24 @@ function Battle.new(opts)
   -- ---------------------------------------------------------------- the changes
   -- the form presenter's show, its rows queued in turn order (Red queues only while its rows
   -- play: the turn's are about to)
-  local function show(battle, b, id, text)
+  local function show(battle, b, id, text, fx)
     local FB = opts.forms and opts.forms()
     if not FB then return false end
     local was = battle.phase
     if gen == 1 then battle.phase = "messages" end
-    local ok, r = pcall(FB.show, battle, gen == 1 and b or monOf(b), id, text, { scope = "battle" })
+    local ok, r = pcall(FB.show, battle, gen == 1 and b or monOf(b), id, text, { scope = "battle", fx = fx })
     if gen == 1 then battle.phase = was end
     return ok and r
   end
-  local function look(A, b, kind, row)
-    if opts.look then pcall(opts.look, A, b, kind, row) end
+  -- the change's look (cut-in or in place): -> the effect the form presenter plays, false, nil
+  local function look(A, b, kind, info)
+    if not opts.look then return nil end
+    local ok, fx = pcall(opts.look, A, b, kind, info)
+    if not ok then
+      if opts.log then opts.log:warn("battle gimmick look: %s", tostring(fx)) end
+      return nil
+    end
+    return fx
   end
 
   local function teraTypes(A, b, t)
@@ -193,23 +219,23 @@ function Battle.new(opts)
     local g = Bt.gim(battle)
     if kind == "tera" then
       local t = G.teraTypeOf(mon) or "NORMAL"
-      A:say(A:text("%s is reacting to\n%s's %s!", who, trainer, itemName("TERA_ORB")))
-      look(A, b, "tera", { type = t })
+      A:say(A:text("%s is reacting to %s's %s!", who, trainer, itemName("TERA_ORB")))
+      local form = core:teraForm(mon)
+      local fx = look(A, b, "tera", { type = t, form = form, item = "TERA_ORB" })
       g.own[mon] = A:types(b)
       g.tera[mon] = t
-      local form = core:teraForm(mon)
-      local line = A:text("%s Terastallized\ninto the %s-type!", who, t)
-      if form then show(battle, b, form, line) else A:say(line) end
+      local line = A:text("%s Terastallized into the %s-type!", who, t)
+      if form then show(battle, b, form, line, fx) else A:say(line) end
       teraTypes(A, b, t)
     elseif kind == "z" then
       local id, info = slotMove(A, b, slot)
       local z = id and core:zMove(mon, id, info)
       if not z then return false end
-      A:say(A:text("%s surrounded\nitself with its\nZ-Power!", who))
-      look(A, b, "z", z)
-      if z.status then
-        Bt.zStatus(A, b, z, who)
-      else
+      A:say(A:text("%s surrounded itself with its Z-Power!", who))
+      look(A, b, "z", { type = z.type, item = z.crystal, zmove = not z.status and z.id or nil })
+      if z.status then Bt.zStatus(A, b, z, who) end
+      A:say(A:text("%s unleashed its full force Z-Move!", who))
+      if not z.status then
         local zid = opts.moveId and opts.moveId(z.num) or z.id
         g.z = { mon = mon, base = id, zid = zid, power = z.power, entry = select(3, slotMove(A, b, slot)) }
       end
@@ -218,22 +244,22 @@ function Battle.new(opts)
       if not row then return false end
       if kind == "mega" then
         if row.message == "wish" then
-          A:say(A:text("%s's fervent wish\nhas reached %s!", trainer, who))
+          A:say(A:text("%s's fervent wish has reached %s!", trainer, who))
         else
-          A:say(A:text("%s's %s\nis reacting to %s's\n%s!", who, itemName(row.stone), trainer, itemName("MEGA_RING")))
+          A:say(A:text("%s's %s is reacting to %s's %s!", who, itemName(row.stone), trainer, itemName("MEGA_RING")))
         end
       else
-        A:say(A:text("Bright light is about\nto burst out of\n%s!", who))
+        A:say(A:text("Bright light is about to burst out of %s!", who))
       end
-      look(A, b, kind, row)
+      local fx = look(A, b, kind, { form = row.form, item = row.stone or row.item })
       local text
       if kind == "mega" then
         local suffix = tostring(row.form):match("_MEGA_([A-Z])$")
-        text = A:text("%s has Mega\nEvolved into MEGA\n%s%s!", who, speciesName(battle, row.base), suffix and (" " .. suffix) or "")
+        text = A:text("%s has Mega Evolved into MEGA %s%s!", who, speciesName(battle, row.base), suffix and (" " .. suffix) or "")
       else
-        text = A:text("%s regained its\ntrue power through\nUltra Burst!", who)
+        text = A:text("%s regained its true power through Ultra Burst!", who)
       end
-      show(battle, b, row.form, text)
+      show(battle, b, row.form, text, fx)
     end
     g.done[mon] = kind
     Core.use(g.uses, kind, ctxOf(battle, A, b))
@@ -258,17 +284,17 @@ function Battle.new(opts)
       local hp, max = A:hp(b), A:maxHp(b)
       if hp < max then
         A:heal(b, max - hp)
-        A:say(A:text("%s restored its\nHP using its\nZ-Power!", who))
+        A:say(A:text("%s restored its HP using its Z-Power!", who))
       end
     elseif effect == "crit2" then
       A:vol(b).zCrit = true
-      A:say(A:text("%s boosted its\ncritical-hit ratio\nusing its Z-Power!", who))
+      A:say(A:text("%s boosted its critical-hit ratio using its Z-Power!", who))
     elseif effect == "clearnegativeboost" then
       local any = false
       for _, s in pairs(Z_STATS) do
         if (A:stage(b, s) or 0) < 0 then A:setStage(b, s, 0); any = true end
       end
-      if any then A:say(A:text("%s returned its\ndecreased stats to\nnormal using its\nZ-Power!", who)) end
+      if any then A:say(A:text("%s returned its decreased stats to normal using its Z-Power!", who)) end
     elseif effect == "healreplacement" then
       Bt.gim(A.battle).zHeal = true
     end
@@ -320,15 +346,15 @@ function Battle.new(opts)
       g.zHeal = nil
       if A:hp(b) > 0 and A:hp(b) < A:maxHp(b) then
         A:heal(b, A:maxHp(b) - A:hp(b))
-        A:say(A:text("The Z-Power healed\n%s!", A:name(b)))
+        A:say(A:text("The Z-Power healed %s!", A:name(b)))
       end
     end
     if not opt(Core.OPTION.primal) or g.done[mon] then return end
     local row = core:primal(mon)
     if not row then return end
     g.done[mon] = "primal"
-    look(A, b, "primal", row)
-    show(battle, b, row.form, A:text("%s's Primal\nReversion! It\nreverted to its\nprimal form!", A:name(b)))
+    local fx = look(A, b, "primal", { form = row.form, item = row.orb, primal = row.base })
+    show(battle, b, row.form, A:text("%s's Primal Reversion! It reverted to its primal form!", A:name(b)), fx)
   end
 
   -- ---------------------------------------------------------------- the seams

@@ -68,8 +68,22 @@ function Badges.ids(types, out)
   return out
 end
 
+-- A battler's power-up (opts.mark): Mega Evolved, Ultra Burst, Primal (Groudon's omega, Kyogre's
+-- alpha), Terastallized (its jewel; the badges show the Tera Type). Under the type badges, the
+-- same 10 x 10 tile; drawn whether or not the type badges are on.
+Badges.MARKS = {
+  mega = { "C060E0", { "..###...", ".#...##.", "#..##..#", "#.#.#..#", "#..#.#.#", "#..##..#", ".##...#.", "...###.." } },
+  ultra = { "D8B018", { "...##...", ".#.##.#.", "..####..", "########", "########", "..####..", ".#.##.#.", "...##..." } },
+  primal_red = { "D04020", { "..####..", ".#....#.", "#......#", "#......#", "#......#", ".#....#.", "..#..#..", "###..###" } },
+  primal_blue = { "3070E0", { "........", "..##...#", ".#..#.#.", "#....#..", "#....#..", ".#..#.#.", "..##...#", "........" } },
+  tera = { "4AA8D8", { "..####..", ".#.##.#.", "########", "#..##..#", ".#.##.#.", "..#..#..", "...##...", "........" } },
+}
+
 function Badges.imageData(G, typeId)
-  local color, glyph = G.COLORS[typeId], G.GLYPHS[typeId]
+  local color, glyph
+  local mark = type(typeId) == "string" and Badges.MARKS[typeId]
+  if mark then color, glyph = mark[1], mark[2]
+  else color, glyph = G.COLORS[typeId], G.GLYPHS[typeId] end
   if not (color and glyph) then return nil end
   local r = tonumber(color:sub(1, 2), 16) / 255
   local g = tonumber(color:sub(3, 4), 16) / 255
@@ -95,7 +109,9 @@ function Badges.imageData(G, typeId)
 end
 
 -- opts: { require, generation, glyphs (src/type_badges.lua), enabled = fn() -> bool, data, log,
---   shape = src/box_shape.lua, front = src/gen12/front.lua (both optional) }
+--   shape = src/box_shape.lua, front = src/gen12/front.lua (both optional),
+--   mark = fn(battle, battler) -> a Badges.MARKS key | nil (optional: Red's battle state and
+--   battler, Gold's engine battle and Pokemon) }
 -- Returns the state (state.overlay: Red's hook body), or nil. Gold's wraps are made once per
 -- process (games switch in-process) and ask the last install's state; `data` is that game's
 -- data, so a later game without this mod draws none.
@@ -103,7 +119,7 @@ function Badges.install(opts)
   local require, gen = opts.require, opts.generation
   local G = opts.glyphs
   local state = { enabled = opts.enabled or function() return true end, log = opts.log,
-    data = opts.data, shape = opts.shape }
+    data = opts.data, shape = opts.shape, mark = opts.mark }
   local images = {}
 
   local function badge(t)
@@ -134,10 +150,18 @@ function Badges.install(opts)
     local ok, v = pcall(state.enabled)
     return not ok or v ~= false
   end
-  -- side: a mod's box for that side may have been drawn just now (Shape.seen); the badges go by it
+  -- side: a mod's box for that side may have been drawn just now (Shape.seen); the badges go by it.
+  -- The types while the badges are on, then the battler's mark (state.mark) under them.
   local idList = {}
-  local function drawRow(types, spot, side)
-    local ids = Badges.ids(types, idList)
+  local function markOf(battle, battler)
+    if not state.mark then return nil end
+    local ok, m = pcall(state.mark, battle, battler)
+    return ok and Badges.MARKS[m] and m or nil
+  end
+  local function drawRow(types, spot, side, mark)
+    local ids = idList
+    if on() then ids = Badges.ids(types, idList) else for i = #idList, 1, -1 do idList[i] = nil end end
+    if mark then ids[#ids + 1] = mark end
     if #ids == 0 then return end
     local x, y = spot.x, spot.y
     local Shape = state.shape
@@ -194,16 +218,16 @@ function Badges.install(opts)
         -- AnimationShakeEnemyHUD nudges the foe's box sideways; its badges go with it
         local shake = not wide and b.fx and b.fx.hudShakeX or 0
         if shake ~= 0 then love.graphics.push(); love.graphics.translate(shake, 0) end
-        local ok, err = pcall(drawRow, typesOf(b.enemy), spots.enemy, boxed and "enemy" or nil)
+        local ok, err = pcall(drawRow, typesOf(b.enemy), spots.enemy, boxed and "enemy" or nil, markOf(b, b.enemy))
         if shake ~= 0 then love.graphics.pop() end
         if not ok then error(err, 0) end
       end
       if playerShown(b) or (boxed and b.player and modBox("player")) then
-        drawRow(typesOf(b.player), spots.player, boxed and "player" or nil)
+        drawRow(typesOf(b.player), spots.player, boxed and "player" or nil, markOf(b, b.player))
       end
     end
     local function ours(b)
-      if type(b) ~= "table" or b.blankForAskName or b.blackoutBlank or not on() then return false end
+      if type(b) ~= "table" or b.blankForAskName or b.blackoutBlank or not (on() or state.mark) then return false end
       return not (state.data and b.data and b.data ~= state.data)
     end
 
@@ -289,7 +313,7 @@ function Badges.install(opts)
     return mon.types
   end
   local function after(self, side)
-    if not on() then return end
+    if not (on() or state.mark) then return end
     local data = self.data or (self.game and self.game.data)
     if state.data and data and data ~= state.data then return end
     local shown
@@ -297,7 +321,7 @@ function Badges.install(opts)
     if not (shown and self:statusHUDVisible() and not self:hudCleared(side)) then return end
     local mon = self:activeMon(side)
     if type(mon) ~= "table" then return end
-    drawRow(typesOf(self, mon), Badges.CLASSIC[side], side)
+    drawRow(typesOf(self, mon), Badges.CLASSIC[side], side, markOf(self.battle, mon))
   end
   local hub = GS.__ndxBadges
   if not hub then

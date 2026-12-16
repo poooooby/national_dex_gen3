@@ -104,6 +104,38 @@ Options.ROWS = {
     description = "Give the original moves today's power, accuracy and PP: Tackle 40 power and 100% accuracy, Leech Life 80, Surf 90, Recover 5 PP. Their types and effects stay the game's. A Pokemon's PP fits the new limit after its next heal. Link battles keep the game's numbers.",
   },
   {
+    key = "megas",
+    label = "Mega Evolution",
+    type = "toggle",
+    default = true,
+    description = "Let your Pokemon Mega Evolve in battle: give one its Mega Stone, carry the Mega Ring and press START in the move menu. Once a battle. Groudon and Kyogre holding the Red Orb or Blue Orb return to their Primal forms as they come in. Link battles keep the game's rules.",
+  },
+  {
+    key = "z_moves",
+    label = "Z-Moves",
+    type = "toggle",
+    default = true,
+    description = "Let your Pokemon unleash a Z-Move: give one a Z-Crystal, carry the Z-Ring and press START in the move menu. Once a battle. Necrozma's Ultra Burst too. Link battles keep the game's rules.",
+  },
+  {
+    key = "terastal",
+    label = "Terastallize",
+    type = "toggle",
+    default = true,
+    description = "Let your Pokemon Terastallize: carry the Tera Orb and press START in the move menu. Once a battle. Fifty Tera Shards of a type change a Pokemon's Tera Type. Link battles keep the game's rules.",
+  },
+  {
+    key = "gimmick_look",
+    label = "Power-Up Look",
+    type = "choice",
+    default = "cutin",
+    choices = {
+      { "Cut-in", "cutin" },
+      { "In place", "inplace" },
+    },
+    description = "How Mega Evolution, Primal Reversion, Ultra Burst, Z-Moves and Terastallizing look. Cut-in shows a scene of its own over the battle, your trainer and the Pokemon on a stage (A or B skips it). In place plays the change on the battlefield.",
+  },
+  {
     key = "move_split",
     label = "Move Split",
     type = "toggle",

@@ -189,9 +189,17 @@ return function(mod, loadSibling)
           local okZ, errZ = pcall(ShinyRed.install, { mod = mod, require = require, overlay = overlay(0) })
           if not okZ then mod.log:warn("the shiny sparkle is off: %s", tostring(errZ)) end
         end
+        -- (the Tera Type and its badge: src/gen12/gimmicks/, src/gen12/type_badges.lua)
+        local SumBadges = loadSibling(mod, "src/gen12/type_badges.lua")
         local okY, errY = pcall(Summary.install, { require = require, generation = generation, core = core,
           traits = moveState.traits,
-          shiny = ShinyRed and function(mon) return ShinyRed.isShiny(require, mon) end or nil })
+          shiny = ShinyRed and function(mon) return ShinyRed.isShiny(require, mon) end or nil,
+          tera = function(mon)
+            local G = mod.exports._gimmicks12
+            if not (G and shown("terastal")) or type(mon) ~= "table" or mon.isEgg then return nil end
+            return G.teraTypeOf(mon)
+          end,
+          badges = SumBadges, glyphs = SumBadges and loadSibling(mod, "src/type_badges.lua") or nil })
         if not okY then mod.log:warn("summary additions are off: %s", tostring(errY)) end
       end
       mod.log:info("move mechanics: %d moves run on them, %d without one yet (stand-ins)", fx.registered,
@@ -776,11 +784,42 @@ return function(mod, loadSibling)
         local G = GMain.new({ mod = mod, generation = generation, require = require, Core = GCore, data = gData,
           log = mod.log, game = theGame, national = nationalOf, formBase = formBase })
         G.register()
+        -- how a change looks (option gimmick_look): the cut-in scenes over the window, else the form
+        -- effects on the battler (src/gen12/gimmicks/look.lua)
+        local lookCache = nil
+        mod.events:on("mod.options_changed", function(ev)
+          if type(ev) == "table" and ev.mod == mod.id then lookCache = nil end
+        end)
+        local function lookOption()
+          if lookCache == nil then
+            local okL, v = pcall(options.get, options, "gimmick_look")
+            lookCache = okL and v == "inplace" and "inplace" or "cutin"
+          end
+          return lookCache
+        end
+        local GLook = loadSibling(mod, "src/gen12/gimmicks/look.lua")
+        local GScene = HookSlot and loadSibling(mod, "src/gimmicks/scene.lua") or nil
+        local look = GLook and GLook.new({ mod = mod, generation = generation, require = require,
+          Scene = GScene, Scenes = GScene and loadSibling(mod, "src/gimmicks/scenes.lua") or nil,
+          Timeline = GScene and loadSibling(mod, "src/gimmicks/timeline.lua") or nil, Slot = HookSlot,
+          fx = readData("data/gimmick_fx.lua"), data = gData, formsFx = function() return mod.exports._formsFx end,
+          Ess = loadSibling(mod, "src/ess_core.lua"), KEY = GCore.KEY, look = lookOption, game = theGame,
+          log = mod.log }) or nil
+        if look then
+          local okL, errL = pcall(look.install)
+          if not okL then mod.log:warn("the battle gimmicks' scenes are off: %s", tostring(errL)) end
+        end
         local Bt = GBattle.new({ mod = mod, generation = generation, require = require, Core = GCore, data = gData,
           G = G, forms = function() return mod.exports._formsBattle end,
-          mech = function() return mod.exports._mech end, option = shown, moveId = directMove, log = mod.log })
+          mech = function() return mod.exports._mech end, option = shown, moveId = directMove, log = mod.log,
+          look = look and look.play or nil })
         Bt.install()
         G.battle = Bt
+        local GUi = loadSibling(mod, "src/gen12/gimmicks/ui.lua")
+        if GUi then
+          local okU, errU = pcall(GUi.install, { generation = generation, require = require, battle = Bt })
+          if not okU then mod.log:warn("the battle gimmicks' move menu is off: %s", tostring(errU)) end
+        end
         local Charms = loadSibling(mod, "src/charms.lua")
         local rows, optionOf = {}, {}
         for kind, key in pairs(GCore.KEY) do optionOf[key] = optionOf[key] or GCore.OPTION[kind] end
@@ -798,6 +837,7 @@ return function(mod, loadSibling)
           keys.watch()
           G.keys = keys
         end
+        G.look = look
         mod.exports._gimmicks12 = G
         mod.log:info("battle gimmicks: %d items", #G.items)
       end)
@@ -815,6 +855,7 @@ return function(mod, loadSibling)
         gen3Items = loadSibling(mod, "data/items.lua"), icons = loadSibling(mod, "data/item_icons.lua"),
         formItems = formState and formData.items or nil,
         training = trainingState and trainingData.items or nil,
+        gimmicks = mod.exports._gimmicks12 and (readData("data/gimmicks.lua") or {}).items or nil,
         typeId = BadgeIds and BadgeIds.idOf, hookSlot = HookSlot })
       V.registerSprites()
       V.install()
@@ -834,9 +875,22 @@ return function(mod, loadSibling)
   -- (Red's overlay draws: outside a box mod's own, at priority 0, so its boxes are drawn first)
   local OVERLAY_PRIORITY = 1
   if Badges and Glyphs then
+    -- a battler's power-up mark under its badges (src/gen12/gimmicks/battle.lua's markOf)
+    local function gimmickMark(battle, b)
+      local G = mod.exports._gimmicks12
+      local Bt = G and G.battle
+      if not (Bt and battle and b) then return nil end
+      local kind = Bt.markOf(battle, b)
+      if kind == "primal" then
+        local id = generation == 1 and (b.__ndxFormId or (b.mon and b.mon.species)) or b.species
+        return tostring(id):find("KYOGRE", 1, true) and "primal_blue" or "primal_red"
+      end
+      return kind
+    end
     local function badgeOpts(data)
       return { require = require, generation = generation, glyphs = Glyphs, data = data,
-        enabled = function() return shown("type_badges") end, log = mod.log, shape = BoxShape, front = Front }
+        enabled = function() return shown("type_badges") end, log = mod.log, shape = BoxShape, front = Front,
+        mark = gimmickMark }
     end
     if generation == 1 then
       local badges = Badges.install(badgeOpts(nil))
