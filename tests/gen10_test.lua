@@ -99,11 +99,11 @@ sameCry(1301, 722, "Browt plays Rowlet's cry")
 sameCry(1306, 836, "Baronguard plays Boltund's cry")
 sameCry(1309, 818, "Shengong plays Inteleon's cry")
 
--- the forms keep their slots below 1301
+-- the forms keep clear of 1301-1309: the first range below, the battle-only one (Megas...) above
 local forms = dofile("mods/national_dex_gen3/data/species/forms.lua")
-local top = 0
-for _, f in ipairs(forms) do top = math.max(top, f.slot) end
-T.check(top < 1301, "every form slot is below the Generation X starters (" .. top .. ")")
+local clash
+for _, f in ipairs(forms) do if f.slot >= 1301 and f.slot <= 1309 then clash = f.id end end
+T.check(clash == nil, "no form slot among the Generation X starters (" .. tostring(clash) .. ")")
 
 run.release()
 T.finish("national_dex_gen3 Generation X starters (" .. GAME .. ")")

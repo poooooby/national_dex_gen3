@@ -130,7 +130,7 @@ def main() -> None:
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=a.workers) as ex:
         pokes = dict(ex.map(species, range(1, BS.LAST_DEX + 1)))
-        forms = dict(ex.map(lambda f: (f[0], api.get(f"/pokemon/{f[3]}")), form_list.FORMS))
+        forms = dict(ex.map(lambda f: (f[0], api.get(f"/pokemon/{f[3]}")), form_list.ALL_FORMS))
 
     def learners(pokemon) -> set[int]:
         out = set()

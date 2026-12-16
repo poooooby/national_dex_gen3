@@ -224,3 +224,7 @@ tests/drivers/type_hints_probe.lua
 tests/drivers/gen12_type_hints_probe.lua
 tests/drivers/rules_probe.lua
 tests/drivers/gen12_rules_probe.lua
+tools/build_gimmicks.py
+tools/build_gimmick_fx.py
+tests/gimmicks_data_test.lua
+tests/gimmicks_core_test.lua

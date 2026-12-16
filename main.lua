@@ -449,10 +449,15 @@ return function(mod)
     local okN, PokemonG3 = pcall(require, "src.core.game3.pokemon")
     local isRegistered = {}
     for _, r in ipairs(registered) do isRegistered[r.id] = true end
+    local slotOf = {}
+    for _, r in ipairs(registered) do slotOf[r.id] = r.slot or r.index end
     for _, f in ipairs(registeredForms) do
       if okN and not isRegistered[f.baseSpecies] then
         local base = PokemonG3.speciesFromName and PokemonG3.speciesFromName(f.baseSpecies)
         if base then cryAliases[f.slot] = base end
+      elseif slotOf[f.baseSpecies] then
+        -- a form of ours with no cry in the pack (the Megas): its base's
+        cryAliases[f.slot] = slotOf[f.baseSpecies]
       end
     end
   end

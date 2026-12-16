@@ -50,7 +50,7 @@ def form_slugs(form_id: str, base: str, form: str, variety: str) -> list[str]:
 def main() -> None:
     api = API(HERE / ".cache")
     rows, missing = {}, []
-    for form_id, base, form, variety in form_list.FORMS:
+    for form_id, base, form, variety in form_list.ALL_FORMS:
         key = form_id.lower().replace("_", "-")
         found = None
         for slug in form_slugs(form_id, base, form, variety):

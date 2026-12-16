@@ -11,7 +11,8 @@ Each row: (id, base species id, form name, PokéAPI variety slug).
     anything else keyed to national_dex links up with no mapping.
   * the dex number a player sees is the base species' (baseDex).
 
-Left out on purpose: Megas and Gigantamax (no Gen 3 battle support), cosmetic
+Megas, the Primals, Ultra Necrozma and the Terastal forms are LATE_FORMS (below), in a second
+range past the Generation X starters. Left out on purpose: Gigantamax (Max Raids), cosmetic
 and in-battle forms (totems, Minior colours, Cramorant, Aegislash Blade,
 Darmanitan Zen, Palafin Hero, ...), Arceus/Silvally type forms, and gender
 forms (Meowstic/Basculegion/Indeedee/Oinkologne Female), which are the same
@@ -434,3 +435,143 @@ BATTLE_ONLY = {"AEGISLASH_BLADE", "WISHIWASHI_SCHOOL", "MINIOR_RED", "PALAFIN_HE
 assert len(FORMS) == 128 + 34 + 5 + 13 + 2 + 6 + 9 + 1 + 1, len(FORMS)
 assert len({f[0] for f in FORMS}) == len(FORMS), "duplicate form id"
 assert FIRST_FORM_SLOT + len(FORMS) - 1 < SLOT_CAP
+
+# ------------------------------------------------------------------------------- late forms
+# The battle-gimmick forms (2026-12-16, branch battle-gimmicks): Mega Evolution, Primal Reversion,
+# Ultra Burst and Terastallization. Slots 1090..1299 are full (SLOT_CAP) and 1301..1309 are the
+# Generation X starters (tools/gen10.py), so these sit at FIRST_LATE_SLOT + index. APPEND-ONLY like
+# FORMS: a slot is in player saves (a battle-only form never is, but keep the rule).
+# Ids follow the sprite pack's map (dbk_data.lua). Every one is BATTLE_ONLY.
+FIRST_LATE_SLOT = 1310
+LATE_SLOT_CAP = 1600
+
+LATE_FORMS = [
+    # Mega Evolution: X / Y and ORAS, Legends Z-A and Mega Dimension (National Dex order)
+    ("VENUSAUR_MEGA", "VENUSAUR", "MEGA", "venusaur-mega"),
+    ("CHARIZARD_MEGA_X", "CHARIZARD", "MEGA_X", "charizard-mega-x"),
+    ("CHARIZARD_MEGA_Y", "CHARIZARD", "MEGA_Y", "charizard-mega-y"),
+    ("BLASTOISE_MEGA", "BLASTOISE", "MEGA", "blastoise-mega"),
+    ("BEEDRILL_MEGA", "BEEDRILL", "MEGA", "beedrill-mega"),
+    ("PIDGEOT_MEGA", "PIDGEOT", "MEGA", "pidgeot-mega"),
+    ("RAICHU_MEGA_X", "RAICHU", "MEGA_X", "raichu-mega-x"),
+    ("RAICHU_MEGA_Y", "RAICHU", "MEGA_Y", "raichu-mega-y"),
+    ("CLEFABLE_MEGA", "CLEFABLE", "MEGA", "clefable-mega"),
+    ("ALAKAZAM_MEGA", "ALAKAZAM", "MEGA", "alakazam-mega"),
+    ("VICTREEBEL_MEGA", "VICTREEBEL", "MEGA", "victreebel-mega"),
+    ("SLOWBRO_MEGA", "SLOWBRO", "MEGA", "slowbro-mega"),
+    ("GENGAR_MEGA", "GENGAR", "MEGA", "gengar-mega"),
+    ("KANGASKHAN_MEGA", "KANGASKHAN", "MEGA", "kangaskhan-mega"),
+    ("STARMIE_MEGA", "STARMIE", "MEGA", "starmie-mega"),
+    ("PINSIR_MEGA", "PINSIR", "MEGA", "pinsir-mega"),
+    ("GYARADOS_MEGA", "GYARADOS", "MEGA", "gyarados-mega"),
+    ("AERODACTYL_MEGA", "AERODACTYL", "MEGA", "aerodactyl-mega"),
+    ("DRAGONITE_MEGA", "DRAGONITE", "MEGA", "dragonite-mega"),
+    ("MEWTWO_MEGA_X", "MEWTWO", "MEGA_X", "mewtwo-mega-x"),
+    ("MEWTWO_MEGA_Y", "MEWTWO", "MEGA_Y", "mewtwo-mega-y"),
+    ("MEGANIUM_MEGA", "MEGANIUM", "MEGA", "meganium-mega"),
+    ("FERALIGATR_MEGA", "FERALIGATR", "MEGA", "feraligatr-mega"),
+    ("AMPHAROS_MEGA", "AMPHAROS", "MEGA", "ampharos-mega"),
+    ("STEELIX_MEGA", "STEELIX", "MEGA", "steelix-mega"),
+    ("SCIZOR_MEGA", "SCIZOR", "MEGA", "scizor-mega"),
+    ("HERACROSS_MEGA", "HERACROSS", "MEGA", "heracross-mega"),
+    ("SKARMORY_MEGA", "SKARMORY", "MEGA", "skarmory-mega"),
+    ("HOUNDOOM_MEGA", "HOUNDOOM", "MEGA", "houndoom-mega"),
+    ("TYRANITAR_MEGA", "TYRANITAR", "MEGA", "tyranitar-mega"),
+    ("SCEPTILE_MEGA", "SCEPTILE", "MEGA", "sceptile-mega"),
+    ("BLAZIKEN_MEGA", "BLAZIKEN", "MEGA", "blaziken-mega"),
+    ("SWAMPERT_MEGA", "SWAMPERT", "MEGA", "swampert-mega"),
+    ("GARDEVOIR_MEGA", "GARDEVOIR", "MEGA", "gardevoir-mega"),
+    ("SABLEYE_MEGA", "SABLEYE", "MEGA", "sableye-mega"),
+    ("MAWILE_MEGA", "MAWILE", "MEGA", "mawile-mega"),
+    ("AGGRON_MEGA", "AGGRON", "MEGA", "aggron-mega"),
+    ("MEDICHAM_MEGA", "MEDICHAM", "MEGA", "medicham-mega"),
+    ("MANECTRIC_MEGA", "MANECTRIC", "MEGA", "manectric-mega"),
+    ("SHARPEDO_MEGA", "SHARPEDO", "MEGA", "sharpedo-mega"),
+    ("CAMERUPT_MEGA", "CAMERUPT", "MEGA", "camerupt-mega"),
+    ("ALTARIA_MEGA", "ALTARIA", "MEGA", "altaria-mega"),
+    ("BANETTE_MEGA", "BANETTE", "MEGA", "banette-mega"),
+    ("CHIMECHO_MEGA", "CHIMECHO", "MEGA", "chimecho-mega"),
+    ("ABSOL_MEGA", "ABSOL", "MEGA", "absol-mega"),
+    ("ABSOL_MEGA_Z", "ABSOL", "MEGA_Z", "absol-mega-z"),
+    ("GLALIE_MEGA", "GLALIE", "MEGA", "glalie-mega"),
+    ("SALAMENCE_MEGA", "SALAMENCE", "MEGA", "salamence-mega"),
+    ("METAGROSS_MEGA", "METAGROSS", "MEGA", "metagross-mega"),
+    ("LATIAS_MEGA", "LATIAS", "MEGA", "latias-mega"),
+    ("LATIOS_MEGA", "LATIOS", "MEGA", "latios-mega"),
+    ("RAYQUAZA_MEGA", "RAYQUAZA", "MEGA", "rayquaza-mega"),
+    ("STARAPTOR_MEGA", "STARAPTOR", "MEGA", "staraptor-mega"),
+    ("LOPUNNY_MEGA", "LOPUNNY", "MEGA", "lopunny-mega"),
+    ("GARCHOMP_MEGA", "GARCHOMP", "MEGA", "garchomp-mega"),
+    ("GARCHOMP_MEGA_Z", "GARCHOMP", "MEGA_Z", "garchomp-mega-z"),
+    ("LUCARIO_MEGA", "LUCARIO", "MEGA", "lucario-mega"),
+    ("LUCARIO_MEGA_Z", "LUCARIO", "MEGA_Z", "lucario-mega-z"),
+    ("ABOMASNOW_MEGA", "ABOMASNOW", "MEGA", "abomasnow-mega"),
+    ("GALLADE_MEGA", "GALLADE", "MEGA", "gallade-mega"),
+    ("FROSLASS_MEGA", "FROSLASS", "MEGA", "froslass-mega"),
+    ("HEATRAN_MEGA", "HEATRAN", "MEGA", "heatran-mega"),
+    ("DARKRAI_MEGA", "DARKRAI", "MEGA", "darkrai-mega"),
+    ("EMBOAR_MEGA", "EMBOAR", "MEGA", "emboar-mega"),
+    ("EXCADRILL_MEGA", "EXCADRILL", "MEGA", "excadrill-mega"),
+    ("AUDINO_MEGA", "AUDINO", "MEGA", "audino-mega"),
+    ("SCOLIPEDE_MEGA", "SCOLIPEDE", "MEGA", "scolipede-mega"),
+    ("SCRAFTY_MEGA", "SCRAFTY", "MEGA", "scrafty-mega"),
+    ("EELEKTROSS_MEGA", "EELEKTROSS", "MEGA", "eelektross-mega"),
+    ("CHANDELURE_MEGA", "CHANDELURE", "MEGA", "chandelure-mega"),
+    ("GOLURK_MEGA", "GOLURK", "MEGA", "golurk-mega"),
+    ("CHESNAUGHT_MEGA", "CHESNAUGHT", "MEGA", "chesnaught-mega"),
+    ("DELPHOX_MEGA", "DELPHOX", "MEGA", "delphox-mega"),
+    ("GRENINJA_MEGA", "GRENINJA", "MEGA", "greninja-mega"),
+    ("PYROAR_MEGA", "PYROAR", "MEGA", "pyroar-mega"),
+    ("FLOETTE_MEGA", "FLOETTE", "MEGA", "floette-mega"),
+    ("MEOWSTIC_FEMALE_MEGA", "MEOWSTIC", "FEMALE_MEGA", "meowstic-female-mega"),
+    ("MEOWSTIC_MALE_MEGA", "MEOWSTIC", "MALE_MEGA", "meowstic-male-mega"),
+    ("MALAMAR_MEGA", "MALAMAR", "MEGA", "malamar-mega"),
+    ("BARBARACLE_MEGA", "BARBARACLE", "MEGA", "barbaracle-mega"),
+    ("DRAGALGE_MEGA", "DRAGALGE", "MEGA", "dragalge-mega"),
+    ("HAWLUCHA_MEGA", "HAWLUCHA", "MEGA", "hawlucha-mega"),
+    ("ZYGARDE_MEGA", "ZYGARDE", "MEGA", "zygarde-mega"),
+    ("DIANCIE_MEGA", "DIANCIE", "MEGA", "diancie-mega"),
+    ("CRABOMINABLE_MEGA", "CRABOMINABLE", "MEGA", "crabominable-mega"),
+    ("GOLISOPOD_MEGA", "GOLISOPOD", "MEGA", "golisopod-mega"),
+    ("DRAMPA_MEGA", "DRAMPA", "MEGA", "drampa-mega"),
+    ("MAGEARNA_MEGA", "MAGEARNA", "MEGA", "magearna-mega"),
+    ("MAGEARNA_ORIGINAL_MEGA", "MAGEARNA", "ORIGINAL_MEGA", "magearna-original-mega"),
+    ("ZERAORA_MEGA", "ZERAORA", "MEGA", "zeraora-mega"),
+    ("FALINKS_MEGA", "FALINKS", "MEGA", "falinks-mega"),
+    ("SCOVILLAIN_MEGA", "SCOVILLAIN", "MEGA", "scovillain-mega"),
+    ("GLIMMORA_MEGA", "GLIMMORA", "MEGA", "glimmora-mega"),
+    ("TATSUGIRI_CURLY_MEGA", "TATSUGIRI", "CURLY_MEGA", "tatsugiri-curly-mega"),
+    ("TATSUGIRI_DROOPY_MEGA", "TATSUGIRI", "DROOPY_MEGA", "tatsugiri-droopy-mega"),
+    ("TATSUGIRI_STRETCHY_MEGA", "TATSUGIRI", "STRETCHY_MEGA", "tatsugiri-stretchy-mega"),
+    ("BAXCALIBUR_MEGA", "BAXCALIBUR", "MEGA", "baxcalibur-mega"),
+    # Primal Reversion (the Red Orb and the Blue Orb)
+    ("KYOGRE_PRIMAL", "KYOGRE", "PRIMAL", "kyogre-primal"),
+    ("GROUDON_PRIMAL", "GROUDON", "PRIMAL", "groudon-primal"),
+    # Ultra Burst (Ultranecrozium Z, from Dusk Mane or Dawn Wings Necrozma)
+    ("NECROZMA_ULTRA", "NECROZMA", "ULTRA", "necrozma-ultra"),
+    # Terastallization: Terapagos's Stellar Form, Ogerpon's four Terastal masks (PokeAPI has no
+    # variety for these four: the mask's own, with Embody Aspect, FORM_ABILITIES)
+    ("TERAPAGOS_STELLAR", "TERAPAGOS", "STELLAR", "terapagos-stellar"),
+    ("OGERPON_TERA", "OGERPON", "TERA", "ogerpon"),
+    ("OGERPON_WELLSPRING_MASK_TERA", "OGERPON", "WELLSPRING_MASK_TERA", "ogerpon-wellspring-mask"),
+    ("OGERPON_HEARTHFLAME_MASK_TERA", "OGERPON", "HEARTHFLAME_MASK_TERA", "ogerpon-hearthflame-mask"),
+    ("OGERPON_CORNERSTONE_MASK_TERA", "OGERPON", "CORNERSTONE_MASK_TERA", "ogerpon-cornerstone-mask"),
+]
+# A form's abilities when its variety is borrowed (PokeAPI slugs, in slot order).
+FORM_ABILITIES = {fid: ["embody-aspect"] for fid in ("OGERPON_TERA", "OGERPON_WELLSPRING_MASK_TERA",
+                                                     "OGERPON_HEARTHFLAME_MASK_TERA",
+                                                     "OGERPON_CORNERSTONE_MASK_TERA")}
+BATTLE_ONLY |= {f[0] for f in LATE_FORMS}
+
+assert len(LATE_FORMS) == 97 + 2 + 1 + 5, len(LATE_FORMS)
+assert FIRST_LATE_SLOT + len(LATE_FORMS) - 1 < LATE_SLOT_CAP
+# Every form, in slot order, and each one's slot: what the builders walk.
+ALL_FORMS = FORMS + LATE_FORMS
+assert len({f[0] for f in ALL_FORMS}) == len(ALL_FORMS), "duplicate form id"
+
+
+def slot_of(index: int) -> int:
+    """The engine slot of ALL_FORMS[index]."""
+    if index < len(FORMS):
+        return FIRST_FORM_SLOT + index
+    return FIRST_LATE_SLOT + (index - len(FORMS))

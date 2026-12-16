@@ -251,6 +251,24 @@ CLOSEST: dict[str, tuple[int, str]] = {
     "minds-eye": (KEEN_EYE, "ignores evasion / accuracy drops"),
     "power-construct": (PRESSURE, "legendary form change"),
     "battle-bond": (PRESSURE, "form change after a knockout"),
+    # added with the Megas, Primals, Ultra Necrozma and the Terastal forms (form_list LATE_FORMS)
+    "multiscale": (INNER_FOCUS, "Dragonite's own; damage cut at full HP"),
+    "aerilate": (HUSTLE, "type-changing boost"),
+    "parental-bond": (HUSTLE, "hits harder"),
+    "primordial-sea": (DRIZZLE, "rain on entry"),
+    "desolate-land": (DROUGHT, "sun on entry"),
+    "delta-stream": (AIR_LOCK, "weather on entry; legendary"),
+    "neuroforce": (PRESSURE, "legendary; super-effective boost"),
+    "embody-aspect": (INTIMIDATE, "stat effect on entry"),
+    "teraform-zero": (AIR_LOCK, "clears the weather"),
+    "piercing-drill": (HUSTLE, "contact boost"),
+    "dragonize": (HUSTLE, "type-changing boost"),
+    "mega-sol": (DROUGHT, "acts as in sun"),
+    "spicy-spray": (FLAME_BODY, "burns attackers"),
+    "eelevate": (LEVITATE, "floats"),
+    "fire-mane": (BLAZE, "fire boost"),
+    "aura-guard": (MARVEL_SCALE, "physical defense"),
+    "special-order": (INTIMIDATE, "stat effect on entry"),
 }
 
 

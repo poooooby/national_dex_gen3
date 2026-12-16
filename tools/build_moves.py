@@ -742,7 +742,7 @@ def used_moves(api: bs.API) -> dict[int, int]:
         for dex in range(bs.FIRST_DEX, bs.LAST_DEX + 1):
             sp = api.get(f"/pokemon-species/{dex}")
             yield api.get(next(v for v in sp["varieties"] if v["is_default"])["pokemon"]["url"])
-        for fid, base, _form, slug in form_list.FORMS:
+        for fid, base, _form, slug in form_list.ALL_FORMS:
             try:
                 yield api.get(f"/pokemon/{slug}")
             except Exception:

@@ -75,8 +75,9 @@ local function loadPack(mod, load)
 end
 
 -- Installs over Audio.playCry. Safe to repeat. Returns true when wrapped.
--- aliases: { [form slot] = cart species slot } for forms of the cart's own species, which
--- have no cry in the pack and play their base's through the original function.
+-- aliases: { [form slot] = base slot } for forms with no cry of their own: a form of the cart's own
+-- species plays its base's through the original function, a form of ours (a Mega) its base's from
+-- the pack.
 function CryArt.install(mod, load, aliases)
   aliases = aliases or {}
   local ok, Audio = pcall(require, "src.core.game3.audio")
@@ -89,6 +90,7 @@ function CryArt.install(mod, load, aliases)
   local orig = Audio.playCry
   Audio.playCry = function(species, mode, pan)
     local slot = tonumber(species)
+    if slot and not pack.has(slot) and aliases[slot] and pack.has(aliases[slot]) then slot = aliases[slot] end
     if slot and pack.has(slot) then
       local sd = pack.sound(slot)
       if sd and love and love.audio then

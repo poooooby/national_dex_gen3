@@ -257,6 +257,23 @@ IMPLEMENTED: dict[str, tuple[str, str]] = {
     "tera-shift": ("TERA SHIFT", "Becomes TERASTAL FORM."),
     "tera-shell": ("TERA SHELL", "Full HP: hits do less."),
     "toxic-boost": ("TOXIC BOOST", "Poisoned: physical moves up"),
+    # Megas, Primals, Ultra Necrozma, the Terastal forms (2026-12-16)
+    "aerilate": ("AERILATE", "NORMAL moves become FLYING."),
+    "parental-bond": ("PARENTALBOND", "Attacks hit twice."),
+    "primordial-sea": ("PRIMORDL SEA", "Heavy rain: no FIRE moves."),
+    "desolate-land": ("DESOLATELAND", "Harsh sun: no WATER moves."),
+    "delta-stream": ("DELTA STREAM", "Winds shield FLYING types."),
+    "neuroforce": ("NEUROFORCE", "Boosts super-effective hits"),
+    "embody-aspect": ("EMBODYASPECT", "Mask raises a stat on TERA."),
+    "teraform-zero": ("TERAFORMZERO", "Clears weather and terrain."),
+    "piercing-drill": ("PIERCE DRILL", "Drills through PROTECT."),
+    "dragonize": ("DRAGONIZE", "NORMAL moves become DRAGON."),
+    "mega-sol": ("MEGA SOL", "Its moves act as if sunny."),
+    "spicy-spray": ("SPICY SPRAY", "Burns foes that hit it."),
+    "eelevate": ("EELEVATE", "Floats; KOs raise best stat"),
+    "fire-mane": ("FIRE MANE", "Powers up FIRE moves."),
+    "aura-guard": ("AURA GUARD", "Halves contact damage."),
+    "special-order": ("SPECIALORDER", "Ups SP. ATK on entry."),
 }
 
 
@@ -485,6 +502,22 @@ DETAILS: dict[str, str] = {
     "tera-shift": "On entering battle Terapagos turns into its Terastal Form in a burst of crystal (HP 95, ATTACK 95, DEFENSE 110, SP. ATK 105, SP. DEF 110, SPEED 85), whose ability is Tera Shell. It stays in that form until the battle ends, even if it switches out.",
     "tera-shell": "Terastal Terapagos' ability: while its HP is full, every damaging hit on it is not very effective (half damage at most).",
     "toxic-boost": "While it is poisoned, its physical moves get 1.5x power. Gen 3 sorts moves by type: Normal, Fighting, Flying, Poison, Ground, Rock, Bug, Ghost and Steel moves are physical.",
+    "aerilate": "Its Normal moves become Flying moves with 1.2x power.",
+    "parental-bond": "Its single-target attacks hit twice: the second hit has 1/4 of the power. Moves that already hit more than once, and moves that charge or need a turn to recharge, hit once.",
+    "primordial-sea": "On entering battle it brings heavy rain, which lasts until it leaves: Fire moves fail, and only Desolate Land or Delta Stream can change the weather.",
+    "desolate-land": "On entering battle it brings extremely harsh sunlight, which lasts until it leaves: Water moves fail, and only Primordial Sea or Delta Stream can change the weather.",
+    "delta-stream": "On entering battle it brings strong winds, which last until it leaves: moves that would be super effective on a Flying type hit it normally, and only Primordial Sea or Desolate Land can change the weather.",
+    "neuroforce": "Its super-effective moves do 1.25x damage.",
+    "embody-aspect": "When Ogerpon Terastallizes its mask shines and raises one stat by a stage: SPEED with no mask (Teal), SP. DEF with the Wellspring Mask, ATTACK with the Hearthflame Mask, DEFENSE with the Cornerstone Mask.",
+    "teraform-zero": "When Terapagos becomes its Stellar Form it ends the weather and any terrain.",
+    "piercing-drill": "Its contact moves hit a Pokemon that protected itself for 1/4 of the damage; their other effects still happen.",
+    "dragonize": "Its Normal moves become Dragon moves with 1.2x power.",
+    "mega-sol": "Its moves work as they would in harsh sunlight, whatever the weather: Fire moves 1.5x, Water moves halved, Solar Beam with no charging turn, Weather Ball a Fire move, Synthesis and the like restoring 2/3.",
+    "spicy-spray": "When a move damages it, the attacker is burned (unless it can't be).",
+    "eelevate": "It floats: Ground moves, Spikes, Toxic Spikes and Sticky Web don't touch it. When it knocks a Pokemon out, its highest stat rises a stage.",
+    "fire-mane": "Its Fire moves get 1.5x power.",
+    "aura-guard": "Moves that make contact do half damage to it.",
+    "special-order": "On entering battle its SP. ATK rises a stage.",
 }
 
 
@@ -543,11 +576,17 @@ def build(api: bs.API, out: Path) -> dict[str, Any]:
         if h:
             hidden[dex] = h
     forms, hidden_forms = {}, {}
-    for fid, _base, _form, slug in form_list.FORMS:
+    for fid, _base, _form, slug in form_list.ALL_FORMS:
         try:
             pokemon = api.get(f"/pokemon/{slug}")
         except Exception:
             continue
+        if form_list.FORM_ABILITIES.get(fid):
+            # (Ogerpon's Terastal masks: the mask's variety with Embody Aspect)
+            pokemon = dict(pokemon, abilities=[
+                {"ability": {"name": a, "url": f"https://pokeapi.co/api/v2/ability/{api.get(f'/ability/{a}')['id']}/"},
+                 "is_hidden": False, "slot": n + 1}
+                for n, a in enumerate(form_list.FORM_ABILITIES[fid])])
         forms[fid] = slots_of(pokemon)
         h = hidden_of(pokemon)
         if h:

@@ -516,7 +516,7 @@ def build_species(api: bs.API, workers: int, ability_names: dict[str, str]
         records.append(rec)
 
     forms = []
-    for fid, base, form, slug in form_list.FORMS:
+    for fid, base, form, slug in form_list.ALL_FORMS:
         try:
             species_slug = base.lower().replace("_", "-")
             species = api.get(f"/pokemon-species/{species_slug}")

@@ -82,6 +82,7 @@ CART_KEEPS: dict[str, str] = {
 # only ever plays the one the pack names it by)
 BORROW: dict[str, str] = {
     "IVY_CUDGEL": "WOOD_HAMMER",   # a club swung with Grass power
+    "TERA_BLAST": "TERA_STARSTORM",   # the pack's Tera Blast is a placeholder: the other Tera beam
 }
 # two-turn moves: "charge" plays the pack's charging animation on the first turn; "hide" keeps the
 # cart's first turn (it hides the user: Fly, Dig, Dive, Bounce) and shows the user again on the second
@@ -98,6 +99,13 @@ COMMONS = {
     "general": {"RAIN_CONTINUES": "Rain", "SUN_CONTINUES": "Sun", "SANDSTORM_CONTINUES": "Sandstorm",
                 "HAIL_CONTINUES": "Hail", "LEECH_SEED_DRAIN": "LeechSeed", "FOCUS_PUNCH_SETUP": "FocusPunch"},
     "special": {"LVL_UP": "LevelUp"},
+    # not the cart's: src/gimmicks asks for these (Mega Evolution, Primal Reversion, Ultra Burst, a
+    # Z-Move's power, the strong weathers) through Anim.tableScript("gimmick", name)
+    "gimmick": {"MEGA_EVOLUTION": "MegaEvolution", "MEGA_EVOLUTION_2": "MegaEvolution2",
+                "PRIMAL_KYOGRE": "PrimalKyogre", "PRIMAL_KYOGRE_2": "PrimalKyogre2",
+                "PRIMAL_GROUDON": "PrimalGroudon", "PRIMAL_GROUDON_2": "PrimalGroudon2",
+                "ULTRA_BURST": "UltraBurst", "ULTRA_BURST_2": "UltraBurst2", "Z_POWER": "ZPower",
+                "HEAVY_RAIN": "HeavyRain", "HARSH_SUN": "HarshSun", "STRONG_WINDS": "StrongWinds"},
 }
 # (0 is Bind or Wrap alike: the cart's own plays, so neither borrows the other's)
 TRAP = {1: "FireSpin", 2: "Whirlpool", 3: "Clamp", 4: "SandTomb"}

@@ -522,17 +522,30 @@ def fetch_forms(api: API, fetched: list[dict[str, Any]], workers: int) -> list[d
             base_item = {"dex": species["id"], "species": species}
         variety = next(v for v in base_item["species"]["varieties"] if v["pokemon"]["name"] == slug)
         pokemon = api.get(variety["pokemon"]["url"])
+        if not any(d["move_learn_method"]["name"] == "level-up" and d["version_group"]["name"] in VERSION_GROUPS
+                   for m in pokemon.get("moves", []) for d in m["version_group_details"]):
+            # a newer Mega PokeAPI lists no level-up moves for: its base's (a Mega knows what its
+            # base knows)
+            default = next(v for v in base_item["species"]["varieties"] if v["is_default"])
+            pokemon = dict(pokemon, moves=api.get(default["pokemon"]["url"])["moves"])
+        own_abilities = form_list.FORM_ABILITIES.get(fid)
+        if own_abilities:
+            # Ogerpon's Terastal masks: the mask's own variety, with Embody Aspect
+            pokemon = dict(pokemon, abilities=[
+                {"ability": {"name": a, "url": f"{BASE_URL}/ability/{api.get(f'/ability/{a}')['id']}/"},
+                 "is_hidden": False, "slot": n + 1}
+                for n, a in enumerate(own_abilities)])
         one_type = form_list.FORM_TYPES.get(fid)
         if one_type:
             # Arceus's Plates, Silvally's Memories: the base with this one type
             pokemon = dict(pokemon, past_types=[], types=[
                 {"slot": n + 1, "type": {"name": t}} for n, t in enumerate(one_type)])
-        return {"id": fid, "base": base, "form": form, "slot": form_list.FIRST_FORM_SLOT + index,
+        return {"id": fid, "base": base, "form": form, "slot": form_list.slot_of(index),
                 "dex": base_item["dex"], "species": base_item["species"],
                 "pokemon": pokemon, "battleOnly": fid in form_list.BATTLE_ONLY}
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=workers) as ex:
-        return list(ex.map(fetch, enumerate(form_list.FORMS)))
+        return list(ex.map(fetch, enumerate(form_list.ALL_FORMS)))
 
 
 def form_record(item: dict[str, Any], mapper: "move_map.MoveMapper") -> dict[str, Any]:
