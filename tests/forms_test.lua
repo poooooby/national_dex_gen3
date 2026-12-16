@@ -168,17 +168,34 @@ T.check(Dex.summaryCount(save) <= 2, "the summary count ignores form slots too")
 T.eq(Dex.countOwned(d, "national"), 2, "countOwned (countCaught inside it) counts the same")
 T.eq(Dex.countCaught(d, "kanto"), Dex.countCaught(d, "kanto"), "the Kanto count is steady")
 -- the menus ask these every frame: once a form is marked they make no garbage (scratch tables)
+-- beyond the engine's own (its summaryCount makes a table a call): measured against the same
+-- Pokedex with no form marked, which the wraps hand to the engine as it is
 do
-  for _ = 1, 3 do Dex.countSeen(d, "national"); Dex.countCaught(d, "national"); Dex.summaryCount(save) end
-  collectgarbage("stop")
-  local before = collectgarbage("count")
-  for _ = 1, 200 do
-    Dex.countSeen(d, "national"); Dex.countCaught(d, "national"); Dex.countOwned(d, "national")
-    Dex.summaryCount(save)
+  local plain = Dex.new()
+  for slot in pairs(d.caught) do
+    if slot < 1090 then Dex.setCaught(plain, slot) end
   end
-  local grew = collectgarbage("count") - before
-  collectgarbage("restart")
-  T.check(grew < 64, ("800 counts with forms marked make no garbage to speak of (%.1f KB)"):format(grew))
+  local plainSave = { dex = plain, version = "firered", national_dex_unlocked = true }
+  local function made(dex, sv)
+    for _ = 1, 5 do
+      Dex.countSeen(dex, "national"); Dex.countCaught(dex, "national"); Dex.countOwned(dex, "national")
+      Dex.summaryCount(sv)
+    end
+    collectgarbage("collect")
+    collectgarbage("stop")
+    local before = collectgarbage("count")
+    for _ = 1, 200 do
+      Dex.countSeen(dex, "national"); Dex.countCaught(dex, "national"); Dex.countOwned(dex, "national")
+      Dex.summaryCount(sv)
+    end
+    local grew = collectgarbage("count") - before
+    collectgarbage("restart")
+    return grew
+  end
+  local base = made(plain, plainSave)
+  local grew = made(d, save)
+  T.check(grew - base < 16, ("800 counts with forms marked make no garbage to speak of (%.1f KB, %.1f KB without forms)")
+    :format(grew, base))
   T.eq(Dex.countCaught(d, "national"), 2, "and still count 2 afterwards")
   T.check(d.caught[1105] ~= nil, "the real Dex keeps its form slots")
 end

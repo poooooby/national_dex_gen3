@@ -19,7 +19,7 @@ local ess = dofile(ROOT .. "data/ess_anims.lua")
 local NONE = {}
 for _, id in ipairs({ "BESTOW", "BIDE", "CURSE", "DOUBLE_TEAM", "DRAGON_ASCENT", "DUAL_CHOP", "FAKE_OUT",
   "HEART_STAMP", "MEMENTO", "ME_FIRST", "NATURE_POWER", "ORIGIN_PULSE", "PRECIPICE_BLADES", "PSYSTRIKE",
-  "SECRET_POWER", "SKETCH", "SUBSTITUTE", "TEATIME", "TOXIC_THREAD", "TRANSFORM" }) do NONE[id] = true end
+  "SECRET_POWER", "SKETCH", "SKY_DROP", "SUBSTITUTE", "TEATIME", "TOXIC_THREAD", "TRANSFORM" }) do NONE[id] = true end
 
 -- every pack recording the timings name is in the sound file
 do

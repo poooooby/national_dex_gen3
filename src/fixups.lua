@@ -348,7 +348,7 @@ function Fixups.new(registered, itemIndex, bridges, log, forms)
       end
       return false
     end
-    -- the view without form slots: fresh tables (a nested call), or the scratch tables below
+    -- the view without form slots, in the scratch tables below
     local function fill(dex, view, keptOf)
       for k, v in pairs(dex) do view[k] = v end
       for _, key in ipairs(DEX_KEYS) do
@@ -362,27 +362,30 @@ function Fixups.new(registered, itemIndex, bridges, log, forms)
       end
       return view
     end
-    local function withoutForms(dex)
-      if type(dex) ~= "table" or not hasForm(dex) then return dex end
-      return fill(dex, {}, nil)
-    end
     -- The FRLG Pokedex menu asks four counts a frame and the save menu asks too: once a form is
-    -- marked (by mid-game), a copy per call was ~0.5 MB of garbage a frame. The outermost call
-    -- fills scratch tables instead (emptied first, keeping their size); a call made while one is
-    -- running (countOwned is countCaught) takes fresh tables as before. Same counts either way.
-    local scratchView, scratchSave = {}, {}
-    local scratchKept = { seen = {}, caught = {}, owned = {} }
-    local busy = false
-    local function empty(t) for k in pairs(t) do t[k] = nil end end
-    local function scratchFor(dex)
-      empty(scratchView)
-      for _, key in ipairs(DEX_KEYS) do empty(scratchKept[key]) end
-      return fill(dex, scratchView, scratchKept)
+    -- marked (by mid-game), a copy per call was ~0.5 MB of garbage a frame. Each call fills scratch
+    -- tables instead (emptied first, keeping their size), one set per depth: a call made while one
+    -- is running (countOwned is countCaught) takes the next set, so it never empties the tables
+    -- the outer call is still reading. Same counts either way.
+    local sets, depth = {}, 0
+    local function setAt(d)
+      local set = sets[d]
+      if not set then
+        set = { view = {}, save = {}, kept = { seen = {}, caught = {}, owned = {} } }
+        sets[d] = set
+      end
+      return set
     end
-    local function finish(ok, result)
-      empty(scratchView)
-      empty(scratchSave)
-      busy = false
+    local function empty(t) for k in pairs(t) do t[k] = nil end end
+    local function scratchFor(set, dex)
+      empty(set.view)
+      for _, key in ipairs(DEX_KEYS) do empty(set.kept[key]) end
+      return fill(dex, set.view, set.kept)
+    end
+    local function finish(set, ok, result)
+      empty(set.view)
+      empty(set.save)
+      depth = depth - 1
       if not ok then error(result, 0) end
       return result
     end
@@ -391,9 +394,9 @@ function Fixups.new(registered, itemIndex, bridges, log, forms)
       if type(original) == "function" then
         Dex[name] = function(dex, ...)
           if type(dex) ~= "table" or not hasForm(dex) then return original(dex, ...) end
-          if busy then return original(withoutForms(dex), ...) end
-          busy = true
-          return finish(pcall(original, scratchFor(dex), ...))
+          depth = depth + 1
+          local set = setAt(depth)
+          return finish(set, pcall(original, scratchFor(set, dex), ...))
         end
       end
     end
@@ -403,15 +406,14 @@ function Fixups.new(registered, itemIndex, bridges, log, forms)
         if type(save) ~= "table" then return summary(save) end
         local dex = type(save.dex) == "table" and save.dex or save.pokedex
         if type(dex) ~= "table" or not hasForm(dex) then return summary(save) end
-        local fresh = busy
-        local view = fresh and {} or scratchSave
-        busy = true
+        depth = depth + 1
+        local set = setAt(depth)
+        local view = set.save
         for k, v in pairs(save) do view[k] = v end
-        local dexView = fresh and withoutForms(dex) or scratchFor(dex)
+        local dexView = scratchFor(set, dex)
         if type(save.dex) == "table" then view.dex = dexView
         elseif type(save.pokedex) == "table" then view.pokedex = dexView end
-        if fresh then return summary(view) end
-        return finish(pcall(summary, view))
+        return finish(set, pcall(summary, view))
       end
     end
   end

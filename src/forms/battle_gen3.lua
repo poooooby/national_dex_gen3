@@ -183,6 +183,10 @@ function B.show(ad, b, slot, text, opts)
   if scope == "battle" and type(st) == "table" then
     st.__ndxForms = st.__ndxForms or setmetatable({}, { __mode = "k" })
     st.__ndxForms[partyMon(b)] = slot
+    -- (whether the form's own ability comes back with it: a Mega's does; a form its ability made
+    -- keeps that one)
+    st.__ndxFormsAbility = st.__ndxFormsAbility or setmetatable({}, { __mode = "k" })
+    st.__ndxFormsAbility[partyMon(b)] = not opts.keepAbility
   end
   if ad and text then
     local cry = opts.cry ~= false and slot or nil
@@ -347,7 +351,8 @@ function B.install(opts)
     local slot = kept and b and kept[partyMon(b)]
     if not slot or b.species == slot then return end
     b.__ndxFormHome = { species = b.species, type1 = b.type1, type2 = b.type2, ability = b.ability, stat = b.__ndxStat }
-    apply(state.require, b, slot, true, { keepAbility = true })
+    local own = type(st.__ndxFormsAbility) == "table" and st.__ndxFormsAbility[partyMon(b)]
+    apply(state.require, b, slot, true, { keepAbility = not own })
     pcall(swapMoves, state.require, b, slot, b.__ndxFormHome)
   end
   -- A form a held item gives for the battle (Zacian's Rusted Sword) is taken as the Pokemon comes

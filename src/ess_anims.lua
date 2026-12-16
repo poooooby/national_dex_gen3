@@ -462,6 +462,18 @@ function EssAnims.wrap(state, Anim, require)
   local tableScript = Anim.tableScript
   if type(tableScript) == "function" then
     Anim.tableScript = function(kind, which, ...)
+      if kind == "gimmick" then
+        -- (the battle gimmicks' in-place looks, src/gimmicks/gen3.lua: by name, no table of the
+        -- cart's has them)
+        local st = hub.state
+        local commons = st and st.data and st.data.commons and st.data.commons.gimmick
+        local name = commons and commons[which]
+        local pack = Anim._pack
+        if not (name and type(pack) == "table" and not st.contest and st.moveData and st.moveData(name)) then
+          return nil
+        end
+        return cached(pack, name, function() return rows(name, 0, true) end), nil
+      end
       local script, idx = tableScript(kind, which, ...)
       local st = hub.state
       local pack = Anim._pack

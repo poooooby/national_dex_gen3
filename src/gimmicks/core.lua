@@ -19,9 +19,11 @@ Core.KEY = { mega = "MEGA_RING", z = "Z_RING", ultra = "Z_RING", tera = "TERA_OR
 -- the option that turns each on (main.lua's options; all on by default)
 Core.OPTION = { mega = "megas", z = "z_moves", ultra = "z_moves", tera = "terastal", primal = "megas" }
 
+-- (a row's one-or-many as a list; the empty one shared: the move menu asks every frame)
+local NONE = {}
 local function list(v)
   if type(v) == "table" then return v end
-  return v and { v } or {}
+  return v and { v } or NONE
 end
 
 local function contains(t, v)

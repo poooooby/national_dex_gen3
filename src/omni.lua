@@ -8,7 +8,8 @@
 --     OmniUI 0.5.1+ hands the card's size and the live battler; 0.5.0 gave neither, so there the
 --     size is its formula and the battler is matched by species and level.
 --     The type hint (src/effect_hint.lua) heads a foe's row while a move is picked.
---   registerBattleWidget: the type hint on each move card, a tag on its top right corner.
+--   registerBattleWidget: the type hint on each move card, a tag on its top right corner, and the
+--     Mega Evolution button over its deck (hub.gimmick, set by src/gimmicks/gen3_ui.lua).
 --   registerSummaryTab: a DYNAMAX tab (Dynamax Level, G-Max Factor and its G-Max Move).
 --   registerMoveCategoryProvider (0.5.1+): a move's PHYS / SPEC label follows the Move Split option.
 --   registerStorageBadge (0.5.1+): the G-MAX mark on the PC's picture, as on the game's own PC.
@@ -279,6 +280,9 @@ function Omni.install(api, opts)
     local TH = hub.hint
     local rects = type(layout) == "table" and layout.moveRects
     if TH and type(rects) == "table" and gen3() then Omni.drawTags(Layout, rects, TH.card, width, SH) end
+    -- (the Mega Evolution / Ultra Burst button over its deck: src/gimmicks/gen3_ui.lua)
+    local g = hub.gimmick
+    if g and gen3() then pcall(g, layout) end
   end
   if type(api.registerBattleWidget) == "function" and not hub.registered[api.registerBattleWidget] then
     hub.registered[api.registerBattleWidget] = true

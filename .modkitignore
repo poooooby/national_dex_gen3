@@ -228,3 +228,5 @@ tools/build_gimmicks.py
 tools/build_gimmick_fx.py
 tests/gimmicks_data_test.lua
 tests/gimmicks_core_test.lua
+tests/gimmicks_test.lua
+tests/drivers/gimmicks_probe.lua

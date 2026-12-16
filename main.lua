@@ -273,6 +273,20 @@ return function(mod)
       Training = nil
     end
   end
+  -- Mega Evolution, Primal Reversion and Ultra Burst (src/gimmicks/): their items while mods load,
+  -- the battle on game.ready (installGimmicks)
+  local GimmickCore = loadSibling(mod, "src/gimmicks/core.lua")
+  local Gimmicks = GimmickCore and loadSibling(mod, "src/gimmicks/gen3.lua") or nil
+  local gimmickData = Gimmicks and readOnce("data/gimmicks.lua") or nil
+  if Gimmicks and gimmickData then
+    local okG, nG = pcall(Gimmicks.register, { mod = mod, data = gimmickData, log = mod.log })
+    if okG then
+      mod.log:info("registered %d Mega Stones, Z-Crystals, Tera Shards and key items", nG)
+    else
+      mod.log:warn("the battle gimmicks' items are off: %s", tostring(nG))
+      Gimmicks = nil
+    end
+  end
   -- (a form's id by its slot, filled once the forms are registered below)
   local formIdBySlot = {}
   local Dynamax = nil
@@ -731,14 +745,21 @@ return function(mod)
       if Dynamax then for k, v in pairs(Dynamax.icons()) do all[k] = v end end
       if FormChanges then for k, v in pairs(FormChanges.icons()) do all[k] = v end end
       if Training then for k, v in pairs(Training.icons()) do all[k] = v end end
+      if Gimmicks then for k, v in pairs(Gimmicks.icons()) do all[k] = v end end
       allIcons = all
       return all
     end)
     -- a form newer than the sprite packs shows its base's picture until a pack draws it
     if Art and Art.installLateForms then
       local baseOf = {}
+      local okP, PokemonL = pcall(require, "src.core.game3.pokemon")
       for _, f in ipairs(registeredForms or {}) do
+        -- (the base: one of ours, or the game's own species: Groudon for Primal Groudon)
         local base = f.baseSpecies and slotById[f.baseSpecies]
+        if not base and f.baseSpecies and okP and PokemonL.speciesFromName then
+          local okS, s2 = pcall(PokemonL.speciesFromName, f.baseSpecies)
+          base = okS and tonumber(s2) or nil
+        end
         if f.slot and f.slot >= Art.FIRST_LATE_FORM and base then baseOf[f.slot] = base end
       end
       pcall(Art.installLateForms, require, baseOf)
@@ -876,6 +897,122 @@ return function(mod)
       if not okO then mod.log:warn("OmniUI hookup failed: %s", tostring(err)) end
     end
   end
+  -- game.ready, step 6: Mega Evolution, Primal Reversion and Ultra Burst in battle (src/gimmicks/),
+  -- last: its wrap of Engine.resolveMove must see its own action first, ahead of this mod's others
+  local function installGimmicks()
+    if not (Gimmicks and gimmickData and FormBattle and not inEditor) then return end
+    local fx = readOnce("data/gimmick_fx.lua") or {}
+    local function image(file)
+      local ok, img = pcall(love.graphics.newImage, mod.path .. "/" .. tostring(file))
+      return ok and img or nil
+    end
+    local function slotOf(id)
+      if not id then return nil end
+      local slot = slotById[id]
+      if slot then return slot end
+      local okP, P = pcall(require, "src.core.game3.pokemon")
+      local okS, s2 = false, nil
+      if okP and P.speciesFromName then okS, s2 = pcall(P.speciesFromName, id) end
+      return okS and tonumber(s2) or nil
+    end
+    -- the cut-in scenes over the window (src/gimmicks/scene.lua)
+    local scene = nil
+    local GScene = HookSlot and loadSibling(mod, "src/gimmicks/scene.lua") or nil
+    local GScenes = GScene and loadSibling(mod, "src/gimmicks/scenes.lua") or nil
+    local GTimeline = GScenes and loadSibling(mod, "src/gimmicks/timeline.lua") or nil
+    if GTimeline then
+      local itemIcons = {}
+      for _, it in ipairs(gimmickData.items or {}) do itemIcons[it.id] = it.icon end
+      local soundState = { data = { soundFile = fx.soundFile, sounds = fx.sounds }, sources = {}, mod = mod,
+        root = mod.path, log = mod.log }
+      local bases = {}
+      -- (the battle's screen modules, found once: the backdrop is drawn every frame of a scene)
+      local Chrome, Bg
+      local function chrome()
+        if not Chrome then Chrome, Bg = require("src.ui.game3.battle_chrome"), require("src.core.game3.battle.bg") end
+        return Chrome, Bg
+      end
+      scene = GScene.new({
+        fx = fx, items = itemIcons, image = image,
+        backdrop = function()
+          local C2, B2 = chrome()
+          C2.drawCleanBg(B2.sheetKey())
+        end,
+        -- (the foe's platform's colours, read off the battle's own once a ground)
+        base = function()
+          local C2, B2 = chrome()
+          local key = B2.sheetKey()
+          if bases[key] ~= nil then return bases[key] or nil end
+          bases[key] = false
+          local entry = C2.terrain(key)
+          local img = entry and entry.enemyPlat
+          if not img then return nil end
+          local box = Gimmicks.measure(img)
+          if box then bases[key] = { centre = box.centre, rim = box.rim or box.centre } end
+          return bases[key] or nil
+        end,
+        trainer = function(spec)
+          local TrainerPic = require("src.core.game3.trainer_pic")
+          if spec.opposes then
+            local pic = spec.picId ~= nil and TrainerPic.front(spec.picId)
+            return pic and { img = pic.image, w = 64, h = 64 } or nil
+          end
+          local strip = TrainerPic.back(spec.gender)
+          if not (strip and strip.image) then return nil end
+          return { img = strip.image, quad = love.graphics.newQuad(0, 0, 64, 64, strip.image:getDimensions()),
+            w = 64, h = 64, facing = true }
+        end,
+        picture = function(slot, mon)
+          local P = require("src.core.game3.pokemon")
+          local shiny = mon and P.isShiny and P.isShiny(mon) or false
+          local ok, pic = pcall(P.frontPic, slot, 0, shiny, mon and mon.personality or 0, "dex")
+          return ok and type(pic) == "table" and pic.image or nil
+        end,
+        sound = function(id) return EssAnims ~= nil and EssAnims.playSound(soundState, id, require) end,
+        cry = function(slot)
+          local Audio = require("src.core.game3.audio")
+          if Audio.playCry then Audio.playCry(slot) end
+        end,
+      }, GScenes, GTimeline)
+      scene.install(mod, HookSlot)
+    end
+    local formBase = {}
+    for _, f in ipairs(registeredForms or {}) do if f.id and f.baseSpecies then formBase[f.id] = f.baseSpecies end end
+    -- (its options read once and on a change: the move menu asks every frame)
+    local optionCache = {}
+    local function gimmickOption(key)
+      local v = optionCache[key]
+      if v == nil then
+        if key == "gimmick_look" then v = opt(key, "cutin") or "cutin" else v = opt(key, true) ~= false end
+        optionCache[key] = v
+      end
+      return v
+    end
+    mod.events:on("mod.options_changed", function(ev)
+      if type(ev) == "table" and ev.mod == mod.id then
+        for k in pairs(optionCache) do optionCache[k] = nil end
+      end
+    end)
+    local okI, doneI, whyI = pcall(Gimmicks.install, { require = require, Core = GimmickCore, data = gimmickData,
+      forms = FormBattle, slotOf = slotOf, formIds = formIdBySlot, formBase = formBase,
+      itemIndex = function(id) return Species.itemIndex(mod)(id) end, moveIndex = formMoveIndex,
+      abilities = RealAbilities, scene = scene, log = mod.log,
+      option = gimmickOption, look = function() return gimmickOption("gimmick_look") end })
+    if not (okI and doneI) then
+      mod.log:warn("Mega Evolution is off: %s", tostring(okI and whyI or doneI))
+      return
+    end
+    local GimmickUi = loadSibling(mod, "src/gimmicks/gen3_ui.lua")
+    if GimmickUi then
+      local function view()
+        local okF, found = pcall(function() return type(mod.find) == "function" and mod.find("gen3-hd-sprites") or nil end)
+        return okF and type(found) == "table" and type(found.exports) == "table" and found.exports or nil
+      end
+      local okU, doneU, whyU = pcall(GimmickUi.install, { require = require, gimmicks = Gimmicks, fx = fx, image = image,
+        view = view, mod = mod, Slot = HookSlot })
+      if not (okU and doneU) then mod.log:warn("the Mega Evolution button is off: %s", tostring(okU and whyU or doneU)) end
+    end
+  end
   -- Priority 1: before every game.ready listener at the default priority. A mod that snapshots
   -- game data on game.ready (Kanto Gear builds its species, move and type-name tables then,
   -- over 1..Dex.NATIONAL_MAX) must already see everything this mod changes: the National Dex
@@ -892,6 +1029,7 @@ return function(mod)
     installTypesAndDex(family)
     installItemsAndForms()
     installBattleScreens(family)
+    installGimmicks()
   end, 1)
 
   -- art providers are asked about forms too, by their own id and slot
@@ -1027,6 +1165,7 @@ return function(mod)
   -- (form changes, for this mod's own tests and drivers)
   mod.exports._forms = FormChanges
   mod.exports._formsBattle = FormBattle
+  mod.exports._gimmicks = Gimmicks
   mod.exports._formsFx = FormFx
   mod.exports._hiddenAbility = HiddenAbility
   mod.exports._training = Training

@@ -1,0 +1,208 @@
+-- Driver: Mega Evolution and Primal Reversion in a real Gen 3 battle (src/gimmicks/), as frames to
+-- look at. A new game outdoors, Venusaur holding Venusaurite with the Mega Ring in the Bag, against a
+-- wild Rattata:
+--   menu_off / menu_on   the move menu with the button, then lit after R
+--   m_NN                 the cut-in scene while it plays (every SHOT_EVERY frames)
+--   mega_menu            the next action menu: Mega Venusaur on the field
+--   p_NN / primal_menu   Groudon holding the Red Orb sent out: Primal Reversion's scene
+--   SHOT_DIR=<dir> POKEPORT_GAME=emerald POKEPORT_VERSION=emerald \
+--   POKEPORT_DRIVER=mods/national_dex_gen3/tests/drivers/gimmicks_probe.lua love .
+-- LOOK=inplace plays the animation pack's look on the field instead of the cut-in.
+-- GARBAGE=1 takes no scene shots: it measures the bytes a frame makes (collector held still, as
+-- garbage_probe.lua) in the move menu, then while the Mega scene plays.
+local realGC = collectgarbage
+local function measure(wait, frames)
+  realGC("collect")
+  realGC("stop")
+  _G.collectgarbage = function(opt, ...)
+    if opt == "step" or opt == "collect" then return 0 end
+    return realGC(opt, ...)
+  end
+  local before = realGC("count")
+  wait(frames)
+  local made = (realGC("count") - before) * 1024 / frames
+  _G.collectgarbage = realGC
+  realGC("restart")
+  return made
+end
+local function body(game, log)
+  local U = require("tests.drivers.util")
+  local dir = os.getenv("SHOT_DIR") or "/tmp/ndx"
+  local every = tonumber(os.getenv("SHOT_EVERY") or "") or 8
+  local fails = 0
+  local function check(ok, what) if not ok then fails = fails + 1 end; log((ok and "ok   " or "FAIL ") .. what) end
+  local function waitFor(pred, limit)
+    for _ = 1, limit or 600 do
+      if pred() then return true end
+      U.wait(1)
+    end
+    return pred() and true or false
+  end
+  if not waitFor(function() return game.phase == "boot" and game.boot end, 900) then log("FAIL boot"); return end
+  game:_handleBootAction({ action = "new_game", name = "MEGA", gender = 0 })
+  U.wait(240)
+  local okV, VSync = pcall(require, "src.core.VSync")
+  log("vsync " .. tostring(okV and VSync.effective and VSync.effective()))
+
+  local Runtime = require("src.core.game3.runtime")
+  local Party = require("src.core.game3.party")
+  local BattleBridge = require("src.core.game3.battle_bridge")
+  local Battle = require("src.core.game3.battle")
+  local Anim = require("src.core.game3.battle.anim")
+  local Ui = require("src.core.game3.battle.ui")
+  local Map = require("src.core.game3.map")
+  local Player = require("src.core.game3.player")
+  local Bag = require("src.core.game3.bag")
+  local ItemsData = require("src.core.game3.items_data")
+  local GAME = require("src.core.GameVersion").get()
+  local C = require("src.core.game3.constants").of(GAME)
+  local session = Runtime.getSession()
+  check(session ~= nil, "field session exists")
+  if not session then return end
+  local outdoor = GAME == "emerald" and "EM_ROUTE101" or (GAME == "firered" or GAME == "leafgreen") and "FR_ROUTE1" or nil
+  if outdoor then
+    local px, py = 10, 10
+    pcall(Map.load, nil, game, outdoor, { x = px, y = py, facing = "down" })
+    session.x, session.y = px, py
+    Player.cellX, Player.cellY, Player.px, Player.py = px, py, px * 16, py * 16
+    Player.targetX, Player.targetY, Player.facing = px, py, "down"
+    U.wait(40)
+  end
+  local api = game.mods.exports.national_dex_gen3
+  local G = api._gimmicks
+  check(G ~= nil, "the battle gimmicks are loaded")
+  if not G then return end
+  if os.getenv("LOOK") == "inplace" then
+    -- (in memory, as the Mod Manager's setOption, minus writing options.lua)
+    local loader = game.mods
+    loader.modOptions = loader.modOptions or {}
+    loader.modOptions.national_dex_gen3 = loader.modOptions.national_dex_gen3 or {}
+    loader.modOptions.national_dex_gen3.gimmick_look = "inplace"
+    loader.events:emit("mod.options_changed", { mod = "national_dex_gen3", key = "gimmick_look", value = "inplace" })
+  end
+  local ring = ItemsData.toNumericId("MEGA_RING")
+  check(ring ~= nil and Bag.add(session.bag, ring, 1), "the Mega Ring is in the Bag")
+
+  local GARBAGE = os.getenv("GARBAGE") == "1"
+  local INPLACE = os.getenv("LOOK") == "inplace"
+  local function toMenu(prefix, shots)
+    local n, live, seen = 0, false, 0
+    for _ = 1, 6000 do
+      if Battle.isActive() and Ui._mode == "menu" and not Anim.busy() and not (G._state.scene and G._state.scene.active()) then
+        return true, n
+      end
+      local sc = G._state.scene
+      if (sc and sc.active()) or (INPLACE and Anim.busy()) then
+        live = true
+        seen = seen + 1
+        if GARBAGE and seen == 30 then
+          log(("garbage: the scene %.0f bytes a frame"):format(measure(U.wait, 120)))
+        end
+      end
+      if prefix and not GARBAGE and live and n < (shots or 60) and U.frame() % every == 0 then
+        n = n + 1
+        U.shot(game, ("%s/%s_%02d.png"):format(dir, prefix, n))
+      end
+      if Ui.dialogPending and Ui.dialogPending() and not Anim.busy() and not (sc and sc.active()) then U.tap(game, "a") else U.wait(1) end
+    end
+    return false, n
+  end
+
+  -- ------- Mega Evolution
+  session.party = {}
+  local venusaur = api.slotOf("VENUSAUR") or 3
+  Party.giveMon(session, venusaur, 50, "VENUSAUR")
+  local v = session.party[1]
+  v.moves, v.pp = { 33, 0, 0, 0 }, { 35, 0, 0, 0 }
+  v.item = ItemsData.toNumericId("VENUSAURITE")
+  local ok, err = BattleBridge.startWild(Runtime._mod, game,
+    { species = C.species.byName.SPECIES_RATTATA, level = 60, moves = { 33 } }, { fade = false })
+  check(ok == true, "wild battle started " .. tostring(err or ""))
+  if not ok then return end
+  check(toMenu(nil), "reached the action menu")
+  local st = Battle._st
+  do
+    local gs = G._state
+    log(("why: allowed=%s special=%s mr=%s ring=%s held=%s/%s option=%s"):format(tostring(G.allowed(st)),
+      tostring(G.special(st)), tostring(st.__mr and st.__mr.allowed), tostring(G.hasKey("MEGA_RING")),
+      tostring(st.player.mon and st.player.mon.item), tostring(st.player.mon and st.player.mon.heldItem),
+      tostring(gs.option and gs.option("megas"))))
+    local okM, m = pcall(function() return gs.core:mega(st.player) end)
+    log("core:mega -> " .. tostring(okM and m and m.form or m))
+  end
+  check(G.offer(st, st.player) == "mega", "Mega Evolution is offered")
+  U.tap(game, "a")
+  waitFor(function() return Ui._mode == "moves" end, 120)
+  U.wait(10)
+  if GARBAGE then
+    -- (the same menu with the button's code taken out, then in: the difference is ours)
+    local uhub = rawget(Ui, "__ndxGimmickUi")
+    local u = uhub and uhub.U
+    if uhub then uhub.U = nil end
+    local off = measure(U.wait, 240)
+    if uhub then uhub.U = u end
+    local on = measure(U.wait, 240)
+    log(("garbage: the move menu %.0f bytes a frame, %.0f without the button (%+.0f)"):format(on, off, on - off))
+  end
+  U.still(game, dir .. "/menu_off.png")
+  U.tap(game, "r")
+  U.wait(10)
+  check(G.selected(st.player) == "mega", "R picked it")
+  U.still(game, dir .. "/menu_on.png")
+  U.tap(game, "a")
+  local sawScene = false
+  do
+    local sc = G._state.scene
+    if sc then
+      local active = sc.active
+      sc.active = function(...) local r = active(...) if r then sawScene = true end return r end
+    end
+  end
+  local reached, shots = toMenu("m", 80)
+  log(("scene frames: %d"):format(shots))
+  if os.getenv("LOOK") == "inplace" then check(not sawScene, "in place: no cut-in played") end
+  check(reached, "back at the action menu after the turn")
+  st = Battle._st
+  check(st and st.player.species == api.slotOf("VENUSAUR_MEGA"), "Mega Venusaur is on the field (" .. tostring(st and st.player.species) .. ")")
+  U.still(game, dir .. "/mega_menu.png")
+  Battle.abort("run")
+  waitFor(function() return not Battle.isActive() end, 600)
+  U.wait(60)
+  check(session.party[1].species == venusaur, "after the battle it is Venusaur again")
+
+  -- ------- Primal Reversion
+  session.party = {}
+  Party.giveMon(session, api.slotOf("GROUDON") or C.species.byName.SPECIES_GROUDON, 60, "GROUDON")
+  local g = session.party[1]
+  g.moves, g.pp = { 33, 0, 0, 0 }, { 35, 0, 0, 0 }
+  g.item = ItemsData.toNumericId("RED_ORB")
+  ok, err = BattleBridge.startWild(Runtime._mod, game,
+    { species = C.species.byName.SPECIES_RATTATA, level = 60, moves = { 33 } }, { fade = false })
+  check(ok == true, "second wild battle started " .. tostring(err or ""))
+  if not ok then return end
+  reached, shots = toMenu("p", 80)
+  log(("primal frames: %d"):format(shots))
+  st = Battle._st
+  check(st and st.player.species == api.slotOf("GROUDON_PRIMAL"), "Primal Groudon is on the field (" .. tostring(st and st.player.species) .. ")")
+  U.still(game, dir .. "/primal_menu.png")
+  Battle.abort("run")
+  waitFor(function() return not Battle.isActive() end, 600)
+  log(("%d failures"):format(fails))
+end
+
+return function(game)
+  local dir = os.getenv("SHOT_DIR") or "/tmp/ndx"
+  local logFile = io.open(dir .. "/driver.log", "w")
+  local function log(...)
+    local parts = {}
+    for i = 1, select("#", ...) do parts[#parts + 1] = tostring((select(i, ...))) end
+    local line = table.concat(parts, " ")
+    print("[driver]", line)
+    if logFile then logFile:write(line, "\n"); logFile:flush() end
+  end
+  local ok, err = xpcall(function() body(game, log) end, debug.traceback)
+  if not ok then log("DRIVER ERROR:", tostring(err)) end
+  log("DONE")
+  if logFile then logFile:close() end
+  love.event.quit()
+end

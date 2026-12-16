@@ -1,0 +1,352 @@
+-- Standalone: luajit mods/national_dex_gen3/tests/gimmicks_test.lua [game] (from the gen1recomp root;
+-- FireRed by default, needs that cart imported).
+--
+-- Mega Evolution, Primal Reversion and Ultra Burst in a Gen 3 battle (src/gimmicks/gen3.lua): the
+-- items, who may, the move menu's pick marking the action, the change as an action of its own
+-- before the first move, the form on the battler only (never the saved Pokemon), the turn in the
+-- new Speed's order, once a battle, Primal Reversion on coming in, and the battles that keep the
+-- game's own rules. The cut-in's timelines are checked to play through.
+package.path = "./?.lua;./?/init.lua;" .. package.path
+
+local T = require("tests.modkit")
+local H = dofile((arg[0]:gsub("\\", "/"):match("^(.*)/") or ".") .. "/_gen3.lua")
+local GAME = arg[1] or "firered"
+
+local data = H.gen3Data(GAME)
+H.useCart(GAME)
+data.gen3Moves = require("src.core.game3.battle.moves")
+data.gen3Items = require("src.core.game3.items_data")
+
+local run = T.sdk.loadMods({ "mods/national_dex_gen3" }, { data = data, generation = 3 })
+T.eq(#run.errors, 0, "loads clean (" .. tostring(run.errors[1]) .. ")")
+pcall(require("src.mods.Gen3Compat").applyMerged, { mods = run.loader, data = data })
+
+local session = { version = GAME, party = {} }
+local Runtime = require("src.core.game3.runtime")
+Runtime.getSession = function() return session end
+run.loader.events:emit("game.ready", {})
+
+local ItemsData = require("src.core.game3.items_data")
+local Pokemon = require("src.core.game3.pokemon")
+local State = require("src.core.game3.battle.state")
+local Adapter = require("src.core.game3.battle.adapter")
+local Engine = require("src.core.game3.battle.engine")
+local Commands = require("src.core.game3.battle.commands")
+local Battle = require("src.core.game3.battle")
+local Ab = require("src.core.game3.battle.abilities")
+ItemsData.applyProfile(GAME)
+
+local gdata = H.module("data/gimmicks.lua")
+-- (the copy main.lua installed)
+local G = run.loader.exports.national_dex_gen3._gimmicks
+T.check(G ~= nil, "the battle gimmicks loaded")
+local hub = rawget(Engine, "__ndxGimmicks")
+T.check(type(hub) == "table" and hub.action ~= nil, "the battle's wraps are in")
+-- (each item's number in this game: ours, or the game's own of that name - the Red and Blue Orbs are
+-- in some carts' item lists already)
+local itemOf = {}
+for _, it in ipairs(gdata.items) do itemOf[it.id] = ItemsData.toNumericId(it.id) or it.index end
+
+-- ------------------------------------------------------------------ items
+T.eq(ItemsData.toNumericId("MEGA_RING"), 1700, "the Mega Ring is item 1700")
+T.eq(ItemsData.toNumericId("VENUSAURITE"), itemOf.VENUSAURITE, "Venusaurite is registered")
+T.check(ItemsData.toNumericId("RED_ORB") ~= nil, "the Red Orb is an item (ours or the game's: " .. tostring(itemOf.RED_ORB) .. ")")
+T.eq(ItemsData.toNumericId("TERA_ORB"), 1702, "the Tera Orb is item 1702")
+
+-- ------------------------------------------------------------------ a battle
+local function mon(id, extra)
+  local slot = Pokemon.speciesFromName(id)
+  local m = { species = slot, speciesId = slot, level = 50, personality = 8, otId = 1, nickname = "",
+    ivs = { hp = 31, atk = 31, def = 31, spe = 31, spa = 31, spd = 31 },
+    evs = { hp = 0, atk = 0, def = 0, spe = 0, spa = 0, spd = 0 }, moves = { 33 }, pp = { 35 }, maxPp = { 35 } }
+  for k, v in pairs(extra or {}) do m[k] = v end
+  Pokemon.applyStats(m)
+  m.hp = m.hp or m.maxHp
+  return m
+end
+local function battle(party, foe, opts)
+  local o = { wild = true, playerParty = party, foeMon = foe }
+  for k, v in pairs(opts or {}) do o[k] = v end
+  Battle._st = nil
+  local st = State.new(o)
+  st.turn = 1
+  st.playerName = "RED"
+  local said = {}
+  local ad = Adapter.new(st, function(text) said[#said + 1] = text end)
+  Battle._adapter, Battle._st = ad, st
+  if hub.reset then hub.reset() end
+  return st, ad, said
+end
+
+-- the turn as the battle runs it: the menu's pick, the plan, each row resolved in order
+local function turn(st, ad, playerAct, enemyAct)
+  local actions = Engine.planTurnFromActions(st, ad, playerAct, enemyAct)
+  Battle._actions, Battle._actionI = actions, 1
+  local ran = {}
+  while true do
+    local act = actions[Battle._actionI]
+    if not act then break end
+    Battle._actionI = Battle._actionI + 1
+    ran[#ran + 1] = act
+    local out = {}
+    Engine.resolveMove(act.user, act.target, act.move, act.slot, ad, st, out)
+    act.out = out
+    if st.over then break end
+  end
+  return actions, ran
+end
+-- an action's words as one line (the box's breaks taken out: they fall by each cart's font)
+local function words(out) return (table.concat(out, " "):gsub("\\p", " "):gsub("\n", " ")) end
+local function fight(st) return Commands.playerAction(st, 1, 1) end
+local function foeMove(st) return { kind = "move", user = st.enemy, target = st.player, move = 33, slot = 1 } end
+
+local MEGA_VENUSAUR = Pokemon.speciesFromName("VENUSAUR_MEGA")
+T.check(MEGA_VENUSAUR and MEGA_VENUSAUR >= 1310, "Mega Venusaur has a slot of its own (" .. tostring(MEGA_VENUSAUR) .. ")")
+
+-- no Mega Ring: nothing offered
+G.testKeys({})
+local venu = mon("VENUSAUR", { item = itemOf.VENUSAURITE })
+local st, ad, said = battle({ venu }, mon("PIDGEY"))
+T.eq(G.can(st, st.player, "mega"), nil, "no Mega Ring, no Mega Evolution")
+G.testKeys({ MEGA_RING = true })
+local row, slot = G.can(st, st.player, "mega")
+T.eq(slot, MEGA_VENUSAUR, "with the Mega Ring and Venusaurite: Mega Venusaur")
+T.eq(G.offer(st, st.player), "mega", "the button offers Mega Evolution")
+T.eq(G.can(st, st.player, "ultra"), nil, "(and no Ultra Burst)")
+
+-- the move menu's button: R picks it and puts it back, a tap on it too (a tap off it is the game's)
+do
+  local BUi = require("src.core.game3.battle.ui")
+  local uhub = rawget(BUi, "__ndxGimmickUi")
+  local U = uhub and uhub.U
+  T.check(U ~= nil, "the move menu's button is in")
+  if U then
+    local oldSt, oldMode = BUi._st, BUi._mode
+    BUi._st, BUi._mode = st, "moves"
+    T.eq(U.shown(), "mega", "the button shows in the move menu")
+    local R = { wasPressed = function(_, k) return k == "r" end }
+    T.eq(BUi.handleInput(R), true, "R is the button's")
+    T.eq(G.selected(st.player), "mega", "R picked Mega Evolution")
+    BUi.handleInput(R)
+    T.eq(G.selected(st.player), nil, "R again put it back")
+    local fake = { features = { uiMap = true }, isActive = function() return true end,
+      uiMap = function() return { x = 10, y = 20, sx = 4, sy = 4 } end }
+    U._state.view = function() return fake end
+    local passed = 0
+    local function nxt() passed = passed + 1 return false end
+    local B = U.BUTTON
+    T.eq(U.pointer(nxt, nil, { phase = "pressed", x = 10 + (B.x + 4) * 4, y = 20 + (B.y + 4) * 4 }), true, "a tap on the button")
+    T.eq(G.selected(st.player), "mega", "picked it")
+    U.pointer(nxt, nil, { phase = "pressed", x = 10 + 200 * 4, y = 20 + 20 * 4 })
+    T.eq(passed, 1, "a tap off it goes on to the game")
+    T.eq(G.selected(st.player), "mega", "(and leaves the pick)")
+    G.select(st, st.player, nil)
+    -- (what the move menu asks every frame makes no garbage: the Mega Ring really in the Bag)
+    local Bag = require("src.core.game3.bag")
+    session.bag = Bag.new()
+    Bag.add(session.bag, ItemsData.toNumericId("MEGA_RING"), 1)
+    G.testKeys(nil)
+    T.eq(U.shown(), "mega", "(the Mega Ring from the Bag)")
+    for _ = 1, 20 do U.shown() end
+    collectgarbage("collect")
+    collectgarbage("stop")
+    local before = collectgarbage("count")
+    for _ = 1, 1000 do U.shown() end
+    local grew = (collectgarbage("count") - before) * 1024
+    collectgarbage("restart")
+    -- (a table or a string is 30-40 bytes and up; under 16 a frame is the JIT's own noise)
+    T.check(grew < 16 * 1000, ("the button's check, 1000 frames: %.0f bytes"):format(grew))
+    G.testKeys({ MEGA_RING = true })
+    session.bag = nil
+    U._state.view = function() return nil end
+    BUi._mode = "menu"
+    T.eq(U.shown(), nil, "no button outside the move menu")
+    BUi._st, BUi._mode = oldSt, oldMode
+  end
+end
+
+-- the pick marks the action; the plan puts the change before the first move
+T.eq(G.select(st, st.player, "mega"), "mega", "picked")
+local act = fight(st)
+T.eq(act.ndxGimmick, "mega", "the chosen move is marked")
+local before = { species = venu.species, ability = st.player.ability, type1 = st.player.type1, type2 = st.player.type2 }
+local actions, ran = turn(st, ad, act, foeMove(st))
+T.eq(ran[1].ndxGimmick, "mega", "the change is the turn's first action")
+T.eq(ran[1].move, G.MARK, "(a row of its own)")
+T.eq(st.player.species, MEGA_VENUSAUR, "the battler is Mega Venusaur")
+T.check(st.player.ability ~= before.ability, "with Mega Venusaur's ability (" .. tostring(st.player.ability) .. ")")
+T.check(st.player.__ndxStat and st.player.__ndxStat.defense > (venu.defense or 0), "and its stats (Defense "
+  .. tostring(venu.defense) .. " -> " .. tostring(st.player.__ndxStat and st.player.__ndxStat.defense) .. ")")
+T.eq(venu.species, before.species, "the party's Venusaur is still Venusaur")
+local lines = words(ran[1].out)
+T.check(lines:find("Venusaurite", 1, true) or lines:find("VENUSAURITE", 1, true), "its line names the stone (" .. lines .. ")")
+T.check(lines:find("Mega Evolved", 1, true) ~= nil, "and says it Mega Evolved")
+T.check(lines:find("MEGA VENUSAUR", 1, true) ~= nil, "into MEGA VENUSAUR")
+T.eq(G.selected(st.player), nil, "the pick is spent")
+T.eq(G.can(st, st.player, "mega"), nil, "once a battle")
+-- the next turn: no second Mega, and the move goes on as Mega Venusaur
+st.turn = 2
+G.select(st, st.player, "mega")
+T.eq(G.selected(st.player), nil, "it cannot be picked again")
+-- a form held for the battle: back on if it comes in again, never on the Pokemon
+local again = State.makeBattler(venu, "player", { st = st, partyIndex = 1 })
+T.eq(again.species, MEGA_VENUSAUR, "switched out and back in, it is still Mega Venusaur")
+T.eq(again.ability, st.player.ability, "(its Mega ability too)")
+local st2 = battle({ venu }, mon("PIDGEY"))
+T.eq(st2.player.species, venu.species, "the next battle starts from Venusaur")
+
+-- ------------------------------------------------------------------ Speed: the order follows the Mega
+-- Beedrill (Speed 75) is slower than Jolteon (130); Mega Beedrill (145) is faster
+local bee = mon("BEEDRILL", { item = itemOf.BEEDRILLITE })
+st, ad = battle({ bee }, mon("JOLTEON"))
+T.check(st.player.mon.speed < st.enemy.mon.speed, "Beedrill is slower than Jolteon")
+G.select(st, st.player, "mega")
+actions, ran = turn(st, ad, fight(st), foeMove(st))
+T.eq(ran[1].ndxGimmick, "mega", "Beedrill Mega Evolves first")
+T.eq(ran[2].user, st.player, "then, faster, Mega Beedrill moves before Jolteon")
+
+-- ------------------------------------------------------------------ Mega Rayquaza: Dragon Ascent
+local DRAGON_ASCENT = H.moveIndex and H.moveIndex(620) or nil
+if not DRAGON_ASCENT then
+  for _, r in ipairs(H.module("data/moves.lua")) do if r.api == 620 then DRAGON_ASCENT = r.index end end
+end
+local ray = mon("RAYQUAZA", { moves = { 33, DRAGON_ASCENT }, pp = { 35, 5 }, maxPp = { 35, 5 } })
+st, ad = battle({ ray }, mon("PIDGEY"))
+local _, rslot = G.can(st, st.player, "mega")
+T.eq(rslot, Pokemon.speciesFromName("RAYQUAZA_MEGA"), "Rayquaza knowing Dragon Ascent can Mega Evolve")
+G.select(st, st.player, "mega")
+actions, ran = turn(st, ad, fight(st), foeMove(st))
+T.check(words(ran[1].out):find("fervent wish", 1, true) ~= nil, "with its own line")
+
+-- ------------------------------------------------------------------ Ultra Burst
+G.testKeys({ Z_RING = true })
+local dusk = mon("NECROZMA_DUSK", { item = itemOf.ULTRANECROZIUM_Z })
+st, ad = battle({ dusk }, mon("PIDGEY"))
+local _, uslot = G.can(st, st.player, "ultra")
+T.eq(uslot, Pokemon.speciesFromName("NECROZMA_ULTRA"), "Dusk Mane Necrozma with Ultranecrozium Z: Ultra Burst")
+T.eq(G.offer(st, st.player), "ultra", "the button offers it")
+G.select(st, st.player, "ultra")
+actions, ran = turn(st, ad, fight(st), foeMove(st))
+T.eq(st.player.species, uslot, "it is Ultra Necrozma")
+T.check(words(ran[1].out):find("Ultra Burst", 1, true) ~= nil, "with its line (" .. words(ran[1].out) .. ")")
+G.testKeys({ MEGA_RING = true })
+
+-- ------------------------------------------------------------------ Primal Reversion
+local groudon = mon("GROUDON", { item = itemOf.RED_ORB })
+st, ad, said = battle({ groudon }, mon("PIDGEY"))
+Ab.switchIn(ad, st.player)
+T.eq(st.player.species, Pokemon.speciesFromName("GROUDON_PRIMAL"), "Groudon holding the Red Orb comes in as Primal Groudon")
+T.eq(groudon.species, Pokemon.speciesFromName("GROUDON"), "(not on the Pokemon)")
+local lateHub = rawget(Pokemon, "__ndxLateForms")
+T.eq(lateHub and lateHub.baseOf[Pokemon.speciesFromName("GROUDON_PRIMAL")], Pokemon.speciesFromName("GROUDON"),
+  "a sprite pack without Primal Groudon draws Groudon (a form of the game's own species)")
+local kyogre = mon("KYOGRE", { item = itemOf.BLUE_ORB })
+st, ad = battle({ kyogre }, mon("PIDGEY"))
+Ab.switchIn(ad, st.player)
+T.eq(st.player.species, Pokemon.speciesFromName("KYOGRE_PRIMAL"), "Kyogre with the Blue Orb: Primal Kyogre")
+local plain = mon("GROUDON", { item = itemOf.BLUE_ORB })
+st, ad = battle({ plain }, mon("PIDGEY"))
+Ab.switchIn(ad, st.player)
+T.eq(st.player.species, Pokemon.speciesFromName("GROUDON"), "Groudon with the wrong orb stays Groudon")
+
+-- ------------------------------------------------------------------ battles that keep the game's rules
+for _, k in ipairs({ "link", "facility", "safari", "battleTower" }) do
+  st = battle({ mon("VENUSAUR", { item = itemOf.VENUSAURITE }) }, mon("PIDGEY"), { [k] = true })
+  st[k] = st[k] or true
+  T.eq(G.can(st, st.player, "mega"), nil, "no Mega Evolution in a " .. k .. " battle")
+end
+st, ad = battle({ mon("GROUDON", { item = itemOf.RED_ORB }) }, mon("PIDGEY"))
+st.link = true
+Ab.switchIn(ad, st.player)
+T.eq(st.player.species, Pokemon.speciesFromName("GROUDON"), "nor Primal Reversion in a link battle")
+-- Max Raids' Dynamax has the button in its own battles
+st = battle({ mon("VENUSAUR", { item = itemOf.VENUSAURITE }) }, mon("PIDGEY"))
+st.__mr = { allowed = true }
+G.testBand(false)
+T.check(G.can(st, st.player, "mega") ~= nil, "a battle Max Raids allows Dynamax in, no Dynamax Band: Mega Evolution")
+G.testBand(true)
+T.eq(G.can(st, st.player, "mega"), nil, "with the Band, its DYNAMAX button has the place")
+G.testBand(nil)
+-- the foe's side never does (an API will hand it to trainers)
+st = battle({ mon("PIDGEY") }, mon("VENUSAUR", { item = itemOf.VENUSAURITE }))
+T.eq(G.can(st, st.enemy, "mega"), nil, "the foe does not Mega Evolve")
+
+-- ------------------------------------------------------------------ the look
+do
+  st, ad = battle({ mon("VENUSAUR", { item = itemOf.VENUSAURITE }) }, mon("PIDGEY"))
+  G.select(st, st.player, "mega")
+  local mark = ad:eventMark()
+  turn(st, ad, fight(st), foeMove(st))
+  local anim
+  for _, ev in ipairs(ad:eventsSince(mark)) do
+    if ev.kind == "anim" and ev.anim == "general" and tostring(ev.name):sub(1, #G.ANIM) == G.ANIM then anim = ev.name end
+  end
+  T.check(anim ~= nil, "the change plays its animation (" .. tostring(anim) .. ")")
+  local Anim = require("src.core.game3.battle.anim")
+  local s = anim and Anim.tableScript("general", anim)
+  T.check(type(s) == "table" and s[1] and s[1].op == "createvisualtask" and s[1].task == "NdxGimmick",
+    "the cut-in: a visual task that holds the turn while the scene plays")
+
+  -- in place: the animation pack's Common:MegaEvolution on the field, then its second part
+  local look = G._state.look
+  G._state.look = function() return "inplace" end
+  local hadPack = Anim._pack
+  Anim._pack = hadPack or {}
+  st, ad = battle({ mon("VENUSAUR", { item = itemOf.VENUSAURITE }) }, mon("PIDGEY"))
+  G.select(st, st.player, "mega")
+  mark = ad:eventMark()
+  turn(st, ad, fight(st), foeMove(st))
+  local names = {}
+  for _, ev in ipairs(ad:eventsSince(mark)) do
+    if ev.kind == "anim" and ev.anim == "general" and tostring(ev.name):sub(1, #G.ANIM) == G.ANIM then
+      local sc = Anim.tableScript("general", ev.name)
+      local row = type(sc) == "table" and sc[1]
+      names[#names + 1] = row and row.task == "NdxEss" and row.args and row.args[1] or tostring(row and row.task)
+    end
+  end
+  T.eq(table.concat(names, ","), "ESS:C_MEGAEVOLUTION,ESS:C_MEGAEVOLUTION2",
+    "in place: the pack's Mega Evolution, before and after the change")
+  Anim._pack = hadPack
+  G._state.look = look
+end
+
+-- ------------------------------------------------------------------ the scenes play through
+do
+  local TL = H.module("src/gimmicks/timeline.lua")
+  local Scenes = H.module("src/gimmicks/scenes.lua")
+  Scenes.use(TL)
+  local fx = H.module("data/gimmick_fx.lua")
+  local kinds = {
+    mega = { ring = "MEGA_RING", item = "VENUSAURITE" },
+    primal = { primal = "GROUDON" },
+    ultra = {},
+    zmove = { ring = "Z_RING", item = "FIRIUM_Z", outline = fx.typeColors.FIRE[1], bg = fx.typeColors.FIRE[2],
+      title = fx.titles.INFERNO_OVERDRIVE, titleW = 400, titleH = 150 },
+    tera = { ring = "TERA_ORB", outline = fx.typeColors.FIRE[1], bg = fx.typeColors.FIRE[2], tera = "FIRE" },
+  }
+  for kind, ctx in pairs(kinds) do
+    local tl = Scenes[kind](ctx)
+    local done, cry = nil, nil
+    for _, c in ipairs(tl.cues) do if c.name == "done" then done = c.t elseif c.name == "cry" then cry = c.t end end
+    T.check(done and done / 20 > 3 and done / 20 < 12, kind .. ": a scene of a few seconds (" .. tostring(done and done / 20) .. ")")
+    if kind ~= "zmove" then T.check(cry and cry < done, kind .. ": the new form's cry before its end") end
+    local missing = {}
+    for _, p in ipairs(tl.pics) do
+      local cell = p.spec.cell
+      if cell and not fx.cells[cell] then missing[#missing + 1] = cell end
+    end
+    for _, s in ipairs(tl.sounds) do
+      local id = s.name .. ((s.pitch ~= 100) and ("@" .. s.pitch) or "")
+      if not fx.sounds[id] then missing[#missing + 1] = id end
+    end
+    T.eq(table.concat(missing, ", "), "", kind .. ": every picture and sound is packed")
+    local nan = false
+    for f = 0, tl.total, 0.25 do
+      tl:at(f)
+      for _, p in ipairs(tl.pics) do for _, v in pairs(p.v) do if v ~= v then nan = true end end end
+    end
+    T.check(not nan, kind .. ": plays through")
+  end
+end
+
+T.finish("national_dex_gen3 battle gimmicks (" .. GAME .. ")")
