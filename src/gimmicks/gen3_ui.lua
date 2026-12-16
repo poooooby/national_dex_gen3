@@ -1,7 +1,9 @@
--- The move menu's button for Mega Evolution and Ultra Burst on a Gen 3 game: the Deluxe Battle
--- Kit's own button (its art: red, then lit green when picked) over the move menu's top left
--- corner while the Pokemon choosing can change, and R to pick it (or put it back). Backing out of
--- the move menu puts it back too.
+-- The move menu's button for Mega Evolution, Ultra Burst and Z-Moves on a Gen 3 game: the Deluxe
+-- Battle Kit's own button (its art: off, then lit when picked) over the move menu's top left
+-- corner while the Pokemon choosing can, and R to pick it (or put it back). Backing out of the
+-- move menu puts it back too. With Z-Power picked the menu shows the Z-Moves (and a doubles
+-- battle's target choice works on them): a status move as "Z-" and its name, a move with no Z-Move
+-- as "-", which A refuses.
 --
 --   U.install({ require, gimmicks = src/gimmicks/gen3.lua, fx = data/gimmick_fx.lua, image = fn(file) })
 --
@@ -10,7 +12,8 @@
 -- their Help System on L or R: while our button shows, R is ours (L still opens it). A tap or a
 -- click on the button picks it too (input.pointer, held only while the button shows). With OmniUI's
 -- battle deck on (its overlay hides the game's move menu) the button stands over the deck's top
--- left corner at window resolution instead, drawn from its battle widget (src/omni.lua).
+-- left corner at window resolution instead, drawn from its battle widget (src/omni.lua), and its
+-- move cards show the Z-Moves (its move card provider, src/omni.lua, asks U.zCard).
 local U = {}
 
 U.BUTTON = { x = 2, y = 98, h = 15 }     -- in the game's 240 x 160, over the move menu
@@ -109,6 +112,16 @@ U.omniLive = omniLive
 
 U.drawButton = function(kind, on) return drawButton(kind, on) end
 
+-- OmniUI's move card for a slot (its deck, not the game's menu, shows the moves): the Z-Move's
+-- while Z-Power is picked, else nil
+function U.zCard(slot)
+  local Ui, G = state.Ui, state.G
+  local st = Ui and Ui._st
+  local b = st and activeBattler(Ui, state.State, st)
+  if not (b and G and G.selected(b) == "z") then return nil end
+  return G.zCard(b, tonumber(slot))
+end
+
 -- a tap or click to the game's 240 x 160: where WoobleView put the UI (its uiMap, window units; the
 -- button is below its split), else the game's own fit of the viewport
 function U.toUi(ev)
@@ -172,6 +185,7 @@ function U.install(opts)
   state.State = req(require, "src.core.game3.battle.state")
   state.Audio = req(require, "src.core.game3.audio")
   state.Se = req(require, "src.core.game3.se_ids")
+  state.Moves = req(require, "src.core.game3.battle.moves")
   state.G, state.fx, state.image = opts.gimmicks, opts.fx, opts.image
   state.view = opts.view or function() return nil end
   state.Viewport = req(require, "src.render.GameViewport")
@@ -186,7 +200,10 @@ function U.install(opts)
   -- (OmniUI's battle widget, src/omni.lua's, draws the button on its deck when it is there)
   local GV = req(require, "src.core.GameVersion")
   local ohub = GV and rawget(GV, "__ndxOmni3")
-  if type(ohub) == "table" then ohub.gimmick = function(layout) return U.omniDraw(layout) end end
+  if type(ohub) == "table" then
+    ohub.gimmick = function(layout) return U.omniDraw(layout) end
+    ohub.zCard = function(slot) return U.zCard(slot) end
+  end
   local hub = rawget(Ui, "__ndxGimmickUi")
   if hub then
     hub.U = U
@@ -195,24 +212,64 @@ function U.install(opts)
   hub = { U = U }
   rawset(Ui, "__ndxGimmickUi", hub)
 
-  -- R picks it; leaving the move menu puts it back
+  -- the move menu's names while the Z-Moves show
+  local Moves = state.Moves
+  if Moves and type(Moves.displayName) == "function" then
+    local displayName = Moves.displayName
+    Moves.displayName = function(mv, ...)
+      local u = hub.U
+      if u and u._state.labels then
+        local label = u._state.G.zLabel(mv)
+        if label then return label end
+      end
+      return displayName(mv, ...)
+    end
+  end
+
+  -- R picks it; leaving the move menu puts it back; with Z-Power picked, the menu on the Z-Moves
   local handleInput = Ui.handleInput
   Ui.handleInput = function(input, ...)
     local u = hub.U
     local st = Ui._st
-    if not (u and input and st and Ui._mode == "moves") then return handleInput(input, ...) end
+    local mode = Ui._mode
+    if not (u and input and st and (mode == "moves" or mode == "target")) then return handleInput(input, ...) end
     local s = u._state
+    local G = s.G
     local b = activeBattler(Ui, s.State, st)
-    if b and input:wasPressed("r") and not input:wasPressed("l") and u.toggle() then return true end
-    local r = handleInput(input, ...)
-    if b and Ui._mode == "menu" and s.G.selected(b) then s.G.select(st, b, nil) end
+    if b and mode == "moves" and input:wasPressed("r") and not input:wasPressed("l") and u.toggle() then return true end
+    local z = b and G.selected(b) == "z"
+    if z and mode == "moves" and input:wasPressed("a") and not G.zSlot(b, Ui._moveIndex) then
+      if s.Audio and s.Audio.playSe and s.Se and s.Se.SE_FAILURE then pcall(s.Audio.playSe, s.Se.SE_FAILURE) end
+      return true
+    end
+    local swapped = z and G.zSwapIn(b)
+    local ok, r = pcall(handleInput, input, ...)
+    if swapped then G.zSwapOut(b) end
+    if not ok then error(r, 0) end
+    if b and Ui._mode == "menu" and G.selected(b) then G.select(st, b, nil) end
     return r
   end
 
   local draw = Ui.draw
   Ui.draw = function(w, h, ...)
-    local a, b2, c = draw(w, h, ...)
     local u = hub.U
+    local s = u and u._state
+    local swapped, b = false, nil
+    local mode = Ui._mode
+    local st = Ui._st
+    if s and st and (mode == "moves" or mode == "target") then
+      b = activeBattler(Ui, s.State, st)
+      if b and s.G.selected(b) == "z" then
+        swapped = s.G.zSwapIn(b)
+        s.labels = swapped
+      end
+    end
+    local ok, a, b2, c = pcall(draw, w, h, ...)
+    if swapped then
+      s.G.zSwapOut(b)
+      s.labels = false
+    end
+    if not ok then error(a, 0) end
     if u and love and love.graphics then
       local s = u._state
       s.frame = (s.frame or 0) + 1

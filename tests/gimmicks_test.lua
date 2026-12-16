@@ -249,6 +249,198 @@ st, ad = battle({ plain }, mon("PIDGEY"))
 Ab.switchIn(ad, st.player)
 T.eq(st.player.species, Pokemon.speciesFromName("GROUDON"), "Groudon with the wrong orb stays Groudon")
 
+-- ------------------------------------------------------------------ Z-Moves
+do
+  local Moves = require("src.core.game3.battle.moves")
+  local idxOf = {}
+  for _, r in ipairs(H.module("data/moves.lua")) do if r.api then idxOf[r.api] = r.index end end
+  local INFERNO = idxOf[640]
+  T.check(INFERNO ~= nil, "Inferno Overdrive is a move here (" .. tostring(INFERNO) .. ")")
+  local function charm(extra)
+    local o = { item = itemOf.FIRIUM_Z, moves = { 52, 33 }, pp = { 25, 35 }, maxPp = { 25, 35 } }
+    for k, v in pairs(extra or {}) do o[k] = v end
+    return mon("CHARMANDER", o)
+  end
+  local function chansey() return mon("CHANSEY", { level = 100 }) end
+  G.testKeys({})
+  st, ad = battle({ charm() }, chansey())
+  T.eq(G.can(st, st.player, "z"), nil, "no Z-Ring, no Z-Moves")
+  G.testKeys({ Z_RING = true })
+  local v = G.can(st, st.player, "z")
+  T.check(v and v.any, "with the Z-Ring and Firium Z: Z-Power")
+  T.eq(G.offer(st, st.player), "z", "the button offers it")
+  T.eq(v and v.idx[1], INFERNO, "Ember's Z-Move is Inferno Overdrive")
+  T.eq(v and v.z[1] and v.z[1].power, 100, "at 100 power (Ember's 40)")
+  T.eq(v and v.z[2], false, "Tackle has none with a Firium Z")
+  T.eq(v and v.label[2], "-", "the menu shows it as -")
+  local card = G.zCard(st.player, 1)
+  T.eq(card and card.name, "Inferno Overdrive", "OmniUI's card: the Z-Move's whole name")
+  T.eq(card and card.power, 100, "(its power; " .. tostring(card and card.desc) .. ")")
+  T.eq(G.zCard(st.player, 2) and G.zCard(st.player, 2).name, "-", "(and - for Tackle)")
+
+  -- the menu: the Z-Moves swapped in for its draw, the pick on the Pokemon's own move
+  G.select(st, st.player, "z")
+  local own = st.player.mon.moves[1]
+  T.check(G.zSwapIn(st.player), "the move menu shows the Z-Moves")
+  T.eq(st.player.mon.moves[1], INFERNO, "(Inferno Overdrive in Ember's place)")
+  T.eq(G.zLabel(33), "-", "Tackle labelled -")
+  local act = fight(st)
+  G.zSwapOut(st.player)
+  T.eq(st.player.mon.moves[1], own, "and Ember back after")
+  T.eq(act.move, INFERNO, "the action is Inferno Overdrive")
+  T.eq(act.ndxZ and act.ndxZ.base, 52, "on Ember's slot")
+
+  -- the turn: the words, the power, Ember's PP, once a battle
+  local hp0 = st.enemy.mon.hp
+  actions, ran = turn(st, ad, act, foeMove(st))
+  local mine
+  for _, r in ipairs(ran) do if r.user == st.player then mine = r end end
+  local line = mine and words(mine.out) or ""
+  T.check(line:find("surrounded itself with its Z-Power", 1, true) ~= nil, "it surrounds itself with its Z-Power (" .. line .. ")")
+  T.check(line:find("unleashed its full force Z-Move", 1, true) ~= nil, "and unleashes its full force Z-Move")
+  T.check(line:find("INFERNO DRV", 1, true) ~= nil or line:find("Inferno", 1, true) ~= nil, "and uses Inferno Overdrive")
+  local zLost = hp0 - st.enemy.mon.hp
+  T.eq(st.player.mon.pp[1], 24, "Ember's PP pays for it")
+  T.eq(G.can(st, st.player, "z"), nil, "once a battle")
+  local q = G._state.queue[G._state.seq]
+  T.eq(q and q.spec and q.spec.zmove, "INFERNO_OVERDRIVE", "the cut-in shows the Z-Move's title")
+  -- the same Ember without Z-Power
+  st, ad = battle({ charm() }, chansey())
+  hp0 = st.enemy.mon.hp
+  turn(st, ad, fight(st), foeMove(st))
+  local eLost = hp0 - st.enemy.mon.hp
+  T.check(zLost > eLost * 1.7, ("the Z-Move hits far harder than Ember (%d vs %d)"):format(zLost, eLost))
+
+  -- through Protect, for a quarter
+  st, ad = battle({ charm() }, chansey())
+  G.select(st, st.player, "z")
+  hp0 = st.enemy.mon.hp
+  actions, ran = turn(st, ad, fight(st), { kind = "move", user = st.enemy, target = st.enemy, move = 182, slot = 1 })
+  local pLost = hp0 - st.enemy.mon.hp
+  for _, r in ipairs(ran) do if r.user == st.player then mine = r end end
+  line = mine and words(mine.out) or ""
+  T.check(pLost > 0 and pLost < zLost * 0.5, ("through Protect for a quarter (%d of about %d)"):format(pLost, zLost))
+  T.check(line:find("couldn't fully protect", 1, true) ~= nil, "and says so (" .. line .. ")")
+
+  -- a status move's Z-Power: Z-Tail Whip raises the user's Attack first
+  st, ad = battle({ mon("RATTATA", { item = itemOf.NORMALIUM_Z, moves = { 39 }, pp = { 30 }, maxPp = { 30 } }) }, chansey())
+  v = G.can(st, st.player, "z")
+  T.check(v and v.z[1] and v.z[1].status ~= nil, "Tail Whip has a Z-Power effect with a Normalium Z")
+  T.check(v and tostring(v.label[1]):sub(1, 2) == "Z-", "the menu calls it " .. tostring(v and v.label[1]))
+  T.eq(v and v.idx[1], 39, "(it is still Tail Whip)")
+  card = G.zCard(st.player, 1)
+  T.check(card and tostring(card.desc):find("^Z%-Power first raises its Attack%.") ~= nil,
+    "its OmniUI card says what Z-Power does (" .. tostring(card and card.desc) .. ")")
+  G.select(st, st.player, "z")
+  actions, ran = turn(st, ad, fight(st), foeMove(st))
+  for _, r in ipairs(ran) do if r.user == st.player then mine = r end end
+  line = mine and words(mine.out) or ""
+  T.eq(st.player.stages.attack, 1, "Z-Tail Whip: Attack +1")
+  T.check(line:find("boosted its Attack using its Z-Power", 1, true) ~= nil, "with its line (" .. line .. ")")
+  T.eq(st.enemy.stages.defense, -1, "then Tail Whip itself")
+
+  -- Memento's: the next Pokemon in is healed
+  st, ad = battle({ charm() }, chansey())
+  st.__ndxZHeal = { player = true }
+  st.player.mon.hp = 1
+  local healed = {}
+  ad._say = function(t) healed[#healed + 1] = t end
+  hub.healIn(ad, st.player)
+  T.eq(st.player.mon.hp, st.player.mon.maxHp, "the Z-Power heals the Pokemon that comes in after Z-Memento")
+  T.check(words(healed):find("The Z-Power healed", 1, true) ~= nil, "with its line")
+
+  -- a signature Z-Move: Pikachu, Pikanium Z and Volt Tackle
+  st, ad = battle({ mon("PIKACHU", { item = itemOf.PIKANIUM_Z, moves = { 344 }, pp = { 15 }, maxPp = { 15 } }) }, chansey())
+  v = G.can(st, st.player, "z")
+  T.eq(v and v.z[1] and v.z[1].id, "CATASTROPIKA", "Pikachu's Volt Tackle with Pikanium Z: Catastropika")
+  T.eq(v and v.idx[1], idxOf[658], "(its own move)")
+  st, ad = battle({ mon("RAICHU", { item = itemOf.PIKANIUM_Z, moves = { 344 }, pp = { 15 }, maxPp = { 15 } }) }, chansey())
+  T.eq(G.can(st, st.player, "z"), nil, "Raichu can't")
+
+  -- Ultra Burst, then (another turn) Ultra Necrozma's own Z-Move
+  local dusk2 = mon("NECROZMA_DUSK", { item = itemOf.ULTRANECROZIUM_Z, moves = { idxOf[722] }, pp = { 5 }, maxPp = { 5 } })
+  st, ad = battle({ dusk2 }, chansey())
+  T.eq(G.offer(st, st.player), "ultra", "Dusk Mane Necrozma knowing Photon Geyser: Ultra Burst first")
+  T.eq(G.can(st, st.player, "z"), nil, "(no Z-Move before it bursts)")
+  G.select(st, st.player, "ultra")
+  turn(st, ad, fight(st), foeMove(st))
+  T.eq(G.can(st, st.player, "z"), nil, "nor the turn it bursts")
+  st.turn = 2
+  v = G.can(st, st.player, "z")
+  T.eq(v and v.z[1] and v.z[1].id, "LIGHT_THAT_BURNS_THE_SKY", "then Photon Geyser: Light That Burns the Sky")
+  do
+    local split = rawget(require("src.core.game3.battle.types"), "__ndxSplit")
+    local was = split and split.enabled
+    if split then split.enabled = function() return true end end
+    local hp = st.enemy.mon.hp
+    G.select(st, st.player, "z")
+    local okT, errT = pcall(turn, st, ad, fight(st), foeMove(st))
+    if split then split.enabled = was end
+    T.check(okT, "it strikes (Move Split on: its class by the higher stat) " .. tostring(errT or ""))
+    T.check(st.enemy.mon.hp < hp, ("and hits (%d -> %d)"):format(hp, st.enemy.mon.hp))
+  end
+
+  -- a double battle: both of the player's picked Z-Power, only the first gets it
+  do
+    Battle._st = nil
+    local ds = State.new({ wild = false, double = true, playerParty = { charm(), charm() },
+      foeParty = { chansey(), chansey() } })
+    ds.turn, ds.playerName = 1, "RED"
+    local dad = Adapter.new(ds, function() end)
+    Battle._adapter, Battle._st = dad, ds
+    if hub.reset then hub.reset() end
+    local chosen = {}
+    for _, id in ipairs({ 0, 2 }) do
+      G.select(ds, ds.battlers[id], "z")
+      chosen[id] = Commands.playerAction(ds, 1, 1, id, 1)
+    end
+    chosen[1] = { kind = "move", move = 33, slot = 1, target = 0 }
+    chosen[3] = { kind = "move", move = 33, slot = 1, target = 2 }
+    local acts = Engine.planTurnActions(ds, dad, chosen)
+    local zs, base = 0, 0
+    for _, a in ipairs(acts) do
+      if a.battler == 0 or a.battler == 2 then
+        if a.ndxZ and a.move == INFERNO then zs = zs + 1 elseif a.move == 52 then base = base + 1 end
+      end
+    end
+    T.eq(zs, 1, "doubles: one Z-Move a side")
+    T.eq(base, 1, "(the other uses Ember as it is)")
+  end
+
+  -- Move Split on: the Z-Move takes its move's class (Fire Punch: physical, though Fire is special
+  -- in Gen 3), lent for the one use only
+  do
+    local Types = require("src.core.game3.battle.types")
+    local split = rawget(Types, "__ndxSplit")
+    T.check(split ~= nil, "Move Split's hub is in")
+    if split then
+      local was = split.enabled
+      split.enabled = function() return true end
+      st, ad = battle({ charm({ moves = { 7 }, pp = { 15 }, maxPp = { 15 } }) }, chansey())
+      v = G.can(st, st.player, "z")
+      T.eq(v and v.z[1] and v.z[1].category, "physical", "Move Split: Fire Punch's Z-Move is physical")
+      local seen
+      local calc = require("src.core.game3.battle.damage").calc
+      require("src.core.game3.battle.damage").calc = function(a, d, m, o, ...)
+        if a == st.player then seen = split.categoryOf(INFERNO, st) end
+        return calc(a, d, m, o, ...)
+      end
+      G.select(st, st.player, "z")
+      turn(st, ad, fight(st), foeMove(st))
+      require("src.core.game3.battle.damage").calc = calc
+      T.eq(seen, "physical", "and strikes as one")
+      T.eq(split.classes[INFERNO], nil, "(the class put back after)")
+      split.enabled = was
+    end
+  end
+
+  -- never with a link
+  st = battle({ charm() }, chansey())
+  st.link = true
+  T.eq(G.can(st, st.player, "z"), nil, "no Z-Moves in a link battle")
+  G.testKeys({ MEGA_RING = true })
+end
+
 -- ------------------------------------------------------------------ battles that keep the game's rules
 for _, k in ipairs({ "link", "facility", "safari", "battleTower" }) do
   st = battle({ mon("VENUSAUR", { item = itemOf.VENUSAURITE }) }, mon("PIDGEY"), { [k] = true })

@@ -220,9 +220,16 @@ return function(mod)
   -- data/moves.lua, read once: the new moves, the form moves' numbers, the vending screen's names
   local moveRows = read("data/moves.lua") or {}
   -- a National move number as this game's move: the cart's own to 354, ours after
-  local moveIndexByApi = {}
+  local moveIndexByApi, moveApiByIndex = {}, {}
   for _, row in ipairs(moveRows) do
-    if row.api and row.index then moveIndexByApi[row.api] = row.index end
+    if row.api and row.index then moveIndexByApi[row.api], moveApiByIndex[row.index] = row.index, row.api end
+  end
+  -- and back: this game's move as its National number
+  local function moveNational(i)
+    i = tonumber(i)
+    if not i then return nil end
+    if i <= 354 then return i end
+    return moveApiByIndex[i]
   end
   local function formMoveIndex(n)
     n = tonumber(n)
@@ -996,7 +1003,7 @@ return function(mod)
     local okI, doneI, whyI = pcall(Gimmicks.install, { require = require, Core = GimmickCore, data = gimmickData,
       forms = FormBattle, slotOf = slotOf, formIds = formIdBySlot, formBase = formBase,
       itemIndex = function(id) return Species.itemIndex(mod)(id) end, moveIndex = formMoveIndex,
-      abilities = RealAbilities, scene = scene, log = mod.log,
+      moveNational = moveNational, abilities = RealAbilities, scene = scene, log = mod.log,
       option = gimmickOption, look = function() return gimmickOption("gimmick_look") end })
     if not (okI and doneI) then
       mod.log:warn("Mega Evolution is off: %s", tostring(okI and whyI or doneI))

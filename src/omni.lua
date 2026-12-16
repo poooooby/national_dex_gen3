@@ -395,6 +395,14 @@ function Omni.install(api, opts)
     end
     return nil
   end
+  -- (the Z-Moves on its move cards while Z-Power is picked: src/gimmicks/gen3_ui.lua sets hub.zCard)
+  if type(api.registerMoveCardProvider) == "function" and not hub.registered[api.registerMoveCardProvider] then
+    hub.registered[api.registerMoveCardProvider] = true
+    api.registerMoveCardProvider(function(_, slot)
+      local f = hub.zCard
+      if f and gen3() then return f(slot) end
+    end)
+  end
   if type(api.registerMoveCategoryProvider) == "function" and not hub.registered[api.registerMoveCategoryProvider] then
     hub.registered[api.registerMoveCategoryProvider] = true
     api.registerMoveCategoryProvider(function(moveId, moveDef)

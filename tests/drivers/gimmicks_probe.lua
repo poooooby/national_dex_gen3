@@ -5,6 +5,8 @@
 --   m_NN                 the cut-in scene while it plays (every SHOT_EVERY frames)
 --   mega_menu            the next action menu: Mega Venusaur on the field
 --   p_NN / primal_menu   Groudon holding the Red Orb sent out: Primal Reversion's scene
+--   zmenu_off / zmenu_on / zmenu_tackle / z_NN / z_after
+--                        Charizard holding Firium Z: the menu on its Z-Moves, the cut-in, after
 --   SHOT_DIR=<dir> POKEPORT_GAME=emerald POKEPORT_VERSION=emerald \
 --   POKEPORT_DRIVER=mods/national_dex_gen3/tests/drivers/gimmicks_probe.lua love .
 -- LOOK=inplace plays the animation pack's look on the field instead of the cut-in.
@@ -187,6 +189,54 @@ local function body(game, log)
   U.still(game, dir .. "/primal_menu.png")
   Battle.abort("run")
   waitFor(function() return not Battle.isActive() end, 600)
+  U.wait(60)
+
+  -- ------- a Z-Move: Charizard holding Firium Z, Flamethrower (and Tackle, which has none)
+  local zring = ItemsData.toNumericId("Z_RING")
+  check(zring ~= nil and Bag.add(session.bag, zring, 1), "the Z-Ring is in the Bag")
+  session.party = {}
+  Party.giveMon(session, api.slotOf("CHARIZARD") or 6, 50, "CHARIZARD")
+  local cz = session.party[1]
+  cz.moves, cz.pp, cz.maxPp = { 53, 33, 0, 0 }, { 15, 35, 0, 0 }, { 15, 35, 0, 0 }
+  cz.item = ItemsData.toNumericId("FIRIUM_Z")
+  ok, err = BattleBridge.startWild(Runtime._mod, game,
+    { species = C.species.byName.SPECIES_RATTATA, level = 60, moves = { 33 } }, { fade = false })
+  check(ok == true, "third wild battle started " .. tostring(err or ""))
+  if not ok then return end
+  check(toMenu(nil), "reached the action menu")
+  st = Battle._st
+  check(G.offer(st, st.player) == "z", "Z-Power is offered (" .. tostring(G.offer(st, st.player)) .. ")")
+  U.tap(game, "a")
+  waitFor(function() return Ui._mode == "moves" end, 120)
+  U.wait(10)
+  U.still(game, dir .. "/zmenu_off.png")
+  U.tap(game, "r")
+  U.wait(10)
+  check(G.selected(st.player) == "z", "R picked Z-Power")
+  U.still(game, dir .. "/zmenu_on.png")
+  -- (Tackle, the second: no Z-Move, A refused)
+  U.tap(game, "right")
+  U.wait(8)
+  U.still(game, dir .. "/zmenu_tackle.png")
+  U.tap(game, "a")
+  U.wait(8)
+  check(Ui._mode == "moves", "A on a move with no Z-Move does nothing")
+  U.tap(game, "left")
+  U.wait(8)
+  local foeHp = st.enemy.mon.hp
+  U.tap(game, "a")
+  reached, shots = toMenu("z", 80)
+  log(("z-move frames: %d"):format(shots))
+  st = Battle._st
+  check(reached or not Battle.isActive(), "the turn played out")
+  check(st and (st.enemy.mon.hp < foeHp or st.enemy.fainted), ("the Z-Move hit (%s -> %s)"):format(tostring(foeHp), tostring(st and st.enemy.mon.hp)))
+  check(st and G.can(st, st.player, "z") == nil, "Z-Power is spent for the battle")
+  check(session.party[1].pp[1] == 14, "Flamethrower's PP paid (" .. tostring(session.party[1].pp[1]) .. ")")
+  if Battle.isActive() then
+    U.still(game, dir .. "/z_after.png")
+    Battle.abort("run")
+    waitFor(function() return not Battle.isActive() end, 600)
+  end
   log(("%d failures"):format(fails))
 end
 

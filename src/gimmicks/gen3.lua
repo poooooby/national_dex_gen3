@@ -1,5 +1,5 @@
--- Mega Evolution, Primal Reversion and Ultra Burst in a Gen 3 battle (FireRed, LeafGreen, Ruby,
--- Sapphire, Emerald). src/gimmicks/core.lua has the rules; this is the game's side.
+-- Mega Evolution, Primal Reversion, Ultra Burst and Z-Moves in a Gen 3 battle (FireRed, LeafGreen,
+-- Ruby, Sapphire, Emerald). src/gimmicks/core.lua has the rules; this is the game's side.
 --
 --   G.register(opts)  while mods load: the items (data/gimmicks.lua): the Mega Ring, the stones...
 --   G.install(opts)   on game.ready: the battle's seams, below
@@ -16,7 +16,16 @@
 --                               presenter (src/forms/battle_gen3.lua, scope "battle": on the battle,
 --                               never on the Pokemon, so nothing of it is saved), then the rest of
 --                               the turn in order of the new Speed (Generation VII on)
---   Abilities.switchIn          Primal Reversion, as Groudon or Kyogre holding its orb comes in
+--   Abilities.switchIn          Primal Reversion, as Groudon or Kyogre holding its orb comes in;
+--                               the Pokemon a Z-Memento / Z-Parting Shot made way for, healed
+--
+-- A Z-Move is no action of its own: the move's row carries it (ndxZ = { base, slot, z }), its move
+-- the Z-Move's row in data/moves.lua (a status move stays itself), its PP the slot's. Then:
+--   Engine.resolveMove          the Z-Move pending for that one resolution (a called move is not)
+--   Engine.forEachTarget        before "used": the DBK lines, the cut-in (or Common:ZPower in place),
+--                               a status move's Z-Power effect, the power from the move's own
+--   Hit.run / Damage.calc       through Protect for a quarter, and its line
+--   Move Split's classes        the Z-Move strikes as its move's class, lent for the one use
 --
 -- Only the player's side, and never where the game's own rules must hold (a link battle, the
 -- Frontier and other facilities, the Safari, the tutorials). Once a battle each, a Pokemon never
@@ -27,7 +36,7 @@ local G = {}
 -- turn: Focus Punch's warning), told apart by the row's own mark (ndxGimmick)
 local MARK = 150                    -- Splash
 local ANIM = "NDX_GIMMICK:"         -- the general animation that plays it (":<n>")
-local state = { sel = {}, queue = {}, seq = 0, scripts = {} }
+local state = { sel = {}, queue = {}, seq = 0, scripts = {}, zViews = setmetatable({}, { __mode = "k" }) }
 G._state = state
 G.MARK, G.ANIM = MARK, ANIM
 
@@ -53,6 +62,11 @@ local function engine()
   E.Bag = req(require, "src.core.game3.bag")
   E.Runtime = req(require, "src.core.game3.runtime")
   E.Font = req(require, "src.ui.game3.frlg_font")
+  E.Types = req(require, "src.core.game3.battle.types")
+  E.Hit = req(require, "src.core.game3.battle.effects.hit")
+  E.Damage = req(require, "src.core.game3.battle.damage")
+  E.Secondary = req(require, "src.core.game3.battle.effects.secondary")
+  E.SummaryData = req(require, "src.core.game3.summary_data")
   state.ItemsData = req(require, "src.core.game3.items_data")
   return E
 end
@@ -249,11 +263,222 @@ local function ctxOf(st, b)
   return ctx
 end
 
--- the change this battler can make now -> its row (data.megas / data.ultra) and the form's slot
+-- ------------------------------------------------------------------ Z-Moves: what each move becomes
+
+-- a move's facts for the core, { type = "FIRE", category, power }, read off the game's own row
+-- (no copy) and kept by move number until the next battle (the move menu asks every frame)
+local moveFacts, typeNames = {}, nil
+-- Move Split's hub (src/move_split.lua), or nil
+local function splitHub()
+  local Types = E.Types
+  return Types and rawget(Types, "__ndxSplit") or nil
+end
+local function factsOf(move)
+  local n = tonumber(move)
+  if not n or n <= 0 then return nil end
+  local f = moveFacts[n]
+  if f ~= nil then return f or nil end
+  local Moves, Types = E.Moves, E.Types
+  if Moves and Moves.romReady then pcall(Moves.romReady) end
+  local row = Moves and Moves._rom and Moves._rom[n]
+  if not (row and Types and Types.ID) then
+    moveFacts[n] = false
+    return nil
+  end
+  if not typeNames then
+    typeNames = {}
+    for name, id in pairs(Types.ID) do typeNames[id] = name end
+  end
+  local power = tonumber(row.power) or 0
+  local cat = "status"
+  if power > 0 then
+    local hub = splitHub()
+    local ok, c = false, nil
+    if hub and hub.categoryOf then ok, c = pcall(hub.categoryOf, n, nil) end
+    if ok and c then cat = c else cat = Types.isPhysical(row.type) and "physical" or "special" end
+  end
+  f = { type = typeNames[row.type], category = cat, power = power }
+  moveFacts[n] = f
+  return f
+end
+
+-- While the move menu shows the Z-Moves (src/gimmicks/gen3_ui.lua swaps them into the Pokemon's
+-- four for its draw and input), the Pokemon's own four are here.
+local swapped = { mon = nil, saved = {} }
+local function ownMoves(mon)
+  if swapped.mon == mon then return swapped.saved end
+  return mon.moves
+end
+
+-- a battler's four as Z-Power has them: z[i] = the core's row or false, idx[i] = the move to run (the
+-- Z-Move's, or a status move itself; a move with none, itself), label[i] = the move menu's name for
+-- a status move's ("Z-" and its own) or a move with none ("-"), else nil; any = whether one has a
+-- Z-Move. Kept a battler until its moves, held item or species change.
+local function zView(b)
+  local mon = b and b.mon
+  if not (mon and type(mon.moves) == "table") then return nil end
+  local views = state.zViews
+  local v = views[b]
+  if not v then
+    v = { moves = {}, z = {}, idx = {}, label = {}, any = false }
+    views[b] = v
+  end
+  local moves = ownMoves(mon)
+  local item = mon.item or mon.heldItem
+  local same = v.mon == mon and v.item == item and v.species == b.species
+  if same then
+    for i = 1, 4 do if v.moves[i] ~= moves[i] then same = false break end end
+  end
+  if not same then
+    v.mon, v.item, v.species, v.any, v.cards = mon, item, b.species, false, nil
+    for i = 1, 4 do
+      local mv = moves[i]
+      v.moves[i] = mv
+      local f = factsOf(mv)
+      local z = nil
+      if f then
+        local ok, r = pcall(state.core.zMove, state.core, b, mv, f)
+        z = ok and r or nil
+      end
+      local idx = z and (z.status and tonumber(mv) or (state.moveIndex and state.moveIndex(z.num))) or nil
+      if not idx then z = nil end
+      v.z[i], v.idx[i], v.label[i] = z or false, idx or mv, nil
+      if z then v.any = true end
+      if z and z.status then
+        local Moves = E.Moves
+        local ok, name = pcall(Moves.displayName, mv)
+        v.label[i] = "Z-" .. tostring(ok and name or "")
+      elseif not z and mv and mv ~= 0 and mv ~= "" then
+        v.label[i] = "-"
+      end
+    end
+  end
+  return v
+end
+G.zView = zView
+
+-- the move menu's swap: the Z-Moves in the Pokemon's four (0 for a move without one), and back
+function G.zSwapIn(b)
+  local v = zView(b)
+  local mon = b and b.mon
+  if not (v and mon) or swapped.mon then return false end
+  swapped.mon, swapped.view = mon, v
+  for i = 1, 4 do
+    swapped.saved[i] = mon.moves[i]
+    mon.moves[i] = v.idx[i]
+  end
+  return true
+end
+function G.zSwapOut(b)
+  local mon = swapped.mon
+  if not mon then return end
+  for i = 1, 4 do mon.moves[i] = swapped.saved[i] end
+  swapped.mon, swapped.view = nil, nil
+end
+-- the move menu's name for a move while the Z-Moves show, or nil (the move's own)
+function G.zLabel(mv)
+  local v = swapped.view
+  if not v then return nil end
+  for i = 1, 4 do
+    if v.idx[i] == mv then return v.label[i] end
+  end
+  return nil
+end
+-- whether the slot has a Z-Move (the move menu's A)
+function G.zSlot(b, slot)
+  local v = b and state.zViews[b]
+  return v and slot and v.z[slot] and true or false
+end
+
+-- a status move's Z-Power in words, for OmniUI's move card
+local Z_NOTE = { heal = "Z-Power first restores its HP.", crit2 = "Z-Power first raises its critical-hit ratio.",
+  clearnegativeboost = "Z-Power first returns its lowered stats to normal.",
+  redirect = "Z-Power first makes it the center of attention.", curse = "Z-Power first restores a Ghost type's HP.",
+  healreplacement = "Z-Power heals the Pokemon that comes in next." }
+local Z_NOTE_WORDS = { atk = "Attack", def = "Defense", spa = "Sp. Atk", spd = "Sp. Def", spe = "Speed",
+  accuracy = "accuracy", evasion = "evasiveness" }
+local function zNote(z)
+  local zs = z.status or {}
+  if zs.boost then
+    local words, top = {}, 0
+    for _, k in ipairs({ "atk", "def", "spa", "spd", "spe", "accuracy", "evasion" }) do
+      local n = tonumber(zs.boost[k])
+      if n and n > 0 then
+        words[#words + 1] = Z_NOTE_WORDS[k]
+        if n > top then top = n end
+      end
+    end
+    if #words == 0 then return nil end
+    local by = top >= 2 and (" by " .. top .. " stages") or ""
+    return ("Z-Power first raises its %s%s."):format(table.concat(words, ", "), by)
+  end
+  return Z_NOTE[zs.effect]
+end
+
+local function describe(move)
+  local SD = E.SummaryData
+  if not (SD and SD.moveDescription) then return nil end
+  local ok, d = pcall(SD.moveDescription, move)
+  if not (ok and type(d) == "string" and d ~= "") then return nil end
+  return (d:gsub("%s+", " "))
+end
+
+-- OmniUI's move card for a slot while the Z-Moves show (fields over its own), made once a view
+function G.zCard(b, slot)
+  local v = b and state.zViews[b]
+  if not (v and slot and v.moves[slot]) then return nil end
+  v.cards = v.cards or {}
+  local c = v.cards[slot]
+  if c ~= nil then return c or nil end
+  local z = v.z[slot]
+  if z and z.status then
+    local note, own = zNote(z), describe(v.moves[slot])
+    c = { name = v.label[slot], desc = note and own and (note .. " " .. own) or note or own }
+  elseif z then
+    c = { id = z.id, name = (state.zFull and state.zFull[z.id]) or z.name, type = z.type, power = z.power,
+      accuracy = 0, category = z.category, desc = describe(v.idx[slot]) }
+  elseif v.label[slot] then
+    c = { name = "-", power = 0, accuracy = 0, desc = "No Z-Move: its Z-Crystal is of another type." }
+  end
+  -- (OmniUI reads description before desc)
+  if c then c.description = c.desc end
+  v.cards[slot] = c or false
+  return c
+end
+-- the move in a slot as the Pokemon has it (the menu may be showing its Z-Move)
+function G.ownMove(b, slot)
+  local mon = b and b.mon
+  return mon and ownMoves(mon)[slot] or nil
+end
+
+-- a double battle: the partner picked it this turn already (one a side)
+local function partnerPicked(st, b, kind)
+  if not st.double then return false end
+  for id, k in pairs(state.sel) do
+    if k == kind and id ~= b.id then
+      local o = E.State.battler(st, id)
+      if o and o.side == b.side then return true end
+    end
+  end
+  return false
+end
+
+-- the change this battler can make now -> its row (data.megas / data.ultra) and the form's slot;
+-- for Z-Power, its four as Z-Power has them (zView)
 function G.can(st, b, kind)
   engine()
   if not (state.Core and type(st) == "table" and type(b) == "table" and b.mon) then return nil end
-  if b.transformed or b.__ndxGimmicked or b.__mrDmax or b.fainted then return nil end
+  if b.__mrDmax or b.fainted then return nil end
+  if partnerPicked(st, b, kind) then return nil end
+  if kind == "z" then
+    -- (a Pokemon that changed may still: Ultra Necrozma's Light That Burns the Sky)
+    if not G.allowed(st) then return nil end
+    if not state.Core.ready(usesOf(st), "z", ctxOf(st, b)) then return nil end
+    local v = zView(b)
+    if not (v and v.any) then return nil end
+    return v
+  end
+  if b.transformed or b.__ndxGimmicked then return nil end
   if not G.allowed(st) then return nil end
   local ok = state.Core.ready(usesOf(st), kind, ctxOf(st, b))
   if not ok then return nil end
@@ -304,7 +529,7 @@ function G.select(st, b, kind)
   return state.sel[id]
 end
 -- the first change this battler can make, for the button
-local OFFERS = { "mega", "ultra" }
+local OFFERS = { "mega", "ultra", "z" }
 function G.offer(st, b)
   for _, kind in ipairs(OFFERS) do
     if G.can(st, b, kind) then return kind end
@@ -510,6 +735,147 @@ local function primal(ad, b)
 end
 G.primal = primal
 
+-- ------------------------------------------------------------------ Z-Moves in the battle
+
+-- the Z-Power status effects' stats (data/gimmicks.lua zstatus boost keys -> the battle's stages)
+local Z_STATS = { atk = "attack", def = "defense", spa = "spAtk", spd = "spDef", spe = "speed",
+  accuracy = "accuracy", evasion = "evasion" }
+local Z_ORDER = { "atk", "def", "spa", "spd", "spe", "accuracy", "evasion" }
+local Z_WORDS = { atk = "Attack", def = "Defense", spa = "Sp. Atk", spd = "Sp. Def", spe = "Speed",
+  accuracy = "accuracy", evasion = "evasiveness" }
+
+local function isGhost(b)
+  local Types = E.Types
+  local g = Types and Types.ID and Types.ID.GHOST
+  if not g then return false end
+  local t1, t2 = b.type1, b.type2
+  if b.expTransform then t1, t2 = b.expTransform.type1 or t1, b.expTransform.type2 or t2 end
+  return t1 == g or t2 == g or b.__ndxType3 == g
+end
+
+-- a status move's Z-Power effect, before the move (DBK Z-Power pbUseZPowerStatusEffect)
+local function zStatusEffect(ad, st, b, z, who)
+  local zs = z.status or {}
+  local effect = zs.effect
+  if effect == "curse" then effect = isGhost(b) and "heal" or nil end
+  if zs.boost then
+    local Secondary = E.Secondary
+    local list, top = {}, 0
+    for _, k in ipairs(Z_ORDER) do
+      local n = tonumber(zs.boost[k])
+      local stat = Z_STATS[k]
+      if n and n > 0 and stat and Secondary then
+        local ok, r = pcall(Secondary.changeStat, ad, b, stat, n, { noMsg = true, user = true, certain = true })
+        if ok and r == "worked" then
+          list[#list + 1] = Z_WORDS[k]
+          if n > top then top = n end
+        end
+      end
+    end
+    if #list > 0 then
+      local words = #list == 1 and list[1] or "stats"
+      local how = top >= 3 and " drastically" or top == 2 and " sharply" or ""
+      ad:say(wrap(("%s boosted its %s%s using its Z-Power!"):format(who, words, how)))
+    end
+  elseif effect == "heal" then
+    local hp, max = tonumber(b.mon.hp) or 0, tonumber(b.mon.maxHp) or 0
+    if hp < max then
+      ad:heal(b, max - hp)
+      ad:say(wrap(("%s restored its HP using its Z-Power!"):format(who)))
+    end
+  elseif effect == "crit2" then
+    if not b.expFocusEnergy then
+      b.expFocusEnergy = true
+      ad:say(wrap(("%s boosted its critical hit ratio using its Z-Power!"):format(who)))
+    end
+  elseif effect == "clearnegativeboost" then
+    local any = false
+    for _, stat in pairs(Z_STATS) do
+      if (tonumber(b.stages and b.stages[stat]) or 0) < 0 then
+        b.stages[stat] = 0
+        any = true
+      end
+    end
+    if any then ad:say(wrap(("%s returned its decreased stats to normal using its Z-Power!"):format(who))) end
+  elseif effect == "redirect" then
+    local side = ad.ownSide and ad:ownSide(b)
+    if side then
+      side.expFollowMe, side.expFollowMeId = b, b.id
+      ad:say(wrap(("%s became the center of attention using its Z-Power!"):format(who)))
+    end
+  elseif effect == "healreplacement" then
+    -- (Memento, Parting Shot: the Pokemon that comes in is healed, in hub.entered)
+    st.__ndxZHeal = st.__ndxZHeal or {}
+    st.__ndxZHeal[b.side] = true
+  end
+end
+
+-- the Z-Move about to run: its words, look and Z-Power, once, before "used"
+local function zBegin(M, p)
+  local ad, st, b, z = M.adapter, p.st, p.user, p.z
+  p.done = true
+  if not (ad and st and b and z) or b.fainted then return end
+  local who = nameOf(ad, st, b)
+  ad:say(wrap(("%s surrounded itself with its Z-Power!"):format(who)))
+  local inplace = (state.look and state.look() or "cutin") == "inplace"
+  local spec = sceneSpec(st, b, "zmove", nil, b.species)
+  spec.item, spec.type = z.crystal, z.type
+  spec.zmove = not z.status and z.id or nil
+  playLook(ad, b, { inplace = inplace, common = "Z_POWER", spec = spec })
+  if z.status then pcall(zStatusEffect, ad, st, b, z, who) end
+  ad:say(wrap(("%s unleashed its full force Z-Move!"):format(who)))
+  state.Core.use(usesOf(st), "z", ctxOf(st, b))
+  M.__ndxZ = z
+  if not z.status and M.move then M.move.power = z.power end
+  if state.changed then pcall(state.changed, b, "z", b.species) end
+end
+
+-- run a Z-Move's resolution: the pending Z-Move noted for the forEachTarget wrap, the class lent
+local function zResolve(resolve, row, user, target, moveId, slot, ad, st, out, ...)
+  local z = row.ndxZ
+  local b = type(user) == "table" and user or nil
+  if type(user) == "number" then b = E.State.battler(st, user) elseif type(user) == "string" then b = st[user] end
+  if type(b) == "table" then b = E.State.occupant(st, b) or b end
+  row.ndxZ, row.ndxGimmick = nil, nil
+  if not (type(b) == "table" and G.can(st, b, "z")) then
+    -- (it can't now: the base move as it is)
+    return resolve(user, target, z.base, slot, ad, st, out, nil, ...)
+  end
+  local p = state.zPending
+  p.user, p.st, p.z, p.done = b, st, z.z, false
+  local hub = splitHub()
+  local zIdx, lent, old = tonumber(moveId), false, nil
+  if hub and hub.classes and zIdx and not z.z.status then
+    old, lent = hub.classes[zIdx], true
+    local class = hub.classes[tonumber(z.base)]
+    if z.z.id == "LIGHT_THAT_BURNS_THE_SKY" then
+      -- (as Photon Geyser: physical when the user's Attack is the higher)
+      local mon = b.mon
+      local own = b.__ndxStat or mon
+      local atk = tonumber(own.attack or mon.attack) or 0
+      local spa = tonumber(own.spAtk or mon.spAtk or mon.spa) or 0
+      class = atk > spa and "p" or "s"
+    end
+    hub.classes[zIdx] = class
+  end
+  local ok, a, x, c, d = pcall(resolve, user, target, moveId, slot, ad, st, out, nil, ...)
+  if lent then hub.classes[zIdx] = old end
+  p.user, p.st, p.z = nil, nil, nil
+  if not ok then error(a, 0) end
+  return a, x, c, d
+end
+
+-- the Pokemon a Memento / Parting Shot Z-Move left the way for: healed as it comes in
+local function zHealIn(ad, st, b)
+  local heal = st.__ndxZHeal
+  if not (heal and heal[b.side]) or b.fainted then return end
+  heal[b.side] = nil
+  local hp, max = tonumber(b.mon.hp) or 0, tonumber(b.mon.maxHp) or 0
+  if hp >= max then return end
+  ad:heal(b, max - hp)
+  ad:say(wrap(("The Z-Power healed %s!"):format(nameOf(ad, st, b))))
+end
+
 -- ------------------------------------------------------------------ the look's animation
 
 local function script(entry)
@@ -568,6 +934,11 @@ function G.install(opts)
   end
   state.Core, state.forms, state.abilities = opts.Core, opts.forms, opts.abilities
   state.option, state.look, state.scene, state.slotOf = opts.option, opts.look, opts.scene, opts.slotOf
+  state.moveIndex = opts.moveIndex
+  state.zFull = {}
+  for _, z in ipairs((opts.data or {}).zmoves or {}) do
+    if z.id and z.full then state.zFull[z.id] = z.full end
+  end
   state.ctx = { option = opts.option, hasKey = hasKey }
   state.byId, state.byIndex, state.band, state.keys = {}, nil, nil, {}
   for _, it in ipairs((opts.data or {}).items or {}) do state.byId[it.id] = it end
@@ -608,8 +979,14 @@ function G.install(opts)
       local ok, g = pcall(Pokemon.gender, mon.species, mon.personality)
       return ok and g or nil
     end,
-    moveNational = function(move) return move end,
+    moveNational = function(move)
+      if opts.moveNational then return opts.moveNational(move) end
+      return tonumber(move)
+    end,
   })
+  for k in pairs(moveFacts) do moveFacts[k] = nil end
+  typeNames = nil
+  state.zPending = { user = nil, st = nil, z = nil, done = true }
 
   -- one set of wraps for the run (the engine's modules outlive a game); each asks the copy
   -- installed last
@@ -651,6 +1028,12 @@ function G.install(opts)
           return hub.action(user, ad, st, out, row.ndxGimmick)
         end
       end
+      if hub.zResolve and not opts2 then
+        local row = Battle._actions and Battle._actions[(tonumber(Battle._actionI) or 1) - 1]
+        if type(row) == "table" and row.ndxZ and row.ndxGimmick == "z" then
+          return hub.zResolve(resolve, row, user, target, moveId, slot, ad, st, out, ...)
+        end
+      end
       return resolve(user, target, moveId, slot, ad, st, out, opts2, ...)
     end
     local Ab = E.Ab
@@ -658,7 +1041,34 @@ function G.install(opts)
       local switchIn = Ab.switchIn
       Ab.switchIn = function(ad, b, ...)
         if hub.entered and type(ad) == "table" and type(b) == "table" then pcall(hub.entered, ad, b) end
+        if hub.healIn and type(ad) == "table" and type(b) == "table" then pcall(hub.healIn, ad, b) end
         return switchIn(ad, b, ...)
+      end
+    end
+    local forEach = Engine.forEachTarget
+    Engine.forEachTarget = function(M, body, ...)
+      if hub.zBegin and type(M) == "table" then
+        local p = state.zPending
+        if p and p.user and not p.done and M.user == p.user then hub.zBegin(M, p) end
+      end
+      return forEach(M, body, ...)
+    end
+    local Hit = E.Hit
+    if Hit and type(Hit.run) == "function" then
+      local hitRun = Hit.run
+      Hit.run = function(M, ...)
+        if not (hub.zHit and type(M) == "table" and M.__ndxZ) then return hitRun(M, ...) end
+        return hub.zHit(hitRun, M, ...)
+      end
+    end
+    local Damage = E.Damage
+    if Damage and type(Damage.calc) == "function" then
+      local calc = Damage.calc
+      Damage.calc = function(att, def, moveId, o, ...)
+        if not hub.quarter then return calc(att, def, moveId, o, ...) end
+        local dmg, info = calc(att, def, moveId, o, ...)
+        if type(dmg) == "number" and dmg > 0 then dmg = math.max(1, math.floor(dmg / 4)) end
+        return dmg, info
       end
     end
     local tableScript = Anim.tableScript
@@ -673,15 +1083,41 @@ function G.install(opts)
     for k in pairs(state.sel) do state.sel[k] = nil end
     if state.keys then for k in pairs(state.keys) do state.keys[k] = nil end end
     state.queue, state.scripts = {}, {}
+    for k in pairs(moveFacts) do moveFacts[k] = nil end
   end
   hub.mark = function(st, act, battlerId)
     if type(st) ~= "table" or type(act) ~= "table" or act.kind ~= "move" then return end
     local id = battlerId ~= nil and battlerId or 0
     local kind = state.sel[id]
-    if kind then act.ndxGimmick = kind end
+    if kind == "z" then
+      local b = E.State.battler(st, id) or st.player
+      local slot = tonumber(act.slot)
+      local base = slot and G.ownMove(b, slot)
+      local v = base and G.can(st, b, "z")
+      local z = v and v.z[slot]
+      -- (the move menu may have been showing the Z-Moves: the action's move is the slot's own)
+      if base then act.move = base end
+      if z then
+        act.ndxGimmick, act.ndxZ = "z", { base = base, slot = slot, z = z }
+        act.move = v.idx[slot]
+      end
+    elseif kind then
+      act.ndxGimmick = kind
+    end
   end
   hub.planSingle = function(st, actions, playerAct)
     if st.double or type(playerAct) ~= "table" or not playerAct.ndxGimmick then return end
+    if playerAct.ndxGimmick == "z" then
+      state.sel[0] = nil
+      for _, a in ipairs(actions or {}) do
+        if a.kind == "move" and a.battler == 0 and not a.ndxGimmick and not a.mrDynamax then
+          -- (a move the game forced instead: Encore, Outrage's lock, a Choice item)
+          if a.move == playerAct.move then a.ndxGimmick, a.ndxZ = "z", playerAct.ndxZ end
+          return
+        end
+      end
+      return
+    end
     local b = st.player
     if b and G.can(st, b, playerAct.ndxGimmick) then insertAction(actions, b, 0, playerAct.ndxGimmick) end
     state.sel[0] = nil
@@ -692,7 +1128,25 @@ function G.install(opts)
       local act = chosen[id]
       local kind = type(act) == "table" and act.kind == "move" and act.ndxGimmick
       local b = kind and E.State.battler(st, id)
-      if b and G.can(st, b, kind) then
+      if kind == "z" then
+        -- (the move row carries it, copied from the action; one a side: the lower id's)
+        for _, a in ipairs(actions) do
+          if a.battler == id and a.ndxZ then
+            local taken = false
+            for _, c in ipairs(actions) do
+              if c ~= a and c.ndxZ and b and c.user and c.user.side == b.side and (tonumber(c.battler) or 9) < id then
+                taken = true
+              end
+            end
+            if a.move ~= act.move then
+              -- (a move the game forced instead)
+              a.ndxGimmick, a.ndxZ = nil, nil
+            elseif taken then
+              a.move, a.ndxGimmick, a.ndxZ = a.ndxZ.base, nil, nil
+            end
+          end
+        end
+      elseif b and G.can(st, b, kind) then
         -- (one a side a battle: the first picked)
         local taken = false
         for _, a in ipairs(actions) do
@@ -705,6 +1159,25 @@ function G.install(opts)
   end
   hub.action = gimmickAction
   hub.entered = primal
+  hub.zResolve = zResolve
+  hub.zBegin = zBegin
+  hub.healIn = function(ad, b)
+    local st = ad._st or ad.st
+    if type(st) == "table" then zHealIn(ad, st, b) end
+  end
+  -- a damaging Z-Move: through Protect for a quarter (DBK: Z-Moves strike through protection)
+  hub.zHit = function(hitRun, M, ...)
+    local t = M.target
+    local protected = t and t ~= M.user and t.expProtected and true or false
+    hub.quarter = protected
+    local ok, r = pcall(hitRun, M, ...)
+    hub.quarter = false
+    if not ok then error(r, 0) end
+    if protected and (M.hitsLanded or 0) > 0 then
+      M.adapter:say(wrap(("%s couldn't fully protect itself and got hurt!"):format(nameOf(M.adapter, M.adapter._st, t))))
+    end
+    return r
+  end
   hub.script = function(which)
     local s = state.scripts[which]
     if s then return s end
