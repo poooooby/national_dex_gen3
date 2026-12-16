@@ -75,6 +75,7 @@ local function engine()
   E.Kinds = req(require, "src.core.game3.battle.kinds")
   E.Pokemon = req(require, "src.core.game3.pokemon")
   E.Bag = req(require, "src.core.game3.bag")
+  E.ItemsData = req(require, "src.core.game3.items_data")
   E.Runtime = req(require, "src.core.game3.runtime")
   E.Font = req(require, "src.ui.game3.frlg_font")
   E.Types = req(require, "src.core.game3.battle.types")
@@ -96,11 +97,27 @@ function G.register(opts)
   state.items, state.mod, state.log = {}, mod, opts.log
   if not items then return 0 end
   local n, failed, first = 0, 0, nil
+  local effects = mod.content.item_effects
   for _, it in ipairs(data.items or {}) do
     local rec = { id = it.id, name = it.name, index = it.index, price = it.price or 0, pocket = "ITEMS",
       description = it.description }
     if it.kind == "key" then rec.pocket, rec.importance = "KEY_ITEMS", 1 end
+    -- (a Tera Shard is used on a Pokemon from the Bag: G.useShard)
+    if it.kind == "teraShard" and effects then
+      local row = it
+      local okE = pcall(function()
+        effects:register(it.id, { use = function(ctx) return G.useShard(ctx, row) end, needsTarget = true,
+          field = true, battle = false })
+      end)
+      if okE then rec.effect = it.id end
+    end
     local ok, err = pcall(function() items:register(it.id, rec) end)
+    -- (Emerald has the Red and Blue Orbs already, as key items no Pokemon can hold: made holdable,
+    -- as Omega Ruby / Alpha Sapphire have them)
+    if not ok and it.kind == "orb" and items.patch then
+      ok = pcall(items.patch, items, it.id, { pocket = "ITEMS", importance = 0, price = it.price or 0,
+        description = it.description })
+    end
     if ok then
       n = n + 1
       state.items[#state.items + 1] = it
@@ -111,6 +128,57 @@ function G.register(opts)
   end
   if failed > 0 and opts.log then opts.log:warn("%d battle gimmick item(s) not registered; first: %s", failed, first) end
   return n
+end
+
+-- ------------------------------------------------------------------ outside battle
+
+-- a Pokemon's Tera Type (its saved one, else one of its own types by its personality: Core:teraType)
+function G.teraTypeOf(mon)
+  if type(mon) ~= "table" or not (state.core and E.Pokemon) then return nil end
+  local x = type(mon.extra) == "table" and mon.extra.national_dex_gen3
+  local saved = type(x) == "table" and x.teraType or nil
+  local own = {}
+  local okT, ts = pcall(E.Pokemon.types, mon.species)
+  if okT and type(ts) == "table" then
+    own[1] = G.typeName(ts[1])
+    if ts[2] ~= ts[1] then own[2] = G.typeName(ts[2]) end
+  end
+  local ok, t = pcall(state.core.teraType, state.core, mon, own, tonumber(mon.personality) or 0, saved)
+  return ok and t or own[1]
+end
+
+local function monName(mon)
+  local P = E.Pokemon
+  local ok, n = pcall(P and (P.displayMonName or P.displayName) or error, mon)
+  return ok and type(n) == "string" and n or "It"
+end
+
+-- a Tera Shard used from the Bag: 50 of a type (the one used and 49 more) make it the Pokemon's Tera
+-- Type, kept on the Pokemon (mon.extra.national_dex_gen3.teraType, saved with it)
+function G.useShard(ctx, it)
+  local mon = ctx and ctx.target
+  local L = state.Core and state.Core.SHARD_LINES or {}
+  if not (state.core and type(mon) == "table") then return "failed", { L.egg or "It won't have any\neffect." } end
+  local Bag, bag = E.Bag, ctx.session and ctx.session.bag
+  local index = E.ItemsData and E.ItemsData.toNumericId and E.ItemsData.toNumericId(it.id) or it.index
+  local have = 0
+  if Bag and bag and Bag.get then
+    local okC, n = pcall(Bag.get, bag, index)
+    have = okC and tonumber(n) or 0
+  end
+  local need = (state.data and state.data.tera and state.data.tera.shardsNeeded) or 50
+  local ok, why = state.core:useShard(mon, it.type, have, G.teraTypeOf(mon))
+  if not ok then
+    local line = L[why] or L.egg
+    return "failed", { why == "few" and line:format(need) or line }
+  end
+  mon.extra = type(mon.extra) == "table" and mon.extra or {}
+  local x = type(mon.extra.national_dex_gen3) == "table" and mon.extra.national_dex_gen3 or {}
+  mon.extra.national_dex_gen3 = x
+  x.teraType = it.type
+  -- (the one used goes as the effect is consumed; the rest here)
+  if Bag and bag and need > 1 then pcall(Bag.remove, bag, index, need - 1) end
+  return "consumed", { L.done:format(monName(mon), it.type) }
 end
 
 -- their Bag icons, cut from assets/items/gimmicks.png once: { [item index] = Image } (src/item_art.lua)
@@ -1509,6 +1577,44 @@ function G.install(opts)
     return s
   end
   AnimTasks.REGISTRY.NdxGimmick = task
+  G.installReminder()
+  return true
+end
+
+-- A Mega Evolution made by a move (Rayquaza's Dragon Ascent) needs that move, which no Gen 3
+-- game teaches: the Move Reminder offers it, as in Omega Ruby / Alpha Sapphire, while Megas are on.
+-- One wrap for the run (hub on the module), asking the copy installed last.
+function G.reminderMoves(mon, moves)
+  if state.option and not state.option(state.Core.OPTION.mega) then return end
+  local Pokemon, keyName = E.Pokemon, nil
+  for _, m in ipairs((state.data or {}).megas or {}) do
+    if m.move then
+      keyName = keyName or (Pokemon and Pokemon.keyName(mon.species)) or false
+      local id = keyName == m.base and state.moveIndex and state.moveIndex(m.move)
+      if id and not Pokemon.knowsMove(mon, id) then
+        local have = false
+        for _, mv in ipairs(moves) do if mv == id then have = true end end
+        if not have then table.insert(moves, 1, id) end
+      end
+    end
+  end
+end
+
+function G.installReminder()
+  local MoveLearn = req(state.require, "src.core.game3.move_learn")
+  if not (MoveLearn and type(MoveLearn.relearnableMoves) == "function") then return false end
+  local hub = rawget(MoveLearn, "__ndxGimmickReminder")
+  if not hub then
+    hub = {}
+    rawset(MoveLearn, "__ndxGimmickReminder", hub)
+    local orig = MoveLearn.relearnableMoves
+    MoveLearn.relearnableMoves = function(mon, ...)
+      local moves = orig(mon, ...)
+      if hub.extra and type(moves) == "table" and type(mon) == "table" then pcall(hub.extra, mon, moves) end
+      return moves
+    end
+  end
+  hub.extra = G.reminderMoves
   return true
 end
 

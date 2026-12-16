@@ -52,6 +52,10 @@ T.eq(ItemsData.toNumericId("MEGA_RING"), 1700, "the Mega Ring is item 1700")
 T.eq(ItemsData.toNumericId("VENUSAURITE"), itemOf.VENUSAURITE, "Venusaurite is registered")
 T.check(ItemsData.toNumericId("RED_ORB") ~= nil, "the Red Orb is an item (ours or the game's: " .. tostring(itemOf.RED_ORB) .. ")")
 T.eq(ItemsData.toNumericId("TERA_ORB"), 1702, "the Tera Orb is item 1702")
+for _, orb in ipairs({ "RED_ORB", "BLUE_ORB" }) do
+  local pocket = ItemsData.pocketOf(ItemsData.toNumericId(orb))
+  T.check(pocket ~= nil and pocket ~= "KEY_ITEMS" and pocket ~= 5, orb .. " can be held (pocket " .. tostring(pocket) .. ")")
+end
 
 -- ------------------------------------------------------------------ a battle
 local function mon(id, extra)
@@ -595,6 +599,84 @@ do
   end
   G.testKeys({ MEGA_RING = true })
 end
+
+-- ------------------------------------------------------------------ outside battle
+local okOut, errOut = xpcall(function()
+  local Bag = require("src.core.game3.bag")
+  -- the Tera Type off the field: its own type, then a shard's
+  local ch = mon("CHARMANDER")
+  T.eq(G.teraTypeOf(ch), "FIRE", "Charmander's Tera Type off the field: Fire")
+  local bag = Bag.new()
+  local ctx = { target = ch, session = { bag = bag } }
+  local WATER = itemOf.WATER_SHARD
+  Bag.add(bag, WATER, 49)
+  local r, lines = G.useShard(ctx, { id = "WATER_SHARD", type = "WATER", index = WATER })
+  T.eq(r, "failed", "49 Water Shards are too few")
+  T.check(lines and tostring(lines[1]):find("50", 1, true) ~= nil, "and it says 50 (" .. tostring(lines and lines[1]) .. ")")
+  Bag.add(bag, WATER, 1)
+  r, lines = G.useShard(ctx, { id = "WATER_SHARD", type = "WATER", index = WATER })
+  T.eq(r, "consumed", "50 make it Water")
+  T.eq(ch.extra.national_dex_gen3.teraType, "WATER", "kept on the Pokemon")
+  T.eq(G.teraTypeOf(ch), "WATER", "its Tera Type is Water now")
+  T.eq(Bag.get(bag, WATER), 1, "49 taken here (the one used goes with the effect)")
+  T.check(tostring(lines and lines[1]):find("WATER", 1, true) ~= nil, "with its line (" .. tostring(lines and lines[1]) .. ")")
+  Bag.add(bag, WATER, 49)
+  r = G.useShard(ctx, { id = "WATER_SHARD", type = "WATER", index = WATER })
+  T.eq(r, "failed", "the same type again: no effect")
+  T.eq(Bag.get(bag, WATER), 50, "(nothing taken)")
+  if Pokemon.speciesFromName("OGERPON") then
+    local og = mon("OGERPON")
+    r = G.useShard({ target = og, session = { bag = bag } }, { id = "WATER_SHARD", type = "WATER", index = WATER })
+    T.eq(r, "failed", "Ogerpon's Tera Type never changes")
+  end
+  -- the key items by Gym Badges, at the next step in the open
+  local K = G.keys
+  T.check(K ~= nil, "the key items' hand-over is set up")
+  if K then
+    T.eq(#K.rows, 3, "three key items")
+    T.check(K.rows[1].id == "MEGA_RING" and K.rows[1].badges == 2 and K.rows[2].id == "Z_RING"
+      and K.rows[2].badges == 4 and K.rows[3].id == "TERA_ORB" and K.rows[3].badges == 6,
+      "the Mega Ring at 2 badges, the Z-Ring at 4, the Tera Orb at 6")
+    local Flags = require("src.core.game3.scripting.flags")
+    local Message = require("src.ui.game3.message")
+    local count, show, isOpen = Flags.countBadges, Message.show, Message.isOpen
+    local badges, said = 1, {}
+    Flags.countBadges = function() return badges end
+    Message.show = function(text, o) said[#said + 1] = text return true end
+    Message.isOpen = function() return false end
+    local was = session.bag
+    session.bag = Bag.new()
+    K.markDirty()
+    T.eq(K.tell(), nil, "1 badge: nothing yet")
+    badges = 2
+    K.markDirty()
+    local given = K.tell()
+    T.eq(given and given.id, "MEGA_RING", "2 badges: the Mega Ring")
+    T.check(Bag.has(session.bag, ItemsData.toNumericId("MEGA_RING"), 1), "in the Bag")
+    T.check(tostring(said[#said]):find("MEGA RING", 1, true) ~= nil, "with a line (" .. tostring(said[#said]) .. ")")
+    T.eq(K.tell(), nil, "(one at a step: nothing more at 2)")
+    badges = 8
+    K.markDirty()
+    T.eq((K.tell() or {}).id, "Z_RING", "8 badges: the Z-Ring at the next step")
+    T.eq((K.tell() or {}).id, "TERA_ORB", "then the Tera Orb")
+    T.eq(K.tell(), nil, "then nothing")
+    Flags.countBadges, Message.show, Message.isOpen = count, show, isOpen
+    session.bag = was
+  end
+  -- the Move Reminder offers Dragon Ascent to a Rayquaza without it, and to nobody else
+  do
+    local ML = require("src.core.game3.move_learn")
+    local function offers(m)
+      for _, mv in ipairs(ML.relearnableMoves(m) or {}) do if mv == DRAGON_ASCENT then return true end end
+      return false
+    end
+    T.check(offers(mon("RAYQUAZA")), "the Move Reminder offers Rayquaza Dragon Ascent")
+    T.check(not offers(mon("RAYQUAZA", { moves = { 33, DRAGON_ASCENT }, pp = { 35, 5 }, maxPp = { 35, 5 } })),
+      "not once it knows it")
+    T.check(not offers(mon("GROUDON")), "nor to another Pokemon")
+  end
+end, debug.traceback)
+T.check(okOut, "outside battle ran (" .. tostring(errOut) .. ")")
 
 -- ------------------------------------------------------------------ battles that keep the game's rules
 for _, k in ipairs({ "link", "facility", "safari", "battleTower" }) do

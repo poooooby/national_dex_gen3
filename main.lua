@@ -294,6 +294,42 @@ return function(mod)
       Gimmicks = nil
     end
   end
+  -- the Mega Ring, the Z-Ring and the Tera Orb, handed over by Gym Badges at the next step in the
+  -- open (src/charms.lua's hand-over), each only while its option is on
+  local gimmickKeys = nil
+  if Gimmicks and gimmickData and not inEditor then
+    local Charms = loadSibling(mod, "src/charms.lua")
+    local rows, optionOf = {}, {}
+    for kind, key in pairs(GimmickCore.KEY) do optionOf[key] = optionOf[key] or GimmickCore.OPTION[kind] end
+    for _, it in ipairs(gimmickData.items or {}) do
+      local need = GimmickCore.KEY_BADGES[it.id]
+      if need then
+        rows[#rows + 1] = { id = it.id, index = it.index, name = it.name, gen2Name = it.gen2Name, badges = need }
+      end
+    end
+    table.sort(rows, function(a, b) return a.badges < b.badges end)
+    gimmickKeys = Charms and Charms.new({ mod = mod, generation = 3, require = require, rows = rows, log = mod.log,
+      state = function()
+        local okR, Runtime = pcall(require, "src.core.game3.runtime")
+        return okR and Runtime.getSession and Runtime.getSession() or nil
+      end,
+      badges = function()
+        local okF, Flags = pcall(require, "src.core.game3.scripting.flags")
+        local okS, Space = pcall(require, "src.core.game3.scripting.space")
+        if not (okF and Flags.countBadges) then return nil end
+        local store = okS and Space.store or nil
+        if not store then
+          local okR, Runtime = pcall(require, "src.core.game3.runtime")
+          store = okR and Runtime.getSession and Runtime.getSession() or nil
+        end
+        return store and tonumber(Flags.countBadges(store)) or nil
+      end,
+      allowed = function(row) return opt(optionOf[row.id] or "", true) ~= false end }) or nil
+    if gimmickKeys then
+      gimmickKeys.watch()
+      Gimmicks.keys = gimmickKeys
+    end
+  end
   -- (a form's id by its slot, filled once the forms are registered below)
   local formIdBySlot = {}
   local Dynamax = nil
@@ -1016,7 +1052,7 @@ return function(mod)
         return okF and type(found) == "table" and type(found.exports) == "table" and found.exports or nil
       end
       local okU, doneU, whyU = pcall(GimmickUi.install, { require = require, gimmicks = Gimmicks, fx = fx, image = image,
-        view = view, mod = mod, Slot = HookSlot, log = mod.log })
+        view = view, mod = mod, Slot = HookSlot, log = mod.log, option = gimmickOption, summary = DynamaxSummary })
       if not (okU and doneU) then mod.log:warn("the Mega Evolution button is off: %s", tostring(okU and whyU or doneU)) end
     end
   end

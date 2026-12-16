@@ -9,6 +9,8 @@
 -- Dynamax. The PC's hovered Pokemon (every game's) shows the icon too (DS.installPc).
 --   DS.install({ which = "frlg" | "rse" | "rs", dynamax = Dx, require, icon = Image }) -> true | false, why
 --   DS.drawMarks(mon, spot, page)   (spot = DS.SPOTS[which]; drivers)
+--   DS.extra = fn(G, mon, at, page)  another mark, drawn after these on every page and on the PC
+--                                    (at = spot.tera / DS.PC_TERA: its top left; src/gimmicks' Tera Type)
 
 local DS = {}
 
@@ -24,11 +26,11 @@ DS.SPOTS = {
   -- (FireRed / LeafGreen's: the frame's bottom left, mirroring the Poke Ball in its bottom right -
   -- the ball 12 x 12 at 100..111 x 82..93 inside the frame's 4..116 x ..94)
   frlg = { gmax = { 9, 82 }, gauge = { 8, 143, "row" }, icon = { 105, 139 }, ink = { 0.25, 0.25, 0.3 }, infoPage = 0,
-    note = { 7, 34, 106 } },
+    note = { 7, 34, 106 }, tera = { 24, 82, 12 } },
   rse = { gmax = { 11, 35 }, gauge = { 5, 145, "stack" }, icon = { 61, 145 }, ink = { 0.94, 0.97, 0.94 },
-    busy = { 11, 88 }, busyIcon = { 62, 84, 10 }, infoPage = 0, note = { 9, 39, 62 } },
+    busy = { 11, 88 }, busyIcon = { 62, 84, 10 }, infoPage = 0, note = { 9, 39, 62 }, tera = { 57, 35, 12 } },
   rs = { gmax = { 11, 35 }, gauge = { 5, 145, "stack" }, icon = { 61, 145 }, ink = { 0.3, 0.22, 0.42 },
-    busy = { 11, 88 }, busyIcon = { 62, 84, 10 }, infoPage = 0, note = { 9, 39, 62 } },
+    busy = { 11, 88 }, busyIcon = { 62, 84, 10 }, infoPage = 0, note = { 9, 39, 62 }, tera = { 57, 35, 12 } },
 }
 
 -- ------- a 3 x 5 pixel font (the marks' own: the game's font has no room for them)
@@ -204,18 +206,21 @@ function DS.drawMarks(mon, spot, page, req)
   elseif gmax then
     DS.drawIcon(G, spot.gmax[1], spot.gmax[2])
   end
+  if DS.extra and spot.tera then pcall(DS.extra, G, mon, spot.tera, page) end
   G.setColor(pr, pg, pb, pa)
 end
 
 -- the PC (every game's: src/ui/game3/pc_chrome.lua drawLeftDataPanel, the hovered Pokemon's picture
 -- centred on (40, 48)): the G-MAX mark in the picture's top left corner
 DS.PC_GMAX = { 11, 20 }
+DS.PC_TERA = { 57, 20, 12 }
 -- (a named function handed to pcall: a closure made per frame would stop the JIT)
 local function pcMark(mon, req)
-  if isEgg(mon, req) or not Dx.canGigantamax(mon) then return end
+  if isEgg(mon, req) then return end
   local G = love.graphics
   local pr, pg, pb, pa = G.getColor()
-  DS.drawIcon(G, DS.PC_GMAX[1], DS.PC_GMAX[2], 12)
+  if Dx.canGigantamax(mon) then DS.drawIcon(G, DS.PC_GMAX[1], DS.PC_GMAX[2], 12) end
+  if DS.extra then pcall(DS.extra, G, mon, DS.PC_TERA, nil) end
   G.setColor(pr, pg, pb, pa)
 end
 function DS.installPc(req)

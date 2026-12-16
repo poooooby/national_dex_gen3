@@ -266,6 +266,48 @@ local function teraShown(Ui, State, st)
 end
 U.teraShown = teraShown
 
+-- ------------------------------------------------------------------ the Tera Type's icon
+
+-- a Tera Type's icon (the plugin's tera_types, a row a type) `size` px square at (x, y); -> drawn
+function U.drawTeraIcon(t, x, y, size)
+  local G, fx = state.G, state.fx
+  local c = fx and fx.cells and fx.cells.tera_types
+  local row = G and t and G.TERA_ROW[t]
+  local page = c and row and pageOf(c.page)
+  if not page then return false end
+  local h = c.h / U.TERA_ICONS
+  local q = state.teraIconQuad
+  if not q then
+    q = love.graphics.newQuad(0, 0, 1, 1, page:getDimensions())
+    state.teraIconQuad = q
+  end
+  q:setViewport(c.x, c.y + row * h, c.w, h, page:getDimensions())
+  local k = size / math.max(c.w, h)
+  love.graphics.setColor(1, 1, 1, 1)
+  love.graphics.draw(page, q, x, y, 0, k, k)
+  return true
+end
+
+-- The Summary's and the PC's mark (src/dynamax_summary.lua's DS.extra): the Pokemon's Tera Type,
+-- while Terastallization is on. Its answer is kept for the Pokemon (a summary draws every frame)
+-- until its species, personality or saved Tera Type changes.
+local teraOfMon = setmetatable({}, { __mode = "k" })
+function U.summaryMark(Gr, mon, at)
+  local G = state.G
+  if not (G and type(mon) == "table" and at) then return end
+  if state.option and state.option("terastal") == false then return end
+  local x = type(mon.extra) == "table" and mon.extra.national_dex_gen3
+  local saved = type(x) == "table" and x.teraType or false
+  local c = teraOfMon[mon]
+  if not (c and c.species == mon.species and c.personality == mon.personality and c.saved == saved) then
+    c = c or {}
+    teraOfMon[mon] = c
+    c.species, c.personality, c.saved = mon.species, mon.personality, saved
+    c.type = G.teraTypeOf(mon) or false
+  end
+  if c.type then U.drawTeraIcon(c.type, at[1], at[2], at[3] or 12) end
+end
+
 -- ------------------------------------------------------------------ the HP box's mark
 
 -- The Deluxe Battle Kit's databox icon on the HP box (Mega, Primal, Ultra Burst, the Tera Type), in
@@ -445,7 +487,11 @@ function U.install(opts)
   state.Se = req(require, "src.core.game3.se_ids")
   state.Moves = req(require, "src.core.game3.battle.moves")
   state.G, state.fx, state.image = opts.gimmicks, opts.fx, opts.image
-  state.log = opts.log
+  state.log, state.option = opts.log, opts.option
+  -- (the Summary's and the PC's Tera Type: src/dynamax_summary.lua draws it)
+  if opts.summary then
+    opts.summary.extra = function(Gr, mon, at) return U.summaryMark(Gr, mon, at) end
+  end
   state.view = opts.view or function() return nil end
   state.Viewport = req(require, "src.render.GameViewport")
   state.Display = req(require, "src.core.game3.display")

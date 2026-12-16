@@ -5,8 +5,9 @@
   EVO      a Fire Stone      (evolution items)
   HELD     Leftovers         (held items)
   GEAR     a Poke Ball       (TRAINER EXPRESS: Balls and training items)
+  POWER    a Key Stone       (POWER EXPRESS: Mega Stones, orbs, Z-Crystals, Tera Shards)
 
-TM EXPRESS keeps its disc. The window's own background and outline colours are read from the
+TM EXPRESS keeps its disc. POWER EXPRESS's body is HELD EXPRESS's in gold (RECOLOUR), made here. The window's own background and outline colours are read from the
 sprite, so a recoloured machine keeps them (tools/build_training.py draws GEAR's after recolouring
 HELD's). Drawn for this mod.
 
@@ -60,6 +61,26 @@ ART = {
   ], {"R": (228, 64, 60), "r": (255, 156, 148), "D": (170, 36, 48), "W": (248, 248, 248),
       "w": (255, 255, 255), "S": (196, 204, 214),
       "k": (58, 58, 74)}),
+  "POWER": ([  # a Key Stone: a rainbow swirl round a white band
+    "...hhhh...",
+    ".hhPPBBhh.",
+    ".hPPwBBCh.",
+    "hPPwwBCCGh",
+    "hRPPwCCGGh",
+    "hRRYwwGGSh",
+    "hRRYYwwGSh",
+    ".hOYYYwwh.",
+    ".hhOOYYhh.",
+    "...hhhh...",
+  ], {"P": (240, 120, 200), "B": (104, 150, 240), "C": (96, 208, 232), "G": (112, 208, 112),
+      "S": (72, 160, 88), "R": (232, 80, 88), "Y": (250, 220, 96), "O": (240, 150, 64),
+      "w": (255, 255, 255)}),
+}
+
+# a machine made from another's sprite: its body colours swapped ({ old: new }), the rest kept
+RECOLOUR = {
+  "POWER": ("HELD", {(232, 122, 64): (236, 184, 48), (186, 82, 52): (184, 124, 28),
+                     (214, 98, 56): (214, 156, 40)}),
 }
 
 
@@ -78,8 +99,14 @@ def draw(name: str, im: Image.Image) -> Image.Image:
 def main() -> None:
     for name in ART:
         path = ROOT / "assets" / "shop" / f"{name}vendor2.png"
-        with Image.open(path) as im:
+        src = path
+        if name in RECOLOUR:
+            src = ROOT / "assets" / "shop" / f"{RECOLOUR[name][0]}vendor2.png"
+        with Image.open(src) as im:
             m = im.convert("RGBA")
+        if name in RECOLOUR:
+            swap = RECOLOUR[name][1]
+            m.putdata([(*swap.get(p[:3], p[:3]), p[3]) for p in m.getdata()])
         draw(name, m).save(path, optimize=True)
     print(f"{len(ART)} machine fronts drawn")
 

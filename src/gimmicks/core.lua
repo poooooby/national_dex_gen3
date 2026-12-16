@@ -16,6 +16,8 @@ local Core = {}
 Core.KINDS = { "mega", "z", "ultra", "tera" }
 -- the key item each needs in the Bag (Ultra Burst is a Z-Power: the Z-Ring)
 Core.KEY = { mega = "MEGA_RING", z = "Z_RING", ultra = "Z_RING", tera = "TERA_ORB" }
+-- the Gym Badges that bring each key item (handed over at the next step, as the Charms)
+Core.KEY_BADGES = { MEGA_RING = 2, Z_RING = 4, TERA_ORB = 6 }
 -- the option that turns each on (main.lua's options; all on by default)
 Core.OPTION = { mega = "megas", z = "z_moves", ultra = "z_moves", tera = "terastal", primal = "megas" }
 
@@ -164,6 +166,28 @@ function Core:teraType(mon, ownTypes, seed, saved)
   if n == 1 or ownTypes[1] == ownTypes[2] then return ownTypes[1] end
   return ownTypes[(math.floor(tonumber(seed) or 0) % n) + 1]
 end
+
+-- A Tera Shard of type t used on a Pokemon, with `have` of them in the Bag (the one used included):
+-- -> true and the new Tera Type (the caller writes it to mon.extra.national_dex_gen3.teraType and
+-- takes the rest of the shards), or false and why: "egg", "forced" (Ogerpon, Terapagos: theirs
+-- never changes), "few" (fewer than data.tera.shardsNeeded), "same" (already that type).
+-- current: its Tera Type now (Core:teraType's answer).
+function Core:useShard(mon, t, have, current)
+  if type(mon) ~= "table" or mon.isEgg == true then return false, "egg" end
+  local id, base = ids(self, mon)
+  local tera = self.data.tera or {}
+  if tera.forced and ((id and tera.forced[id]) or (base and tera.forced[base])) then return false, "forced" end
+  if (tonumber(have) or 0) < (tera.shardsNeeded or 50) then return false, "few" end
+  if current == t then return false, "same" end
+  return true, t
+end
+Core.SHARD_LINES = {
+  egg = "It won't have any\neffect.",
+  forced = "It won't have any\neffect.",
+  few = "It takes %d TERA\nSHARDS of a type to\nchange a TERA TYPE.",
+  same = "It won't have any\neffect.",
+  done = "%s's TERA TYPE\nis now %s!",
+}
 
 -- the form a Pokemon takes when it Terastallizes (Ogerpon's masks, Terapagos), or nil
 function Core:teraForm(mon)

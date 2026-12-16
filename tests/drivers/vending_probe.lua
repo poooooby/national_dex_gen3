@@ -62,6 +62,34 @@ local function body(game, log)
     check(placed[id] ~= nil, id .. " placed at " .. place.x .. "," .. place.y .. " (" .. tostring(placed[id]) .. ")")
     return place
   end
+  -- every machine of this game: standing at its tile, opening on A, every tab stocked (v20_<id>_*)
+  local function everyMachine()
+    setBadges(8)
+    for _, m in ipairs(V.machines) do
+      if V.placeIn(m) and goTo(m.id) then
+        shot("v20_" .. m.id .. "_field")
+        U.tap(game, "a")
+        check(waitFor(function() return S.isOpen() end, 120), m.id .. ": A opens it")
+        waitFor(function() return not S.booting() end, 1200)
+        U.wait(30)
+        local st0 = S.state()
+        for t = 1, st0 and #st0.tabs or 0 do
+          local n = #st0.tabs[t].entries
+          check(n > 0, ("%s: tab %s sells %d"):format(m.id, tostring(st0.tabs[t].label), n))
+        end
+        shot("v20_" .. m.id .. "_open")
+        U.tap(game, "b"); U.wait(10)
+        U.tap(game, "b"); U.wait(20)
+        check(not S.isOpen(), m.id .. ": B leaves")
+      end
+    end
+  end
+  if os.getenv("MACHINES") == "1" then
+    everyMachine()
+    log(("%d failures"):format(fails))
+    return
+  end
+
   goTo("evo")
   shot("v1_store")
 
@@ -326,6 +354,7 @@ local function body(game, log)
   U.tap(game, "b"); U.wait(10)
   U.tap(game, "b"); U.wait(20)
   check(not S.isOpen(), "B leaves")
+  everyMachine()
   log(("%d failures"):format(fails))
 end
 

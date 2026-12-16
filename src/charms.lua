@@ -15,6 +15,11 @@
 --                          state = fn -> Gen 3: the session; Red to Crystal: the game, log }
 --   C.hooks()   while mods load: Exp. and Eggs     C.install()   on game.ready: catching, shinies
 --   C.has(id)   C.count()   C.tell() -> the Charm handed over now, or nil
+--
+-- The same hand-over serves other key items earned along the way (src/gimmicks/: the Mega Ring, the
+-- Z-Ring and the Tera Orb by Gym Badges): opts.rows = the rows themselves, each with `badges` (the
+-- Gym Badges it needs; opts.badges = fn -> the player's count) or `species`; opts.allowed(row) ->
+-- false holds one back (its option off); then C.watch() in place of C.hooks().
 local Charms = {}
 
 Charms.NATIONAL = 1025
@@ -63,7 +68,11 @@ end
 function Charms.new(opts)
   local C = { rows = {} }
   local mod, require, gen, log = opts.mod, opts.require, opts.generation, opts.log
-  for _, it in ipairs(opts.items or {}) do if it.kind == "charm" then C.rows[#C.rows + 1] = it end end
+  if opts.rows then
+    for _, it in ipairs(opts.rows) do C.rows[#C.rows + 1] = it end
+  else
+    for _, it in ipairs(opts.items or {}) do if it.kind == "charm" then C.rows[#C.rows + 1] = it end end
+  end
   local byId = {}
   for _, it in ipairs(C.rows) do byId[it.id] = it end
   local function req(name)
@@ -150,6 +159,9 @@ function Charms.new(opts)
   end
   function C.line(it)
     local name = gen == 3 and it.name or it.gen2Name or it.name
+    if it.badges then
+      return ("You have earned\n%d Gym BADGES!\fYou received the\n%s!"):format(it.badges, name)
+    end
     return ("You have caught\n%d species!\fYou received the\n%s!"):format(it.species, name)
   end
 
@@ -159,12 +171,24 @@ function Charms.new(opts)
     if not s then return nil end
     local okO, clear = pcall(open, s)
     if not (okO and clear) then return nil end
-    local n
+    local n, b
     for _, it in ipairs(C.rows) do
-      if not C.has(it.id) then
-        n = n or C.count()
-        if not n then return nil end
-        if n >= it.species and give(it, s) then
+      local okA, allowed = true, true
+      if opts.allowed then okA, allowed = pcall(opts.allowed, it) end
+      if okA and allowed ~= false and not C.has(it.id) then
+        local have, need
+        if it.badges then
+          if b == nil then
+            local okB, count = pcall(opts.badges or function() return nil end)
+            b = okB and tonumber(count) or false
+          end
+          have, need = b or nil, it.badges
+        else
+          n = n or C.count()
+          have, need = n, it.species
+        end
+        if not have then return nil end
+        if have >= need and give(it, s) then
           say(s, C.line(it))
           return it                     -- (the next one at the next step)
         end
@@ -172,6 +196,16 @@ function Charms.new(opts)
     end
     dirty = false
     return nil
+  end
+
+  -- the hand-over alone: something that may have changed the count, then the player's next step
+  function C.watch()
+    if not mod.events then return end
+    for _, name in ipairs({ "save.loaded", "pokemon.caught", "pokemon.evolved", "pokemon.received",
+        "trade.completed", "breeding.egg_hatched", "map.entered", "battle.ended", "mod.options_changed" }) do
+      mod.events:on(name, function() dirty = true end)
+    end
+    mod.events:on("world.stepped", function() if dirty then pcall(C.tell) end end)
   end
 
   -- ---------------------------------------------------------------- Exp. and Eggs
