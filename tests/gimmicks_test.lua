@@ -198,6 +198,22 @@ T.eq(G.selected(st.player), nil, "it cannot be picked again")
 local again = State.makeBattler(venu, "player", { st = st, partyIndex = 1 })
 T.eq(again.species, MEGA_VENUSAUR, "switched out and back in, it is still Mega Venusaur")
 T.eq(again.ability, st.player.ability, "(its Mega ability too)")
+-- one change a Pokemon a battle: back in after a switch, the Mega can't Terastallize too
+do
+  G.testKeys({ MEGA_RING = true, TERA_ORB = true })
+  local stC = battle({ mon("VENUSAUR") }, mon("PIDGEY"))
+  T.check(G.can(stC, stC.player, "tera") ~= nil, "(a Venusaur that has not changed may Terastallize)")
+  T.eq(G.can(st, again, "tera"), nil, "a Mega back in after a switch can't Terastallize too")
+  G.testKeys({ MEGA_RING = true })
+end
+-- the key items by their number in the running game (another mod's of the same id, if it kept the slot)
+do
+  local was = G._state.itemIndex
+  G._state.itemIndex = function(id) if id == "MEGA_RING" then return 1234 end end
+  T.eq(G.liveIndex({ id = "MEGA_RING", index = 1700 }), 1234, "the Mega Ring looked for by the game's own number")
+  T.eq(G.liveIndex({ id = "Z_RING", index = 1701 }), 1701, "(ours when the game has no other)")
+  G._state.itemIndex = was
+end
 local st2 = battle({ venu }, mon("PIDGEY"))
 T.eq(st2.player.species, venu.species, "the next battle starts from Venusaur")
 
@@ -307,6 +323,8 @@ do
   T.check(line:find("INFERNO DRV", 1, true) ~= nil or line:find("Inferno", 1, true) ~= nil, "and uses Inferno Overdrive")
   local zLost = hp0 - st.enemy.mon.hp
   T.eq(st.player.mon.pp[1], 24, "Ember's PP pays for it")
+  T.eq(st.player.lastMove, 52, "after it, the battle remembers Ember (Mimic, Encore, Disable)")
+  T.eq(st.player.expLastPrinted, 52, "(and Sketch copies Ember, never the Z-Move)")
   T.eq(G.can(st, st.player, "z"), nil, "once a battle")
   local q = G._state.queue[G._state.seq]
   T.eq(q and q.spec and q.spec.zmove, "INFERNO_OVERDRIVE", "the cut-in shows the Z-Move's title")
@@ -472,6 +490,14 @@ do
   G.testKeys({ TERA_ORB = true })
   local row = G.can(st, st.player, "tera")
   T.eq(row and row.type, "FIRE", "with the Tera Orb: Charmander's Tera Type is Fire (its own type)")
+  do
+    -- (its types changed in battle, by Protean or Conversion: its Tera Type is still its Summary's)
+    local stP = battle({ charm() }, chansey())
+    stP.player.type1, stP.player.type2 = WATER, WATER
+    local rowP = G.can(stP, stP.player, "tera")
+    T.eq(rowP and rowP.type, "FIRE", "its types changed in battle, its Tera Type stays Fire")
+    st, ad = battle({ charm() }, chansey())
+  end
   T.eq(G.offer(st, st.player), "tera", "the button offers it")
   local U = rawget(require("src.core.game3.battle.ui"), "__ndxGimmickUi").U
   local BUi = require("src.core.game3.battle.ui")
@@ -492,6 +518,15 @@ do
   T.check(st.player.type1 == FIRE and st.player.type2 == FIRE, "Fire alone now")
   local after = dmg(st, 52)
   T.check(math.abs(after / before - 2 / 1.5) < 0.05, ("Ember: STAB 2 for a Tera Type it had (%d -> %d)"):format(before, after))
+  do
+    -- (every wrap inside the damage sees its Tera type, never ???: a Tera Flying is never grounded)
+    local seenT
+    hub.teraCalc(function(a)
+      seenT = a.type1
+      return 10, { stab = 1.5, moveType = FIRE, move = {}, typeFlags = {} }
+    end, st.player, dummy, 52, {})
+    T.eq(seenT, FIRE, "the damage's other wraps see its Fire type")
+  end
   T.eq(G.can(st, st.player, "tera"), nil, "once a battle")
   -- back in after a switch: still Terastallized
   local again = State.makeBattler(st.player.mon, "player", { st = st, partyIndex = 1 })
@@ -563,6 +598,32 @@ do
   turn(st, ad, Commands.playerAction(st, 1, 3), foeMove(st))
   Damage.calc = calc
   T.eq(seenPower, 100, "Stellar Tera Blast: 100 power")
+  do
+    local x, info
+    Damage.calc = function(a, d, m, o, ...)
+      local r, i = calc(a, d, m, o, ...)
+      if a == st.player and i then x, info = r, i end
+      return r, i
+    end
+    local s2, ad2 = battle({ charm({ extra = { national_dex_gen3 = { teraType = "STELLAR" } } }) }, chansey())
+    G.select(s2, s2.player, "tera")
+    turn(s2, ad2, fight(s2), foeMove(s2))
+    local stx = st
+    st = s2
+    local hp = s2.enemy.mon.hp
+    turn(s2, ad2, Commands.playerAction(s2, 1, 3), foeMove(s2))
+    st = stx
+    Damage.calc = calc
+    T.check(info and info.moveType ~= Types.ID.MYSTERY, "Stellar Tera Blast is never ??? (" .. tostring(info and info.moveType) .. ")")
+    T.check((x or 0) >= 8 and hp - s2.enemy.mon.hp >= 8, ("and hits for real (%s, HP %d -> %d)"):format(tostring(x), hp, s2.enemy.mon.hp))
+    local ghost = State.makeBattler(mon("GASTLY", { level = 5 }), "enemy", {})
+    local gd = Damage.calc(s2.player, ghost, TERA_BLAST, FIXED)
+    T.check((gd or 0) > 0, "it reaches a Ghost (" .. tostring(gd) .. ")")
+    local rock = State.makeBattler(mon("GEODUDE", { level = 5 }), "enemy", {})
+    local _, rinfo = Damage.calc(s2.player, rock, TERA_BLAST, FIXED)
+    T.eq(rinfo and rinfo.effectiveness, 1, "and is neutral on Rock")
+    T.eq(FIXED.foresight, nil, "(the call's options put back)")
+  end
   T.check(st.player.stages.attack == -1 and st.player.stages.spAtk == -1, "and lowers its Attack and Sp. Atk")
 
   -- R goes through each change it can make: a Z-Crystal holder may Terastallize instead
@@ -597,6 +658,15 @@ do
     turn(st, ad, fight(st), foeMove(st))
     T.eq(st.player.species, slot, "Ogerpon Terastallized is in its Terastal form")
   end
+  -- one change a Pokemon a battle: Terastallized, it can't Mega Evolve on a later turn
+  G.testKeys({ TERA_ORB = true, MEGA_RING = true })
+  st, ad = battle({ mon("CHARIZARD", { item = itemOf.CHARIZARDITE_X, moves = { 52 }, pp = { 25 }, maxPp = { 25 } }) }, chansey())
+  T.check(G.can(st, st.player, "mega") ~= nil, "(Charizard holding Charizardite X may Mega Evolve)")
+  G.select(st, st.player, "tera")
+  turn(st, ad, fight(st), foeMove(st))
+  T.check(st.player.__ndxTera ~= nil, "(it Terastallized)")
+  st.turn = 2
+  T.eq(G.can(st, st.player, "mega"), nil, "Terastallized, it can't Mega Evolve too")
   G.testKeys({ MEGA_RING = true })
 end
 

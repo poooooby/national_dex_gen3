@@ -19,7 +19,8 @@
 -- The same hand-over serves other key items earned along the way (src/gimmicks/: the Mega Ring, the
 -- Z-Ring and the Tera Orb by Gym Badges): opts.rows = the rows themselves, each with `badges` (the
 -- Gym Badges it needs; opts.badges = fn -> the player's count) or `species`; opts.allowed(row) ->
--- false holds one back (its option off); then C.watch() in place of C.hooks().
+-- false holds one back (its option off); then C.watch() in place of C.hooks(). opts.itemIndex =
+-- fn(id) -> the item's index in the running game (Gen 3), else each row's own `index`.
 local Charms = {}
 
 Charms.NATIONAL = 1025
@@ -81,6 +82,12 @@ function Charms.new(opts)
   end
   local function state() local ok, s = pcall(opts.state); return ok and type(s) == "table" and s or nil end
   local function random(n) return love and love.math and love.math.random(n) or math.random(n) end
+  -- Gen 3: an item's index in the running game (opts.itemIndex = fn(id) -> the registry's, so
+  -- another mod's item of the same id if it kept the slot), else the row's
+  local function indexOf(it)
+    local ok, n = pcall(function() return opts.itemIndex and opts.itemIndex(it.id) end)
+    return ok and tonumber(n) or it.index
+  end
 
   -- in the Bag, or put away in the PC
   function C.has(id)
@@ -88,11 +95,12 @@ function Charms.new(opts)
     if not (it and s) then return false end
     if gen == 3 then
       local Bag = req("src.core.game3.bag")
-      local ok, yes = pcall(function() return Bag and s.bag and Bag.has(s.bag, it.index, 1) end)
+      local index = indexOf(it)
+      local ok, yes = pcall(function() return Bag and s.bag and Bag.has(s.bag, index, 1) end)
       if ok and yes then return true end
       local stored = type(s.storage) == "table" and s.storage.items
       for _, row in pairs(type(stored) == "table" and stored or {}) do
-        if type(row) == "table" and tonumber(row.id or row.item or row.itemId) == it.index then return true end
+        if type(row) == "table" and tonumber(row.id or row.item or row.itemId) == index then return true end
       end
       return false
     end
@@ -122,7 +130,7 @@ function Charms.new(opts)
   local function give(it, s)
     if gen == 3 then
       local Bag = req("src.core.game3.bag")
-      local ok, added = pcall(function() return Bag and s.bag and Bag.add(s.bag, it.index, 1) end)
+      local ok, added = pcall(function() return Bag and s.bag and Bag.add(s.bag, indexOf(it), 1) end)
       return ok and added == true
     end
     local Bag = req("src.inventory.Bag")

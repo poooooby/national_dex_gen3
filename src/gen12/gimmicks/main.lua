@@ -117,7 +117,15 @@ function Main.new(opts)
     end
     return n
   end
-  function G.has(id) return bagCount(id) > 0 end
+  -- a key item in the Bag or put away in the PC (save.pcItems, by id), as the hand-over counts it
+  -- (src/charms.lua C.has)
+  function G.has(id)
+    if bagCount(id) > 0 then return true end
+    local g = game()
+    local pc = g and type(g.save) == "table" and g.save.pcItems
+    local n = type(pc) == "table" and pc[id]
+    return n == true or (tonumber(n) or 0) > 0
+  end
   G.bagCount = bagCount
 
   local function monName(mon)

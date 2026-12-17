@@ -2562,6 +2562,17 @@ personality / DVs (nothing written until a shard changes it). Tests `tests/gimmi
 - The form goes through `src/forms/battle_gen3.lua` with scope `battle`: never on the Pokemon, never
   saved. After a Mega / Ultra Burst / a Tera form the new ability enters (`entryAbility`, Mega
   Charizard Y's Drought); a Mega switched back in keeps its own.
+- One change a Pokemon a battle: kept by party Pokemon on the battle (`st.__ndxChanged`, `changedOf`),
+  never only on the battler (a new one is made at each switch-in); a Z-Move may still follow one
+  (Ultra Necrozma). The default Tera Type comes from the species' types, as the Summary shows it,
+  never from types Protean / Conversion changed in battle.
+- Tera STAB: the game's own 1.5 (`info.stab`) divided out after the call, then `Core.stab`; the
+  battler's types are never touched, so every wrap inside sees them. Stellar Tera Blast is Normal,
+  called with Foresight and its resistances divided out (never ???: the game sets a ??? move's damage
+  to 0). After a Z-Move the battle's last-move fields (`lastMove`, `expLastPrinted`,
+  `expLastTakenMove`...) name the base move, so Sketch never keeps a Z-Move.
+- The key items are looked for by their number in the running game (`G.liveIndex`, the charms'
+  `opts.itemIndex`): another mod's item of the same id, if it kept the slot.
 - The button (`gen3_ui.lua`): DBK's art over the move menu, R or a tap; Z-Power shows the Z-Moves in
   the menu. FireRed / LeafGreen's Help System leaves R alone while the button shows. OmniUI: the
   button over its deck, Z-Moves on its move cards. Max Raids: nothing is offered in a battle where
@@ -2578,13 +2589,15 @@ personality / DVs (nothing written until a shard changes it). Tests `tests/gimmi
 ### Red to Crystal (`src/gen12/gimmicks/`)
 
 `main.lua` (items, badges, shards, the Tera Type), `battle.lua` (Mega, Ultra, Z, Tera as the player's
-move is chosen on `battle.turn_started`; Primal Reversion as Groudon / Kyogre come in; the forms
+move is chosen on `battle.turn_started`; Primal Reversion as the player's Groudon / Kyogre come in; the forms
 through `src/forms/battle_red.lua` / `battle_gold.lua`), `mech.lua` (a mechanics family: `Z_MOVE`,
 `TERA_BLAST`, Tera STAB by `damageMult`), `ui.lua` (START, or R on a keyboard, in the move list; a
 box over the TYPE box), `look.lua` (the same cut-ins: Red a `ui` row in the turn's rows, Gold an event
 read through a `BattleState:advanceQueue` wrap; in place: `src/forms/fx_gb.lua`). After a change,
 `core.reenter` (src/gen12/mech/abilities.lua) runs the new form's ability as if it had just come in.
-On Red the battler's record stays the base's, so `speciesList` reads `b.__ndxFormId` first. Tests
+On Red the battler's record stays the base's, so `speciesList` reads `b.__ndxFormId` first, and the
+Z-Move is asked of a view with the form's id (`zMonOf`). A key item counts in the Bag or the PC. After
+a Z-Move, Red's `lastMove` and Gold's `volatile.lastMove` / `usedMoves` name the base move. Tests
 `tests/gen12_gimmicks_test.lua`; driver `tests/drivers/gen12_gimmicks_probe.lua`.
 
 ### The new abilities

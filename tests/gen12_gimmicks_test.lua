@@ -24,6 +24,19 @@ for _, id in ipairs({ "INFERNO_OVERDRIVE", "BREAKNECK_BLITZ", "TERA_BLAST" }) do
   T.check(data.moves[id] ~= nil, version .. ": " .. id .. " is a move")
 end
 
+-- a key item put away in the PC counts, as the hand-over counts it (Red: save.pcItems by id)
+if gen == 1 then
+  local save = require("src.core.Game").save
+  if type(save) == "table" then
+    local was = save.pcItems
+    save.pcItems = {}
+    local before = G.has("MEGA_RING")
+    save.pcItems = { MEGA_RING = 1 }
+    local after = G.has("MEGA_RING")
+    save.pcItems = was
+    T.check(not before and after, ("a Mega Ring put away in the PC still counts (%s -> %s)"):format(tostring(before), tostring(after)))
+  end
+end
 G.has = function() return true end      -- (every key item in the Bag)
 local function hold(w, id)
   local mon = w.mon("player")
@@ -133,6 +146,8 @@ do
     local def = w.battle:moveDef(list[1])
     T.eq(def and def.id, "INFERNO_OVERDRIVE", "the move used is the Z-Move")
     T.eq(w.battle:moveDef(list[2]).id, "SCRATCH", "the other moves stay")
+    w.battle:performMove(w.battler("player"), w.battler("enemy"), list[1], false)
+    T.eq(w.battler("player").lastMove, "EMBER", "after it, the battle remembers Ember (Mimic, Mirror Move)")
   else
     local hp = w.hp("enemy")
     w.battle:useMove(w.battler("player"), w.battler("enemy"), "EMBER")
@@ -141,6 +156,9 @@ do
     T.check(used, "the move used is the Z-Move")
     T.check(w.hp("enemy") < hp, "and it hit")
     T.eq(list[1].pp, 9, "Ember's PP spent")
+    local v = w.battle:volatile(w.battler("player"))
+    T.eq(v.lastMove, "EMBER", "after it, the battle remembers Ember (Sketch, Mimic, Encore, Mirror Move)")
+    T.check(not has(v.usedMoves, "INFERNO_OVERDRIVE"), "and never the Z-Move")
   end
   T.check(not Bt.offers(w.battle).z, "once a battle")
 end
@@ -157,6 +175,39 @@ do
   T.eq(core.abilityOf(A, w.battler("player")), "DESOLATELAND", "Primal Groudon has Desolate Land")
   T.eq(A:weather(), "sun", "the extremely harsh sunlight comes with it")
   T.check(A:field().strong ~= nil, "a strong weather")
+end
+
+-- a foe's orb: no Primal Reversion (the player's side only, as on Gen 3)
+do
+  local w = sim.fresh({ mine = "RATTATA", foe = "GROUDON", level = 60 })
+  local foe = w.mon("enemy")
+  if gen == 1 then
+    foe.extra = foe.extra or {}
+    foe.extra.national_dex_gen3 = foe.extra.national_dex_gen3 or {}
+    foe.extra.national_dex_gen3.item = "RED_ORB"
+  else
+    foe.item = "RED_ORB"
+  end
+  Bt.entered(w.battle, w.battler("enemy"))
+  w.flush()
+  local b = w.battler("enemy")
+  local now = gen == 1 and (b.__ndxFormId or b.mon.species) or b.species
+  T.eq(now, "GROUDON", "a foe's Groudon holding the Red Orb stays Groudon")
+end
+
+-- Ultra Burst, then (another turn) Ultra Necrozma's own Z-Move
+do
+  local w = sim.fresh({ mine = "NECROZMA_DUSK", foe = "RATTATA", level = 60 })
+  hold(w, "ULTRANECROZIUM_Z")
+  local list = setMoves(w, { "PHOTON_GEYSER" })
+  T.check(Bt.offers(w.battle).ultra, "Dusk Mane Necrozma with Ultranecrozium Z can Ultra Burst")
+  Bt.gim(w.battle).pending = "ultra"
+  turn(w, list, 1)
+  T.eq(speciesNow(w), "NECROZMA_ULTRA", "Ultra Necrozma")
+  if gen == 1 then w.battle.turnCount = (w.battle.turnCount or 0) + 1 else w.battle.turn = (w.battle.turn or 0) + 1 end
+  local z = Bt.zFor(w.battle, 1)
+  T.eq(z and z.id, "LIGHT_THAT_BURNS_THE_SKY", "then Photon Geyser: Light That Burns the Sky")
+  T.check(Bt.offers(w.battle).z, "Z-Power on offer after its Ultra Burst")
 end
 
 -- a Mega's own ability as it changes: Mega Charizard Y's Drought

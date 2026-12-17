@@ -86,7 +86,8 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 
 ### Mega Evolution, Z-Moves and Terastallizing
 
-Power-ups from later games, for your Pokémon, on every game. Each can be used once a battle.
+Power-ups from later games, for your Pokémon, on every game. Each can be used once a battle, and a
+Pokémon changes only once (Ultra Necrozma can still use its Z-Move).
 
 - 💎 **Mega Evolution**: all 97 Megas, from X and Y, Omega Ruby and Alpha Sapphire, Legends: Z-A
   and Mega Dimension. Give a Pokémon its Mega Stone, carry the Mega Ring and press R in the move

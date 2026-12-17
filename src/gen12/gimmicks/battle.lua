@@ -31,6 +31,8 @@ local OFFERS = { "mega", "ultra", "z", "tera" }
 local Z_STATS = { atk = "attack", def = "defense", spa = "spAtk", spd = "spDef", spe = "speed",
   accuracy = "accuracy", evasion = "evasion" }
 local Z_ORDER = { "atk", "def", "spa", "spd", "spe", "accuracy", "evasion" }
+-- a call's results, kept to hand back after a step of our own
+local function packed(...) return { n = select("#", ...), ... } end
 
 function Battle.new(opts)
   local gen, Core, data, G = opts.generation, opts.Core, opts.data or {}, opts.G
@@ -67,6 +69,21 @@ function Battle.new(opts)
     return battle.linkBattle == true
   end
   local function monOf(b) if gen == 1 then return b and b.mon end return b end
+  -- the Pokemon as its Z-Move is asked for: Red keeps the party species on a battler in a battle
+  -- form (b.__ndxFormId), so Ultra Necrozma is read through a view with the form's id (kept on the
+  -- battler: the fight menu asks each frame)
+  local function zMonOf(b)
+    local mon = monOf(b)
+    if gen ~= 1 or type(b) ~= "table" or type(mon) ~= "table" then return mon end
+    local fid = rawget(b, "__ndxFormId")
+    if not fid or fid == mon.species then return mon end
+    local v = rawget(b, "__ndxGimView")
+    if not (v and v.species == fid and getmetatable(v).__index == mon) then
+      v = setmetatable({ species = fid }, { __index = mon })
+      rawset(b, "__ndxGimView", v)
+    end
+    return v
+  end
   local function playerOf(battle) return battle.player end
   local function playerName(battle)
     if gen == 1 then
@@ -109,7 +126,10 @@ function Battle.new(opts)
     if not (b and A) or A:hp(b) <= 0 then return false end
     local g = Bt.gim(battle)
     local mon = monOf(b)
-    if g.done[mon] then return false end
+    -- (one change a Pokemon; a Z-Move may still follow one, as on Gen 3: Ultra Necrozma's Light
+    -- That Burns the Sky)
+    local done = g.done[mon]
+    if done and not (kind == "z" and done ~= "z") then return false end
     if not Core.ready(g.uses, kind, ctxOf(battle, A, b)) then return false end
     if kind == "mega" then return core:mega(mon) ~= nil end
     if kind == "ultra" then return core:ultra(mon) ~= nil end
@@ -117,11 +137,11 @@ function Battle.new(opts)
     if kind == "z" then
       if slot then
         local id, info = slotMove(A, b, slot)
-        return id ~= nil and core:zMove(mon, id, info) ~= nil
+        return id ~= nil and core:zMove(zMonOf(b), id, info) ~= nil
       end
       for s = 1, 4 do
         local id, info = slotMove(A, b, s)
-        if id and core:zMove(mon, id, info) then return true end
+        if id and core:zMove(zMonOf(b), id, info) then return true end
       end
     end
     return false
@@ -173,7 +193,7 @@ function Battle.new(opts)
     if not b then return nil end
     local id, info = slotMove(A, b, slot)
     if not id then return nil end
-    local z = core:zMove(monOf(b), id, info)
+    local z = core:zMove(zMonOf(b), id, info)
     if z and not z.status and z.id then z.moveId = opts.moveId and opts.moveId(z.num) or z.id end
     return z
   end
@@ -237,7 +257,7 @@ function Battle.new(opts)
       if form then reenter(A, b) end
     elseif kind == "z" then
       local id, info = slotMove(A, b, slot)
-      local z = id and core:zMove(mon, id, info)
+      local z = id and core:zMove(zMonOf(b), id, info)
       if not z then return false end
       A:say(A:text("%s surrounded itself with its Z-Power!", who))
       look(A, b, "z", { type = z.type, item = z.crystal, zmove = not z.status and z.id or nil })
@@ -343,7 +363,8 @@ function Battle.new(opts)
     if not ok and opts.log then opts.log:warn("battle gimmick %s failed: %s", kind, tostring(err)) end
   end
 
-  -- Primal Reversion (either side), the Tera Type kept, a Z-Memento's heal: as a Pokemon comes in
+  -- Primal Reversion (the player's side, as on Gen 3), the Tera Type kept, a Z-Memento's heal: as a
+  -- Pokemon comes in
   function Bt.entered(battle, b)
     if not (battle and b) or isLink(battle) then return end
     local A = adapter(battle)
@@ -359,6 +380,7 @@ function Battle.new(opts)
       end
     end
     if not opt(Core.OPTION.primal) or g.done[mon] then return end
+    if b ~= playerOf(battle) and not opts.trainers then return end
     local row = core:primal(mon)
     if not row then return end
     g.done[mon] = "primal"
@@ -406,6 +428,17 @@ function Battle.new(opts)
           end
           return moveDef(self, inst, ...)
         end
+        -- (after a Z-Move the battle remembers its base move: Mimic and Mirror Move read it)
+        local performMove = BS.performMove
+        if type(performMove) == "function" then
+          BS.performMove = function(self, user, target, inst, ...)
+            local after = hub.after
+            if not after then return performMove(self, user, target, inst, ...) end
+            local r = packed(performMove(self, user, target, inst, ...))
+            pcall(after, self, user, inst)
+            return unpack(r, 1, r.n)
+          end
+        end
       end
       local hub = BS and rawget(BS, "__ndxGimmicks")
       if hub then
@@ -414,6 +447,14 @@ function Battle.new(opts)
           local z = g and g.z
           if not (z and z.entry ~= nil and z.entry == inst and battle.data and battle.data.moves) then return nil end
           return battle.data.moves[z.zid]
+        end
+        hub.after = function(battle, user, inst)
+          local g = rawget(battle, "__ndxGim")
+          local z = g and g.z
+          if not (z and z.entry ~= nil and z.entry == inst and type(user) == "table") then return end
+          local def = battle.data and battle.data.moves and battle.data.moves[z.zid]
+          local last = user.lastMove
+          if last ~= nil and (last == z.zid or (def and last == def.id)) then user.lastMove = z.base end
         end
       end
     else
@@ -426,7 +467,13 @@ function Battle.new(opts)
           local swap = hub.swap
           if swap then
             local zid = swap(self, attacker, moveId)
-            if zid then return useMove(self, attacker, defender, zid, ...) end
+            if zid then
+              -- (after a Z-Move the battle remembers its base move: Sketch, Mimic, Encore,
+              -- Disable and Mirror Move read it)
+              local r = packed(useMove(self, attacker, defender, zid, ...))
+              if hub.after then pcall(hub.after, self, attacker, zid, moveId) end
+              return unpack(r, 1, r.n)
+            end
           end
           return useMove(self, attacker, defender, moveId, ...)
         end
@@ -446,6 +493,22 @@ function Battle.new(opts)
             end
           end
           return z.zid
+        end
+        hub.after = function(battle, attacker, zid, base)
+          local okV, v = pcall(battle.volatile, battle, attacker)
+          if not (okV and type(v) == "table") then return end
+          if v.lastMove == zid then v.lastMove = base end
+          if v.lastMoveKept == zid then v.lastMoveKept = base end
+          local used = v.usedMoves
+          if type(used) == "table" then
+            local has = false
+            for _, id in ipairs(used) do if id == base then has = true end end
+            for i = #used, 1, -1 do
+              if used[i] == zid then
+                if has then table.remove(used, i) else used[i], has = base, true end
+              end
+            end
+          end
         end
       end
     end

@@ -21,7 +21,8 @@ All notable changes to this mod are documented here, in
   forms, Tera Blast takes the Tera Type, and Stellar works as in Scarlet and Violet. Every Pokémon's
   Tera Type shows on its Summary (and in the PC on FireRed to Emerald); 50 Tera Shards of a type
   change it.
-- Each once a battle, for your side only. Link battles and the Battle Frontier keep the game's rules.
+- Each once a battle, for your side only, and one change a Pokémon (Ultra Necrozma may still use its
+  Z-Move). Link battles and the Battle Frontier keep the game's rules.
 - **The Deluxe Battle Kit's scenes** for each change, or the animations right on the battlefield
   (new option **Power-Up Look**). A Terastallized Pokémon wears its type's crystal pattern, and your
   HP box shows a mark for each change.
@@ -37,6 +38,11 @@ All notable changes to this mod are documented here, in
   Raids, its Dynamax button comes first where Dynamax can be used.
 - For other mods: `exports.gimmicks` (Tera Types, the Mega / Primal / Ultra form a Pokémon would
   take, its Z-Move, the items).
+
+### Changed
+
+- The manifest names where WoobleSpritePack and Recomp Achievements are downloaded from, so the mod
+  launcher knows.
 
 ## [1.25.0] - 2026-12-14 (beta)
 

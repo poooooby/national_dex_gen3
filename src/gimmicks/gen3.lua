@@ -160,7 +160,10 @@ function G.useShard(ctx, it)
   local L = state.Core and state.Core.SHARD_LINES or {}
   if not (state.core and type(mon) == "table") then return "failed", { L.egg or "It won't have any\neffect." } end
   local Bag, bag = E.Bag, ctx.session and ctx.session.bag
-  local index = E.ItemsData and E.ItemsData.toNumericId and E.ItemsData.toNumericId(it.id) or it.index
+  local index = G.liveIndex(it)
+  if index == it.index and E.ItemsData and E.ItemsData.toNumericId then
+    index = E.ItemsData.toNumericId(it.id) or index
+  end
   local have = 0
   if Bag and bag and Bag.get then
     local okC, n = pcall(Bag.get, bag, index)
@@ -320,17 +323,26 @@ local function hasKey(id)
   return have
 end
 
+-- an item's index in the running game: the registry's (another mod's of the same slug, if it
+-- registered first and kept the slot), else ours
+local function liveIndex(it)
+  local n = state.itemIndex and state.itemIndex(it.id)
+  return tonumber(n) or it.index
+end
+G.liveIndex = liveIndex
+
 -- the key item in this Bag (or put away in the PC), asked of the engine
 function ownsKey(s, it)
+  local index = liveIndex(it)
   local Bag = E.Bag
   if Bag and Bag.has and s.bag then
-    local ok, yes = pcall(Bag.has, s.bag, it.index, 1)
+    local ok, yes = pcall(Bag.has, s.bag, index, 1)
     if ok and yes then return true end
   end
   local stored = type(s.storage) == "table" and s.storage.items
   if type(stored) ~= "table" then return false end
   for _, row in pairs(stored) do
-    if type(row) == "table" and tonumber(row.id or row.item or row.itemId) == it.index then return true end
+    if type(row) == "table" and tonumber(row.id or row.item or row.itemId) == index then return true end
   end
   return false
 end
@@ -558,8 +570,29 @@ local function partyMon(b)
   return b and (rawget(b, "_partyMon") or b.mon)
 end
 
+-- the change a Pokemon made this battle ("mega" | "ultra" | "primal" | "tera"), kept by party
+-- Pokemon on the battle (a battler is made new at each switch-in, its fields with it), or nil
+local function changedOf(st, b)
+  local k = type(st) == "table" and st.__ndxChanged
+  local kind = k and k[partyMon(b)]
+  if kind then return kind end
+  if b.__ndxGimmicked then return b.__ndxGimmicked end
+  if b.__ndxTera then return "tera" end
+  local tera = type(st) == "table" and st.__ndxTera
+  return tera and tera[partyMon(b)] and "tera" or nil
+end
+local function noteChange(st, b, kind)
+  b.__ndxGimmicked = b.__ndxGimmicked or kind
+  if type(st) ~= "table" then return end
+  st.__ndxChanged = st.__ndxChanged or setmetatable({}, { __mode = "k" })
+  local key = partyMon(b)
+  if key then st.__ndxChanged[key] = st.__ndxChanged[key] or kind end
+end
+G.changedOf = changedOf
+
 -- a battler's Tera: { type = "FIRE", form = "OGERPON_TERA" | nil } (its saved Tera Type, else its
--- species', else one of its types by its personality: src/gimmicks/core.lua), kept a battler
+-- species', else one of its species' types by its personality, as its Summary shows it, whatever
+-- Protean or Conversion made of it in battle: src/gimmicks/core.lua), kept a battler
 local function teraOf(b)
   local mon = b and b.mon
   if not (mon and state.core) then return nil end
@@ -570,11 +603,20 @@ local function teraOf(b)
   c = c or { own = {} }
   state.teraRows[b] = c
   c.mon, c.species, c.saved = mon, b.species, saved
-  local t1, t2 = b.type1, b.type2
-  local home = b.__ndxTeraOwn
-  if home then t1, t2 = home[1], home[2] end
   local own = c.own
-  own[1], own[2] = typeName(t1), (t2 ~= t1) and typeName(t2) or nil
+  own[1], own[2] = nil, nil
+  local P = E.Pokemon
+  local okS, ts = false, nil
+  if P and P.types then okS, ts = pcall(P.types, mon.species) end
+  if okS and type(ts) == "table" and ts[1] ~= nil then
+    own[1] = typeName(ts[1])
+    if ts[2] ~= ts[1] then own[2] = typeName(ts[2]) end
+  else
+    local t1, t2 = b.type1, b.type2
+    local home = b.__ndxTeraOwn
+    if home then t1, t2 = home[1], home[2] end
+    own[1], own[2] = typeName(t1), (t2 ~= t1) and typeName(t2) or nil
+  end
   local okT, t = pcall(state.core.teraType, state.core, b, own, tonumber(mon.personality) or 0, saved)
   c.type = okT and t or own[1] or "NORMAL"
   local okF, form = pcall(state.core.teraForm, state.core, b)
@@ -612,14 +654,14 @@ function G.can(st, b, kind)
   end
   if kind == "tera" then
     -- (a Pokemon a Mega Stone, Z-Crystal or orb changed does not; a Transform does, to its own)
-    if b.__ndxTera or b.__ndxGimmicked then return nil end
+    if changedOf(st, b) then return nil end
     if not G.allowed(st) then return nil end
     if not state.Core.ready(usesOf(st), "tera", ctxOf(st, b)) then return nil end
     local row = teraOf(b)
     if not (row and row.type) then return nil end
     return row, (row.form and state.slotOf(row.form)) or b.species
   end
-  if b.transformed or b.__ndxGimmicked then return nil end
+  if b.transformed or changedOf(st, b) then return nil end
   if not G.allowed(st) then return nil end
   local ok = state.Core.ready(usesOf(st), kind, ctxOf(st, b))
   if not ok then return nil end
@@ -820,6 +862,7 @@ local function teraChange(ad, st, b, row, slot)
   G.teraOn(b, t)
   st.__ndxTera = st.__ndxTera or setmetatable({}, { __mode = "k" })
   st.__ndxTera[partyMon(b)] = t
+  noteChange(st, b, "tera")
   if not shown then ad:say(line, "NDX_FORM:" .. tostring(b.id) .. ":") end
   if shown then entryAbility(ad, b) end
   state.Core.use(usesOf(st), "tera", ctxOf(st, b))
@@ -867,7 +910,7 @@ local function change(ad, st, b, kind, row, slot)
   -- (the cut-in plays the new form's cry itself; in place, the line does)
   B.show(ad, b, slot, wrap(text), { scope = "battle", cry = inplace })
   if inplace then playLook(ad, b, { inplace = true, common = common .. "_2" }) end
-  b.__ndxGimmicked = kind
+  noteChange(st, b, kind)
   -- (Primal Reversion comes as it enters: its ability's entry follows by itself)
   if kind ~= "primal" then entryAbility(ad, b) end
   state.Core.use(usesOf(st), kind, ctxOf(st, b))
@@ -1081,6 +1124,26 @@ local function zBegin(M, p)
   if state.changed then pcall(state.changed, b, "z", b.species) end
 end
 
+-- after a Z-Move, the battle remembers its base move (Ultra Sun / Moon): what Sketch, Mimic,
+-- Encore, Disable and Mirror Move read is never the Z-Move's own index (Sketch would keep it)
+local USED_FIELDS = { "lastMoveId", "lastMove", "expLastResulting", "expLastPrinted" }
+local TAKEN_FIELDS = { "expLastTakenMove", "expLastLandedMove" }
+local function zForget(st, b, zIdx, base)
+  if not (zIdx and base) or tonumber(base) == zIdx then return end
+  for _, k in ipairs(USED_FIELDS) do
+    if tonumber(b[k]) == zIdx then b[k] = base end
+  end
+  local State = E.State
+  for id = 0, 3 do
+    local ok, o = pcall(State.battler, st, id)
+    if ok and type(o) == "table" then
+      for _, k in ipairs(TAKEN_FIELDS) do
+        if tonumber(o[k]) == zIdx then o[k] = base end
+      end
+    end
+  end
+end
+
 -- run a Z-Move's resolution: the pending Z-Move noted for the forEachTarget wrap, the class lent
 local function zResolve(resolve, row, user, target, moveId, slot, ad, st, out, ...)
   local z = row.ndxZ
@@ -1112,6 +1175,7 @@ local function zResolve(resolve, row, user, target, moveId, slot, ad, st, out, .
   local ok, a, x, c, d = pcall(resolve, user, target, moveId, slot, ad, st, out, nil, ...)
   if lent then hub.classes[zIdx] = old end
   p.user, p.st, p.z = nil, nil, nil
+  pcall(zForget, st, b, zIdx, z.base)
   if not ok then error(a, 0) end
   return a, x, c, d
 end
@@ -1156,7 +1220,9 @@ local function teraHit(hitRun, M, ...)
   local tb = isTeraBlast(mv, M.moveId)
   local hub, idx, old, lent = nil, nil, nil, false
   if tb and type(mv) == "table" then
-    mv.type = teraId or Types.ID.MYSTERY
+    -- (Stellar's is a type of its own, neutral on every type: Normal here, its type chart left out
+    -- in teraCalc; never ???, whose damage the game sets to 0)
+    mv.type = teraId or Types.ID.NORMAL
     if t == "STELLAR" then mv.power = 100 end
     hub = splitHub()
     if hub and hub.classes then
@@ -1177,7 +1243,7 @@ local function teraHit(hitRun, M, ...)
   if not ok then error(r, 0) end
   if t == "STELLAR" and (M.hitsLanded or 0) > 0 and type(mv) == "table" then
     local st = M.adapter and M.adapter._st
-    local tn = typeName(mv.type)
+    local tn = tb and "STELLAR" or typeName(mv.type)
     if st and tn then
       st.__ndxStellar = st.__ndxStellar or setmetatable({}, { __mode = "k" })
       local key = partyMon(u)
@@ -1192,25 +1258,39 @@ local function teraHit(hitRun, M, ...)
   return r
 end
 
--- a Terastallized attacker's damage: the game's own STAB taken out (its types read as none for the
--- one call), then Scarlet / Violet's (src/gimmicks/core.lua Core.stab); Stellar Tera Blast is super
--- effective on a Terastallized target
+-- a Terastallized attacker's damage: the game's own STAB (info.stab) swapped for Scarlet / Violet's
+-- (src/gimmicks/core.lua Core.stab) once the call is done, the battler's types left as they are for
+-- every wrap inside; Stellar Tera Blast is neutral on every type (its chart's Normal resistances
+-- taken back out, Ghost reached as Foresight does) and super effective on a Terastallized target
 local stabScratch = { types = {} }
 local function teraCalc(calc, att, def, moveId, o, ...)
-  local Types = E.Types
-  local none = Types.ID.MYSTERY
-  local t1, t2, t3 = att.type1, att.type2, att.__ndxType3
-  att.type1, att.type2, att.__ndxType3 = none, none, nil
-  local ok, dmg, info = pcall(calc, att, def, moveId, o, ...)
-  att.type1, att.type2, att.__ndxType3 = t1, t2, t3
+  local t = att.__ndxTera
+  local stellarBlast = t == "STELLAR" and isTeraBlast(type(o) == "table" and o.move or nil, moveId)
+  local ok, dmg, info, sawForesight
+  if stellarBlast then
+    o = type(o) == "table" and o or {}
+    sawForesight = o.foresight
+    o.foresight = true
+    ok, dmg, info = pcall(calc, att, def, moveId, o, ...)
+    o.foresight = sawForesight
+  else
+    ok, dmg, info = pcall(calc, att, def, moveId, o, ...)
+  end
   if not ok then error(dmg, 0) end
-  if not (type(dmg) == "number" and dmg > 0 and type(info) == "table") then return dmg, info end
+  if not (type(dmg) == "number" and dmg > 0 and type(info) == "table") or info.fixed then return dmg, info end
   if info.typeFlags and info.typeFlags.immune then return dmg, info end
   local move = info.move
   if type(move) == "table" and (move.id == "STRUGGLE" or tonumber(move.numId) == 165) then return dmg, info end
-  local mt = typeName(info.moveType)
+  stellarBlast = stellarBlast or (t == "STELLAR" and isTeraBlast(move, moveId))
+  local mt = stellarBlast and "STELLAR" or typeName(info.moveType)
   if not mt then return dmg, info end
-  local t = att.__ndxTera
+  local scale = 1
+  if stellarBlast then
+    local eff = tonumber(info.effectiveness) or 1
+    if eff > 0 and eff ~= 1 then scale = 1 / eff end
+    info.effectiveness = 1
+    if info.typeFlags then info.typeFlags.super, info.typeFlags.notVery = false, false end
+  end
   local own = att.__ndxTeraOwn or {}
   local s = stabScratch
   local list = s.types
@@ -1226,13 +1306,13 @@ local function teraCalc(calc, att, def, moveId, o, ...)
   s.adaptability = t ~= "STELLAR" and okA and ab == "ADAPTABILITY" or false
   s.stellarFresh = t == "STELLAR" and stellarFresh(ad and ad._st, att, mt) or false
   local m = state.Core.stab(mt, s)
-  if m ~= 1 then
-    dmg = math.max(1, math.floor(dmg * m))
-    info.stab = m
-  end
+  local cart = tonumber(info.stab) or 1
+  scale = scale * m / (cart > 0 and cart or 1)
+  if scale ~= 1 then dmg = math.max(1, math.floor(dmg * scale)) end
+  info.stab = m
   -- (src/abilities.lua's Adaptability leaves a STAB of ours alone)
   info.teraStab = true
-  if t == "STELLAR" and isTeraBlast(move, moveId) and type(def) == "table" and def.__ndxTera then
+  if stellarBlast and type(def) == "table" and def.__ndxTera then
     dmg = dmg * 2
     if info.typeFlags then info.typeFlags.super = true end
   end
@@ -1305,7 +1385,7 @@ function G.install(opts)
   end
   state.Core, state.forms, state.abilities = opts.Core, opts.forms, opts.abilities
   state.option, state.look, state.scene, state.slotOf = opts.option, opts.look, opts.scene, opts.slotOf
-  state.moveIndex = opts.moveIndex
+  state.moveIndex, state.itemIndex = opts.moveIndex, opts.itemIndex
   state.formFx = opts.formFx
   state.data, state.formKinds = opts.data, nil
   local tera = (opts.data or {}).tera or {}
