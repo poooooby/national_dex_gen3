@@ -48,8 +48,8 @@ return function(core, opts)
     kind = "hit", sureHit = true, ignoresProtect = true,
     power = function(A, u)
       local g = gim(A)
-      local z = g and g.z
-      return (z and z.mon == A:mon(u) and z.power) or 100
+      local z = g and g.zs and g.zs[A:mon(u)]
+      return (z and z.power) or 100
     end,
     mult = function(A, u, t)
       if protectedNow(A, t) then

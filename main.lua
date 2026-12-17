@@ -1230,6 +1230,8 @@ return function(mod)
       subject = function(mon) return { species = mon.species, mon = mon } end,
       teraTypeOf = function(mon) return Gimmicks.teraTypeOf(mon) end,
       facts = function(move) return Gimmicks.factsOf(move) end,
+      foeAllowed = function(kind) return Gimmicks.foeAllowed(kind) end,
+      setPlanner = function(fn) return Gimmicks.setPlanner(fn) end,
       moveId = function(num)
         local index = Gimmicks._state.moveIndex
         return index and index(num) or nil

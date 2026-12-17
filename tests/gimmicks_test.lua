@@ -884,10 +884,147 @@ do
   T.check(st.weather == "RAIN" and st.__ndxAbStrong ~= nil, "Primal Kyogre's Primordial Sea: heavy rain")
 end
 
+-- ------------------------------------------------------------------ the foe's, by a trainer mod's plan
+do
+  local Types = require("src.core.game3.battle.types")
+  local idxOf = {}
+  for _, r in ipairs(H.module("data/moves.lua")) do if r.api then idxOf[r.api] = r.index end end
+  local INFERNO = idxOf[640]
+  local asked, plan = 0, nil
+  G.setPlanner(function(b)
+    asked = asked + 1
+    if type(plan) == "function" then return plan(b) end
+    return plan
+  end)
+  -- a Gym Leader's battle: the foe's party, its trainer named
+  local function gym(party, foeParty, double)
+    Battle._st = nil
+    local o = { wild = false, playerParty = party, foeParty = foeParty, double = double or nil }
+    local st = State.new(o)
+    st.turn, st.playerName = 1, "RED"
+    st.trainerId, st.trainerClassName, st.trainerName = 265, "LEADER", "ROXANNE"
+    local ad = Adapter.new(st, function() end)
+    Battle._adapter, Battle._st = ad, st
+    if hub.reset then hub.reset() end
+    return st, ad
+  end
+  local function gimmickRows(actions, id)
+    local n = 0
+    for _, a in ipairs(actions) do if a.ndxGimmick and a.battler == id then n = n + 1 end end
+    return n
+  end
+
+  -- no Mega Ring: the foe never has one before you
+  G.testKeys({})
+  plan = { slot = 1, kind = "mega" }
+  local foeVenu = mon("VENUSAUR", { item = itemOf.VENUSAURITE })
+  local st, ad = gym({ mon("PIDGEY") }, { foeVenu })
+  local actions = turn(st, ad, fight(st), foeMove(st))
+  T.eq(gimmickRows(actions, 1), 0, "foe: no Mega Ring in your Bag, no Mega Evolution")
+  T.eq(st.enemy.species, Pokemon.speciesFromName("VENUSAUR"), "(it stays Venusaur)")
+
+  -- with it: the planned Pokemon Mega Evolves as it attacks, once
+  G.testKeys({ MEGA_RING = true })
+  asked = 0
+  foeVenu = mon("VENUSAUR", { item = itemOf.VENUSAURITE })
+  st, ad = gym({ mon("PIDGEY") }, { foeVenu })
+  local ran
+  actions, ran = turn(st, ad, fight(st), foeMove(st))
+  T.eq(gimmickRows(actions, 1), 1, "foe: its Mega Evolution is an action of its own")
+  T.eq(st.enemy.species, MEGA_VENUSAUR, "the Gym Leader's Venusaur is Mega Venusaur")
+  T.eq(foeVenu.species, Pokemon.speciesFromName("VENUSAUR"), "(the party Pokemon is not changed)")
+  local line = ""
+  for _, r in ipairs(ran) do if r.ndxGimmick then line = words(r.out) end end
+  T.check(line:find("LEADER ROXANNE's", 1, true) ~= nil, "its line names the trainer (" .. line .. ")")
+  st.turn = 2
+  actions = turn(st, ad, fight(st), foeMove(st))
+  T.eq(gimmickRows(actions, 1), 0, "foe: once a battle")
+  T.eq(asked, 1, "the planner is asked once a battle")
+
+  -- both sides the same turn: one each, the player's first
+  local mine = mon("VENUSAUR", { item = itemOf.VENUSAURITE })
+  st, ad = gym({ mine }, { mon("VENUSAUR", { item = itemOf.VENUSAURITE }) })
+  G.select(st, st.player, "mega")
+  actions = turn(st, ad, fight(st), foeMove(st))
+  local order = {}
+  for _, a in ipairs(actions) do if a.ndxGimmick then order[#order + 1] = a.battler end end
+  T.eq(table.concat(order, ","), "0,1", "both Mega Evolve, one a side, yours first")
+  T.check(st.player.species == MEGA_VENUSAUR and st.enemy.species == MEGA_VENUSAUR, "(both are Mega Venusaur)")
+
+  -- the plan names a party Pokemon: another isn't changed
+  plan = { slot = 2, kind = "mega" }
+  st, ad = gym({ mon("PIDGEY") }, { mon("VENUSAUR", { item = itemOf.VENUSAURITE }), mon("PIDGEY") })
+  actions = turn(st, ad, fight(st), foeMove(st))
+  T.eq(gimmickRows(actions, 1), 0, "foe: only the plan's Pokemon")
+
+  -- a wild battle never asks
+  asked = 0
+  plan = { slot = 1, kind = "mega" }
+  st, ad = battle({ mon("PIDGEY") }, mon("VENUSAUR", { item = itemOf.VENUSAURITE }))
+  turn(st, ad, fight(st), foeMove(st))
+  T.eq(asked, 0, "a wild battle: the planner isn't asked")
+  T.eq(st.enemy.species, Pokemon.speciesFromName("VENUSAUR"), "(and nothing changes)")
+
+  -- a planner that errors: logged, nothing happens
+  plan = function() error("boom") end
+  st, ad = gym({ mon("PIDGEY") }, { mon("VENUSAUR", { item = itemOf.VENUSAURITE }) })
+  local okE = pcall(turn, st, ad, fight(st), foeMove(st))
+  T.check(okE and st.enemy.species == Pokemon.speciesFromName("VENUSAUR"), "a planner's error: the battle goes on as it is")
+
+  -- Terastallization into the planned type, on the battler only
+  G.testKeys({ TERA_ORB = true })
+  plan = { slot = 1, kind = "tera", teraType = "FIRE" }
+  local foeRock = mon("GEODUDE")
+  st, ad = gym({ mon("PIDGEY") }, { foeRock })
+  actions = turn(st, ad, fight(st), foeMove(st))
+  T.eq(gimmickRows(actions, 1), 1, "foe: Terastallization is an action of its own")
+  T.eq(st.enemy.__ndxTera, "FIRE", "into the trainer's Tera Type")
+  T.eq(st.enemy.type1, Types.ID.FIRE, "(its type is Fire)")
+  T.check(not (foeRock.extra and foeRock.extra.national_dex_gen3), "nothing is written on the Pokemon")
+  -- (no Tera Orb in your Bag: none)
+  G.testKeys({})
+  st, ad = gym({ mon("PIDGEY") }, { mon("GEODUDE") })
+  turn(st, ad, fight(st), foeMove(st))
+  T.eq(st.enemy.__ndxTera, nil, "no Tera Orb in your Bag, no foe Terastallization")
+
+  -- a Z-Move: its chosen move's, worth using
+  G.testKeys({ Z_RING = true })
+  plan = { slot = 1, kind = "z" }
+  local foeCharm = mon("CHARMANDER", { item = itemOf.FIRIUM_Z, moves = { 52 }, pp = { 25 }, maxPp = { 25 } })
+  st, ad = gym({ mon("PIDGEY") }, { foeCharm })
+  actions = turn(st, ad, fight(st), { kind = "move", user = st.enemy, target = st.player, move = 52, slot = 1 })
+  local zRow
+  for _, a in ipairs(actions) do if a.battler == 1 and a.move == INFERNO then zRow = a end end
+  T.check(zRow ~= nil, "foe: Ember becomes Inferno Overdrive")
+  T.check(st.__ndxGimmick and st.__ndxGimmick[1] and st.__ndxGimmick[1].z == true, "(the foe's side has used its Z-Move)")
+  T.eq(foeCharm.moves[1], 52, "(its own move stays Ember)")
+  -- Normalium Z's Tackle against a Ghost: not worth it, kept for later
+  local foeRat = mon("RATTATA", { item = itemOf.NORMALIUM_Z })
+  st, ad = gym({ mon("GASTLY") }, { foeRat })
+  actions = turn(st, ad, fight(st), foeMove(st))
+  local wasted = false
+  for _, a in ipairs(actions) do if a.battler == 1 and a.move ~= 33 and a.kind == "move" then wasted = true end end
+  T.check(not wasted, "foe: no Z-Move the target is immune to")
+
+  -- a double battle: the plan's Pokemon on the right
+  G.testKeys({ MEGA_RING = true })
+  plan = { slot = 2, kind = "mega" }
+  st, ad = gym({ mon("PIDGEY"), mon("PIDGEY") }, { mon("PIDGEY"), mon("VENUSAUR", { item = itemOf.VENUSAURITE }) }, true)
+  local chosen = { [0] = Commands.playerAction(st, 1, 1, 0, 1), [2] = Commands.playerAction(st, 1, 1, 2, 1),
+    [1] = { kind = "move", move = 33, slot = 1, target = 0 }, [3] = { kind = "move", move = 33, slot = 1, target = 2 } }
+  actions = Engine.planTurnActions(st, ad, chosen)
+  T.eq(gimmickRows(actions, 3), 1, "doubles: the foe's second Pokemon Mega Evolves")
+  T.eq(gimmickRows(actions, 1), 0, "(its partner doesn't)")
+
+  plan = nil
+  G.setPlanner(nil)
+  G.testKeys({ MEGA_RING = true })
+end
+
 -- ------------------------------------------------------------------ exports.gimmicks
 do
   local api = run.loader.exports.national_dex_gen3.gimmicks
-  T.check(type(api) == "table" and api.version == 1, "exports.gimmicks is published")
+  T.check(type(api) == "table" and api.version == 2, "exports.gimmicks is published (version 2)")
   if api then
     T.eq(api.megaFormOf(mon("CHARIZARD", { item = itemOf.CHARIZARDITE_X })), "CHARIZARD_MEGA_X",
       "megaFormOf: Charizard holding Charizardite X")
@@ -913,6 +1050,21 @@ do
     T.eq(#api.items(), #gdata.items, "items(): every gimmick item")
     T.eq(api.keyBadges.TERA_ORB, 6, "keyBadges: the Tera Orb at 6")
     T.eq(api.teraType(nil), nil, "a bad argument: nil, no error")
+    -- version 2: trainers
+    G.testKeys({ MEGA_RING = true })
+    T.eq(api.foeAllowed("mega"), true, "foeAllowed: Mega Evolution with your Mega Ring")
+    T.eq(api.foeAllowed("tera"), false, "foeAllowed: no Tera Orb, no foe Terastallization")
+    T.eq(api.foeAllowed("ultra"), false, "foeAllowed: never Ultra Burst")
+    G.testKeys({})
+    T.eq(api.foeAllowed("mega"), false, "foeAllowed: nothing before your key item")
+    T.eq(#api.megaStonesFor("CHARIZARD"), 2, "megaStonesFor: Charizard's two")
+    T.eq(api.megaStonesFor("CHARIZARD")[1].stone, "CHARIZARDITE_X", "(Charizardite X first)")
+    T.eq(#api.megaStonesFor("PIDGEY"), 0, "megaStonesFor: none for Pidgey")
+    T.eq(api.zCrystalFor("FIRE"), "FIRIUM_Z", "zCrystalFor: Firium Z")
+    T.eq(api.zCrystalFor("SOUND"), nil, "zCrystalFor: no such type")
+    T.eq(api.setTrainerPlanner(function() return nil end), true, "setTrainerPlanner takes a function")
+    T.eq(api.setTrainerPlanner("x"), false, "... and nothing else")
+    T.eq(api.setTrainerPlanner(nil), true, "... nil takes it away")
   end
 end
 

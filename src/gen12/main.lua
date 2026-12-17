@@ -857,7 +857,9 @@ return function(mod, loadSibling)
               local cat = power <= 0 and "status" or def.category or (SPECIAL[t] and "special" or "physical")
               return { type = t, category = cat, power = power }
             end,
-            moveId = function(num) return directMove and directMove(num) or nil end })
+            moveId = function(num) return directMove and directMove(num) or nil end,
+            foeAllowed = function(kind) return Bt.foeAllowed(kind) end,
+            setPlanner = function(fn) return Bt.setPlanner(fn) end })
         end
         mod.log:info("battle gimmicks: %d items", #G.items)
       end)

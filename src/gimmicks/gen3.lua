@@ -352,8 +352,11 @@ local function ctxOf(st, b)
   local ctx = state.ctx
   ctx.side = b.side == "player" and 0 or 1
   ctx.player = b.side == "player"
+  -- (a foe reaches here only with a trainer mod's plan for it: G.can asks foePlan first)
+  ctx.trainers = b.side ~= "player"
   ctx.link = special(st)
-  ctx.key = tonumber(b.partyIndex) or b.id
+  -- (a party Pokemon of its side: both sides' first Pokemon may change the same turn)
+  ctx.key = ctx.side * 100 + (tonumber(b.partyIndex) or (50 + (tonumber(b.id) or 0)))
   ctx.turn = tonumber(st.turn) or 0
   return ctx
 end
@@ -637,12 +640,62 @@ local function partnerPicked(st, b, kind)
   return false
 end
 
+-- ------------------------------------------------------------------ the foe's: a trainer mod's plan
+
+-- A trainer mod (WoobleSpawns) plans one change for one boss's Pokemon through the API
+-- (setTrainerPlanner): asked once a battle, kept on the battle, never on a Pokemon. A foe never
+-- has a change before the player could: its option on and the player's own key item in the Bag.
+local FOE_KINDS = { mega = true, z = true, tera = true }
+function G.foeAllowed(kind)
+  engine()
+  if not (state.Core and FOE_KINDS[kind]) then return false end
+  if state.option and not state.option(state.Core.OPTION[kind]) then return false end
+  return hasKey(state.Core.KEY[kind]) == true
+end
+function G.setPlanner(fn)
+  state.planner = type(fn) == "function" and fn or nil
+end
+
+-- the plan for this battle's foe side: { kind, slot = its party index, teraType } or nil
+local function foePlan(st)
+  local p = st.__ndxFoePower
+  if p ~= nil then return p or nil end
+  p = false
+  local fn = state.planner
+  if fn and not st.wild and st.trainerId and not special(st) then
+    local ok, r = pcall(fn, { trainerId = tonumber(st.trainerId), trainerIdB = tonumber(st.trainerIdB),
+      className = st.trainerClassName, name = st.trainerName, double = st.double and true or false })
+    if not ok then
+      if state.log then state.log:warn("trainer planner: %s", tostring(r)) end
+    elseif type(r) == "table" and FOE_KINDS[r.kind] and tonumber(r.slot) and G.foeAllowed(r.kind) then
+      local t = state.teraTypes[r.teraType] and r.teraType or nil
+      p = { kind = r.kind, slot = tonumber(r.slot), teraType = t }
+    end
+  end
+  st.__ndxFoePower = p
+  return p or nil
+end
+G.foePlan = foePlan
+
+-- the trainer whose Pokemon changes, by name ("ROXANNE" -> "LEADER ROXANNE"; the player's own)
+local function trainerOf(st, b)
+  if b.side == "player" then return tostring(st.playerName or "") end
+  local class, name = st.trainerClassName, st.trainerName
+  if class and class ~= "" and name and name ~= "" then return tostring(class) .. " " .. tostring(name) end
+  return tostring(name or class or "")
+end
+
 -- the change this battler can make now -> its row (data.megas / data.ultra) and the form's slot;
 -- for Z-Power, its four as Z-Power has them (zView)
 function G.can(st, b, kind)
   engine()
   if not (state.Core and type(st) == "table" and type(b) == "table" and b.mon) then return nil end
   if b.__mrDmax or b.fainted then return nil end
+  local plan
+  if b.side ~= "player" then
+    plan = foePlan(st)
+    if not (plan and plan.kind == kind and plan.slot == tonumber(b.partyIndex)) then return nil end
+  end
   if partnerPicked(st, b, kind) then return nil end
   if kind == "z" then
     -- (a Pokemon that changed may still: Ultra Necrozma's Light That Burns the Sky)
@@ -659,6 +712,11 @@ function G.can(st, b, kind)
     if not state.Core.ready(usesOf(st), "tera", ctxOf(st, b)) then return nil end
     local row = teraOf(b)
     if not (row and row.type) then return nil end
+    if plan and plan.teraType then
+      -- (the trainer's pick: kept with the plan, the Pokemon's own left alone)
+      plan.row = plan.row or { type = plan.teraType, form = row.form }
+      row = plan.row
+    end
     return row, (row.form and state.slotOf(row.form)) or b.species
   end
   if b.transformed or changedOf(st, b) then return nil end
@@ -842,7 +900,7 @@ local function teraChange(ad, st, b, row, slot)
   local inplace = (state.look and state.look() or "cutin") == "inplace"
   local t = row.type
   if inplace then
-    ad:say(wrap(("%s is reacting to %s's %s!"):format(who, tostring(st.playerName or ""), itemName("TERA_ORB"))))
+    ad:say(wrap(("%s is reacting to %s's %s!"):format(who, trainerOf(st, b), itemName("TERA_ORB"))))
     -- (the form effects' Tera, in the type's colour: src/forms/fx_gen3.lua)
     local X = state.formFx
     local n = X and X.queue and X.queue(b.id, { form = "TERA_" .. t, fx = { "tera", colour = "TYPE" } }, true, nil)
@@ -885,7 +943,7 @@ local function change(ad, st, b, kind, row, slot)
   local who = nameOf(ad, st, b)
   local look = state.look and state.look() or "cutin"
   local inplace = look == "inplace"
-  local trainer = tostring(st.playerName or "")
+  local trainer = trainerOf(st, b)
   if kind == "mega" then
     if row.message == "wish" then
       ad:say(wrap(("%s's fervent wish has reached %s!"):format(trainer, who)))
@@ -1014,6 +1072,48 @@ local function insertAction(actions, b, id, kind)
   end
   actions[#actions + 1] = row
 end
+
+-- whether a foe's Z-Move is worth its once a battle: a damaging one the target isn't immune to
+local function zWorth(b, target, z)
+  if z.status then return false end
+  local Types = E.Types
+  if type(target) ~= "table" or target.fainted or not (Types and Types.ID and Types.effectiveness) then return true end
+  local t = Types.ID[z.type]
+  if not t then return true end
+  local ok, m = pcall(Types.effectiveness, t, target.type1, target.type2)
+  return not (ok and tonumber(m) == 0)
+end
+
+-- the foe's turn with its trainer's plan: a Mega Evolution or Terastallization as soon as its
+-- Pokemon is out and attacks (Deluxe Battle Kit's and Scarlet / Violet's trainers), a Z-Move the first
+-- turn its chosen move has one worth using. The row is the battle's own move row for the battler.
+local function foeTurn(st, actions, id)
+  local p = foePlan(st)
+  if not (p and type(actions) == "table") then return end
+  local b = E.State.battler(st, id)
+  if type(b) ~= "table" or b.side == "player" or b.fainted or p.slot ~= tonumber(b.partyIndex) then return end
+  local row
+  for _, a in ipairs(actions) do
+    if a.battler == id and a.kind == "move" and not a.ndxGimmick and not a.mrDynamax then row = a break end
+  end
+  if not row then return end
+  for _, a in ipairs(actions) do
+    -- (one a side: the partner's, or already planned)
+    if a.ndxGimmick and type(a.user) == "table" and a.user.side == b.side then return end
+  end
+  if p.kind == "z" then
+    local v = G.can(st, b, "z")
+    local slot = tonumber(row.slot)
+    local z = v and slot and v.z[slot]
+    local base = slot and G.ownMove(b, slot)
+    -- (a move the game forced, Encore or a lock, is not the slot's: no Z-Move)
+    if not (z and base and row.move == base and zWorth(b, row.target, z)) then return end
+    row.ndxGimmick, row.ndxZ, row.move = "z", { base = base, slot = slot, z = z }, v.idx[slot]
+  elseif G.can(st, b, p.kind) then
+    insertAction(actions, b, id, p.kind)
+  end
+end
+G.foeTurn = foeTurn
 
 -- ------------------------------------------------------------------ Primal Reversion
 
@@ -1398,6 +1498,8 @@ function G.install(opts)
   end
   state.ctx = { option = opts.option, hasKey = hasKey }
   state.byId, state.byIndex, state.band, state.keys = {}, nil, nil, {}
+  state.teraTypes = {}
+  for _, t in ipairs(tera.types or {}) do state.teraTypes[t] = true end
   for _, it in ipairs((opts.data or {}).items or {}) do state.byId[it.id] = it end
   local Pokemon = E.Pokemon
   local formIds, formBase = opts.formIds or {}, opts.formBase or {}
@@ -1581,8 +1683,9 @@ function G.install(opts)
       act.ndxGimmick = kind
     end
   end
-  hub.planSingle = function(st, actions, playerAct)
-    if st.double or type(playerAct) ~= "table" or not playerAct.ndxGimmick then return end
+  -- (the player's change first, then the foe's: each goes before the turn's first move)
+  local function playerSingle(st, actions, playerAct)
+    if type(playerAct) ~= "table" or not playerAct.ndxGimmick then return end
     if playerAct.ndxGimmick == "z" then
       state.sel[0] = nil
       for _, a in ipairs(actions or {}) do
@@ -1597,6 +1700,11 @@ function G.install(opts)
     local b = st.player
     if b and G.can(st, b, playerAct.ndxGimmick) then insertAction(actions, b, 0, playerAct.ndxGimmick) end
     state.sel[0] = nil
+  end
+  hub.planSingle = function(st, actions, playerAct)
+    if st.double then return end
+    playerSingle(st, actions, playerAct)
+    foeTurn(st, actions, 1)
   end
   hub.planDouble = function(st, actions, chosen)
     if type(chosen) ~= "table" then return end
@@ -1632,6 +1740,9 @@ function G.install(opts)
       end
       state.sel[id] = nil
     end
+    -- (the foes' after the player's: one a side, the plan's Pokemon only)
+    foeTurn(st, actions, 1)
+    foeTurn(st, actions, 3)
   end
   hub.action = gimmickAction
   hub.entered = primal

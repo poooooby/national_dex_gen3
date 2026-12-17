@@ -139,7 +139,8 @@ do
   Bt.gim(w.battle).pending = "z"
   turn(w, list, 1)
   local g = Bt.gim(w.battle)
-  T.eq(g.z and g.z.zid, "INFERNO_OVERDRIVE", "the Z-Move waits for the turn")
+  local zw = g.zs and g.zs[gen == 1 and w.mon("player") or w.battler("player")]
+  T.eq(zw and zw.zid, "INFERNO_OVERDRIVE", "the Z-Move waits for the turn")
   local spec = sim.mech.specs and sim.mech.specs.INFERNO_OVERDRIVE
   T.check(spec ~= nil and spec.power(w.adapter(), w.battler("player")) == 100, "its power is the base move's")
   if gen == 1 then
@@ -242,7 +243,7 @@ end
 -- exports.gimmicks: the same calls as on Gen 3
 do
   local X = api and api.gimmicks
-  T.check(type(X) == "table" and X.version == 1, "exports.gimmicks is published")
+  T.check(type(X) == "table" and X.version == 2, "exports.gimmicks is published (version 2)")
   if X then
     local w = sim.fresh({ mine = "CHARIZARD", foe = "RATTATA", level = 50 })
     local m = w.mon("player")
@@ -259,7 +260,151 @@ do
     local ok, why = X.setTeraType(m, "SOUND")
     T.check(ok == false and why == "type", "setTeraType: not a type")
     T.eq(#X.items(), #(G.data.items or {}), "items(): every gimmick item")
+    -- version 2: trainers, as on Gen 3
+    local hasWas = G.has
+    G.has = function(id) return id == "MEGA_RING" end
+    T.eq(X.foeAllowed("mega"), true, "foeAllowed: Mega Evolution with your Mega Ring")
+    T.eq(X.foeAllowed("z"), false, "foeAllowed: no Z-Ring, no foe Z-Move")
+    G.has = hasWas
+    T.eq(X.zCrystalFor("FIRE"), "FIRIUM_Z", "zCrystalFor: Firium Z")
+    T.eq(#X.megaStonesFor("CHARIZARD"), 2, "megaStonesFor: Charizard's two")
+    T.eq(X.setTrainerPlanner(function() return nil end), true, "setTrainerPlanner takes a function")
+    T.eq(X.setTrainerPlanner(nil), true, "... nil takes it away")
   end
+end
+
+-- ------------------------------------------------------------------ the foe's, by a trainer mod's plan
+do
+  local keys = {}
+  local hasWas = G.has
+  G.has = function(id) return keys[id] == true end
+  local asked, plan = 0, nil
+  Bt.setPlanner(function(info)
+    asked = asked + 1
+    return plan
+  end)
+  -- a Gym Leader's battle out of a fresh one: its trainer named, its party the foe
+  local function gym(foe, mine)
+    local w = sim.fresh({ mine = mine or "RATTATA", foe = foe, level = 50 })
+    local b = w.battle
+    if gen == 1 then
+      b.kind, b.oppClass, b.partyIndex = "trainer", "OPP_BROCK", 1
+      b.trainer = { name = "BROCK" }
+      b.enemyParty, b.enemyIndex = { b.enemy.mon }, 1
+    else
+      b.wild = false
+      b.trainer = { name = "FALKNER", classId = "FALKNER", memberId = "FALKNER1", party = { b.enemy } }
+      b.enemyParty = { b.enemy }
+    end
+    return w
+  end
+  local function foeHold(w, id)
+    local mon = w.mon("enemy")
+    if gen == 1 then
+      mon.extra = mon.extra or {}
+      mon.extra.national_dex_gen3 = mon.extra.national_dex_gen3 or {}
+      mon.extra.national_dex_gen3.item = id
+    else
+      mon.item = id
+    end
+  end
+  local function foeMoves(w, ids)
+    local list = {}
+    for i, id in ipairs(ids) do list[i] = { id = id, pp = 10, maxPp = 10 } end
+    local b = w.battler("enemy")
+    if gen == 1 then b.curMoves = list; b.mon.moves = list else b.moves = list end
+    return list
+  end
+  local function foeTurn(w, mineList, foeList, i)
+    local ea = gen == 1 and foeList[i] or { kind = "move", id = foeList[i].id, move = foeList[i].id }
+    Bt.turnStarted({ battle = w.battle, playerAction = action(w, mineList, 1), enemyAction = ea })
+    w.flush()
+  end
+  local function foeSpecies(w)
+    local b = w.battler("enemy")
+    if gen == 1 then return b.__ndxFormId or b.mon.species end
+    return b.species
+  end
+
+  -- no Mega Ring in your Bag: the foe never has one before you
+  plan = { slot = 1, kind = "mega" }
+  local w = gym("CHARIZARD")
+  foeHold(w, "CHARIZARDITE_X")
+  local mine, theirs = setMoves(w, { "TACKLE" }), foeMoves(w, { "EMBER" })
+  foeTurn(w, mine, theirs, 1)
+  T.eq(foeSpecies(w), "CHARIZARD", "foe: no Mega Ring in your Bag, no Mega Evolution")
+
+  -- with it: Mega Charizard X, once, its line naming the trainer
+  keys.MEGA_RING = true
+  asked = 0
+  w = gym("CHARIZARD")
+  foeHold(w, "CHARIZARDITE_X")
+  mine, theirs = setMoves(w, { "TACKLE" }), foeMoves(w, { "EMBER" })
+  foeTurn(w, mine, theirs, 1)
+  T.eq(foeSpecies(w), "CHARIZARD_MEGA_X", "foe: the Gym Leader's Charizard Mega Evolves")
+  T.eq(Bt.markOf(w.battle, w.battler("enemy")), "mega", "(marked Mega)")
+  local said = table.concat(w.texts(), " | ")
+  T.check(said:find(gen == 1 and "BROCK" or "FALKNER", 1, true) ~= nil, "its line names the trainer (" .. said .. ")")
+  if gen == 2 then w.battle.turn = (w.battle.turn or 0) + 1 else w.nextTurn() end
+  T.eq(asked, 1, "the planner is asked once a battle")
+
+  -- both sides the same turn: one each
+  w = gym("CHARIZARD", "CHARIZARD")
+  foeHold(w, "CHARIZARDITE_X")
+  hold(w, "CHARIZARDITE_Y")
+  mine, theirs = setMoves(w, { "EMBER" }), foeMoves(w, { "EMBER" })
+  Bt.gim(w.battle).pending = "mega"
+  foeTurn(w, mine, theirs, 1)
+  T.check(speciesNow(w) == "CHARIZARD_MEGA_Y" and foeSpecies(w) == "CHARIZARD_MEGA_X",
+    "both Mega Evolve the same turn (" .. tostring(speciesNow(w)) .. ", " .. tostring(foeSpecies(w)) .. ")")
+
+  -- the plan names a party Pokemon: another isn't changed
+  plan = { slot = 2, kind = "mega" }
+  w = gym("CHARIZARD")
+  foeHold(w, "CHARIZARDITE_X")
+  mine, theirs = setMoves(w, { "TACKLE" }), foeMoves(w, { "EMBER" })
+  foeTurn(w, mine, theirs, 1)
+  T.eq(foeSpecies(w), "CHARIZARD", "foe: only the plan's Pokemon")
+
+  -- a wild battle never asks
+  asked = 0
+  plan = { slot = 1, kind = "mega" }
+  w = sim.fresh({ mine = "RATTATA", foe = "CHARIZARD", level = 50 })
+  mine, theirs = setMoves(w, { "TACKLE" }), foeMoves(w, { "EMBER" })
+  foeTurn(w, mine, theirs, 1)
+  T.eq(asked, 0, "a wild battle: the planner isn't asked")
+
+  -- Terastallization into the planned type
+  keys.TERA_ORB = true
+  plan = { slot = 1, kind = "tera", teraType = "FIRE" }
+  w = gym("GEODUDE")
+  mine, theirs = setMoves(w, { "TACKLE" }), foeMoves(w, { "TACKLE" })
+  foeTurn(w, mine, theirs, 1)
+  T.eq(table.concat(w.types("enemy"), "/"), "FIRE", "foe: Terastallized into the trainer's Fire type")
+  local x = w.mon("enemy").extra
+  T.check(not (type(x) == "table" and type(x.national_dex_gen3) == "table" and x.national_dex_gen3.teraType),
+    "nothing is written on the Pokemon")
+
+  -- a Z-Move: its chosen move's
+  keys.Z_RING = true
+  plan = { slot = 1, kind = "z" }
+  w = gym("CHARMANDER")
+  foeHold(w, "FIRIUM_Z")
+  mine, theirs = setMoves(w, { "TACKLE" }), foeMoves(w, { "EMBER" })
+  foeTurn(w, mine, theirs, 1)
+  local g = Bt.gim(w.battle)
+  local zf = g.zs and g.zs[gen == 1 and w.mon("enemy") or w.battler("enemy")]
+  T.eq(zf and zf.zid, "INFERNO_OVERDRIVE", "foe: Ember becomes Inferno Overdrive")
+  -- Normalium Z's Tackle against a Ghost: kept for later
+  w = gym("RATTATA", "GASTLY")
+  foeHold(w, "NORMALIUM_Z")
+  mine, theirs = setMoves(w, { "LICK" }), foeMoves(w, { "TACKLE" })
+  foeTurn(w, mine, theirs, 1)
+  g = Bt.gim(w.battle)
+  T.check(not (g.zs and next(g.zs)), "foe: no Z-Move the target is immune to")
+
+  Bt.setPlanner(nil)
+  G.has = hasWas
 end
 
 sim.release()

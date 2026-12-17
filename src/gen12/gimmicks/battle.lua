@@ -15,6 +15,8 @@
 --   Bt.shown(battle)       what the move menu shows: kind, picked (once a turn: no garbage a frame)
 --   Bt.zFor(battle, slot)  the Z-Move that slot becomes, or nil
 --   Bt.markOf(battle, b)   "mega" | "ultra" | "primal" | "tera", and the Tera Type
+--   Bt.setPlanner(fn)      a trainer mod's planner (exports.gimmicks.setTrainerPlanner)
+--   Bt.foeAllowed(kind)    whether trainers may use `kind` now
 --
 -- The seams: battle.turn_started (the player's move is chosen, neither has moved: the change, its
 -- line and look go before both), Red's BattleState.moveDef / Gold's Battle.useMove (the Z-Move in
@@ -105,8 +107,62 @@ function Battle.new(opts)
   local function opt(key) return not opts.option or opts.option(key) ~= false end
 
   local function ctxOf(battle, A, b)
-    return { side = 0, player = true, link = isLink(battle), hasKey = G.has, option = opt,
-      key = monOf(b), turn = A and A:turn() or 0 }
+    local mine = b == playerOf(battle)
+    -- (a foe reaches here only with a trainer mod's plan for it: can() asks foePlan first)
+    return { side = mine and 0 or 1, player = mine, trainers = not mine, link = isLink(battle), hasKey = G.has,
+      option = opt, key = monOf(b), turn = A and A:turn() or 0 }
+  end
+
+  -- ---------------------------------------------------------------- the foe's: a trainer mod's plan
+  -- (as on Gen 3, src/gimmicks/gen3.lua: one change for the foe's side, on the plan's Pokemon,
+  -- never before the player owns its key item; asked once a battle, kept on the battle)
+  local FOE_KINDS = { mega = true, z = true, tera = true }
+  local TERA = {}
+  for _, t in ipairs((data.tera or {}).types or {}) do TERA[t] = true end
+  local planner = nil
+  function Bt.setPlanner(fn) planner = type(fn) == "function" and fn or nil end
+  function Bt.foeAllowed(kind)
+    if not FOE_KINDS[kind] or not opt(Core.OPTION[kind]) then return false end
+    return G.has(Core.KEY[kind]) == true
+  end
+  local function trainerBattle(battle)
+    if gen == 1 then return battle.kind == "trainer" end
+    return battle.wild == false and type(battle.trainer) == "table"
+  end
+  local function foePlan(battle)
+    local g = Bt.gim(battle)
+    if g.foePlan ~= nil then return g.foePlan or nil end
+    g.foePlan = false
+    if not (planner and trainerBattle(battle)) or isLink(battle) then return nil end
+    local tr = battle.trainer or {}
+    local info
+    if gen == 1 then
+      info = { trainerClass = battle.oppClass, trainerId = tonumber(battle.partyIndex) or 1,
+        className = tr.className or tr.name, name = tr.personalName or tr.name, double = false }
+    else
+      info = { trainerClass = tr.classId or tr.class, trainerId = tr.memberId or tr.index or 1,
+        className = tr.className, name = tr.name, double = false }
+    end
+    local ok, r = pcall(planner, info)
+    if not ok then
+      if opts.log then opts.log:warn("trainer planner: %s", tostring(r)) end
+    elseif type(r) == "table" and FOE_KINDS[r.kind] and tonumber(r.slot) and Bt.foeAllowed(r.kind) then
+      g.foePlan = { kind = r.kind, slot = tonumber(r.slot), teraType = TERA[r.teraType] and r.teraType or nil }
+    end
+    return g.foePlan or nil
+  end
+  Bt.foePlan = foePlan
+  -- the foe battler's place in its trainer's party
+  local function foeSlot(battle, b)
+    local mon = monOf(b)
+    for i, m in ipairs(battle.enemyParty or {}) do if m == mon then return i end end
+    if gen == 1 and b == battle.enemy then return tonumber(battle.enemyIndex) end
+    return nil
+  end
+  local function trainerName(battle, b)
+    if b == playerOf(battle) then return playerName(battle) end
+    local tr = battle.trainer or {}
+    return tostring(tr.name or "")
   end
 
   -- the move in a slot: its id and what the core wants to know of it
@@ -124,6 +180,10 @@ function Battle.new(opts)
   -- ---------------------------------------------------------------- who can
   local function can(battle, A, b, kind, slot)
     if not (b and A) or A:hp(b) <= 0 then return false end
+    if b ~= playerOf(battle) then
+      local plan = foePlan(battle)
+      if not (plan and plan.kind == kind and plan.slot == foeSlot(battle, b)) then return false end
+    end
     local g = Bt.gim(battle)
     local mon = monOf(b)
     -- (one change a Pokemon; a Z-Move may still follow one, as on Gen 3: Ultra Necrozma's Light
@@ -242,10 +302,11 @@ function Battle.new(opts)
   local function change(battle, A, b, kind, slot)
     local mon = monOf(b)
     local who = A:name(b)
-    local trainer = playerName(battle)
+    local trainer = trainerName(battle, b)
     local g = Bt.gim(battle)
     if kind == "tera" then
-      local t = G.teraTypeOf(mon) or "NORMAL"
+      local plan = b ~= playerOf(battle) and foePlan(battle) or nil
+      local t = plan and plan.teraType or G.teraTypeOf(mon) or "NORMAL"
       A:say(A:text("%s is reacting to %s's %s!", who, trainer, itemName("TERA_ORB")))
       local form = core:teraForm(mon)
       local fx = look(A, b, "tera", { type = t, form = form, item = "TERA_ORB" })
@@ -265,7 +326,9 @@ function Battle.new(opts)
       A:say(A:text("%s unleashed its full force Z-Move!", who))
       if not z.status then
         local zid = opts.moveId and opts.moveId(z.num) or z.id
-        g.z = { mon = mon, base = id, zid = zid, power = z.power, entry = select(3, slotMove(A, b, slot)) }
+        -- (one a side: both sides' Z-Moves may wait the same turn)
+        g.zs = g.zs or {}
+        g.zs[mon] = { mon = mon, base = id, zid = zid, power = z.power, entry = select(3, slotMove(A, b, slot)) }
       end
     else
       local row = kind == "mega" and core:mega(mon) or core:ultra(mon)
@@ -347,20 +410,49 @@ function Battle.new(opts)
     return nil
   end
 
+  -- whether a foe's Z-Move is worth its once a battle: a damaging one the target isn't immune to
+  local function zWorth(A, b, slot)
+    local id, info = slotMove(A, b, slot)
+    local z = id and core:zMove(zMonOf(b), id, info)
+    if not z or z.status then return false end
+    local target = b == A.battle.enemy and playerOf(A.battle) or A.battle.enemy
+    local ok, m = pcall(A.effectiveness, A, z.type, target)
+    return not (ok and tonumber(m) == 0)
+  end
+
+  -- the foe's turn with its trainer's plan: a Mega Evolution or Terastallization as soon as its
+  -- Pokemon is out and attacks, a Z-Move the first turn its chosen move has one worth using
+  local function foeTurn(battle, A, action)
+    local plan = foePlan(battle)
+    local b = plan and battle.enemy
+    if not b then return end
+    local slot = chosenSlot(battle, A, b, action)
+    if not slot then return end
+    local kind = plan.kind
+    if kind == "z" and not zWorth(A, b, slot) then return end
+    if not can(battle, A, b, kind, kind == "z" and slot or nil) then return end
+    local ok, err = pcall(change, battle, A, b, kind, slot)
+    if not ok and opts.log then opts.log:warn("battle gimmick (foe) %s failed: %s", kind, tostring(err)) end
+  end
+
   function Bt.turnStarted(ev)
     local battle = type(ev) == "table" and ev.battle
     if not battle or isLink(battle) then return end
+    local A = adapter(battle)
+    if not A then return end
+    -- (the player's change first, then the foe's)
     local g = rawget(battle, "__ndxGim")
     local kind = g and g.pending
-    if not kind then return end
-    g.pending = nil
-    local A = adapter(battle)
-    local b = A and playerOf(battle)
-    if not b then return end
-    local slot = chosenSlot(battle, A, b, ev.playerAction)
-    if not slot or not can(battle, A, b, kind, kind == "z" and slot or nil) then return end
-    local ok, err = pcall(change, battle, A, b, kind, slot)
-    if not ok and opts.log then opts.log:warn("battle gimmick %s failed: %s", kind, tostring(err)) end
+    local b = playerOf(battle)
+    if kind and b then
+      g.pending = nil
+      local slot = chosenSlot(battle, A, b, ev.playerAction)
+      if slot and can(battle, A, b, kind, kind == "z" and slot or nil) then
+        local ok, err = pcall(change, battle, A, b, kind, slot)
+        if not ok and opts.log then opts.log:warn("battle gimmick %s failed: %s", kind, tostring(err)) end
+      end
+    end
+    if planner and trainerBattle(battle) then foeTurn(battle, A, ev.enemyAction) end
   end
 
   -- Primal Reversion (the player's side, as on Gen 3), the Tera Type kept, a Z-Memento's heal: as a
@@ -411,7 +503,7 @@ function Battle.new(opts)
     end)
     mod.events:on("battle.turn_ended", function(ev)
       local g = type(ev) == "table" and ev.battle and rawget(ev.battle, "__ndxGim")
-      if g then g.z = nil end
+      if g then g.zs = nil end
     end)
 
     if gen == 1 then
@@ -442,16 +534,23 @@ function Battle.new(opts)
       end
       local hub = BS and rawget(BS, "__ndxGimmicks")
       if hub then
-        hub.swap = function(battle, inst)
+        -- (the waiting Z-Move whose move entry this is)
+        local function zFor(battle, inst)
           local g = rawget(battle, "__ndxGim")
-          local z = g and g.z
-          if not (z and z.entry ~= nil and z.entry == inst and battle.data and battle.data.moves) then return nil end
+          if not (g and g.zs and inst ~= nil) then return nil end
+          for _, z in pairs(g.zs) do
+            if z.entry == inst then return z end
+          end
+          return nil
+        end
+        hub.swap = function(battle, inst)
+          local z = zFor(battle, inst)
+          if not (z and battle.data and battle.data.moves) then return nil end
           return battle.data.moves[z.zid]
         end
         hub.after = function(battle, user, inst)
-          local g = rawget(battle, "__ndxGim")
-          local z = g and g.z
-          if not (z and z.entry ~= nil and z.entry == inst and type(user) == "table") then return end
+          local z = zFor(battle, inst)
+          if not (z and type(user) == "table") then return end
           local def = battle.data and battle.data.moves and battle.data.moves[z.zid]
           local last = user.lastMove
           if last ~= nil and (last == z.zid or (def and last == def.id)) then user.lastMove = z.base end
@@ -482,8 +581,8 @@ function Battle.new(opts)
       if hub then
         hub.swap = function(battle, attacker, moveId)
           local g = rawget(battle, "__ndxGim")
-          local z = g and g.z
-          if not (z and not z.used and z.mon == attacker and z.base == moveId) then return nil end
+          local z = g and g.zs and g.zs[attacker]
+          if not (z and not z.used and z.base == moveId) then return nil end
           z.used = true
           -- (the move's own PP: the Z-Move is not in its list, so the game spends none)
           for _, e in ipairs(attacker.moves or {}) do

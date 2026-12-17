@@ -37,7 +37,9 @@ All notable changes to this mod are documented here, in
 - With OmniUI, the button sits over its battle deck and its move cards show the Z-Moves. With Max
   Raids, its Dynamax button comes first where Dynamax can be used.
 - For other mods: `exports.gimmicks` (Tera Types, the Mega / Primal / Ultra form a Pokémon would
-  take, its Z-Move, the items).
+  take, its Z-Move, the items) and, for trainer mods, a planner that gives one boss's Pokémon a
+  Mega Evolution, Z-Move or Terastallization (once a battle, never before you own its key item).
+  WoobleSpawns' BOSS POWER-UPS uses it: the foe's change plays its own scene, with its trainer.
 
 ### Changed
 

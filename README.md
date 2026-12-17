@@ -208,7 +208,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 ## 🔗 Works With
 
 - 🎞️ [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3): **the pictures.** Needed, or new Pokémon show blank. Megas, Primals, Ultra Necrozma and the Terastal forms show their own
-- 🗺️ [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns): **the wild.** Pokémon from every generation in every area
+- 🗺️ [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns): **the wild.** Pokémon from every generation in every area, and with its BOSS POWER-UPS the bosses Mega Evolve, use Z-Moves or Terastallize too
 - 🌿 [Wilds of Hoenn](https://github.com/poooooby/wilds-of-hoenn): Pokémon roaming the overworld
 - 🔍 [WoobleView](https://github.com/poooooby/gen3-hd-sprites): true-to-size battles, with the Stat Hints and Type Hints placed to match
 - 💎 [Facets](https://github.com/ElvieBlooms/facets): type badges and Stat Hints follow its battle boxes
@@ -222,7 +222,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 - **WoobleDex was once called National Dex Gen 3.** Saves and settings carry over.
 - **On Red to Crystal it replaces the original National Dex mod.** Turn that one off.
 - **WoobleDex adds no wild encounters.** Pair it with WoobleSpawns to meet the new Pokémon and forms in the wild. There are no Gigantamax forms.
-- **Mega Evolution, Z-Moves and Terastallizing are yours alone:** trainers you battle don't use them. Link battles and the Battle Frontier keep the game's rules.
+- **Mega Evolution, Z-Moves and Terastallizing are yours** unless a trainer mod hands them to the bosses: with WoobleSpawns' **BOSS POWER-UPS**, Gym Leaders, your rival, the villain teams and the Elite Four answer with one of their own, once a battle, and never before you own that key item. Link battles and the Battle Frontier keep the game's rules.
 - **A few evolutions are adapted** where the game can't check a condition ([details](docs/Evolution-Guide.md)).
 - **The Generation X starters are made up beyond what has been shown.** Only Browt, Pombon and Gecqua
   are real so far: their evolutions, stats, moves and Pokédex entries are WoobleDex's own, and they

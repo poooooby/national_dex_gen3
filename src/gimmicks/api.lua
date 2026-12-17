@@ -11,6 +11,8 @@
 --     moveId(num)     -> a Z-Move's game move id from its National number, or nil
 --     data            -> data/gimmicks.lua
 --     bag             -> the mod's bag key on mon.extra ("national_dex_gen3")
+--     foeAllowed(kind) -> whether trainers may use `kind` now (version 2)
+--     setPlanner(fn)  -> takes the trainer planner (version 2)
 --
 -- Every function answers what its line says, or its default when the call fails (a bad argument,
 -- a game not up yet): it never throws into the caller's code. Returns are copies.
@@ -54,7 +56,8 @@ function Api.new(host)
     end
   end
 
-  local api = { version = 1 }
+  -- version 2: trainers (foeAllowed, setTrainerPlanner, megaStonesFor, zCrystalFor)
+  local api = { version = 2 }
 
   -- teraType(mon) -> "FIRE" | ... | "STELLAR": its saved one (a Tera Shard's, or setTeraType's),
   -- Ogerpon's and Terapagos's own, else one of its types picked by its personality (Red to
@@ -137,6 +140,54 @@ function Api.new(host)
   local Core = host.Core or {}
   api.keyItems = { mega = (Core.KEY or {}).mega, z = (Core.KEY or {}).z, tera = (Core.KEY or {}).tera }
   api.keyBadges = copy(Core.KEY_BADGES or {})
+
+  -- ---------------------------------------------------------------- trainers (version 2)
+  -- A trainer mod gives a boss's Pokemon one change a battle. Rules it can count on:
+  --   * one change for the foe's side a battle, on one Pokemon (the plan's), never two;
+  --   * never before the player could: `kind`'s option on and the player owns its key item (the
+  --     Mega Ring, Z-Ring or Tera Orb); never in a link battle or the Battle Frontier;
+  --   * a Mega Evolution needs its stone held, a Z-Move its Z-Crystal held (megaStonesFor /
+  --     zCrystalFor name them; the trainer mod hands them over); Terastallization needs nothing.
+
+  -- foeAllowed(kind) -> bool: "mega" | "z" | "tera" may be planned now (ask while building a team,
+  -- so no stone is handed out uselessly)
+  api.foeAllowed = guarded(function(kind)
+    return host.foeAllowed ~= nil and host.foeAllowed(kind) == true
+  end, false)
+
+  -- setTrainerPlanner(fn) -> true | false: one planner (the last one set; nil takes it away).
+  -- WoobleDex asks it once a trainer battle, as it starts:
+  --   fn(battle) -> { slot = the Pokemon's party index (1-6), kind = "mega" | "z" | "tera",
+  --                   teraType = "FIRE" | ... | "STELLAR" (tera; else the Pokemon's own) } | nil
+  --   battle (Gen 3) = { trainerId, trainerIdB, className, name, double }
+  --   battle (Red to Crystal) = { trainerClass, trainerId, className, double = false }
+  -- The foe uses it as soon as that Pokemon is out and attacks (a Z-Move: the first turn its
+  -- chosen move has a damaging Z-Move the target isn't immune to). Errors are logged and ignored.
+  api.setTrainerPlanner = guarded(function(fn)
+    if not host.setPlanner or (fn ~= nil and type(fn) ~= "function") then return false end
+    host.setPlanner(fn)
+    return true
+  end, false)
+
+  -- megaStonesFor(speciesId) -> { { stone = "VENUSAURITE", form = "VENUSAUR_MEGA" }, ... }: the
+  -- species' Mega Evolutions by stone ({} for none; Rayquaza's needs Dragon Ascent: { move = 620 })
+  api.megaStonesFor = guarded(function(id)
+    local out = {}
+    for _, m in ipairs(data.megas or {}) do
+      if m.base == id then
+        out[#out + 1] = { stone = m.stone, form = m.form, move = m.move, gender = m.gender }
+      end
+    end
+    return out
+  end, {})
+
+  -- zCrystalFor(type) -> "FIRIUM_Z" | nil: the type's own Z-Crystal (any damaging move of that type)
+  api.zCrystalFor = guarded(function(t)
+    for _, it in ipairs(data.items or {}) do
+      if it.kind == "zCrystal" and it.type == t and not it.move then return it.id end
+    end
+    return nil
+  end, nil)
   return api
 end
 

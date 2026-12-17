@@ -2619,8 +2619,8 @@ Tests: `tests/abilities_more_test.lua [game]`, `tests/gen12_mech_test.lua`.
 
 ### For other mods: `exports.gimmicks` (`src/gimmicks/api.lua`)
 
-On every game, version 1. Every call is guarded (a bad argument or a game not up returns the
-default) and returns copies.
+On every game, version 2 (2: the trainer calls). Every call is guarded (a bad argument or a game
+not up returns the default) and returns copies.
 
 | Call | Returns |
 |---|---|
@@ -2629,6 +2629,31 @@ default) and returns copies.
 | `zMoveFor(mon, move)` | `{ id, name, type, category, power, crystal, signature, moveId }` or `{ status = true, ... }` |
 | `items()` | the items (stones and orbs with `base` / `form`) |
 | `keyItems` / `keyBadges` (tables) | `{ mega = "MEGA_RING", z = "Z_RING", tera = "TERA_ORB" }` and the badges that bring each |
+| `foeAllowed(kind)` | whether trainers may use `"mega"` / `"z"` / `"tera"` now: its option on and the player owns its key item |
+| `setTrainerPlanner(fn)` | one planner (`nil` removes it); `true`, or `false` for a non-function |
+| `megaStonesFor(id)` / `zCrystalFor(type)` | `{ { stone, form, move, gender } }`; the type's own crystal id or `nil` |
 
-Only the player uses the gimmicks in battle: a trainer mod (WoobleSpawns) can give its Pokemon a
-Tera Type, but making a foe Mega Evolve needs battle support that is not built.
+**The foe's side (2026-12-17, branch `boss-power-ups`; owner: bosses answer the player's power-ups,
+WoobleSpawns plans them).** WoobleDex asks the planner once a trainer battle (not wild, not link /
+Frontier / special), as the battle plans its first turn: `fn(battle)` with `{ trainerId,
+trainerIdB, className, name, double }` (Gen 3) or `{ trainerClass, trainerId, className, name,
+double = false }` (Red: `oppClass` / `partyIndex`; Gold: the hook's class / member id), and gets `{
+slot = party index, kind, teraType }` or nil. The plan is kept on the battle (Gen 3
+`st.__ndxFoePower`, Gen 1/2 `__ndxGim.foePlan`) and dropped unless `foeAllowed(kind)`.
+- `G.can` / `can()` let a foe through only for the plan's kind on the plan's party Pokemon; the
+  rules' ctx is then `{ side = 1, player = false, trainers = true }` (one a side, one change a
+  Pokemon). Its Tera Type is the plan's, kept with the plan (never on the Pokemon).
+- When: Mega / Tera on the first turn that Pokemon is out and attacks (a gimmick row like the
+  player's, inserted after it); a Z-Move on the first turn its chosen move (the slot's own, not an
+  Encore / lock) has a damaging Z-Move the target isn't immune to (Gen 3 `Types.effectiveness`,
+  Gen 1/2 `A:effectiveness`). Gen 3: the `planTurnFromActions` / `planTurnActions` wraps
+  (`foeTurn(st, actions, id)`, ids 1 and 3); Gen 1/2: `battle.turn_started`'s `enemyAction` after
+  the player's change. Gen 1/2's waiting Z-Moves are per Pokemon (`g.zs[mon]`: both sides the same
+  turn).
+- Words: `trainerOf` / `trainerName` (Gen 3 "LEADER ROXANNE", Red / Gold the trainer's name); the
+  cut-in's `opposes` brings the foe trainer's front picture.
+- The once-a-turn key is per side (Gen 3 `side * 100 + partyIndex`: both first Pokemon may change
+  the same turn).
+- Where Max Raids allows Dynamax (band in the Bag), `G.allowed` is false for both sides: Dynamax
+  comes first.
+- Tests: the foe sections of `gimmicks_test [game]` and `gen12_gimmicks_test [game]`.
