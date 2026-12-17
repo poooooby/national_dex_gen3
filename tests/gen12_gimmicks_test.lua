@@ -403,6 +403,62 @@ do
   g = Bt.gim(w.battle)
   T.check(not (g.zs and next(g.zs)), "foe: no Z-Move the target is immune to")
 
+  -- a move the battle made it use (a rampage: Thrash, Outrage) is never turned into a Z-Move
+  w = gym("CHARMANDER")
+  foeHold(w, "FIRIUM_Z")
+  mine, theirs = setMoves(w, { "TACKLE" }), foeMoves(w, { "EMBER" })
+  if gen == 1 then
+    local eb = w.battler("enemy")
+    eb.thrashTurns, eb.thrashMove = 2, theirs[1]
+  else
+    local v = w.battle:volatile(w.battler("enemy"))
+    v.rampageTurns, v.rampageMove = 2, theirs[1].id
+  end
+  T.check(Bt.lockedIn(w.battle, w.battler("enemy")), "(the foe is locked into its move)")
+  foeTurn(w, mine, theirs, 1)
+  g = Bt.gim(w.battle)
+  T.check(not (g.zs and next(g.zs)), "foe: no Z-Move out of a locked-in move")
+  w = gym("CHARMANDER")
+  T.check(not Bt.lockedIn(w.battle, w.battler("enemy")), "(a fresh foe is not locked in)")
+
+  -- Ogerpon keeps its own Tera Type over the trainer's
+  keys.TERA_ORB = true
+  plan = { slot = 1, kind = "tera", teraType = "FIRE" }
+  w = gym("OGERPON")
+  mine, theirs = setMoves(w, { "TACKLE" }), foeMoves(w, { "TACKLE" })
+  foeTurn(w, mine, theirs, 1)
+  local og = Bt.gim(w.battle).tera
+  T.eq(og and og[gen == 1 and w.mon("enemy") or w.battler("enemy")], "GRASS",
+    "foe: Ogerpon Terastallizes into its own Grass, not the plan's Fire")
+  T.eq(table.concat(w.types("enemy"), "/"), "GRASS", "(its type is Grass)")
+
+  -- the cut-in of a foe's change: from its side, with its trainer
+  local L = G.look
+  local mech = api._mech
+  if L and L.specFor and mech and mech.adapter then
+    w = gym("CHARIZARD")
+    local A = mech.adapter.adapter(w.battle, mech.deps)
+    local spec = L.specFor(A, w.battler("enemy"), "mega", {})
+    T.check(spec.opposes == true and spec.wild == false, "a trainer's Pokemon: its scene has its trainer")
+    local mineSpec = L.specFor(A, w.battler("player"), "mega", {})
+    T.check(mineSpec.opposes == false and mineSpec.wild == false, "yours: your own trainer")
+    if gen == 1 then
+      w.battle.trainerPic, w.battle.playerBackPic = "FOE", "YOU"
+      w.battle.picImage = function(_, p) return { tag = p } end
+      spec.screen, mineSpec.screen = w.battle, w.battle
+    else
+      local screen = { enemyTrainerImage = { tag = "FOE" }, playerBackImage = { tag = "YOU" } }
+      spec.screen, mineSpec.screen = screen, screen
+    end
+    T.eq((L.trainerImage(spec) or {}).tag, "FOE", "the foe's scene shows its trainer's picture")
+    T.eq((L.trainerImage(mineSpec) or {}).tag, "YOU", "yours shows your back")
+    local ww = sim.fresh({ mine = "RATTATA", foe = "CHARIZARD", level = 50 })
+    local Aw = mech.adapter.adapter(ww.battle, mech.deps)
+    T.check(L.specFor(Aw, ww.battler("enemy"), "primal", {}).wild == true, "a wild Pokemon: no trainer")
+  else
+    T.check(false, "the look's spec and the mech adapter are reachable")
+  end
+
   Bt.setPlanner(nil)
   G.has = hasWas
 end

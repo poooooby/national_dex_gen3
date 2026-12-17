@@ -90,19 +90,24 @@ function Look.new(opts)
     end
     return p or nil
   end
-  -- the player's own back picture, 64 px as Gen 3's (the scene draws it 2.5x): made once a picture
-  local function trainer(spec)
+  -- the trainer's picture, 64 px as Gen 3's (the scene draws it 2.5x): the player's back picture,
+  -- or for a foe's change its trainer's front picture (Red `trainerPic`, Gold `enemyTrainerImage`);
+  -- made once a picture
+  local function trainerImage(spec)
     local src = spec.screen
-    local img
     if gen == 1 then
-      local pic = src and src.playerBackPic
+      local pic = src and (spec.opposes and src.trainerPic or src.playerBackPic)
       if pic and type(src.picImage) == "function" then
         local ok, im = pcall(src.picImage, src, pic)
-        img = ok and im or nil
+        return ok and im or nil
       end
-    else
-      img = src and src.playerBackImage
+      return nil
     end
+    return src and (spec.opposes and src.enemyTrainerImage or src.playerBackImage) or nil
+  end
+  L.trainerImage = trainerImage
+  local function trainer(spec)
+    local img = trainerImage(spec)
     if not (img and img.getDimensions) then return nil end
     local made = trainers[img]
     if made == nil then
@@ -121,7 +126,7 @@ function Look.new(opts)
         G.draw(img, (64 - w * k) / 2, 64 - h * k, 0, k, k)
         G.pop()
         canvas:setFilter("nearest", "nearest")
-        made = { img = canvas, w = 64, h = 64, facing = true }
+        made = { img = canvas, w = 64, h = 64, facing = not spec.opposes }
       end
       trainers[img] = made
     end
@@ -201,6 +206,22 @@ function Look.new(opts)
     return b.species
   end
 
+  -- the cut-in's spec for battler b's change (a foe's is drawn from its side, with its trainer:
+  -- WoobleSpawns' bosses)
+  function L.specFor(A, b, kind, info)
+    info = info or {}
+    local battle = A and A.battle
+    local mon = gen == 1 and b.mon or b
+    local old = shownSpecies(b)
+    local okS, sideName = pcall(A.sideName, A, b)
+    local foe = okS and sideName ~= nil and sideName ~= "player"
+    local okW, wild = pcall(A.isWild, A)
+    return { kind = SCENE[kind], old = old, new = info.form or old, mon = mon, opposes = foe,
+      wild = foe and okW and wild == true, item = info.item,
+      ring = opts.KEY and opts.KEY[kind] or nil, primal = info.primal,
+      type = info.type, zmove = info.zmove, screen = gen == 1 and battle or nil }
+  end
+
   function L.play(A, b, kind, info)
     info = info or {}
     local battle = A and A.battle
@@ -208,14 +229,9 @@ function Look.new(opts)
     local look = opts.look and opts.look() or "cutin"
     local headless = not (type(love) == "table" and love.graphics and love.timer)
     if look ~= "inplace" and scene and not headless then
-      local mon = gen == 1 and b.mon or b
-      local old = shownSpecies(b)
-      local spec = { kind = SCENE[kind], old = old, new = info.form or old, mon = mon, opposes = false,
-        wild = false, item = info.item, ring = opts.KEY and opts.KEY[kind] or nil, primal = info.primal,
-        type = info.type, zmove = info.zmove }
+      local spec = L.specFor(A, b, kind, info)
       if gen == 1 then
         if type(battle.queue) ~= "table" then return nil end
-        spec.screen = battle
         insert(battle, { ui = function()
           local st = start(spec, battle.game, nil)
           if st then return st end

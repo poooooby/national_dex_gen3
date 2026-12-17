@@ -2708,18 +2708,26 @@ trainerIdB, className, name, double }` (Gen 3) or `{ trainerClass, trainerId, cl
 double = false }` (Red: `oppClass` / `partyIndex`; Gold: the hook's class / member id), and gets `{
 slot = party index, kind, teraType }` or nil. The plan is kept on the battle (Gen 3
 `st.__ndxFoePower`, Gen 1/2 `__ndxGim.foePlan`) and dropped unless `foeAllowed(kind)`.
+`foeAllowed` reads the Bag itself (Gen 3 `hasKey(id, true)`): WoobleSpawns asks while the team is
+made, before `Battle.start` resets the move menu's per-battle key cache, so a key item got since the
+last battle counts.
 - `G.can` / `can()` let a foe through only for the plan's kind on the plan's party Pokemon; the
   rules' ctx is then `{ side = 1, player = false, trainers = true }` (one a side, one change a
-  Pokemon). Its Tera Type is the plan's, kept with the plan (never on the Pokemon).
+  Pokemon). Its Tera Type is the plan's, kept with the plan (never on the Pokemon), except where the
+  species' own never changes (`Core:teraFixed`: Ogerpon, Terapagos).
 - When: Mega / Tera on the first turn that Pokemon is out and attacks (a gimmick row like the
   player's, inserted after it); a Z-Move on the first turn its chosen move (the slot's own, not an
-  Encore / lock) has a damaging Z-Move the target isn't immune to (Gen 3 `Types.effectiveness`,
-  Gen 1/2 `A:effectiveness`). Gen 3: the `planTurnFromActions` / `planTurnActions` wraps
+  Encore / lock: Gen 3 `row.move == G.ownMove`, Gen 1/2 `Bt.lockedIn`, Red `lockedAction`, Gold
+  the volatile's charge / rampage / Rollout / Bide / Encore / recharge) has a damaging Z-Move the
+  target isn't immune to (Gen 3 `Types.effectiveness`, the row's target id resolved through
+  `State.battler` in doubles, singles the player; Gen 1/2 `A:effectiveness`). Gen 3: the `planTurnFromActions` / `planTurnActions` wraps
   (`foeTurn(st, actions, id)`, ids 1 and 3); Gen 1/2: `battle.turn_started`'s `enemyAction` after
   the player's change. Gen 1/2's waiting Z-Moves are per Pokemon (`g.zs[mon]`: both sides the same
   turn).
 - Words: `trainerOf` / `trainerName` (Gen 3 "LEADER ROXANNE", Red / Gold the trainer's name); the
-  cut-in's `opposes` brings the foe trainer's front picture.
+  cut-in's `opposes` brings the foe trainer's front picture, `wild` only in a wild battle (Gen 3
+  `G.sceneSpec`: `st.wild`; Gen 1/2 `L.specFor`: `A:sideName` / `A:isWild`, the picture Red
+  `trainerPic`, Gold `enemyTrainerImage`, `L.trainerImage`).
 - The once-a-turn key is per side (Gen 3 `side * 100 + partyIndex`: both first Pokemon may change
   the same turn).
 - Where Max Raids allows Dynamax (band in the Bag), `G.allowed` is false for both sides: Dynamax

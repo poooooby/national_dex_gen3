@@ -826,7 +826,7 @@ return function(mod, loadSibling)
           mech = function() return mod.exports._mech end, option = shown, moveId = directMove, log = mod.log,
           look = look and look.play or nil })
         Bt.install()
-        G.battle = Bt
+        G.battle, G.look = Bt, look
         local GUi = loadSibling(mod, "src/gen12/gimmicks/ui.lua")
         if GUi then
           local okU, errU = pcall(GUi.install, { generation = generation, require = require, battle = Bt })

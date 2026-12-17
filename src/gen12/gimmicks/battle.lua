@@ -306,7 +306,9 @@ function Battle.new(opts)
     local g = Bt.gim(battle)
     if kind == "tera" then
       local plan = b ~= playerOf(battle) and foePlan(battle) or nil
-      local t = plan and plan.teraType or G.teraTypeOf(mon) or "NORMAL"
+      -- (the trainer's pick, unless the species' own never changes: Ogerpon, Terapagos)
+      local t = (plan and plan.teraType and not core:teraFixed(mon) and plan.teraType)
+        or G.teraTypeOf(mon) or "NORMAL"
       A:say(A:text("%s is reacting to %s's %s!", who, trainer, itemName("TERA_ORB")))
       local form = core:teraForm(mon)
       local fx = look(A, b, "tera", { type = t, form = form, item = "TERA_ORB" })
@@ -420,8 +422,27 @@ function Battle.new(opts)
     return not (ok and tonumber(m) == 0)
   end
 
+  -- whether the battler's move this turn was not its choice: a two-turn move's second turn, a
+  -- rampage, Rollout, Bide, Rage, Encore, a recharge (Red `lockedAction`, read only; Gold the
+  -- volatile `vanillaEnemyMove` reads). Such a move is never turned into a Z-Move.
+  local function lockedIn(battle, b)
+    if gen == 1 then
+      if type(battle.lockedAction) ~= "function" then return false end
+      local ok, locked = pcall(battle.lockedAction, battle, b)
+      return ok and locked ~= nil
+    end
+    if type(battle.volatile) ~= "function" then return false end
+    local ok, v = pcall(battle.volatile, battle, b)
+    if not (ok and type(v) == "table") then return false end
+    return v.chargeMove ~= nil or v.bideTurns ~= nil or (tonumber(v.encoreTurns) or 0) > 0
+      or (tonumber(v.rampageTurns) or 0) > 0 or v.rampageMove ~= nil or (v.rolloutLock ~= nil and v.rolloutLock ~= false)
+      or (v.recharge ~= nil and v.recharge ~= false)
+  end
+  Bt.lockedIn = lockedIn
+
   -- the foe's turn with its trainer's plan: a Mega Evolution or Terastallization as soon as its
-  -- Pokemon is out and attacks, a Z-Move the first turn its chosen move has one worth using
+  -- Pokemon is out and attacks, a Z-Move the first turn its chosen move has one worth using (and
+  -- chosen: not one the battle made it use)
   local function foeTurn(battle, A, action)
     local plan = foePlan(battle)
     local b = plan and battle.enemy
@@ -429,7 +450,7 @@ function Battle.new(opts)
     local slot = chosenSlot(battle, A, b, action)
     if not slot then return end
     local kind = plan.kind
-    if kind == "z" and not zWorth(A, b, slot) then return end
+    if kind == "z" and (lockedIn(battle, b) or not zWorth(A, b, slot)) then return end
     if not can(battle, A, b, kind, kind == "z" and slot or nil) then return end
     local ok, err = pcall(change, battle, A, b, kind, slot)
     if not ok and opts.log then opts.log:warn("battle gimmick (foe) %s failed: %s", kind, tostring(err)) end

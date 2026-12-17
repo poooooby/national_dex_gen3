@@ -1016,6 +1016,51 @@ do
   T.eq(gimmickRows(actions, 3), 1, "doubles: the foe's second Pokemon Mega Evolves")
   T.eq(gimmickRows(actions, 1), 0, "(its partner doesn't)")
 
+  -- the cut-in of a foe's change shows its trainer (wild only in a wild battle)
+  G.testKeys({ MEGA_RING = true })
+  plan = { slot = 1, kind = "mega" }
+  st, ad = gym({ mon("PIDGEY") }, { mon("VENUSAUR", { item = itemOf.VENUSAURITE }) })
+  local spec = G.sceneSpec(st, st.enemy, "mega", nil, MEGA_VENUSAUR)
+  T.check(spec.opposes == true and spec.wild == false, "a trainer's Pokemon: its scene has its trainer")
+  spec = G.sceneSpec(st, st.player, "mega", nil, MEGA_VENUSAUR)
+  T.check(spec.opposes == false and spec.wild == false, "yours: your own trainer")
+  st, ad = battle({ mon("PIDGEY") }, mon("VENUSAUR"))
+  spec = G.sceneSpec(st, st.enemy, "primal", nil, nil)
+  T.check(spec.wild == true, "a wild Pokemon: no trainer")
+
+  -- Ogerpon and Terapagos keep their own Tera Type over the trainer's
+  G.testKeys({ TERA_ORB = true })
+  plan = { slot = 1, kind = "tera", teraType = "FIRE" }
+  st, ad = gym({ mon("PIDGEY") }, { mon("OGERPON") })
+  turn(st, ad, fight(st), foeMove(st))
+  T.eq(st.enemy.__ndxTera, "GRASS", "a trainer's Ogerpon Terastallizes into its own Grass, not the plan's Fire")
+
+  -- doubles: a Z-Move aimed at a Pokemon immune to it is kept for later; at another, used
+  G.testKeys({ Z_RING = true })
+  plan = { slot = 1, kind = "z" }
+  local function zDoubles(targetId)
+    st, ad = gym({ mon("GASTLY"), mon("PIDGEY") }, { mon("RATTATA", { item = itemOf.NORMALIUM_Z }), mon("PIDGEY") }, true)
+    local c = { [0] = Commands.playerAction(st, 1, 1, 0, 1), [2] = Commands.playerAction(st, 1, 1, 2, 1),
+      [1] = { kind = "move", move = 33, slot = 1, target = targetId }, [3] = { kind = "move", move = 33, slot = 1, target = 0 } }
+    local acts = Engine.planTurnActions(st, ad, c)
+    for _, a in ipairs(acts) do if a.battler == 1 and a.kind == "move" and a.move ~= 33 then return true end end
+    return false
+  end
+  T.check(not zDoubles(0), "doubles: no Z-Move at the Ghost")
+  T.check(zDoubles(2), "doubles: a Z-Move at the Pidgey")
+
+  -- the key item got since the last battle counts for the next trainer (the Bag read again)
+  do
+    local Bag = require("src.core.game3.bag")
+    session.bag = Bag.new()
+    G.testKeys(nil)
+    T.eq(G.hasKey("MEGA_RING"), false, "(no Mega Ring yet)")
+    Bag.add(session.bag, ItemsData.toNumericId("MEGA_RING"), 1)
+    T.eq(G.foeAllowed("mega"), true, "a Mega Ring just got: the next trainer may Mega Evolve")
+    T.eq(G.hasKey("MEGA_RING"), true, "(and the move menu's answer follows)")
+    session.bag = nil
+  end
+
   plan = nil
   G.setPlanner(nil)
   G.testKeys({ MEGA_RING = true })

@@ -303,11 +303,17 @@ end
 -- the key item in the Bag (or put away in the PC)
 local ownsKey
 state.keys = state.keys or {}
-local function hasKey(id)
+local function hasKey(id, fresh)
   if state.testKeys then return state.testKeys[id] == true end
   local it = state.byId and state.byId[id]
   local s = session()
   if not (it and s) then return false end
+  -- (fresh: read the Bag itself, once, for a question asked before the battle starts)
+  if fresh then
+    local have = ownsKey(s, it)
+    if state.keys and state.keys.bag == s.bag then state.keys[id] = have end
+    return have
+  end
   -- (asked once a battle and Bag: the engine's Bag.get makes garbage, and the move menu asks every
   -- frame; no key item comes or goes mid-battle)
   local known = state.keys
@@ -650,7 +656,9 @@ function G.foeAllowed(kind)
   engine()
   if not (state.Core and FOE_KINDS[kind]) then return false end
   if state.option and not state.option(state.Core.OPTION[kind]) then return false end
-  return hasKey(state.Core.KEY[kind]) == true
+  -- (asked as a trainer's team is made, before the battle's own cache is reset: a key item got
+  -- since the last battle counts)
+  return hasKey(state.Core.KEY[kind], true) == true
 end
 function G.setPlanner(fn)
   state.planner = type(fn) == "function" and fn or nil
@@ -712,8 +720,9 @@ function G.can(st, b, kind)
     if not state.Core.ready(usesOf(st), "tera", ctxOf(st, b)) then return nil end
     local row = teraOf(b)
     if not (row and row.type) then return nil end
-    if plan and plan.teraType then
-      -- (the trainer's pick: kept with the plan, the Pokemon's own left alone)
+    if plan and plan.teraType and not state.core:teraFixed(b) then
+      -- (the trainer's pick: kept with the plan, the Pokemon's own left alone; Ogerpon and
+      -- Terapagos keep theirs)
       plan.row = plan.row or { type = plan.teraType, form = row.form }
       row = plan.row
     end
@@ -860,10 +869,11 @@ end
 local function sceneSpec(st, b, kind, row, slot)
   local mon = b.mon
   return { kind = kind, battler = b.id, old = b.species, new = slot, mon = mon, opposes = b.side ~= "player",
-    wild = b.side ~= "player" and not st.trainer, item = row and (row.stone or row.orb or row.item) or nil,
+    wild = b.side ~= "player" and st.wild == true, item = row and (row.stone or row.orb or row.item) or nil,
     ring = state.Core.KEY[kind], primal = row and row.base or nil, gender = tonumber(st.playerGender) or 0,
     picId = st.trainerPicId }
 end
+G.sceneSpec = sceneSpec
 
 -- ------------------------------------------------------------------ the changes
 
@@ -1073,9 +1083,16 @@ local function insertAction(actions, b, id, kind)
   actions[#actions + 1] = row
 end
 
--- whether a foe's Z-Move is worth its once a battle: a damaging one the target isn't immune to
-local function zWorth(b, target, z)
+-- whether a foe's Z-Move is worth its once a battle: a damaging one the target isn't immune to.
+-- The move row's target is a battler id in doubles (resolved through the battle), none in singles
+-- (the player's Pokemon)
+local function zWorth(st, b, target, z)
   if z.status then return false end
+  if type(target) == "number" then
+    target = E.State and E.State.battler(st, target)
+  elseif target == nil and not (st and st.battlers) then
+    target = st and st.player
+  end
   local Types = E.Types
   if type(target) ~= "table" or target.fainted or not (Types and Types.ID and Types.effectiveness) then return true end
   local t = Types.ID[z.type]
@@ -1107,7 +1124,7 @@ local function foeTurn(st, actions, id)
     local z = v and slot and v.z[slot]
     local base = slot and G.ownMove(b, slot)
     -- (a move the game forced, Encore or a lock, is not the slot's: no Z-Move)
-    if not (z and base and row.move == base and zWorth(b, row.target, z)) then return end
+    if not (z and base and row.move == base and zWorth(st, b, row.target, z)) then return end
     row.ndxGimmick, row.ndxZ, row.move = "z", { base = base, slot = slot, z = z }, v.idx[slot]
   elseif G.can(st, b, p.kind) then
     insertAction(actions, b, id, p.kind)

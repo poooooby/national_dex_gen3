@@ -167,6 +167,14 @@ function Core:teraType(mon, ownTypes, seed, saved)
   return ownTypes[(math.floor(tonumber(seed) or 0) % n) + 1]
 end
 
+-- whether a Pokemon's Tera Type is its species' own and never changes (Ogerpon's masks, Terapagos):
+-- no shard and no trainer's plan picks another
+function Core:teraFixed(mon)
+  local id, base = ids(self, mon)
+  local t = self.data.tera
+  return (t and t.forced and ((id and t.forced[id]) or (base and t.forced[base]))) and true or false
+end
+
 -- A Tera Shard of type t used on a Pokemon, with `have` of them in the Bag (the one used included):
 -- -> true and the new Tera Type (the caller writes it to mon.extra.national_dex_gen3.teraType and
 -- takes the rest of the shards), or false and why: "egg", "forced" (Ogerpon, Terapagos: theirs
