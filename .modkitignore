@@ -45,6 +45,7 @@ tests/dex_repeat_test.lua
 tests/national_unlock_test.lua
 tests/dex_counts_test.lua
 tests/gen12_form_marks_test.lua
+tests/gen12_dex_targets_test.lua
 tests/dex_sync_test.lua
 tests/dex_forms_test.lua
 tests/editor_stock_test.lua

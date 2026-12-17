@@ -668,6 +668,31 @@ only; the whole sweep of the engine's other counts (Red to Crystal's form double
   `ctx.specialVars`, not the store.
 - Test: `tests/dex_counts_test.lua [game]` (all five carts).
 
+### Red to Crystal: targets (`src/gen12/dex_targets.lua`)
+
+Red and Gold count by walking `save.pokedex`, where every species is. A count that only shows a
+number keeps every kind (continue screen, save panel, trainer card, Oak's Aides); a check of a
+COMPLETE Pokédex counts the game's own species, those whose `dex` is 1..151 (Gen 1) or 1..251
+(Gen 2) in the running game's species table (`Targets.CART`). Wraps, made once per process (hub
+`GameVersion.__ndxDexTargets`, re-pointed at the running mod's game on install):
+
+- Red / Blue / Yellow: `OverworldState.dexRating` (Oak's PC and lab rating) and `Diploma.renderPrint`
+  (Yellow's printed diploma, Mew picture at exactly 151) run under `Targets.withOriginals` (the
+  tables swapped for copies of the game's own species for the one synchronous call, put back even
+  on an error); `HallOfFame.dexSeenOwned` answers the counts; the Celadon Mansion 3F game designer
+  and Yellow's graphic artist count through a local function, so `map_scripts` talk records (at
+  load) run the base script (`data.scripts.flavor.celadon_mansion_3f`) under the swap.
+- Gold / Silver / Crystal: `World.readVar` for VAR_DEXCAUGHT (0x05; the only script reading it is
+  the game designer, `ifgreater 248`), `Specials.dexCounts` (Oak's PC menu) and the
+  `ProfOaksPCBoot` special (both `Specials.ALL`, which the VM calls, and `Specials.HANDLERS`, which a
+  later `Specials.merge` copies into ALL).
+- Four digits: Red's continue (128, 104) and save panel (128, 48) print `%3d` ending on the box's
+  edge, so a `Font.draw` wrap starts a four-digit number at x 120 there (the Pokédex screen
+  right-aligns its counts, never at 128). Gold: `Chrome.printThrough` moves a four-digit number one
+  tile left while `MainMenu:drawSavePanel`, `SaveMenu:drawPanel` or `TrainerCard:drawCard` draws
+  (hours too).
+- Test: `tests/gen12_dex_targets_test.lua [version]`.
+
 ## The WOOBLEDEX options row (`src/options_row.lua`)
 
 A `ui.options.rows` wrap appends one row (`id = "national_dex_gen3:options"`, value "N OPTIONS", the

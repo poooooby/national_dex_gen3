@@ -57,6 +57,10 @@ All notable changes to this mod are documented here, in
   the save and trainer card, Oak's Aides, Professor Oak's PC rating, the Hall of Fame and the Celadon
   diplomas. Each form now counts once, through its base species, everywhere. Saves are tidied when
   loaded; nothing about your Pokédex is lost.
+- Red to Crystal's diplomas, Professor Oak's rating and the Hall of Fame tally took any 150 (or 249)
+  Pokémon as a complete Pokédex. They count the game's own Pokédex (#1-151 on Red, Blue and Yellow,
+  #1-251 on Gold, Silver and Crystal) again, and Yellow's printed diploma shows Mew once all 151 are
+  caught. Counts of 1,000 or more fit the continue screen, the save panel and Gold's trainer card.
 
 ## [1.25.0] - 2026-12-14 (beta)
 

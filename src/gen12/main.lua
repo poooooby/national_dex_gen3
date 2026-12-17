@@ -394,6 +394,14 @@ return function(mod, loadSibling)
       mod.log:warn("the Pokedex stays at the cart's size")
     end
     Dex.install(mod, generation, speciesState.forms)
+    -- completion checks (diplomas, Oak's rating, Hall of Fame) count the game's own Pokedex
+    local Targets = loadSibling(mod, "src/gen12/dex_targets.lua")
+    if Targets then
+      local okT, errT = pcall(Targets.install, { mod = mod, generation = generation, require = require })
+      if not okT then mod.log:warn("Pokedex targets stay the game's: %s", tostring(errT)) end
+      local okR, talks = pcall(Targets.registerTalks, mod, require, generation)
+      if not okR then mod.log:warn("Celadon Mansion counts every species: %s", tostring(talks)) end
+    end
   end
 
   -- the Pokedex FORMS page (src/gen12/dex_forms.lua; the form names from src/dex_forms.lua)

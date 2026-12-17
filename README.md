@@ -53,7 +53,7 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 - 🧬 **[Every newer ability](docs/Ability-Guide.md)** works for real
 - 🧚 **[The Fairy type](docs/Fairy-Guide.md)** and today's type chart
 - 📖 **The in-game Pokédex runs to #1034**, with a FORMS page for alternate forms that says how each changing form is reached
-- 🔢 **Your catches count everywhere:** the continue screen counts every Pokémon once you have the National Pokédex, and on FireRed and LeafGreen Oak's Aides count every kind you've caught toward their gifts
+- 🔢 **Your catches count everywhere:** the continue screen counts every Pokémon once you have the National Pokédex, and on FireRed and LeafGreen Oak's Aides count every kind you've caught toward their gifts. The diplomas and Professor Oak's rating still ask for the game's own Pokédex (151 on Red, Blue and Yellow, 251 on Gold, Silver and Crystal)
 
 ### Items and Shopping
 
