@@ -676,7 +676,11 @@ return function(mod, loadSibling)
     return {
       caught = function(n) local id = idByDex[n]; return id ~= nil and owned[id] and true or false end,
       seen = function(n) local id = idByDex[n]; return id ~= nil and seen[id] and true or false end,
-      formCaught = function(id) return owned[id] and true or false end,
+      -- (a form's mark is kept in the mod data, src/gen12/dex.lua)
+      formCaught = function(id)
+        if Dex then return Dex.formCaught(save, generation, id) end
+        return owned[id] and true or false
+      end,
     }
   end
   -- an item slug -> this game's id: the evolution items, else any other item in its registry (ours,

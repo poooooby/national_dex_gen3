@@ -639,6 +639,35 @@ where it is drawn (`"battle"`, `"dex"`, ...), both from the engine's `pokemon.sp
 provider written for three arguments ignores them). Return a PNG path (the engine centres and
 crops it to 64×64), or nil to let the next provider answer.
 
+## Pokédex counts the game took as vanilla (`src/dex_counts.lua`, 2026-12-17)
+
+The owner's report: the continue screen and Oak's Aides showed vanilla counts. FireRed to Emerald
+only; the whole sweep of the engine's other counts (Red to Crystal's form double counting, the
+#386 completion checks) is in TODO.md.
+
+- **Continue screen.** `core/Game3.lua` builds FireRed / LeafGreen's boot screen with
+  `Boot.continueInfoFromSave` (`Dex.summaryCount`) BEFORE emitting `game.ready`, so neither the
+  National Dex option (`src/national_unlock.lua`) nor the form filter (`fixups.installFormDex`)
+  was in. `DexCounts.watchBoot(family)` runs at LOAD (mods load before the boot screen is made) and
+  wraps `Boot.continueInfoFromSave` to remember the save it counted; `DexCounts.install` (in
+  `installTypesAndDex`, after `NationalUnlock.install`) counts it again into the same
+  `boot.continueInfo`. Emerald (`rse/main_menu_rse.lua`) and Ruby / Sapphire (`rs/main_menu.lua`)
+  count with their own local national check, which skips `Dex.nationalEnabled`: their
+  `continueInfoFromSave` is wrapped so that, once the National Dex is on (story or option), the
+  number is `Dex.summaryCount`. Without it the game's own Hoenn count is kept. The launcher's
+  save list (`SaveData.slotSummary`) runs with no mod loaded and is left as it is.
+- **Oak's Aides** (FireRed / LeafGreen, 10 / 20 / 30 / 40 / 50 caught): the cart's scripts
+  `setvar 0x8004, 0` and `specialvar 0x800D, GetPokedexCount` (special 212), then compare 0x8006.
+  Specials are copied into `Natives.ALLOW` at `Natives.bind` and no hook overrides one, so
+  `Natives.special` is wrapped once (hub `Natives.__ndxDexCounts`). A call is an Aide's when the
+  mode is Kanto and the op after it (`Space.vm.scripts[ctx.pc.listKey][ctx.pc.index]`; both of
+  Space's VMs share that table) is `buffernumberstring 2, 0x8006`; Oak's National Dex check
+  (60 Kanto) and the PC rating copy 0x8005 first and keep the Kanto count. On both carts that
+  matches exactly the five Aides. The Aide then gets `Dex.countSeen` / `countCaught` in National
+  mode (forms once, through the form filter) in 0x8005 / 0x8006, which live in
+  `ctx.specialVars`, not the store.
+- Test: `tests/dex_counts_test.lua [game]` (all five carts).
+
 ## The WOOBLEDEX options row (`src/options_row.lua`)
 
 A `ui.options.rows` wrap appends one row (`id = "national_dex_gen3:options"`, value "N OPTIONS", the
@@ -1277,9 +1306,23 @@ Registered at load, first, so every record after can name them.
   forms included, once at boot. On `game.ready` (priority 1) the forms come out of `entries`,
   `newOrder` and `alphabeticalOrder`. Catching a form then skips the new-entry page
   (`openDexEntry` needs an entry).
-- **Seen and caught:** a form marks its base (Red `seen`/`owned`, Gold `seen`/`caught`). This is
-  synced on `pokemon.caught`, `pokemon.evolved`, `pokemon.received`, `battle.ended` and
-  `save.loaded`.
+- **Seen and caught:** a form marks its base (Red `seen`/`owned`, Gold `seen`/`caught`), and its
+  own mark moves out of `save.pokedex` into
+  `save.modData.national_dex_gen3.formDex = { seen, caught }`, keyed by the form's id
+  (`VULPIX_ALOLA`, the same on both games) (2026-12-17, owner: the cleaner of the two fixes).
+  Why: Red and Gold count the Pokédex by walking those tables wherever a count is shown
+  (TitleState, StartMenu, `core/gen2/Save.summary`, TrainerCard, Oak's Aides in
+  `data/scripts/story4.lua`, the PC ratings, HallOfFame, the Celadon diplomas,
+  `VAR.DEXCAUGHT`), so a form left there counted as a second Pokémon. Those are loops inside
+  engine functions, which no wrap reaches. The only engine reads of ONE species' mark are in
+  battle (Red `caughtMarkerVisible` and the catch's `isNew`; Gold's caught mark and `knew`), so
+  `battle.started` puts the marks back (`Dex.restore`) and `battle.ended` moves them out again.
+  Out of battle they move on `pokemon.caught` / `evolved` / `received`, `egg.hatched`,
+  `trade.completed`, `save.writing`, `save.loaded` and `map.entered` (Gold marks a hatch,
+  an in-game trade and an evolution AFTER its event; the next of these catches them). Red's
+  `false` entries are dropped (its counts took them for marks). `Dex.formCaught` answers the
+  achievements. Removing WoobleDex leaves a plain Pokédex: the engine's load scrub already drops
+  unknown ids. Test: `tests/gen12_form_marks_test.lua`.
 - **Test:** `tests/gen12_art_test.lua`. It checks the pak's rows; that every new species has a
   cart icon and a cry that resolves; the provider through the engine's own `Sprites.pic` (and
   the cart's species untouched); Red's list (#1-1025 once each, no form); Gold's after

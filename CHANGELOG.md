@@ -45,6 +45,18 @@ All notable changes to this mod are documented here, in
 
 - The manifest names where WoobleSpritePack and Recomp Achievements are downloaded from, so the mod
   launcher knows.
+- Oak's Aides on FireRed and LeafGreen count every kind of Pokémon you've caught, not only the
+  first 151, toward their gifts at 10, 20, 30, 40 and 50.
+
+### Fixed
+
+- The continue screen's Pokédex count on FireRed to Emerald: it counted only the first 151 (Kanto) or
+  the Hoenn Pokédex when the **National Dex** option was on, and counted alternate forms as Pokémon
+  of their own the first time the game started.
+- Red to Crystal counted an alternate form you'd caught as a second Pokémon on the continue screen,
+  the save and trainer card, Oak's Aides, Professor Oak's PC rating, the Hall of Fame and the Celadon
+  diplomas. Each form now counts once, through its base species, everywhere. Saves are tidied when
+  loaded; nothing about your Pokédex is lost.
 
 ## [1.25.0] - 2026-12-14 (beta)
 

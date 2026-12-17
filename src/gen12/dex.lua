@@ -8,7 +8,16 @@
 -- data.gen2Pokedex (src/core/gen2/PokedexText.lua, once, before game.ready), forms included; on
 -- game.ready they are taken back out of its entries and of the New and A-Z orders.
 -- Both: a form seen or caught counts its base as seen or caught (save.pokedex seen and owned on
--- Red, seen and caught on Gold), synced after anything that can mark one.
+-- Red, seen and caught on Gold), and the form's own mark moves to WoobleDex's save data,
+-- save.modData.national_dex_gen3.formDex = { seen = { [id] = true }, caught = { ... } } (by the
+-- form's id, VULPIX_ALOLA, the same on Red and Gold). Red and Gold count the Pokedex by walking
+-- those tables (the continue screen, the save panel, the trainer card, Oak's Aides, the PC
+-- rating, the Hall of Fame, the diplomas), so a form left there counted as a Pokemon of its own.
+-- While a battle runs the marks are back in the tables, where the battle asks whether this
+-- Pokemon was caught before (Red's new Pokedex data page, Gold's caught mark); they move out
+-- again when it ends, and after anything else that can mark one (a catch, an evolution, a hatch,
+-- a trade, a load, a save, a map change). Red's tables can also hold `false` entries, which its
+-- counts took for marks: those are dropped.
 
 local Dex = {}
 
@@ -46,27 +55,122 @@ function Dex.removeForms(data, forms)
   return n
 end
 
--- A form seen or caught marks its base too.
-function Dex.sync(save, gen, forms)
-  local p = save and save.pokedex
-  if not p then return end
-  local seen, owned = p.seen, gen == 1 and p.owned or p.caught
-  for _, entry in ipairs(forms) do
-    local base = entry.base
-    if base then
-      if seen and seen[entry.id] then seen[base] = true end
-      if owned and owned[entry.id] then owned[base] = true end
-    end
+-- the form marks kept in the save's mod data (created on first use when `create`)
+function Dex.formMarks(save, create)
+  if type(save) ~= "table" then return nil end
+  local all = save.modData
+  if type(all) ~= "table" then
+    if not create then return nil end
+    all = {}
+    save.modData = all
+  end
+  local bag = all.national_dex_gen3
+  if type(bag) ~= "table" then
+    if not create then return nil end
+    bag = {}
+    all.national_dex_gen3 = bag
+  end
+  local marks = bag.formDex
+  if type(marks) ~= "table" then
+    if not create then return nil end
+    marks = {}
+    bag.formDex = marks
+  end
+  marks.seen = type(marks.seen) == "table" and marks.seen or {}
+  marks.caught = type(marks.caught) == "table" and marks.caught or {}
+  return marks
+end
+
+local function tables(save, gen)
+  local p = type(save) == "table" and save.pokedex
+  if type(p) ~= "table" then return nil end
+  local own = p[gen == 1 and "owned" or "caught"]
+  return type(p.seen) == "table" and p.seen or nil, type(own) == "table" and own or nil
+end
+
+local function marked(v) return v ~= nil and v ~= false and v ~= 0 end
+
+-- drop `false` entries (a count walking the table took them for marks)
+local function dropFalse(t)
+  if not t then return end
+  for k, v in pairs(t) do
+    if not marked(v) then t[k] = nil end
   end
 end
 
+-- A form seen or caught marks its base, and its own mark moves to the mod data. Returns how many
+-- marks moved.
+function Dex.sync(save, gen, forms)
+  local seen, owned = tables(save, gen)
+  if not (seen or owned) then return 0 end
+  dropFalse(seen)
+  dropFalse(owned)
+  local marks, n = nil, 0
+  for _, entry in ipairs(forms) do
+    local id, base = entry.id, entry.base
+    if seen and seen[id] ~= nil then
+      marks = marks or Dex.formMarks(save, true)
+      marks.seen[id] = true
+      if base then seen[base] = true end
+      seen[id] = nil
+      n = n + 1
+    end
+    if owned and owned[id] ~= nil then
+      marks = marks or Dex.formMarks(save, true)
+      marks.caught[id] = true
+      if base then owned[base] = true end
+      owned[id] = nil
+      n = n + 1
+    end
+  end
+  return n
+end
+
+-- for a battle: the form marks back in the save's tables. Returns how many went back.
+function Dex.restore(save, gen)
+  local seen, owned = tables(save, gen)
+  local marks = Dex.formMarks(save, false)
+  if not (marks and (seen or owned)) then return 0 end
+  local n = 0
+  if seen then for id in pairs(marks.seen) do seen[id] = true; n = n + 1 end end
+  if owned then for id in pairs(marks.caught) do owned[id] = true; n = n + 1 end end
+  return n
+end
+
+-- is this form caught (its mark in the mod data, or back in the table for a battle)?
+function Dex.formCaught(save, gen, id)
+  local marks = Dex.formMarks(save, false)
+  if marks and marks.caught[id] then return true end
+  local _, owned = tables(save, gen)
+  return owned ~= nil and marked(owned[id])
+end
+
 function Dex.install(mod, gen, forms)
-  local function sync()
+  local inBattle = false
+  local function save()
     local game = mod.game
-    Dex.sync(game and game.save, gen, forms)
+    return game and game.save
+  end
+  local function sync()
+    if not inBattle then Dex.sync(save(), gen, forms) end
+  end
+  mod.events:on("battle.started", function()
+    inBattle = true
+    Dex.restore(save(), gen)
+  end)
+  mod.events:on("battle.ended", function()
+    inBattle = false
+    Dex.sync(save(), gen, forms)
+  end)
+  -- (no battle runs across a load or a map change: one that ended without its event is over)
+  for _, name in ipairs({ "save.loaded", "map.entered" }) do
+    mod.events:on(name, function()
+      inBattle = false
+      Dex.sync(save(), gen, forms)
+    end)
   end
   for _, name in ipairs({ "pokemon.caught", "pokemon.evolved", "pokemon.received",
-      "battle.ended", "save.loaded" }) do
+      "egg.hatched", "trade.completed", "save.writing" }) do
     mod.events:on(name, sync)
   end
   if gen == 2 then

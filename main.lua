@@ -74,6 +74,8 @@ return function(mod)
   local DexRepeat = loadSibling(mod, "src/dex_repeat.lua")
   -- optional: without it the Pokedex has no FORMS page
   local DexForms = loadSibling(mod, "src/dex_forms.lua")
+  -- optional: the continue screen's and Oak's Aides' Pokedex counts (src/dex_counts.lua)
+  local DexCounts = loadSibling(mod, "src/dex_counts.lua")
   local Editor = loadSibling(mod, "src/editor.lua")
   local MonAnim = loadSibling(mod, "src/mon_anim.lua")
   -- optional: without it the game keeps Gen 3's 17 types
@@ -193,6 +195,8 @@ return function(mod)
   -- move and item modules first, as a game does, so the registration below resolves moves
   local inEditor = Editor.detect(require)
   if inEditor then Editor.bindModules(require("src.core.Data"), require) end
+  -- now, before the game builds its boot screen (it counts the Pokedex before game.ready)
+  if DexCounts and not inEditor then pcall(DexCounts.watchBoot, gameFamily()) end
 
   local itemPayload = Items.loadPayload(read)
   local registeredItems = Items.register(mod, itemPayload)
@@ -702,7 +706,7 @@ return function(mod)
     end
   end
   -- game.ready, step 3: the Fairy type, animations for every species, the Pokedex screens, breeding
-  local function installTypesAndDex(family)
+  local function installTypesAndDex(family, game)
     -- the Fairy type (src/types.lua): after the repairs, so National numbers resolve to this
     -- mod's slots and its reload hook runs after theirs
     if FairyTypes then
@@ -760,6 +764,11 @@ return function(mod)
     end
     ConditionalEvos.installItemGender(bridges)
     NationalUnlock.install(function() return opt("unlock_national", false) == true end)
+    -- the continue screen's count again and Oak's Aides (both need the option and form filter)
+    if DexCounts and not inEditor then
+      local okC, errC = pcall(DexCounts.install, game, family)
+      if not okC then mod.log:warn("Pokedex counts: %s", tostring(errC)) end
+    end
     -- the Pokedex screens (src/dex_patch.lua): RSE's list past #386, FRLG's blank screen after left
     local patchOpts = {
       read = function(path)
@@ -1081,7 +1090,7 @@ return function(mod)
     local family = gameFamily()
     installMoves(family)
     installBattle()
-    installTypesAndDex(family)
+    installTypesAndDex(family, ev and ev.game or mod.game)
     installItemsAndForms()
     installBattleScreens(family)
   end, 1)
