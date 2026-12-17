@@ -622,10 +622,18 @@ return function(mod)
         for _, it in ipairs((readOnce("data/form_changes.lua") or {}).items or {}) do
           if type(it.special) == "table" then specials[it.special.ability] = it.special end
         end
+        -- the battle gimmicks' forms keep their one ability (a patched Charizard's Mega X has
+        -- Tough Claws, not Solar Power)
+        local fixed = {}
+        local gd = readOnce("data/gimmicks.lua") or {}
+        for _, r in ipairs(gd.megas or {}) do if r.form then fixed[r.form] = true end end
+        for _, r in ipairs(gd.primals or {}) do if r.form then fixed[r.form] = true end end
+        if type(gd.ultra) == "table" and gd.ultra.form then fixed[gd.ultra.form] = true end
+        for _, f in pairs(type(gd.tera) == "table" and gd.tera.forms or {}) do fixed[f] = true end
         -- (slotOf answers for forms; HiddenAbility finds a species by its name itself)
         local okH, errH = pcall(HiddenAbility.install, { mod = mod, require = require, log = mod.log,
           data = readOnce("data/abilities.lua") or {}, formIds = formIdBySlot, specials = specials,
-          slotOf = function(id) return formSlotById[id] end })
+          slotOf = function(id) return formSlotById[id] end, fixed = fixed })
         if okH then RealAbilities.hiddenKeyFor = HiddenAbility.keyFor
         else mod.log:warn("the Ability Patch is off: %s", tostring(errH)) end
       end
@@ -1209,6 +1217,21 @@ return function(mod)
   mod.exports._forms = FormChanges
   mod.exports._formsBattle = FormBattle
   mod.exports._gimmicks = Gimmicks
+  -- exports.gimmicks (src/gimmicks/api.lua): a Pokemon's Tera Type (and setting it), the Mega /
+  -- Primal / Ultra Burst form its held item allows, the Z-Move a move becomes, the items. Answers
+  -- once the game is up (the rules are made on game.ready).
+  local GimmickApi = Gimmicks and gimmickData and loadSibling(mod, "src/gimmicks/api.lua") or nil
+  if GimmickApi then
+    mod.exports.gimmicks = GimmickApi.new({ data = gimmickData, Core = GimmickCore, bag = mod.id,
+      core = function() return Gimmicks._state.core end,
+      subject = function(mon) return { species = mon.species, mon = mon } end,
+      teraTypeOf = function(mon) return Gimmicks.teraTypeOf(mon) end,
+      facts = function(move) return Gimmicks.factsOf(move) end,
+      moveId = function(num)
+        local index = Gimmicks._state.moveIndex
+        return index and index(num) or nil
+      end })
+  end
   mod.exports._formsFx = FormFx
   mod.exports._hiddenAbility = HiddenAbility
   mod.exports._training = Training

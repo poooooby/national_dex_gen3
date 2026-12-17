@@ -839,6 +839,26 @@ return function(mod, loadSibling)
         end
         G.look = look
         mod.exports._gimmicks12 = G
+        -- exports.gimmicks: the same calls as on Gen 3 (src/gimmicks/api.lua)
+        local GApi = loadSibling(mod, "src/gimmicks/api.lua")
+        if GApi then
+          -- (a move's class by its type, the Gen 1-3 split, unless Move Split's data says)
+          local SPECIAL = { FIRE = true, WATER = true, GRASS = true, ELECTRIC = true, PSYCHIC = true, ICE = true,
+                            DRAGON = true, DARK = true }
+          mod.exports.gimmicks = GApi.new({ data = gData, Core = GCore, bag = mod.id,
+            core = function() return G.core end,
+            teraTypeOf = function(mon) return G.teraTypeOf(mon) end,
+            facts = function(id)
+              local g = theGame()
+              local def = g and g.data and g.data.moves and g.data.moves[id]
+              if type(def) ~= "table" then return nil end
+              local t = (tostring(def.type or ""):gsub("_TYPE$", ""))
+              local power = tonumber(def.power) or 0
+              local cat = power <= 0 and "status" or def.category or (SPECIAL[t] and "special" or "physical")
+              return { type = t, category = cat, power = power }
+            end,
+            moveId = function(num) return directMove and directMove(num) or nil end })
+        end
         mod.log:info("battle gimmicks: %d items", #G.items)
       end)
       if not okG then mod.log:warn("the battle gimmicks are off: %s", tostring(errG)) end

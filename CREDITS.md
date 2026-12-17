@@ -22,6 +22,9 @@ ships are fan-made, and the credits below belong to their authors.
 - **Heal, Dusk, Quick, Dream and Beast Balls, the Mints, Bottle Caps, Ability Capsule, feathers and
   Charms (Bag icons):** the pokesprite project (msikma/pokesprite, MIT), fitted to the Bag's 24 x 24
   cell (assets/items/training.png)
+- **Mega Stones, the Mega Ring, the Red and Blue Orbs:** the item graphics of the **Gen 9 Pack** for
+  Pokémon Essentials; **Z-Crystals, the Z-Ring, Ultranecrozium Z, Tera Shards and the Tera Orb:**
+  **Lucidious89**'s **[DBK] Z-Power** and **[DBK] Terastallization** plugins (assets/items/gimmicks.png)
 - **The newer Balls as they are thrown in battle:** the Ball graphics of **Pokémon Essentials** and
   of the **Gen 9 Pack** for Essentials (assets/items/balls.png)
 - **Auspicious Armor:** Wooble
@@ -62,6 +65,15 @@ ships are fan-made, and the credits below belong to their authors.
   come from **Lucidious89**'s **[DBK] Terastallization** plugin for Pokémon Essentials
   (<https://lucidious89-tutorials.gitbook.io/deluxe-battle-kit-tutorial/deluxe-battle-kit-for-v21.1/add-on-tutorials/terastallization>),
   packed at half size for Tera Shift's form change. Thank you.
+- The Mega Evolution, Primal Reversion, Ultra Burst, Z-Move and Terastallization scenes (`src/gimmicks/scenes.lua`,
+  written out from the plugins' own scene code), their pictures, title cards, Tera patterns, buttons,
+  marks and sounds (`assets/gimmicks/`, `data/gimmick_fx.lua`), and the rules they follow come from
+  **Lucidious89**'s **Deluxe Battle Kit** for Pokémon Essentials v21.1
+  (<https://lucidious89-tutorials.gitbook.io/deluxe-battle-kit-tutorial/>) and its **[DBK] Z-Power**
+  and **[DBK] Terastallization** plugins. Thank you.
+- The Mega Evolution, Primal Reversion, Ultra Burst, Z-Power and strong-weather animations used in
+  place, and the Z-Moves', Dragon Ascent's and Tera Blast's, are the Gen 9 Move Animation Project's
+  (above).
 
 ## Battle data for other mods
 

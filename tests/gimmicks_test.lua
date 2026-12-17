@@ -778,4 +778,72 @@ do
   end
 end
 
+-- ------------------------------------------------------------------ the new form's ability
+do
+  -- Mega Charizard Y's Drought, as it Mega Evolves
+  G.testKeys({ MEGA_RING = true })
+  local st, ad = battle({ mon("CHARIZARD", { item = itemOf.CHARIZARDITE_Y }) }, mon("PIDGEY"))
+  G.select(st, st.player, "mega")
+  turn(st, ad, fight(st), foeMove(st))
+  T.eq(st.weather, "SUN", "Mega Charizard Y's Drought: harsh sunlight as it Mega Evolves")
+  -- an Ability Patch (Solar Power) does not follow it into its Mega: Mega Charizard X has Tough Claws
+  local Hd = run.loader.exports.national_dex_gen3._hiddenAbility
+  if Hd then
+    local m = mon("CHARIZARD", { item = itemOf.CHARIZARDITE_X })
+    m.extra = { national_dex_gen3 = { hiddenAbility = true } }
+    local hid = Hd.entry(Pokemon.speciesFromName("CHARIZARD"))
+    m.ability, m.abilityId = hid, hid
+    st, ad = battle({ m }, mon("PIDGEY"))
+    T.eq(ad:abilityOf(st.player), "SOLAR_POWER", "a patched Charizard has Solar Power")
+    G.select(st, st.player, "mega")
+    turn(st, ad, fight(st), foeMove(st))
+    T.eq(ad:abilityOf(st.player), "TOUGH_CLAWS", "... and its Mega X has Tough Claws, not its hidden ability")
+  end
+  -- Ogerpon's Embody Aspect, as it Terastallizes (the Wellspring Mask: Sp. Def)
+  G.testKeys({ TERA_ORB = true })
+  if Pokemon.speciesFromName("OGERPON_WELLSPRING_MASK") then
+    st, ad = battle({ mon("OGERPON_WELLSPRING_MASK") }, mon("PIDGEY"))
+    G.select(st, st.player, "tera")
+    turn(st, ad, fight(st), foeMove(st))
+    T.eq(st.player.stages and st.player.stages.spDef, 1, "EMBODY_ASPECT: Wellspring Mask Ogerpon's Sp. Def rises")
+  end
+  -- Primal Kyogre's Primordial Sea, as it comes in
+  G.testKeys({})
+  st, ad = battle({ mon("KYOGRE", { item = itemOf.BLUE_ORB }) }, mon("PIDGEY"))
+  Ab.switchIn(ad, st.player)
+  T.check(st.weather == "RAIN" and st.__ndxAbStrong ~= nil, "Primal Kyogre's Primordial Sea: heavy rain")
+end
+
+-- ------------------------------------------------------------------ exports.gimmicks
+do
+  local api = run.loader.exports.national_dex_gen3.gimmicks
+  T.check(type(api) == "table" and api.version == 1, "exports.gimmicks is published")
+  if api then
+    T.eq(api.megaFormOf(mon("CHARIZARD", { item = itemOf.CHARIZARDITE_X })), "CHARIZARD_MEGA_X",
+      "megaFormOf: Charizard holding Charizardite X")
+    T.eq(api.megaFormOf(mon("CHARIZARD")), nil, "megaFormOf: nothing held, no Mega")
+    T.eq(api.primalFormOf(mon("GROUDON", { item = itemOf.RED_ORB })), "GROUDON_PRIMAL", "primalFormOf: Groudon's Red Orb")
+    T.eq(api.ultraFormOf(mon("NECROZMA_DUSK", { item = itemOf.ULTRANECROZIUM_Z })), "NECROZMA_ULTRA",
+      "ultraFormOf: Dusk Mane holding Ultranecrozium Z")
+    local z = api.zMoveFor(mon("CHARIZARD", { item = itemOf.FIRIUM_Z, moves = { 52 } }), 52)
+    T.eq(z and z.id, "INFERNO_OVERDRIVE", "zMoveFor: Ember with Firium Z")
+    T.check(z and z.moveId ~= nil and z.power ~= nil, "zMoveFor: its move here and its power")
+    T.eq(api.zMoveFor(mon("CHARIZARD", { item = itemOf.FIRIUM_Z }), 33), nil, "zMoveFor: Tackle is no Fire move")
+    local m = mon("CHARIZARD")
+    local own = api.teraType(m)
+    T.check(own == "FIRE" or own == "FLYING", "teraType: one of its own types (" .. tostring(own) .. ")")
+    T.check(api.setTeraType(m, "FAIRY") == true and api.teraType(m) == "FAIRY", "setTeraType: FAIRY kept")
+    T.eq(m.extra and m.extra.national_dex_gen3 and m.extra.national_dex_gen3.teraType, "FAIRY", "... on the Pokemon")
+    local ok, why = api.setTeraType(m, "SOUND")
+    T.check(ok == false and why == "type", "setTeraType: not a type")
+    T.check(api.setTeraType(m, nil) == true and api.teraType(m) == own, "setTeraType(nil): its own again")
+    local ok2, why2 = api.setTeraType(mon("OGERPON"), "FIRE")
+    T.check(ok2 == false and why2 == "forced", "setTeraType: Ogerpon's never changes")
+    T.eq(api.teraType(mon("TERAPAGOS")), "STELLAR", "teraType: Terapagos is Stellar")
+    T.eq(#api.items(), #gdata.items, "items(): every gimmick item")
+    T.eq(api.keyBadges.TERA_ORB, 6, "keyBadges: the Tera Orb at 6")
+    T.eq(api.teraType(nil), nil, "a bad argument: nil, no error")
+  end
+end
+
 T.finish("national_dex_gen3 battle gimmicks (" .. GAME .. ")")

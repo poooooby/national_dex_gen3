@@ -58,6 +58,11 @@ file:
   - The pictures in assets/forms/tera.png (Terapagos's Terastal Form effect),
     from Lucidious89's [DBK] Terastallization plugin for Pokemon Essentials
     (see CREDITS.md).
+  - The scenes in src/gimmicks/scenes.lua (written out from their code), and
+    the pictures and sounds in assets/gimmicks/ with their layout in
+    data/gimmick_fx.lua, from Lucidious89's Deluxe Battle Kit for Pokemon
+    Essentials and its [DBK] Z-Power and [DBK] Terastallization plugins
+    (see CREDITS.md).
   - What wild Pokemon hold in data/wild_items.lua, based off RHH's
     pokeemerald-expansion (see CREDITS.md).
   - The move flags and item facts in data/gen12/api/ (moves.lua `flags`,

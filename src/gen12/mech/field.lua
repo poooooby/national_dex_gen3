@@ -35,6 +35,8 @@ return function(core)
   }
   local function startWeather(kind)
     return function(A, u)
+      -- a strong weather (Primordial Sea, Desolate Land, Delta Stream) stays: its line
+      if core.strongStays and core.strongStays(A) then return true end
       if A:weather() == kind then return false end
       A:setWeather(kind, core:fold("weatherTurns", 5, A, u, kind), A:text(WEATHER[kind].start))
       return true

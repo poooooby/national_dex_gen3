@@ -10,6 +10,7 @@ or special by a move's type, unless the **Move Split** option is on.
 | Ability | Summary screen | What it does |
 |---|---|---|
 | Adaptability | Powers up same-type moves. | Moves of its own type deal 2x instead of the usual 1.5x. |
+| Aerilate | NORMAL moves become FLYING. | Its Normal moves become Flying moves with 1.2x power. |
 | Aftermath | Hurts the foe as it faints. | If it faints from a contact move, the attacker loses 1/4 of its max HP. |
 | Analytic | Ups power when moving last. | Its moves get 1.3x power against a Pokemon that has already moved this turn, or came in this turn. |
 | Anger Point | Crits max out ATTACK. | When a critical hit lands on it, its ATTACK rises to the maximum. |
@@ -20,6 +21,7 @@ or special by a move's type, unless the **Move Split** option is on.
 | As One Spectrier | Unnerve plus Grim Neigh. | The foe can't eat its held berry, and its SP. ATK rises one stage when it knocks out a foe with a move. |
 | As One Glastrier | Unnerve plus Chilling Neigh | The foe can't eat its held berry, and its ATTACK rises one stage when it knocks out a foe with a move. |
 | Aura Break | Reverses the auras. | While it is in battle, Fairy Aura and Dark Aura weaken Fairy and Dark moves to 3/4 instead of boosting them. |
+| Aura Guard | Halves contact damage. | Moves that make contact do half damage to it. |
 | Bad Dreams | Hurts sleeping foes. | A sleeping foe loses 1/8 of its max HP at the end of each turn. |
 | Ball Fetch | Fetches a failed Poke Ball. | The first time in a battle that a Poke Ball you throw fails, it picks the ball up if it holds nothing, and keeps holding it after the battle. |
 | Battery | Boosts ally's special hits. | In a double battle its partner's special moves get 1.3x power. Gen 3 sorts moves by type: Fire, Water, Grass, Electric, Ice, Psychic, Dragon, Dark and Fairy moves are special. |
@@ -46,16 +48,22 @@ or special by a move's type, unless the **Move Split** option is on.
 | Dazzling | Blocks priority moves. | Foes' moves with raised priority (Quick Attack, Extreme Speed, Prankster's moves...) fail against it. |
 | Defeatist | Weak at half HP or less. | At half HP or less its ATTACK and SP. ATK are halved. |
 | Defiant | Stat cuts raise ATTACK. | When a foe lowers one of its stats, its ATTACK rises two stages. |
+| Delta Stream | Winds shield FLYING types. | On entering battle it brings strong winds, which last until it leaves: moves that would be super effective on a Flying type hit it normally, and only Primordial Sea or Desolate Land can change the weather. |
+| Desolate Land | Harsh sun: no WATER moves. | On entering battle it brings extremely harsh sunlight, which lasts until it leaves: Water moves fail, and only Primordial Sea or Delta Stream can change the weather. |
 | Disguise | Fakes the first hit. | The first damaging hit on it does no damage: its disguise breaks instead and it loses 1/8 of its max HP. |
 | Download | Ups ATK or SP.ATK on entry. | On entering battle, its SP. ATK rises one stage if the foes' SP. DEF is lower than their DEFENSE (both foes added up in a double battle), otherwise its ATTACK does. |
 | Dragon's Maw | Powers up DRAGON moves. | Its Dragon moves get 1.5x power. |
+| Dragonize | NORMAL moves become DRAGON. | Its Normal moves become Dragon moves with 1.2x power. |
 | Dry Skin | Likes water, hates fire. | Water moves have no effect on it and restore 1/4 of its max HP instead. Fire moves deal 1.25x damage to it. In rain it restores 1/8 of its max HP each turn; in harsh sunlight it loses 1/8 each turn. |
 | Earth Eater | GROUND moves restore HP. | Ground moves have no effect on it and restore 1/4 of its max HP instead. |
+| Eelevate | Floats; KOs raise best stat | It floats: Ground moves, Spikes, Toxic Spikes and Sticky Web don't touch it. When it knocks a Pokemon out, its highest stat rises a stage. |
 | Electric Surge | Electric Terrain on entry. | It covers the field in Electric Terrain for 5 turns when it enters battle. |
 | Electromorphosis | Hits charge it. | When a move hits it, its next Electric move deals double damage, as after Charge. |
+| Embody Aspect | Mask raises a stat on TERA. | When Ogerpon Terastallizes its mask shines and raises one stat by a stage: SPEED with no mask (Teal), SP. DEF with the Wellspring Mask, ATTACK with the Hearthflame Mask, DEFENSE with the Cornerstone Mask. |
 | Emergency Exit | Flees at half HP. | When a hit drops it to half HP or less, it switches out; a wild one runs away. |
 | Fairy Aura | Powers up FAIRY moves. | While it is in battle, every Pokemon's Fairy moves get 1.33x power. |
 | Filter | Dulls super-effective hits. | Super-effective moves deal 3/4 damage to it. |
+| Fire Mane | Powers up FIRE moves. | Its Fire moves get 1.5x power. |
 | Flare Boost | Ups special moves if burned | While it is burned, its special moves get 1.5x power. Gen 3 sorts moves by type: Fire, Water, Grass, Electric, Ice, Psychic, Dragon, Dark and Fairy moves are special. |
 | Flower Gift | Powers up in sunshine. | In harsh sunlight its own and its partner's ATTACK and SP. DEF are 1.5x. |
 | Flower Veil | Guards GRASS types' stats. | If it or its partner is a Grass type, foes can't lower that Pokemon's stats and status moves can't give it a status problem. |
@@ -106,6 +114,7 @@ or special by a move's type, unless the **Move Split** option is on.
 | Magic Bounce | Reflects status moves. | Status moves a foe aims at it bounce back to the foe, as with Magic Coat (the same moves Magic Coat reflects). |
 | Magic Guard | Only hurt by attacks. | It takes damage only from attacks: no poison, burn, sandstorm, hail, Leech Seed, Nightmare, Curse, Spikes, Stealth Rock, recoil, crash, Rough Skin, Iron Barbs, Life Orb or Rocky Helmet damage. Its own Substitute, Belly Drum, confusion and Destiny Bond still cost HP. |
 | Magician | Steals items it hits. | When its move hits a foe and it holds nothing, it takes the foe's held item. |
+| Mega Sol | Its moves act as if sunny. | Its moves work as they would in harsh sunlight, whatever the weather: Fire moves 1.5x, Water moves halved, Solar Beam with no charging turn, Weather Ball a Fire move, Synthesis and the like restoring 2/3. |
 | Mega Launcher | Powers up pulse moves. | Pulse and aura moves get 1.5x power: Water Pulse, Dark Pulse, Dragon Pulse, Aura Sphere, Origin Pulse, Terrain Pulse. |
 | Merciless | Always crits poisoned foes. | Its moves are always critical hits against a poisoned foe. |
 | Mimicry | Type follows the terrain. | On a terrain it becomes that terrain's type (Electric, Grass, Fairy or Psychic); without one it is its own type again. |
@@ -120,14 +129,17 @@ or special by a move's type, unless the **Move Split** option is on.
 | Multitype | Type follows its Plate. | Its type is the type of the Plate it holds; without one it is a Normal type. |
 | Mummy | Spreads on contact. | A foe that makes contact with it gets Mummy as its ability until it switches out. |
 | Mycelium Might | Status moves go last. | Its status moves go after the foe's moves of the same priority, and they ignore the target's ability. |
+| Neuroforce | Boosts super-effective hits | Its super-effective moves do 1.25x damage. |
 | Neutralizing Gas | Nullifies other abilities. | While it is in battle, every other Pokemon's ability has no effect. |
 | No Guard | All moves hit both ways. | Its moves and the moves aimed at it never miss, even against a Pokemon in the air or underground. |
 | Opportunist | Copies foes' stat rises. | When a foe's stats rise, its own rise the same way. |
 | Orichalcum Pulse | Sunshine ups its ATTACK. | It turns the sunlight harsh when it enters battle, and its ATTACK is 1.33x in harsh sunlight. |
 | Overcoat | Blocks weather and powder. | Sandstorm and hail don't hurt it, and powder and spore moves (Sleep Powder, Stun Spore, Poison Powder, Spore, Cotton Spore, Rage Powder, Magic Powder) have no effect on it. |
+| Parental Bond | Attacks hit twice. | Its single-target attacks hit twice: the second hit has 1/4 of the power. Moves that already hit more than once, and moves that charge or need a turn to recharge, hit once. |
 | Pastel Veil | Prevents poisoning. | It and its partner can't be poisoned, and a poisoned partner is cured as it enters battle. |
 | Perish Body | Contact starts PERISH SONG. | When a contact move hits it, it and the attacker will both faint in three turns, as with Perish Song, unless they switch out. |
 | Pickpocket | Steals items on contact. | When a contact move hits it and it holds nothing, it takes the attacker's held item. |
+| Piercing Drill | Drills through PROTECT. | Its contact moves hit a Pokemon that protected itself for 1/4 of the damage; their other effects still happen. |
 | Pixilate | NORMAL moves turn FAIRY. | Its Normal moves become Fairy moves with 1.2x power. |
 | Poison Heal | Poison restores its HP. | While poisoned it restores 1/8 of its max HP at the end of each turn instead of losing HP. |
 | Poison Touch | May poison on contact. | Its contact moves have a 30% chance to poison the target. |
@@ -135,6 +147,7 @@ or special by a move's type, unless the **Move Split** option is on.
 | Power Spot | Powers up ally's moves. | In a double battle its partner's moves get 1.3x power. |
 | Power of Alchemy | Copies a fainted ally. | In a double battle, when its partner faints it takes on that partner's ability (not one that can't be copied, such as Trace, Wonder Guard or Illusion). |
 | Prankster | Status moves go first. | Its status moves get +1 priority, so they usually go first. Dark types are not immune to them here. |
+| Primordial Sea | Heavy rain: no FIRE moves. | On entering battle it brings heavy rain, which lasts until it leaves: Fire moves fail, and only Desolate Land or Delta Stream can change the weather. |
 | Prism Armor | Dulls super-effective hits. | Super-effective moves deal 3/4 damage to it. |
 | Propeller Tail | Ignores redirection. | Its moves hit the Pokemon it aimed at: Follow Me, Lightning Rod and Storm Drain can't draw them away. |
 | Protean | Changes type to its move's. | Before it uses a move it becomes that move's type, once each time it enters battle. |
@@ -182,6 +195,8 @@ or special by a move's type, unless the **Move Split** option is on.
 | Solar Power | Strong in sun; hurts too. | In harsh sunlight its special moves get 1.5x power, but it loses 1/8 of its max HP at the end of each turn. Gen 3 sorts moves by type: Fire, Water, Grass, Electric, Ice, Psychic, Dragon, Dark and Fairy moves are special. |
 | Solid Rock | Dulls super-effective hits. | Super-effective moves deal 3/4 damage to it. |
 | Soul-Heart | Faints raise SP. ATK. | Its SP. ATK rises one stage whenever another Pokemon faints. |
+| Special Order | Ups SP. ATK on entry. | On entering battle its SP. ATK rises a stage. |
+| Spicy Spray | Burns foes that hit it. | When a move damages it, the attacker is burned (unless it can't be). |
 | Stakeout | Hits newcomers harder. | Its moves deal double damage to a foe that switched in this turn. |
 | Stalwart | Ignores redirection. | Its moves hit the Pokemon it aimed at: Follow Me, Lightning Rod and Storm Drain can't draw them away. |
 | Stamina | Ups DEFENSE when hit. | Its DEFENSE rises one stage every time a damaging move hits it. |
@@ -204,6 +219,7 @@ or special by a move's type, unless the **Move Split** option is on.
 | Telepathy | Dodges its ally's attacks. | In a double battle its partner's damaging moves have no effect on it. |
 | Tera Shell | Full HP: hits do less. | Terastal Terapagos' ability: while its HP is full, every damaging hit on it is not very effective (half damage at most). |
 | Tera Shift | Becomes TERASTAL FORM. | On entering battle Terapagos turns into its Terastal Form in a burst of crystal (HP 95, ATTACK 95, DEFENSE 110, SP. ATK 105, SP. DEF 110, SPEED 85), whose ability is Tera Shell. It stays in that form until the battle ends, even if it switches out. |
+| Teraform Zero | Clears weather and terrain. | When Terapagos becomes its Stellar Form it ends the weather and any terrain. |
 | Teravolt | Moves ignore abilities. | As Mold Breaker: while its move hits, the target's ability has no effect. |
 | Thermal Exchange | FIRE hits up ATK; no burn. | When a Fire move hits it, its ATTACK rises one stage. It can't be burned. |
 | Tinted Lens | Boosts resisted moves. | Its not-very-effective moves deal double damage. |

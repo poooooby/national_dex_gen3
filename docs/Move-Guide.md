@@ -77,7 +77,7 @@ move stays as it is. A **—** for power is a move whose damage is worked out an
 
 ## Added moves
 
-The 424 moves from later generations that work in battle here. Pokémon learn them by
+The 460 moves from later generations that work in battle here. Pokémon learn them by
 level-up, as egg moves or from [TMs](TM-Guide.md). The few left (moves that need a partner to act out
 of turn, such as After You and Instruct) are swapped for the closest original move. **Kind** is
 physical or special by the move's type, as these games do; **Move Split** is what the move is
@@ -86,10 +86,12 @@ with that option on.
 | Move | Type | Kind | Move Split | Power | Accuracy | PP | What it does |
 |---|---|---|---|---|---|---|---|
 | Accelerock | Rock | Physical | Physical | 40 | 100 | 20 | The user smashes into the target at high speed. |
+| Acid Downpour | Poison | Physical | Physical | — | — | 1 | Sinks the foe into a poison swamp made of Z-POWER. |
 | Acid Spray | Poison | Physical | Special | 40 | 100 | 20 | The user spits fluid that works to melt the target. |
 | Acrobatics | Flying | Physical | Physical | 55 | 100 | 15 | The user nimbly strikes the target. |
 | Acupressure | Normal | Status | Status | — | — | 30 | Sharply raises one stat at random. |
 | Air Slash | Flying | Physical | Special | 75 | 95 | 15 | Attacks with a blade of air. It may cause flinching. |
+| All-Out Pummeling | Fighting | Physical | Physical | — | — | 1 | Rams an orb of Z-POWER into the foe with full force. |
 | Anchor Shot | Steel | Physical | Physical | 80 | 100 | 20 | Entangles the foe in a chain. It can't switch out. |
 | Apple Acid | Grass | Special | Special | 80 | 100 | 10 | Attacks with acidic apple juice. Lowers SP. DEF. |
 | Aqua Cutter | Water | Special | Physical | 70 | 100 | 20 | Fires a blade of water. High critical-hit ratio. |
@@ -118,8 +120,10 @@ with that option on.
 | Bestow | Normal | Status | Status | — | — | 15 | Gives the user's held item to the foe. |
 | Bitter Blade | Fire | Special | Physical | 90 | 100 | 10 | Slashes with bitter fire. Heals half the damage. |
 | Bitter Malice | Ghost | Physical | Special | 75 | 100 | 10 | Spine-chilling resentment. Lowers the foe's ATTACK. |
+| Black Hole Eclipse | Dark | Special | Special | — | — | 1 | Sucks the foe into a void made of Z-POWER. |
 | Bleakwind Storm | Flying | Physical | Special | 100 | 80 | 10 | A cold, brutal wind. It may lower the foe's SPEED. |
 | Blood Moon | Normal | Physical | Special | 140 | 100 | 5 | Fires a beam from the blood-red full moon. |
+| Bloom Doom | Grass | Special | Special | — | — | 1 | Borrows the energy of plants with Z-POWER and attacks. |
 | Blue Flare | Fire | Special | Special | 130 | 85 | 5 | Engulfs the foe in a blue flame. It may burn. |
 | Body Press | Fighting | Physical | Physical | 80 | 100 | 10 | The user attacks by slamming its body into the target. |
 | Bolt Beak | Electric | Special | Physical | 85 | 100 | 10 | The user stabs the target with its electrified beak. |
@@ -128,6 +132,7 @@ with that option on.
 | Branch Poke | Grass | Special | Physical | 40 | 100 | 40 | Pokes the foe with a sharply pointed branch. |
 | Brave Bird | Flying | Physical | Physical | 120 | 100 | 15 | A low dive that also hurts the user quite a lot. |
 | Breaking Swipe | Dragon | Special | Physical | 60 | 100 | 15 | Swings its tough tail. Lowers the foes' ATTACK. |
+| Breakneck Blitz | Normal | Physical | Physical | — | — | 1 | Crashes into the foe with Z-POWER at full speed. |
 | Brine | Water | Special | Special | 65 | 100 | 10 | Hits twice as hard if the foe is under half HP. |
 | Brutal Swing | Dark | Special | Physical | 60 | 100 | 20 | Swings its body around violently to strike. |
 | Bug Bite | Bug | Physical | Physical | 60 | 100 | 20 | The user bites the foe. |
@@ -137,6 +142,7 @@ with that option on.
 | Burn Up | Fire | Special | Special | 130 | 100 | 5 | To inflict massive damage, the user burns itself out. |
 | Burning Bulwark | Fire | Status | Status | — | — | 10 | Protects the user. Burns a foe that makes contact. |
 | Captivate | Normal | Status | Status | — | 100 | 20 | This move can’t be used. |
+| Catastropika | Electric | Special | Special | 210 | — | 1 | PIKACHU charges the foe with its strongest electricity. |
 | Ceaseless Edge | Dark | Special | Physical | 65 | 90 | 15 | The user slashes its shell blade at the target. |
 | Charge Beam | Electric | Special | Special | 50 | 90 | 10 | The user attacks with an electric charge. |
 | Chatter | Flying | Physical | Special | 65 | 100 | 20 | Chatters noisily at the foe. It confuses the foe. |
@@ -146,14 +152,17 @@ with that option on.
 | Circle Throw | Fighting | Physical | Physical | 60 | 90 | 10 | The target is thrown and switched. |
 | Clanging Scales | Dragon | Special | Special | 110 | 100 | 5 | Rubs its scales loudly. Lowers its own DEFENSE. |
 | Clangorous Soul | Dragon | Status | Status | — | 100 | 5 | Spends a third of its HP to raise all its stats. |
+| Clangorous Soulblaze | Dragon | Special | Special | 185 | — | 1 | KOMMO-O hits the foes and raises all of its stats. |
 | Clear Smog | Poison | Physical | Special | 50 | — | 15 | The user attacks by throwing a clump of special mud. |
 | Close Combat | Fighting | Physical | Physical | 120 | 100 | 5 | Fights up close. Lowers its own DEF and SP. DEF. |
 | Coil | Poison | Status | Status | — | — | 20 | The user coils up and concentrates. |
 | Collision Course | Fighting | Physical | Physical | 100 | 100 | 5 | Transforms and crashes in. Stronger if super effective. |
 | Comeuppance | Dark | Special | Physical | — | 100 | 10 | Strikes back with 1.5 times the damage taken this turn. |
 | Confide | Normal | Status | Status | — | — | 20 | Tells the foe a secret. Lowers the foe's SP. ATK. |
+| Continental Crush | Rock | Physical | Physical | — | — | 1 | Drops a huge mountain made of Z-POWER on the foe. |
 | Copycat | Normal | Status | Status | — | — | 20 | The user mimics the move used immediately before it. |
 | Core Enforcer | Dragon | Special | Special | 100 | 100 | 10 | Removes the ability of a foe that already moved. |
+| Corkscrew Crash | Steel | Physical | Physical | — | — | 1 | Spins very fast and rams the foe with Z-POWER. |
 | Cotton Guard | Grass | Status | Status | — | — | 10 | Wraps itself in fluff. Drastically ups DEFENSE. |
 | Court Change | Normal | Status | Status | — | 100 | 10 | Swaps the effects on each side of the field. |
 | Crafty Shield | Fairy | Status | Status | — | — | 10 | Protects the team from status moves this turn. |
@@ -166,6 +175,7 @@ with that option on.
 | Decorate | Fairy | Status | Status | — | — | 15 | Sharply raises the target's ATTACK and SP. ATK. |
 | Defend Order | Bug | Status | Status | — | — | 10 | Underlings shield it. Raises DEF and SP. DEF. |
 | Defog | Flying | Status | Status | — | — | 15 | It reduces the foe’s evasion stat. |
+| Devastating Drake | Dragon | Special | Special | — | — | 1 | Takes the shape of an aura of Z-POWER and attacks. |
 | Diamond Storm | Rock | Physical | Physical | 100 | 95 | 5 | A storm of diamonds. May sharply raise DEFENSE. |
 | Dire Claw | Poison | Physical | Physical | 80 | 100 | 15 | The user lashes out at the target with ruinous claws. |
 | Disarming Voice | Fairy | Special | Special | 40 | — | 15 | Lets out a charming cry that never misses. |
@@ -174,6 +184,7 @@ with that option on.
 | Double Hit | Normal | Physical | Physical | 35 | 90 | 10 | Slams the foe with a tail or the like. Hits twice. |
 | Double Iron Bash | Steel | Physical | Physical | 60 | 100 | 5 | Spins and hits twice with the nut on its chest. |
 | Double Shock | Electric | Special | Physical | 120 | 100 | 5 | All-out electricity. The user loses ELECTRIC type. |
+| Dragon Ascent | Flying | Physical | Physical | 120 | 100 | 5 | Soars up and dives at the foe. Lowers its DEF and SP. DEF. |
 | Dragon Darts | Dragon | Special | Physical | 50 | 100 | 10 | The user attacks twice using Dreepy. |
 | Dragon Energy | Dragon | Special | Special | 150 | 100 | 5 | Turns its life force into power. Stronger at full HP. |
 | Dragon Hammer | Dragon | Special | Physical | 90 | 100 | 15 | Swings its body like a hammer to strike the foe. |
@@ -200,6 +211,7 @@ with that option on.
 | Entrainment | Normal | Status | Status | — | 100 | 15 | Makes the foe's ability the same as the user's. |
 | Esper Wing | Psychic | Special | Special | 80 | 100 | 10 | The user slashes the target with aura-enriched wings. |
 | Expanding Force | Psychic | Special | Special | 80 | 100 | 10 | The user attacks the target with its psychic power. |
+| Extreme Evoboost | Normal | Status | Status | — | — | 1 | EEVEE's friends sharply raise all of its stats. |
 | Fairy Lock | Fairy | Status | Status | — | — | 10 | Locks the field. No one can switch out next turn. |
 | Fairy Wind | Fairy | Special | Special | 40 | 100 | 30 | Stirs up a fairy wind and strikes the foe with it. |
 | False Surrender | Dark | Special | Physical | 80 | — | 10 | Bows its head, then stabs the foe. It never misses. |
@@ -238,9 +250,11 @@ with that option on.
 | Gastro Acid | Poison | Status | Status | — | 100 | 10 | The user hurls up its stomach acids on the foe. |
 | Gear Grind | Steel | Physical | Physical | 50 | 85 | 15 | Throws two steel gears to hit the foe twice. |
 | Gear Up | Steel | Status | Status | — | — | 20 | Raises ATTACK and SP. ATK of allies with PLUS or MINUS. |
+| Genesis Supernova | Psychic | Special | Special | 185 | — | 1 | MEW hits with Z-POWER and makes PSYCHIC TERRAIN. |
 | Geomancy | Fairy | Status | Status | — | — | 10 | Charges, then sharply raises SP. ATK, SP. DEF and SPEED. |
 | Giga Impact | Normal | Physical | Physical | 150 | 90 | 5 | A powerful charge. The user must rest next turn. |
 | Gigaton Hammer | Steel | Physical | Physical | 160 | 100 | 5 | A huge hammer swing. Can't be used two turns in a row. |
+| Gigavolt Havoc | Electric | Special | Special | — | — | 1 | Strikes the foe with a current of Z-POWER. |
 | Glacial Lance | Ice | Special | Physical | 120 | 100 | 5 | Hurls a blizzard-cloaked lance of ice at the foes. |
 | Glaciate | Ice | Special | Special | 65 | 95 | 10 | Blows freezing air at the foes. Lowers SPEED. |
 | Glaive Rush | Dragon | Special | Physical | 120 | 100 | 5 | The user throws its entire body into a reckless charge. |
@@ -250,6 +264,7 @@ with that option on.
 | Gravity | Psychic | Status | Status | — | — | 5 | Pulls down flying POKeMON. Ups accuracy for 5 turns. |
 | Guard Split | Psychic | Status | Status | — | — | 10 | Shares its DEFENSE and SP. DEF with the foe. |
 | Guard Swap | Psychic | Status | Status | — | — | 10 | Swaps DEFENSE and SP. DEF changes with the foe. |
+| Guardian of Alola | Fairy | Status | Status | — | — | 1 | The land spirit cuts the foe's HP by three-quarters. |
 | Gunk Shot | Poison | Physical | Physical | 120 | 80 | 5 | Shoots filthy garbage at the foe. May poison. |
 | Gyro Ball | Steel | Physical | Physical | — | 100 | 5 | The user tackles the foe with a high-speed spin. |
 | Hammer Arm | Fighting | Physical | Physical | 100 | 90 | 10 | The user swings and hits with its strong, heavy fist. |
@@ -268,6 +283,7 @@ with that option on.
 | Horn Leech | Grass | Special | Physical | 75 | 100 | 10 | The user drains the target's energy with its horns. |
 | Hurricane | Flying | Physical | Special | 110 | 70 | 10 | Wraps the foe in a fierce wind. It may confuse. |
 | Hydro Steam | Water | Special | Special | 80 | 100 | 15 | The user blasts the target with boiling-hot water. |
+| Hydro Vortex | Water | Special | Special | — | — | 1 | Whirls the foe in a huge whirlpool of Z-POWER. |
 | Hyper Drill | Normal | Physical | Physical | 100 | 100 | 5 | Spins a sharp part of its body like a drill. |
 | Hyperspace Fury | Dark | Special | Physical | 100 | — | 5 | Unleashes many arms in a flurry. Lowers its DEF. |
 | Hyperspace Hole | Psychic | Special | Special | 80 | — | 5 | Strikes through PROTECT and DETECT. |
@@ -280,6 +296,7 @@ with that option on.
 | Incinerate | Fire | Special | Special | 60 | 100 | 15 | The user attacks the target with fire. |
 | Infernal Parade | Ghost | Physical | Special | 60 | 100 | 15 | The user attacks with myriad fireballs. |
 | Inferno | Fire | Special | Special | 100 | 50 | 5 | Engulfs the foe in an intense fire. It may burn. |
+| Inferno Overdrive | Fire | Special | Special | — | — | 1 | Breathes intense fire made of Z-POWER at the foe. |
 | Infestation | Bug | Physical | Special | 20 | 100 | 20 | Swarms the foe for 2 to 5 turns. It can't flee. |
 | Ion Deluge | Electric | Status | Status | — | — | 25 | This move can’t be used. |
 | Iron Head | Steel | Physical | Physical | 80 | 100 | 15 | The user slams the target with its steel-hard head. |
@@ -298,7 +315,9 @@ with that option on.
 | Leaf Storm | Grass | Special | Special | 130 | 90 | 5 | A storm of sharp leaves is whipped up. |
 | Leaf Tornado | Grass | Special | Special | 65 | 90 | 10 | Engulfs the foe in sharp leaves. May lower accuracy. |
 | Leafage | Grass | Special | Physical | 40 | 100 | 40 | The user attacks by pelting the target with leaves. |
+| Let's Snuggle Forever | Fairy | Special | Special | 190 | — | 1 | MIMIKYU snuggles the foe with Z-POWER. |
 | Life Dew | Water | Status | Status | — | — | 10 | Scatters mystical water. Restores some HP. |
+| Light That Burns the Sky | Psychic | Special | Special | 200 | — | 1 | NECROZMA attacks with its ATK or SP. ATK: the higher. |
 | Light of Ruin | Fairy | Special | Special | 140 | 90 | 5 | Fires a ruinous beam. The user is badly hurt too. |
 | Liquidation | Water | Special | Physical | 85 | 100 | 10 | Slams into the foe with water. May lower DEFENSE. |
 | Low Sweep | Fighting | Physical | Physical | 65 | 100 | 20 | A swift low attack. Lowers the foe's SPEED. |
@@ -313,9 +332,11 @@ with that option on.
 | Magnet Rise | Electric | Status | Status | — | — | 10 | Levitates for 5 turns to dodge GROUND moves. |
 | Magnetic Flux | Electric | Status | Status | — | — | 20 | Raises the DEFENSE and SP. DEF of PLUS and MINUS users. |
 | Make It Rain | Steel | Physical | Special | 120 | 100 | 5 | The user attacks by throwing out a mass of coins. |
+| Malicious Moonsault | Dark | Special | Special | 180 | — | 1 | INCINEROAR crashes down on the foe with Z-POWER. |
 | Malignant Chain | Poison | Physical | Special | 100 | 100 | 5 | Wraps the foe in a toxic chain. It may badly poison. |
 | Matcha Gotcha | Grass | Special | Special | 80 | 90 | 15 | The user fires a blast of tea that it mixed. |
 | Me First | Normal | Status | Status | — | — | 20 | Uses the foe's chosen attack first, 1.5x as strong. |
+| Menacing Moonraze Maelstrom | Ghost | Physical | Physical | 200 | — | 1 | LUNALA fires a beam of Z-POWER, ignoring abilities. |
 | Metal Burst | Steel | Physical | Physical | — | 100 | 10 | Strikes back with 1.5 times the damage taken this turn. |
 | Meteor Assault | Fighting | Physical | Physical | 150 | 100 | 5 | The user attacks wildly with its thick leek. |
 | Mighty Cleave | Rock | Physical | Physical | 95 | 100 | 5 | Cleaves the foe with the light from its head. |
@@ -334,6 +355,7 @@ with that option on.
 | Nasty Plot | Dark | Status | Status | — | — | 20 | Thinks bad thoughts. Sharply raises SP. ATK. |
 | Natural Gift | Normal | Physical | Physical | — | 100 | 15 | This move can’t be used. |
 | Nature's Madness | Fairy | Special | Special | — | 90 | 10 | The user hits the target with the force of nature. |
+| Never-Ending Nightmare | Ghost | Physical | Physical | — | — | 1 | Deep-seated grudges made of Z-POWER trap the foe. |
 | Night Daze | Dark | Special | Special | 85 | 95 | 10 | Looses a dark shock wave. It may lower accuracy. |
 | Night Slash | Dark | Special | Physical | 70 | 100 | 15 | Slashes at a vital spot. High critical-hit ratio. |
 | No Retreat | Fighting | Status | Status | — | — | 5 | Raises all stats, but the user can't switch out. |
@@ -341,6 +363,7 @@ with that option on.
 | Nuzzle | Electric | Special | Physical | 20 | 100 | 20 | Rubs its electric cheeks on the foe to paralyze it. |
 | Oblivion Wing | Flying | Physical | Special | 80 | 100 | 10 | The user absorbs its target’s HP. |
 | Obstruct | Dark | Status | Status | — | 100 | 10 | Protects the user. Harshly cuts a toucher's DEFENSE. |
+| Oceanic Operetta | Water | Special | Special | 195 | — | 1 | PRIMARINA hits the foe with a huge mass of water. |
 | Octolock | Fighting | Status | Status | — | 100 | 15 | Traps the foe. Cuts DEFENSE and SP. DEF each turn. |
 | Ominous Wind | Ghost | Physical | Special | 60 | 100 | 5 | The user creates a gust of repulsive wind. |
 | Order Up | Dragon | Special | Physical | 80 | 100 | 10 | The user attacks with elegant poise. |
@@ -374,6 +397,7 @@ with that option on.
 | Psycho Shift | Psychic | Status | Status | — | 100 | 10 | Passes the user's status problem to the foe. |
 | Psyshield Bash | Psychic | Special | Physical | 70 | 90 | 10 | Rams the foe with psychic power. Raises DEFENSE. |
 | Psyshock | Psychic | Special | Special | 80 | 100 | 10 | A psychic wave that hits the foe's DEFENSE. |
+| Pulverizing Pancake | Normal | Physical | Physical | 210 | — | 1 | SNORLAX moves its big body and falls on the foe. |
 | Punishment | Dark | Special | Physical | — | 100 | 5 | This move can’t be used. |
 | Purify | Poison | Status | Status | — | — | 20 | The user heals the target’s status condition. |
 | Pyro Ball | Fire | Special | Physical | 120 | 90 | 5 | Kicks a burning stone at the foe. It may burn. |
@@ -401,9 +425,11 @@ with that option on.
 | Sacred Sword | Fighting | Physical | Physical | 90 | 100 | 15 | The user attacks by slicing with a long horn. |
 | Salt Cure | Rock | Physical | Physical | 40 | 100 | 15 | The foe loses HP every turn. Worse on WATER and STEEL. |
 | Sandsear Storm | Ground | Physical | Special | 100 | 80 | 10 | A storm of hot sand. It may burn the foe. |
+| Savage Spin-Out | Bug | Physical | Physical | — | — | 1 | Binds the foe in thread made of Z-POWER. |
 | Scald | Water | Special | Special | 80 | 100 | 15 | The user shoots boiling hot water at its target. |
 | Scale Shot | Dragon | Special | Physical | 25 | 90 | 20 | Hits 2 to 5 times. Raises SPEED but lowers DEFENSE. |
 | Searing Shot | Fire | Special | Special | 100 | 100 | 5 | Torches everything around in fire. It may burn. |
+| Searing Sunraze Smash | Steel | Physical | Physical | 200 | — | 1 | SOLGALEO charges with Z-POWER, ignoring abilities. |
 | Secret Sword | Fighting | Physical | Special | 85 | 100 | 10 | The user cuts with its long horn. |
 | Seed Bomb | Grass | Special | Physical | 80 | 100 | 15 | Slams a barrage of hard seeds down on the foe. |
 | Seed Flare | Grass | Special | Special | 120 | 85 | 5 | The user generates a shock wave from within its body. |
@@ -411,6 +437,7 @@ with that option on.
 | Shadow Claw | Ghost | Physical | Physical | 70 | 100 | 15 | Slashes with a shadow claw. High critical-hit ratio. |
 | Shadow Force | Ghost | Physical | Physical | 120 | 100 | 5 | The user cloaks itself in darkness as it attacks. |
 | Shadow Sneak | Ghost | Physical | Physical | 40 | 100 | 30 | Extends its shadow to attack. It strikes first. |
+| Shattered Psyche | Psychic | Special | Special | — | — | 1 | Controls the foe with Z-POWER and hurts it. |
 | Shed Tail | Normal | Status | Status | — | — | 10 | Makes a substitute, then switches out. |
 | Shell Side Arm | Poison | Physical | Special | 90 | 100 | 10 | Fires a shell at the foe. It may poison the foe. |
 | Shell Smash | Normal | Status | Status | — | — | 15 | Drops defenses to sharply raise ATK, SP. ATK, SPEED. |
@@ -420,6 +447,7 @@ with that option on.
 | Shore Up | Ground | Status | Status | — | — | 5 | The user regains up to half of its max HP. |
 | Silk Trap | Bug | Status | Status | — | — | 10 | Protects the user. Lowers the SPEED of a touching foe. |
 | Simple Beam | Normal | Status | Status | — | 100 | 15 | Changes the foe's ability to SIMPLE. |
+| Sinister Arrow Raid | Ghost | Physical | Physical | 180 | — | 1 | DECIDUEYE shoots countless arrows at the foe. |
 | Skitter Smack | Bug | Physical | Physical | 70 | 90 | 10 | The user skitters behind the target to attack. |
 | Sludge Wave | Poison | Physical | Special | 95 | 100 | 10 | A giant wave of sludge hits all around. May poison. |
 | Smack Down | Rock | Physical | Physical | 50 | 100 | 15 | Knocks a flying foe down to the ground. |
@@ -430,6 +458,7 @@ with that option on.
 | Snowscape | Ice | Status | Status | — | — | 10 | The user summons a snowstorm lasting five turns. |
 | Soak | Water | Status | Status | — | 100 | 20 | Shoots water to make the foe a WATER type. |
 | Solar Blade | Grass | Special | Physical | 125 | 100 | 10 | Absorbs light, then slashes with it on the next turn. |
+| Soul-Stealing 7-Star Strike | Ghost | Physical | Physical | 195 | — | 1 | MARSHADOW punches and kicks the foe with Z-POWER. |
 | Spacial Rend | Dragon | Special | Special | 100 | 95 | 5 | The user tears the foe along with the space around it. |
 | Sparkling Aria | Water | Special | Special | 90 | 100 | 10 | The user bursts into song, emitting many bubbles. |
 | Spectral Thief | Ghost | Physical | Physical | 90 | 100 | 10 | Steals the foe's stat boosts, then attacks. |
@@ -439,11 +468,13 @@ with that option on.
 | Spin Out | Steel | Physical | Physical | 100 | 100 | 5 | Spins furiously. Harshly lowers its own SPEED. |
 | Spirit Break | Fairy | Special | Physical | 75 | 100 | 15 | Attacks with great force. Lowers the foe's SP. ATK. |
 | Spirit Shackle | Ghost | Physical | Physical | 80 | 100 | 10 | Shoots a stitching shot. The foe can't switch out. |
+| Splintered Stormshards | Rock | Physical | Physical | 190 | — | 1 | LYCANROC hits with Z-POWER and ends any TERRAIN. |
 | Springtide Storm | Fairy | Special | Special | 100 | 80 | 5 | A storm of love and hate. May lower the foe's ATTACK. |
 | Stealth Rock | Rock | Status | Status | — | — | 20 | The user launches countless stones at the target. |
 | Steam Eruption | Water | Special | Special | 110 | 95 | 5 | The user immerses the target in superheated steam. |
 | Steel Roller | Steel | Physical | Physical | 130 | 100 | 5 | The user attacks while destroying the terrain. |
 | Sticky Web | Bug | Status | Status | — | — | 20 | Lays a sticky web that slows foes that switch in. |
+| Stoked Sparksurfer | Electric | Special | Special | 175 | — | 1 | RAICHU surfs on Z-POWER and paralyzes the foe. |
 | Stomping Tantrum | Ground | Physical | Physical | 75 | 100 | 10 | Driven by frustration, the user attacks the target. |
 | Stone Axe | Rock | Physical | Physical | 65 | 90 | 15 | The user swings its stone axes at the target. |
 | Stone Edge | Rock | Physical | Physical | 100 | 80 | 5 | The user stabs the foe with a sharpened stone. |
@@ -453,8 +484,10 @@ with that option on.
 | Strength Sap | Grass | Status | Status | — | 100 | 10 | Heals the user by the foe's ATTACK, then lowers it. |
 | Struggle Bug | Bug | Physical | Special | 50 | 100 | 20 | While resisting, the user attacks opposing POKéMON. |
 | Stuff Cheeks | Normal | Status | Status | — | — | 10 | Eats its held Berry. Sharply raises DEFENSE. |
+| Subzero Slammer | Ice | Special | Special | — | — | 1 | Freezes the air with Z-POWER and slams the foe. |
 | Sucker Punch | Dark | Special | Physical | 70 | 100 | 5 | Strikes first, but only if the foe is about to attack. |
 | Sunsteel Strike | Steel | Physical | Physical | 100 | 100 | 5 | Slams into the foe with the force of a meteor. |
+| Supersonic Skystrike | Flying | Physical | Physical | — | — | 1 | Soars up with Z-POWER and dives at the foe. |
 | Surging Strikes | Water | Special | Physical | 25 | 100 | 5 | Three fierce blows. Always a critical hit. |
 | Switcheroo | Dark | Status | Status | — | 100 | 10 | Swaps items with the foe faster than the eye can see. |
 | Synchronoise | Psychic | Special | Special | 120 | 100 | 10 | This move can’t be used. |
@@ -467,6 +500,8 @@ with that option on.
 | Tearful Look | Normal | Status | Status | — | — | 20 | Gets teary. Lowers the foe's ATTACK and SP. ATK. |
 | Teatime | Normal | Status | Status | — | — | 10 | Every POKeMON in battle eats its held Berry. |
 | Techno Blast | Normal | Physical | Special | 120 | 100 | 5 | The user fires a beam of light at its target. |
+| Tectonic Rage | Ground | Physical | Physical | — | — | 1 | Burrows deep and slams into the foe with Z-POWER. |
+| Tera Blast | Normal | Physical | Physical | 80 | 100 | 10 | When Terastallized, its type is the user's TERA TYPE. |
 | Tera Starstorm | Normal | Physical | Special | 120 | 100 | 5 | Fires the energy of crystals at the foe. |
 | Terrain Pulse | Normal | Physical | Special | 50 | 100 | 10 | The user utilizes the power of the terrain to attack. |
 | Thousand Arrows | Ground | Physical | Physical | 90 | 100 | 10 | This move also hits opposing POKéMON that are in the air. |
@@ -487,6 +522,7 @@ with that option on.
 | Trop Kick | Grass | Special | Physical | 70 | 100 | 15 | An intense tropical kick. Lowers the foe's ATTACK. |
 | Trump Card | Normal | Physical | Special | — | — | 5 | The fewer PP this move has, the greater its power. |
 | Twin Beam | Psychic | Special | Special | 40 | 100 | 10 | Fires mystical beams from its eyes. Hits twice. |
+| Twinkle Tackle | Fairy | Special | Special | — | — | 1 | Throws the foe into a charming space of Z-POWER. |
 | U-turn | Bug | Physical | Physical | 70 | 100 | 20 | Attacks, then switches places with a party POKeMON. |
 | V-create | Fire | Special | Physical | 180 | 95 | 5 | A fiery charge. Lowers its own DEF, SP. DEF, SPEED. |
 | Vacuum Wave | Fighting | Physical | Special | 40 | 100 | 30 | Punches a vacuum wave at the foe. It strikes first. |

@@ -668,6 +668,7 @@ its list, as MODS does. Not wired in the Gen 3 save editor. Test: `tests/options
 | `idOfSlot(slot)` / `listForms()` | (apiVersion 2) a slot's species id, and the registered forms (a form has `baseSpecies`) |
 | `evolutionsOf(idOrDex)` | `{ id, dex, evolvesFrom = { id, methods }, evolvesInto = { … } }`, also for a cart species that gains a step into a new one, e.g. `evolutionsOf("RHYDON")` |
 | `registerOwned(session)` / `formLabel(slot)` | (apiVersion 3) Register Owned's step as the game's Pokédex runs it on opening (every party and PC Pokémon marked caught; `0` while the option is off), and a form's name as the FORMS page shows it (`"GALARIAN"`, `"RUBY CREAM"`; `nil` for a base species). For a Pokédex that opens in the game's place (WoobOS) |
+| `gimmicks` | (every game) Mega Evolution, Primal Reversion, Ultra Burst, Z-Moves and Terastallization: see "Battle gimmicks" below |
 | `setArtProvider(fn)` | registers an art provider |
 | `setDexPeek(fn)` | `fn(speciesSlot) -> true` lets that unseen species open in the Pokédex in a limited view (number shown, name dashed, "?" picture, no cry, only the AREA page). `nil` turns it off. Modern Spawns uses it |
 | `artHeightOf(idOrDex)` / `artHeights()` | (1.17.0, by presence; every game) each WoobleSprite front picture's measured size in metres, for height charts (WoobleOS's Pokédex): `{ id, dex, slot, pokedex, standing, art, width, long }`. `standing` is the resting picture feet to top (the height to draw beside a person), `art` feet to the top over the whole animation (WoobleView's battle size), `long` when the Pokédex number is a length. A string is a sprite id (`"VULPIX_ALOLA"`, `"MEOWSTIC_FEMALE"`), a number the base species' National number. `src/art_heights.lua`, `data/art_heights.lua` |
@@ -2509,3 +2510,112 @@ Battle Text Box moves the move menu into its own bar and Ruby / Sapphire's PP bo
 - Tests: `tests/type_hints_test.lua [game]`, `tests/gen12_type_hints_test.lua`; drivers
   `tests/drivers/type_hints_probe.lua` (singles: the four answers through the real menu; doubles:
   both foes, moves and target prompt), `gen12_type_hints_probe.lua`.
+## Battle gimmicks (2026-12-16, branch `battle-gimmicks`)
+
+Mega Evolution, Primal Reversion, Z-Moves, Ultra Burst and Terastallization on every game, from
+Lucidious89's Deluxe Battle Kit v21.1 and its [DBK] Z-Power / [DBK] Terastallization plugins (the
+owner's calls: every Mega, the player's side only, once a battle a side, Primal Reversion automatic,
+the DBK cut-in by default). Never in a link battle; on Gen 3 not in the Battle Frontier, Safari,
+tutorial or other facility battles either.
+
+### Data (`tools/build_gimmicks.py` -> `data/gimmicks.lua`; `tools/build_gimmick_fx.py`)
+
+- Forms: 105 battle-only slots 1310-1414 (`tools/form_list.py`, append-only): 97 Megas (X / Y,
+  ORAS, Legends: Z-A, Mega Dimension, from Essentials PBS and the Gen 9 Pack), Primal Groudon /
+  Kyogre, Ultra Necrozma, Ogerpon's four Tera forms, Stellar Terapagos. Achievements still count
+  forms <= 1217 only. Gen 1/2 copies of the forms, abilities and battle rows live in `data/gen12/`.
+- Abilities 299-313 (`data/abilities.lua`, appended onto a copy): Aerilate, Parental Bond,
+  Primordial Sea, Desolate Land, Delta Stream, Neuroforce, Embody Aspect, Teraform Zero, Piercing
+  Drill, Dragonize, Mega Sol, Spicy Spray, Eelevate, Fire Mane, Aura Guard (below).
+- Moves: 34 Z-Moves 783-816, Dragon Ascent 817, Tera Blast 818 (hand-added rows; Gen 1/2 rows
+  hand-added to `data/gen12/moves.lua`). Rayquaza learns Dragon Ascent at 1 (Modern Moves); the
+  Gen 3 Move Reminder offers it while Megas are on.
+- Items 1700-1929, the same numbers on Gold (Red's have none): MEGA_RING 1700, Z_RING 1701, TERA_ORB
+  1702, the orbs 1710 / 1711, Mega Stones 1720+, Z-Crystals 1850+, Tera Shards 1900+. Icons
+  `assets/items/gimmicks.png`. Emerald's own Red / Blue Orbs are patched into the ITEMS pocket.
+- `data/gimmicks.lua` also carries the Z power table, the 248 status moves' Z-Power effects (DBK
+  `moves.txt`), signature Z-Moves, the Tera data (`shardsNeeded` 50, forced Tera Types, Tera forms,
+  `aspect` per Ogerpon Tera form).
+- Pictures and sounds: `assets/gimmicks/*.png` (pages <= 1024 px) + `data/gimmick_fx.lua` (cells,
+  the 35 Z title cards, the 19 Tera patterns, the button art, the databox marks),
+  `assets/gimmicks/sounds.ogg` in the EssAnims sound format. The Gen 9 Move Animation Project's
+  Z-Moves, Dragon Ascent, Tera Blast and the Commons (MegaEvolution, Primal*, UltraBurst, ZPower,
+  HeavyRain, HarshSun, StrongWinds) through `tools/build_ess_anims.py`.
+
+### The rules (`src/gimmicks/core.lua`, engine-free)
+
+`Core.new(data, host)`; host: `formId`, `baseId`, `heldId`, `knows`, `gender`, `moveNational`.
+`:mega`, `:primal`, `:ultra`, `:zMove(mon, move, info)`, `:teraType(mon, ownTypes, seed, saved)`,
+`:useShard`, `:teraForm`, `Core.stab`, `Core.use` (once a battle a side), `Core.KEY`,
+`Core.KEY_BADGES` (Mega Ring 2, Z-Ring 4, Tera Orb 6), `Core.OPTION`. A Tera Type is the saved
+`mon.extra.national_dex_gen3.teraType`, else one of the Pokemon's own types picked by its
+personality / DVs (nothing written until a shard changes it). Tests `tests/gimmicks_core_test.lua`,
+`tests/gimmicks_data_test.lua`.
+
+### Gen 3 (`src/gimmicks/gen3.lua`, `gen3_ui.lua`, `scene.lua`, `scenes.lua`, `timeline.lua`)
+
+- Seams (Max Raids' Dynamax showed them): `Commands.playerAction`, `Engine.planTurnFromActions` /
+  `planTurnActions` (the change is an action before the turn's first move, the turn re-sorted by the
+  new Speed), `Engine.resolveMove`, `Abilities.switchIn` (Primal Reversion), `Engine.forEachTarget`
+  (a Z-Move's lines, scene and status effect before "used"), `Hit.run` / `Damage.calc` (a quarter
+  through Protect, Tera STAB, the 60 power floor, Stellar).
+- The form goes through `src/forms/battle_gen3.lua` with scope `battle`: never on the Pokemon, never
+  saved. After a Mega / Ultra Burst / a Tera form the new ability enters (`entryAbility`, Mega
+  Charizard Y's Drought); a Mega switched back in keeps its own.
+- The button (`gen3_ui.lua`): DBK's art over the move menu, R or a tap; Z-Power shows the Z-Moves in
+  the menu. FireRed / LeafGreen's Help System leaves R alone while the button shows. OmniUI: the
+  button over its deck, Z-Moves on its move cards. Max Raids: nothing is offered in a battle where
+  its Dynamax is allowed, so the two buttons never show together.
+- The look (option `gimmick_look`): `cutin` = the DBK scenes, written out close to line for line on
+  a PictureEx-like timeline and drawn from `render.hud` at window resolution through `hook_slot`;
+  `inplace` = the animation pack's Commons. The Terastal pattern is a second pass of the battler's
+  picture (`U.catch` in `Ui.draw`), and the HP box gets DBK's databox mark (`Healthbox.__ndxBoxMark`
+  in `src/type_badges.lua`).
+- Outside battle: the key items come with the badges (`src/charms.lua`'s hand-over), Tera Shards are
+  item effects (50 of a type), the Tera Type shows on the Summary and the PC beside the G-MAX mark.
+- Tests `tests/gimmicks_test.lua [game]`; driver `tests/drivers/gimmicks_probe.lua`.
+
+### Red to Crystal (`src/gen12/gimmicks/`)
+
+`main.lua` (items, badges, shards, the Tera Type), `battle.lua` (Mega, Ultra, Z, Tera as the player's
+move is chosen on `battle.turn_started`; Primal Reversion as Groudon / Kyogre come in; the forms
+through `src/forms/battle_red.lua` / `battle_gold.lua`), `mech.lua` (a mechanics family: `Z_MOVE`,
+`TERA_BLAST`, Tera STAB by `damageMult`), `ui.lua` (START, or R on a keyboard, in the move list; a
+box over the TYPE box), `look.lua` (the same cut-ins: Red a `ui` row in the turn's rows, Gold an event
+read through a `BattleState:advanceQueue` wrap; in place: `src/forms/fx_gb.lua`). After a change,
+`core.reenter` (src/gen12/mech/abilities.lua) runs the new form's ability as if it had just come in.
+On Red the battler's record stays the base's, so `speciesList` reads `b.__ndxFormId` first. Tests
+`tests/gen12_gimmicks_test.lua`; driver `tests/drivers/gen12_gimmicks_probe.lua`.
+
+### The new abilities
+
+| Ability | Gen 3 (`src/abilities_more.lua`) | Red to Crystal (`src/gen12/mech/abilities_more.lua`) |
+|---|---|---|
+| Aerilate, Dragonize | the -ate table (`ATE`) | `ATE` |
+| Parental Bond | the move copied with `hits = 2`, the second at a quarter (`u.__ndxAbBond`) | a second hit for a quarter of the first's damage, after the move; never multi-hit / fixed-damage / charging moves (`NO_BOND`, `MULTI` from the api move data) |
+| Primordial Sea, Desolate Land, Delta Stream | `More.startStrong` / `strongCheck`: `st.__ndxAbStrong`, weather that lasts while a holder is out, weather moves and other abilities fail, Fire / Water moves fizzle | `A:field().strong`, the same; `core.strongWeather` / `strongStays` for the weather moves and abilities |
+| Neuroforce, Fire Mane, Aura Guard | `More.damage` (x1.25 super effective, x1.5 Fire, x0.5 contact taken) | `damageMult` |
+| Piercing Drill | contact moves through Protect (`Ctx.isProtected`), a quarter | `bypassProtect` + `damageMult` (`vol.pierced`) |
+| Mega Sol | `Rules.weather.effective` answers SUN for its moves | `damageMult` as in sun, `skipCharge` for Solar Beam / Blade |
+| Spicy Spray | burns the attacker | the same, in `afterMove` |
+| Eelevate | Levitate's grounding and Ground immunity, Beast Boost on a KO | `ungrounded` / `immune` / the KO branch |
+| Embody Aspect | +1 by `data/gimmicks.lua` `tera.aspect` (`More.aspect` from gen3.lua) | the same table, `formIdOf` |
+| Teraform Zero | weather and terrain cleared, once | the same |
+
+Tests: `tests/abilities_more_test.lua [game]`, `tests/gen12_mech_test.lua`.
+
+### For other mods: `exports.gimmicks` (`src/gimmicks/api.lua`)
+
+On every game, version 1. Every call is guarded (a bad argument or a game not up returns the
+default) and returns copies.
+
+| Call | Returns |
+|---|---|
+| `teraType(mon)` / `setTeraType(mon, type)` | its Tera Type; `true`, or `false` + `"type"` / `"forced"` / `"egg"` (`nil` resets to its own) |
+| `megaFormOf(mon)` / `primalFormOf(mon)` / `ultraFormOf(mon)` | the form id it would take with what it holds and knows, or `nil` |
+| `zMoveFor(mon, move)` | `{ id, name, type, category, power, crystal, signature, moveId }` or `{ status = true, ... }` |
+| `items()` | the items (stones and orbs with `base` / `form`) |
+| `keyItems` / `keyBadges` (tables) | `{ mega = "MEGA_RING", z = "Z_RING", tera = "TERA_ORB" }` and the badges that bring each |
+
+Only the player uses the gimmicks in battle: a trainer mod (WoobleSpawns) can give its Pokemon a
+Tera Type, but making a foe Mega Evolve needs battle support that is not built.

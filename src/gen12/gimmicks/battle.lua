@@ -208,6 +208,13 @@ function Battle.new(opts)
     return fx
   end
 
+  -- the new form's ability, as if it had just come in (Mega Charizard Y's Drought, Primal
+  -- Kyogre's Primordial Sea): src/gen12/mech/abilities.lua core.reenter
+  local function reenter(A, b)
+    local m = mech()
+    local mc = m and m.core
+    if mc and mc.reenter then pcall(mc.reenter, A, b) end
+  end
   local function teraTypes(A, b, t)
     if t ~= "STELLAR" then A:setTypes(b, { t }) end
   end
@@ -227,6 +234,7 @@ function Battle.new(opts)
       local line = A:text("%s Terastallized into the %s-type!", who, t)
       if form then show(battle, b, form, line, fx) else A:say(line) end
       teraTypes(A, b, t)
+      if form then reenter(A, b) end
     elseif kind == "z" then
       local id, info = slotMove(A, b, slot)
       local z = id and core:zMove(mon, id, info)
@@ -260,6 +268,7 @@ function Battle.new(opts)
         text = A:text("%s regained its true power through Ultra Burst!", who)
       end
       show(battle, b, row.form, text, fx)
+      reenter(A, b)
     end
     g.done[mon] = kind
     Core.use(g.uses, kind, ctxOf(battle, A, b))
@@ -355,6 +364,7 @@ function Battle.new(opts)
     g.done[mon] = "primal"
     local fx = look(A, b, "primal", { form = row.form, item = row.orb, primal = row.base })
     show(battle, b, row.form, A:text("%s's Primal Reversion! It reverted to its primal form!", A:name(b)), fx)
+    reenter(A, b)
   end
 
   -- ---------------------------------------------------------------- the seams

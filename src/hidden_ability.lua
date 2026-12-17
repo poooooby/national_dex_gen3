@@ -104,11 +104,13 @@ function H.entry(slot, mon)
   local data, Pokemon = state.data, req("src.core.game3.pokemon")
   slot = tonumber(slot)
   if not (data and Pokemon and slot) then return nil end
+  local formId = state.formIds and state.formIds[slot]
+  -- a Mega, a Primal, Ultra Necrozma, a Terastal form: its one ability, patched or not
+  if formId and state.fixed and state.fixed[formId] then return nil end
   if mon then
     local sid, skey = H.special(mon, slot)
     if sid then return sid, skey end
   end
-  local formId = state.formIds and state.formIds[slot]
   local e = formId and type(data.hiddenForms) == "table" and data.hiddenForms[formId] or nil
   if not e and type(data.hidden) == "table" then
     -- (a species, or a form with no hidden ability of its own: its National number's)
@@ -210,9 +212,11 @@ function H.keyFor(b)
   return true, key
 end
 
--- opts.specials: { [slug] = { base = species id } } (the items' `special`); opts.slotOf(id)
+-- opts.specials: { [slug] = { base = species id } } (the items' `special`); opts.slotOf(id);
+-- opts.fixed: { [form id] = true } for forms whose ability never changes (the battle gimmicks')
 function H.install(opts)
   state.require, state.data, state.formIds, state.log = opts.require, opts.data or {}, opts.formIds, opts.log
+  state.fixed = opts.fixed
   state.specials, state.slotOf = opts.specials or {}, opts.slotOf
   state.bySlug = {}
   for _, d in ipairs(type(state.data.defs) == "table" and state.data.defs or {}) do state.bySlug[d.slug] = d end

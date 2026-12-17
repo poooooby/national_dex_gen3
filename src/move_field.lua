@@ -249,7 +249,9 @@ local function grounded(ad, b)
   if b.__ndxRoost and ad._st and b.__ndxRoost == ad._st.turn then return true end    -- Roost
   if fieldOn(ad._st, "gravity") then return true end
   if b.semiInvulnerable == "ON_AIR" or (b.__ndxMagnetRise or 0) > 0 then return false end
-  if hasType(ad, b, ID.FLYING) or abilityOf(ad, b) == "LEVITATE" then return false end
+  if hasType(ad, b, ID.FLYING) then return false end
+  local k = abilityOf(ad, b)
+  if k == "LEVITATE" or k == "EELEVATE" then return false end
   if heldHook(ad, "ask", "ungrounded", nil, b) then return false end   -- an Air Balloon
   return true
 end
@@ -1185,6 +1187,13 @@ function MoveField.install(opts)
     local switchIn = Engine.switchInEffects
     Engine.switchInEffects = function(st, ad, b, o, ...)
       if MoveField._on and o and o.spikes and b and ad and not (st and st.over) then
+        -- Eelevate floats: the cart's Spikes (which only know Levitate) pass it by
+        if abilityOf(ad, b) == "EELEVATE" and not grounded(ad, b) then
+          local o2 = {}
+          for k, v in pairs(o) do o2[k] = v end
+          o2.spikes = false
+          o = o2
+        end
         local ok, fainted = pcall(entryHazards, st, ad, b)
         if ok and fainted then
           local okP, BattleProfile = pcall(require, "src.core.game3.battle.profile")

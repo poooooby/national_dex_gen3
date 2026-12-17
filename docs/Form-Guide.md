@@ -1,6 +1,6 @@
 # Alternate forms
 
-WoobleDex adds 199 alternate forms. Each is a Pokémon of its own with its own
+WoobleDex adds 304 alternate forms. Each is a Pokémon of its own with its own
 stats, typing, ability and moves, and shows its base Pokémon's Pokédex number. Seeing or catching a
 form also counts the base Pokémon in your Pokédex.
 
@@ -333,6 +333,12 @@ form also counts the base Pokémon in your Pokédex.
 - Ability: Prism Armor
 - Learnset: 1 Confusion · 1 Metal Claw · 1 Morning Sun · 1 Moonlight · 1 Charge Beam · 8 Stealth Rock · 16 Slash · 24 Night Slash · 32 Psycho Cut · 40 Stored Power · 48 Rock Blast · 56 Iron Defense · 64 Power Gem · 72 Photon Geyser · 80 Gravity · 88 Prismatic Laser
 
+### Necrozma (Ultra) — #800
+
+- Type: Psychic / Dragon
+- Ability: Neuroforce
+- Learnset: 1 Confusion · 1 Metal Claw · 1 Morning Sun · 1 Moonlight · 1 Mirror Shot · 1 Charge Beam · 7 Slash · 13 Stored Power · 19 Rock Blast · 23 Night Slash · 31 Gravity · 37 Psycho Cut · 43 Power Gem · 47 Autotomize · 50 Photon Geyser · 53 Stealth Rock · 59 Iron Defense · 67 Wring Out · 73 Prismatic Laser
+
 ### Calyrex (Ice) — #898
 
 - Type: Psychic / Ice
@@ -375,6 +381,30 @@ form also counts the base Pokémon in your Pokédex.
 - Ability: Sturdy
 - Learnset: 1 Vine Whip · 1 Leech Seed · 1 Quick Attack · 1 Follow Me · 6 Focus Energy · 12 Growth · 18 Slam · 24 Low Sweep · 30 Ivy Cudgel · 36 Throat Chop · 42 Synthesis · 48 Spiky Shield · 54 Power Whip · 60 Superpower · 66 Wood Hammer
 
+### Ogerpon (Tera) — #1017
+
+- Type: Grass
+- Ability: Embody Aspect
+- Learnset: 1 Vine Whip · 1 Leech Seed · 1 Quick Attack · 1 Follow Me · 6 Focus Energy · 12 Growth · 18 Slam · 24 Low Sweep · 30 Ivy Cudgel · 36 Throat Chop · 42 Synthesis · 48 Spiky Shield · 54 Power Whip · 60 Superpower · 66 Wood Hammer
+
+### Ogerpon (Wellspring Mask Tera) — #1017
+
+- Type: Grass / Water
+- Ability: Embody Aspect
+- Learnset: 1 Vine Whip · 1 Leech Seed · 1 Quick Attack · 1 Follow Me · 6 Focus Energy · 12 Growth · 18 Slam · 24 Low Sweep · 30 Ivy Cudgel · 36 Throat Chop · 42 Synthesis · 48 Spiky Shield · 54 Power Whip · 60 Superpower · 66 Wood Hammer
+
+### Ogerpon (Hearthflame Mask Tera) — #1017
+
+- Type: Grass / Fire
+- Ability: Embody Aspect
+- Learnset: 1 Vine Whip · 1 Leech Seed · 1 Quick Attack · 1 Follow Me · 6 Focus Energy · 12 Growth · 18 Slam · 24 Low Sweep · 30 Ivy Cudgel · 36 Throat Chop · 42 Synthesis · 48 Spiky Shield · 54 Power Whip · 60 Superpower · 66 Wood Hammer
+
+### Ogerpon (Cornerstone Mask Tera) — #1017
+
+- Type: Grass / Rock
+- Ability: Embody Aspect
+- Learnset: 1 Vine Whip · 1 Leech Seed · 1 Quick Attack · 1 Follow Me · 6 Focus Energy · 12 Growth · 18 Slam · 24 Low Sweep · 30 Ivy Cudgel · 36 Throat Chop · 42 Synthesis · 48 Spiky Shield · 54 Power Whip · 60 Superpower · 66 Wood Hammer
+
 ### Ursaluna (Bloodmoon) — #901
 
 - Type: Ground / Normal
@@ -392,6 +422,12 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Dragon / Ground
 - Ability: Power Construct
+- Learnset: 1 Bind · 1 Bite · 1 Dragonbreath · 1 Bulldoze · 1 Thousand Arrows · 1 Thousand Waves · 1 Core Enforcer · 8 Haze · 16 Dig · 24 Safeguard · 32 Crunch · 40 Dragon Pulse · 48 Land's Wrath · 56 Glare · 64 Sandstorm · 72 Coil · 80 Earthquake · 88 Outrage
+
+### Zygarde (Mega) — #718
+
+- Type: Dragon / Ground
+- Ability: none
 - Learnset: 1 Bind · 1 Bite · 1 Dragonbreath · 1 Bulldoze · 1 Thousand Arrows · 1 Thousand Waves · 1 Core Enforcer · 8 Haze · 16 Dig · 24 Safeguard · 32 Crunch · 40 Dragon Pulse · 48 Land's Wrath · 56 Glare · 64 Sandstorm · 72 Coil · 80 Earthquake · 88 Outrage
 
 ### Floette (Eternal) — #670
@@ -432,6 +468,12 @@ form also counts the base Pokémon in your Pokédex.
 - Hidden ability: Symbiosis
 - Learnset: 1 Vine Whip · 1 Tackle · 1 Fairy Wind · 10 Safeguard · 15 Razor Leaf · 20 Wish · 25 Magical Leaf · 27 Grassy Terrain · 33 Petal Blizzard · 38 Synthesis · 43 Misty Terrain · 46 Moonblast · 51 Petal Dance · 58 Solarbeam
 - Evolves: into Florges (White) (use Shiny Stone)
+
+### Floette (Mega) — #670
+
+- Type: Fairy
+- Ability: Fairy Aura
+- Learnset: 1 Vine Whip · 1 Tackle · 1 Fairy Wind · 10 Safeguard · 15 Razor Leaf · 20 Wish · 25 Magical Leaf · 27 Grassy Terrain · 33 Petal Blizzard · 38 Synthesis · 43 Misty Terrain · 46 Moonblast · 51 Petal Dance · 58 Solarbeam
 
 ### Alcremie (Ruby Cream) — #869
 
@@ -639,6 +681,18 @@ form also counts the base Pokémon in your Pokédex.
 - Hidden ability: Lightningrod
 - Learnset: 1 Tail Whip · 1 Growl · 1 Thundershock · 1 Thunder Wave · 1 Thunder · 1 Psychic · 1 Agility · 1 Quick Attack · 1 Double Team · 1 Light Screen · 1 Sweet Kiss · 1 Charm · 1 Spark · 1 Iron Tail · 1 Feint · 1 Nasty Plot · 1 Discharge · 1 Electro Ball · 1 Play Nice · 1 Nuzzle · 5 Thunderbolt
 
+### Raichu (Mega X) — #26
+
+- Type: Electric
+- Ability: Electric Surge
+- Learnset: 1 Thunderpunch · 1 Tail Whip · 1 Growl · 1 Thundershock · 1 Thunder Wave · 1 Thunder · 1 Agility · 1 Quick Attack · 1 Double Team · 1 Light Screen · 1 Sweet Kiss · 1 Charm · 1 Spark · 1 Iron Tail · 1 Feint · 1 Nasty Plot · 1 Discharge · 1 Electro Ball · 1 Play Nice · 1 Nuzzle · 5 Thunderbolt
+
+### Raichu (Mega Y) — #26
+
+- Type: Electric
+- Ability: No Guard
+- Learnset: 1 Thunderpunch · 1 Tail Whip · 1 Growl · 1 Thundershock · 1 Thunder Wave · 1 Thunder · 1 Agility · 1 Quick Attack · 1 Double Team · 1 Light Screen · 1 Sweet Kiss · 1 Charm · 1 Spark · 1 Iron Tail · 1 Feint · 1 Nasty Plot · 1 Discharge · 1 Electro Ball · 1 Play Nice · 1 Nuzzle · 5 Thunderbolt
+
 ### Sandshrew (Alola) — #27
 
 - Type: Ice / Steel
@@ -788,6 +842,12 @@ form also counts the base Pokémon in your Pokédex.
 - Ability: Quick Draw / Own Tempo
 - Hidden ability: Regenerator
 - Learnset: 1 Tackle · 1 Growl · 1 Acid · 1 Withdraw · 1 Curse · 1 Shell Side Arm · 9 Yawn · 12 Confusion · 15 Disable · 18 Water Pulse · 21 Headbutt · 24 Zen Headbutt · 27 Amnesia · 30 Surf · 33 Slack Off · 36 Psychic · 39 Psych Up · 42 Rain Dance · 45 Heal Pulse
+
+### Slowbro (Mega) — #80
+
+- Type: Water / Psychic
+- Ability: Shell Armor
+- Learnset: 1 Tackle · 1 Growl · 1 Withdraw · 1 Curse · 1 Yawn · 1 Heal Pulse · 5 Growl · 9 Water Gun · 14 Confusion · 19 Disable · 23 Headbutt · 28 Water Pulse · 32 Zen Headbutt · 36 Slack Off · 43 Amnesia · 49 Psychic · 55 Rain Dance · 62 Psych Up · 68 Heal Pulse
 
 ### Slowking (Galar) — #199
 
@@ -1360,9 +1420,579 @@ form also counts the base Pokémon in your Pokédex.
 - Hidden ability: Protean
 - Learnset: 1 Pound · 1 Growl · 1 Water Gun · 1 Quick Attack · 1 Haze · 1 Role Play · 1 Night Slash · 1 Water Shuriken · 10 Lick · 14 Water Pulse · 19 Smokescreen · 23 Shadow Sneak · 28 Spikes · 33 Aerial Ace · 42 Substitute · 49 Extrasensory · 56 Double Team · 68 Hydro Pump
 
+### Greninja (Mega) — #658
+
+- Type: Water / Dark
+- Ability: Protean
+- Learnset: 1 Pound · 1 Growl · 1 Water Gun · 1 Quick Attack · 1 Haze · 1 Role Play · 1 Night Slash · 1 Water Shuriken · 10 Lick · 14 Water Pulse · 19 Smokescreen · 23 Shadow Sneak · 28 Spikes · 33 Aerial Ace · 42 Substitute · 49 Extrasensory · 56 Double Team · 68 Hydro Pump
+
 ### Terapagos (Terastal) — #1024
 
 - Type: Normal
 - Ability: Tera Shell
 - Learnset: 1 Withdraw · 1 Tri Attack · 1 Rapid Spin · 10 Ancientpower · 20 Headbutt · 30 Protect · 40 Earth Power · 50 Heavy Slam · 60 Tera Starstorm · 70 Double-Edge · 80 Rock Polish · 90 Gyro Ball
+
+### Terapagos (Stellar) — #1024
+
+- Type: Normal
+- Ability: Teraform Zero
+- Learnset: 1 Withdraw · 1 Tri Attack · 1 Rapid Spin · 10 Ancientpower · 20 Headbutt · 30 Protect · 40 Earth Power · 50 Heavy Slam · 60 Tera Starstorm · 70 Double-Edge · 80 Rock Polish · 90 Gyro Ball
+
+### Venusaur (Mega) — #3
+
+- Type: Grass / Poison
+- Ability: Thick Fat
+- Learnset: 1 Vine Whip · 1 Tackle · 1 Growl · 1 Leech Seed · 1 Petal Dance · 3 Growl · 7 Leech Seed · 9 Vine Whip · 13 Poisonpowder · 13 Sleep Powder · 15 Take Down · 20 Razor Leaf · 23 Sweet Scent · 28 Growth · 31 Double-Edge · 39 Worry Seed · 45 Synthesis · 50 Petal Blizzard · 53 Solarbeam
+
+### Charizard (Mega X) — #6
+
+- Type: Fire / Dragon
+- Ability: Tough Claws
+- Learnset: 1 Scratch · 1 Wing Attack · 1 Growl · 1 Ember · 1 Heat Wave · 1 Dragon Claw · 1 Flare Blitz · 1 Air Slash · 1 Shadow Claw · 7 Ember · 10 Smokescreen · 17 Dragon Rage · 21 Scary Face · 28 Fire Fang · 32 Flame Burst · 41 Slash · 47 Flamethrower · 56 Fire Spin · 62 Inferno · 71 Heat Wave · 77 Flare Blitz
+
+### Charizard (Mega Y) — #6
+
+- Type: Fire / Flying
+- Ability: Drought
+- Learnset: 1 Scratch · 1 Wing Attack · 1 Growl · 1 Ember · 1 Heat Wave · 1 Dragon Claw · 1 Flare Blitz · 1 Air Slash · 1 Shadow Claw · 7 Ember · 10 Smokescreen · 17 Dragon Rage · 21 Scary Face · 28 Fire Fang · 32 Flame Burst · 41 Slash · 47 Flamethrower · 56 Fire Spin · 62 Inferno · 71 Heat Wave · 77 Flare Blitz
+
+### Blastoise (Mega) — #9
+
+- Type: Water
+- Ability: Mega Launcher
+- Learnset: 1 Tackle · 1 Tail Whip · 1 Water Gun · 1 Withdraw · 1 Flash Cannon · 4 Tail Whip · 7 Water Gun · 10 Withdraw · 13 Bubble · 17 Bite · 21 Rapid Spin · 25 Protect · 29 Water Pulse · 33 Aqua Tail · 40 Skull Bash · 47 Iron Defense · 54 Rain Dance · 60 Hydro Pump
+
+### Beedrill (Mega) — #15
+
+- Type: Bug / Poison
+- Ability: Adaptability
+- Learnset: 1 Fury Attack · 1 Twineedle · 11 Fury Attack · 14 Rage · 17 Pursuit · 20 Focus Energy · 23 Venoshock · 26 Assurance · 29 Toxic Spikes · 32 Pin Missile · 35 Poison Jab · 38 Agility · 41 Endeavor · 44 Fell Stinger
+
+### Pidgeot (Mega) — #18
+
+- Type: Normal / Flying
+- Ability: No Guard
+- Learnset: 1 Gust · 1 Sand-Attack · 1 Tackle · 1 Quick Attack · 1 Hurricane · 5 Sand-Attack · 9 Gust · 13 Quick Attack · 17 Whirlwind · 22 Twister · 27 Featherdance · 32 Agility · 38 Wing Attack · 44 Roost · 50 Tailwind · 56 Mirror Move · 62 Air Slash · 68 Hurricane
+
+### Clefable (Mega) — #36
+
+- Type: Fairy / Flying
+- Ability: Magic Bounce
+- Learnset: 1 Metronome · 1 Meteor Mash · 1 Moonblast · 1 Life Dew
+
+### Alakazam (Mega) — #65
+
+- Type: Psychic
+- Ability: Trace
+- Learnset: 1 Confusion · 1 Teleport · 1 Kinesis · 16 Confusion · 18 Disable · 21 Psybeam · 23 Miracle Eye · 26 Reflect · 28 Psycho Cut · 31 Recover · 33 Hypnosis · 36 Magic Coat · 38 Psychic · 41 Calm Mind · 43 Future Sight · 46 Trick
+
+### Victreebel (Mega) — #71
+
+- Type: Grass / Poison
+- Ability: Innards Out
+- Learnset: 1 Vine Whip · 1 Razor Leaf · 1 Sleep Powder · 1 Sweet Scent · 1 Leaf Storm · 44 Leaf Blade
+
+### Gengar (Mega) — #94
+
+- Type: Ghost / Poison
+- Ability: Shadow Tag
+- Learnset: 1 Hypnosis · 1 Lick · 1 Spite · 1 Shadow Punch · 5 Spite · 8 Mean Look · 12 Curse · 15 Night Shade · 19 Confuse Ray · 22 Sucker Punch · 28 Payback · 33 Shadow Ball · 39 Dream Eater · 44 Dark Pulse · 50 Destiny Bond · 55 Hex · 61 Nightmare
+
+### Kangaskhan (Mega) — #115
+
+- Type: Normal
+- Ability: Parental Bond
+- Learnset: 1 Comet Punch · 1 Leer · 7 Fake Out · 10 Tail Whip · 13 Bite · 19 Double Hit · 22 Rage · 25 Mega Punch · 31 Chip Away · 34 Dizzy Punch · 37 Crunch · 43 Endure · 46 Outrage · 49 Sucker Punch · 50 Reversal
+
+### Starmie (Mega) — #121
+
+- Type: Water / Psychic
+- Ability: Huge Power
+- Learnset: 1 Tackle · 1 Water Gun · 1 Hydro Pump · 1 Surf · 1 Psybeam · 1 Psychic · 1 Recover · 1 Harden · 1 Minimize · 1 Confuse Ray · 1 Light Screen · 1 Swift · 1 Rapid Spin · 1 Cosmic Power · 1 Brine · 1 Power Gem
+
+### Pinsir (Mega) — #127
+
+- Type: Bug / Flying
+- Ability: Aerilate
+- Learnset: 1 Vicegrip · 1 Focus Energy · 4 Bind · 8 Seismic Toss · 11 Harden · 15 Revenge · 18 Vital Throw · 22 Double Hit · 26 Brick Break · 29 X-Scissor · 33 Submission · 36 Storm Throw · 40 Swords Dance · 43 Thrash · 47 Superpower · 50 Guillotine
+
+### Gyarados (Mega) — #130
+
+- Type: Water / Dark
+- Ability: Mold Breaker
+- Learnset: 1 Thrash · 1 Bite · 21 Leer · 24 Twister · 27 Ice Fang · 30 Aqua Tail · 33 Scary Face · 36 Dragon Rage · 39 Crunch · 42 Hydro Pump · 45 Dragon Dance · 48 Hurricane · 51 Rain Dance · 54 Hyper Beam
+
+### Aerodactyl (Mega) — #142
+
+- Type: Rock / Flying
+- Ability: Tough Claws
+- Learnset: 1 Wing Attack · 1 Bite · 1 Supersonic · 1 Scary Face · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 1 Iron Head · 9 Roar · 17 Agility · 25 Ancientpower · 33 Crunch · 41 Take Down · 49 Aerial Ace · 57 Iron Head · 65 Hyper Beam · 73 Rock Slide · 81 Giga Impact
+
+### Dragonite (Mega) — #149
+
+- Type: Dragon / Flying
+- Ability: Multiscale
+- Learnset: 1 Fire Punch · 1 Thunderpunch · 1 Wing Attack · 1 Wrap · 1 Leer · 1 Thunder Wave · 1 Twister · 1 Extremespeed · 1 Roost · 1 Hurricane · 15 Dragon Tail · 20 Agility · 25 Slam · 33 Aqua Tail · 39 Dragon Rush · 41 Outrage · 46 Safeguard · 53 Rain Dance · 62 Dragon Dance · 80 Hyper Beam
+
+### Mewtwo (Mega X) — #150
+
+- Type: Psychic / Fighting
+- Ability: Steadfast
+- Learnset: 1 Disable · 1 Confusion · 1 Psywave · 1 Safeguard · 1 Laser Focus · 8 Swift · 15 Future Sight · 22 Psych Up · 29 Miracle Eye · 36 Psycho Cut · 43 Power Swap · 43 Guard Swap · 50 Recover · 57 Psychic · 64 Barrier · 70 Aura Sphere · 79 Amnesia · 86 Mist · 93 Me First · 100 Extrasensory
+
+### Mewtwo (Mega Y) — #150
+
+- Type: Psychic
+- Ability: Insomnia
+- Learnset: 1 Disable · 1 Confusion · 1 Psywave · 1 Safeguard · 1 Laser Focus · 8 Swift · 15 Future Sight · 22 Psych Up · 29 Miracle Eye · 36 Psycho Cut · 43 Power Swap · 43 Guard Swap · 50 Recover · 57 Psychic · 64 Barrier · 70 Aura Sphere · 79 Amnesia · 86 Mist · 93 Me First · 100 Extrasensory
+
+### Meganium (Mega) — #154
+
+- Type: Grass / Fairy
+- Ability: Mega Sol
+- Learnset: 1 Tackle · 1 Growl · 1 Razor Leaf · 1 Poisonpowder · 1 Petal Dance · 1 Petal Blizzard · 12 Synthesis · 18 Reflect · 22 Magical Leaf · 26 Leech Seed · 34 Sweet Scent · 40 Light Screen · 46 Body Slam · 54 Safeguard · 60 Giga Drain · 65 Solarbeam
+
+### Feraligatr (Mega) — #160
+
+- Type: Water / Dragon
+- Ability: Dragonize
+- Learnset: 1 Scratch · 1 Leer · 1 Water Gun · 1 Agility · 13 Bite · 15 Scary Face · 21 Ice Fang · 24 Flail · 32 Crunch · 37 Slash · 44 Screech · 51 Thrash · 59 Aqua Tail · 65 Superpower · 70 Hydro Pump
+
+### Ampharos (Mega) — #181
+
+- Type: Electric / Dragon
+- Ability: Mold Breaker
+- Learnset: 1 Fire Punch · 1 Thunderpunch · 1 Tackle · 1 Growl · 1 Thundershock · 1 Thunder Wave · 1 Zap Cannon · 1 Dragon Pulse · 1 Ion Deluge · 1 Magnetic Flux · 4 Thunder Wave · 8 Thundershock · 11 Cotton Spore · 16 Charge · 20 Take Down · 25 Electro Ball · 29 Confuse Ray · 35 Power Gem · 40 Discharge · 46 Cotton Guard · 51 Signal Beam · 57 Light Screen · 62 Thunder · 65 Dragon Pulse
+
+### Steelix (Mega) — #208
+
+- Type: Steel / Ground
+- Ability: Sand Force
+- Learnset: 1 Bind · 1 Tackle · 1 Harden · 1 Mud Sport · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 4 Curse · 7 Rock Throw · 10 Rock Tomb · 13 Rage · 16 Stealth Rock · 19 Autotomize · 20 Gyro Ball · 22 Smack Down · 25 Dragonbreath · 28 Slam · 31 Screech · 34 Rock Slide · 37 Crunch · 40 Iron Tail · 43 Dig · 46 Stone Edge · 49 Double-Edge · 52 Sandstorm
+
+### Scizor (Mega) — #212
+
+- Type: Bug / Steel
+- Ability: Technician
+- Learnset: 1 Leer · 1 Quick Attack · 1 Feint · 1 Bullet Punch · 5 Focus Energy · 9 Pursuit · 13 False Swipe · 17 Agility · 21 Metal Claw · 25 Fury Cutter · 29 Slash · 33 Razor Wind · 37 Iron Defense · 41 X-Scissor · 45 Night Slash · 49 Double Hit · 50 Iron Head · 57 Swords Dance · 61 Feint
+
+### Heracross (Mega) — #214
+
+- Type: Bug / Fighting
+- Ability: Skill Link
+- Learnset: 1 Horn Attack · 1 Tackle · 1 Leer · 1 Endure · 1 Arm Thrust · 1 Bullet Seed · 1 Night Slash · 7 Feint · 10 Aerial Ace · 16 Chip Away · 19 Counter · 25 Fury Attack · 28 Brick Break · 31 Pin Missile · 34 Take Down · 37 Megahorn · 43 Close Combat · 46 Reversal
+
+### Skarmory (Mega) — #227
+
+- Type: Steel / Flying
+- Ability: Stalwart
+- Learnset: 1 Leer · 1 Peck · 4 Sand-Attack · 8 Fury Attack · 12 Metal Claw · 16 Agility · 20 Wing Attack · 24 Slash · 28 Steel Wing · 32 Payback · 36 Drill Peck · 40 Metal Sound · 44 Spikes · 48 Iron Defense · 52 Brave Bird
+
+### Houndoom (Mega) — #229
+
+- Type: Dark / Fire
+- Ability: Solar Power
+- Learnset: 1 Leer · 1 Ember · 1 Smog · 1 Howl · 1 Nasty Plot · 1 Thunder Fang · 1 Inferno · 4 Howl · 8 Smog · 13 Roar · 16 Bite · 20 Odor Sleuth · 26 Beat Up · 30 Fire Fang · 35 Faint Attack · 41 Torment · 45 Foul Play · 50 Flamethrower · 56 Crunch · 60 Nasty Plot · 65 Inferno
+
+### Tyranitar (Mega) — #248
+
+- Type: Rock / Dark
+- Ability: Sand Stream
+- Learnset: 1 Leer · 1 Bite · 1 Screech · 1 Sandstorm · 1 Thunder Fang · 1 Ice Fang · 1 Fire Fang · 5 Sandstorm · 10 Screech · 14 Chip Away · 19 Rock Slide · 23 Scary Face · 28 Thrash · 34 Dark Pulse · 41 Payback · 47 Crunch · 54 Earthquake · 63 Stone Edge · 73 Hyper Beam · 82 Giga Impact
+
+### Sceptile (Mega) — #254
+
+- Type: Grass / Dragon
+- Ability: Lightningrod
+- Learnset: 1 Pound · 1 Leer · 1 Absorb · 1 Quick Attack · 1 Fury Cutter · 1 Night Slash · 1 Leaf Storm · 1 Twister · 5 Absorb · 9 Quick Attack · 13 Mega Drain · 18 Pursuit · 23 Leaf Blade · 28 Agility · 33 Slam · 39 Detect · 45 X-Scissor · 51 False Swipe · 57 Quick Guard · 63 Leaf Storm · 69 Screech
+
+### Blaziken (Mega) — #257
+
+- Type: Fire / Fighting
+- Ability: Speed Boost
+- Learnset: 1 Fire Punch · 1 Scratch · 1 Double Kick · 1 Sand-Attack · 1 Growl · 1 Ember · 1 Hi Jump Kick · 1 Blaze Kick · 1 Flare Blitz · 5 Ember · 10 Sand-Attack · 14 Peck · 20 Flame Charge · 25 Quick Attack · 31 Bulk Up · 37 Focus Energy · 44 Slash · 50 Brave Bird · 57 Sky Uppercut · 63 Flare Blitz
+
+### Swampert (Mega) — #260
+
+- Type: Water / Ground
+- Ability: Swift Swim
+- Learnset: 1 Tackle · 1 Growl · 1 Water Gun · 1 Mud-Slap · 1 Mud Shot · 1 Hammer Arm · 4 Water Gun · 9 Mud-Slap · 12 Foresight · 18 Bide · 22 Mud Bomb · 28 Rock Slide · 32 Protect · 39 Muddy Water · 44 Take Down · 51 Earthquake · 56 Endeavor · 63 Hammer Arm
+
+### Gardevoir (Mega) — #282
+
+- Type: Psychic / Fairy
+- Ability: Pixilate
+- Learnset: 1 Growl · 1 Confusion · 1 Teleport · 1 Double Team · 1 Healing Wish · 1 Stored Power · 1 Misty Terrain · 1 Moonblast · 4 Confusion · 6 Double Team · 9 Teleport · 11 Disarming Voice · 14 Wish · 17 Magical Leaf · 19 Heal Pulse · 23 Draining Kiss · 26 Calm Mind · 31 Psychic · 35 Imprison · 40 Future Sight · 44 Captivate · 49 Hypnosis · 53 Dream Eater · 58 Stored Power · 62 Moonblast
+
+### Sableye (Mega) — #302
+
+- Type: Dark / Ghost
+- Ability: Magic Bounce
+- Learnset: 1 Scratch · 1 Leer · 4 Foresight · 6 Night Shade · 9 Astonish · 11 Fury Swipes · 14 Detect · 16 Shadow Sneak · 19 Faint Attack · 21 Fake Out · 24 Punishment · 26 Knock Off · 29 Shadow Claw · 31 Confuse Ray · 34 Zen Headbutt · 36 Power Gem · 39 Shadow Ball · 41 Foul Play · 44 Taunt · 46 Mean Look
+
+### Mawile (Mega) — #303
+
+- Type: Steel / Fairy
+- Ability: Huge Power
+- Learnset: 1 Growl · 1 Taunt · 1 Astonish · 1 Iron Head · 1 Play Rough · 1 Fairy Wind · 5 Fake Tears · 9 Bite · 13 Sweet Scent · 17 Vicegrip · 21 Faint Attack · 25 Baton Pass · 29 Crunch · 33 Iron Defense · 37 Sucker Punch · 41 Stockpile · 41 Spit Up · 41 Swallow · 45 Iron Head · 49 Play Rough
+
+### Aggron (Mega) — #306
+
+- Type: Steel
+- Ability: Filter
+- Learnset: 1 Headbutt · 1 Tackle · 1 Harden · 1 Mud-Slap · 4 Mud-Slap · 7 Headbutt · 10 Metal Claw · 13 Rock Tomb · 16 Protect · 19 Roar · 22 Iron Head · 25 Rock Slide · 28 Take Down · 31 Metal Sound · 35 Iron Tail · 39 Iron Defense · 45 Double-Edge · 51 Autotomize · 57 Heavy Slam · 63 Metal Burst
+
+### Medicham (Mega) — #308
+
+- Type: Fighting / Psychic
+- Ability: Pure Power
+- Learnset: 1 Fire Punch · 1 Ice Punch · 1 Thunderpunch · 1 Confusion · 1 Meditate · 1 Bide · 1 Detect · 1 Zen Headbutt · 4 Meditate · 7 Confusion · 9 Detect · 12 Endure · 15 Feint · 17 Force Palm · 20 Hidden Power · 23 Calm Mind · 25 Mind Reader · 28 Hi Jump Kick · 31 Psych Up · 33 Acupressure · 36 Power Trick · 42 Reversal · 47 Recover · 53 Counter
+
+### Manectric (Mega) — #310
+
+- Type: Electric
+- Ability: Intimidate
+- Learnset: 1 Tackle · 1 Leer · 1 Thunder Wave · 1 Howl · 1 Fire Fang · 1 Electric Terrain · 4 Leer · 7 Howl · 10 Quick Attack · 13 Spark · 16 Odor Sleuth · 19 Thunder Fang · 24 Bite · 30 Discharge · 36 Roar · 42 Wild Charge · 48 Charge · 54 Thunder · 60 Electric Terrain
+
+### Sharpedo (Mega) — #319
+
+- Type: Water / Dark
+- Ability: Strong Jaw
+- Learnset: 1 Leer · 1 Bite · 1 Rage · 1 Focus Energy · 1 Slash · 1 Feint · 1 Night Slash · 4 Rage · 8 Focus Energy · 11 Aqua Jet · 15 Assurance · 18 Screech · 22 Swagger · 25 Ice Fang · 29 Scary Face · 34 Poison Fang · 40 Crunch · 45 Agility · 51 Skull Bash · 56 Taunt · 62 Night Slash
+
+### Camerupt (Mega) — #323
+
+- Type: Fire / Ground
+- Ability: Sheer Force
+- Learnset: 1 Tackle · 1 Growl · 1 Ember · 1 Fissure · 1 Focus Energy · 1 Rock Slide · 1 Eruption · 5 Ember · 8 Focus Energy · 12 Magnitude · 15 Flame Burst · 19 Amnesia · 22 Lava Plume · 26 Earth Power · 29 Curse · 31 Take Down · 39 Yawn · 46 Earthquake · 52 Eruption · 59 Fissure
+
+### Altaria (Mega) — #334
+
+- Type: Dragon / Fairy
+- Ability: Pixilate
+- Learnset: 1 Growl · 1 Sing · 1 Peck · 1 Sky Attack · 1 Dragonbreath · 1 Astonish · 1 Pluck · 3 Astonish · 5 Sing · 7 Fury Attack · 9 Safeguard · 11 Disarming Voice · 14 Mist · 17 Round · 20 Natural Gift · 23 Take Down · 26 Refresh · 30 Dragon Dance · 34 Cotton Guard · 40 Dragon Pulse · 46 Perish Song · 52 Moonblast · 59 Sky Attack
+
+### Banette (Mega) — #354
+
+- Type: Ghost
+- Ability: Prankster
+- Learnset: 1 Night Shade · 1 Screech · 1 Spite · 1 Knock Off · 1 Phantom Force · 4 Screech · 7 Night Shade · 10 Spite · 13 Shadow Sneak · 16 Will-O-Wisp · 19 Faint Attack · 22 Hex · 26 Curse · 30 Shadow Ball · 34 Torment · 40 Sucker Punch · 46 Snatch · 52 Grudge · 58 Trick · 64 Phantom Force
+
+### Chimecho (Mega) — #358
+
+- Type: Psychic / Steel
+- Ability: Levitate
+- Learnset: 1 Wrap · 1 Growl · 1 Confusion · 1 Astonish · 1 Healing Wish · 13 Yawn · 16 Stored Power · 19 Take Down · 22 Extrasensory · 27 Heal Bell · 32 Uproar · 37 Safeguard · 42 Double-Edge · 47 Heal Pulse
+
+### Absol (Mega) — #359
+
+- Type: Dark
+- Ability: Magic Bounce
+- Learnset: 1 Scratch · 1 Leer · 1 Quick Attack · 1 Perish Song · 1 Future Sight · 1 Feint · 4 Leer · 7 Quick Attack · 10 Pursuit · 13 Taunt · 16 Bite · 19 Double Team · 22 Slash · 25 Swords Dance · 29 Night Slash · 33 Detect · 37 Psycho Cut · 41 Me First · 45 Sucker Punch · 49 Razor Wind · 53 Future Sight · 57 Perish Song
+
+### Absol (Mega Z) — #359
+
+- Type: Dark / Ghost
+- Ability: Sharpness
+- Learnset: 1 Leer · 1 Quick Attack · 5 Double Team · 10 Knock Off · 15 Detect · 20 Taunt · 25 Slash · 30 Night Slash · 35 Focus Energy · 40 Sucker Punch · 45 Swords Dance · 50 Future Sight · 55 Perish Song
+
+### Glalie (Mega) — #362
+
+- Type: Ice
+- Ability: Refrigerate
+- Learnset: 1 Leer · 1 Double Team · 1 Powder Snow · 1 Sheer Cold · 1 Ice Shard · 1 Freeze-Dry · 5 Double Team · 10 Ice Shard · 14 Icy Wind · 19 Bite · 23 Ice Fang · 28 Headbutt · 32 Protect · 37 Frost Breath · 41 Crunch · 48 Blizzard · 54 Hail · 61 Sheer Cold
+
+### Salamence (Mega) — #373
+
+- Type: Dragon / Flying
+- Ability: Aerilate
+- Learnset: 1 Fly · 1 Leer · 1 Bite · 1 Ember · 1 Rage · 1 Protect · 1 Thunder Fang · 1 Fire Fang · 1 Dragon Tail · 4 Ember · 7 Leer · 10 Bite · 13 Dragonbreath · 17 Headbutt · 21 Focus Energy · 25 Crunch · 29 Dragon Claw · 35 Zen Headbutt · 42 Scary Face · 49 Flamethrower · 63 Double-Edge
+
+### Metagross (Mega) — #376
+
+- Type: Steel / Psychic
+- Ability: Tough Claws
+- Learnset: 1 Take Down · 1 Confusion · 1 Metal Claw · 1 Hammer Arm · 1 Magnet Rise · 23 Pursuit · 26 Bullet Punch · 29 Miracle Eye · 32 Zen Headbutt · 35 Scary Face · 38 Psychic · 41 Agility · 44 Meteor Mash · 52 Iron Defense · 60 Hyper Beam
+
+### Latias (Mega) — #380
+
+- Type: Dragon / Psychic
+- Ability: Levitate
+- Learnset: 1 Psywave · 1 Safeguard · 1 Helping Hand · 1 Wish · 1 Healing Wish · 4 Water Sport · 7 Charm · 10 Stored Power · 13 Refresh · 16 Heal Pulse · 20 Dragonbreath · 24 Mist Ball · 28 Psycho Shift · 32 Recover · 36 Reflect Type · 41 Zen Headbutt · 46 Guard Split · 51 Psychic · 56 Dragon Pulse · 61 Healing Wish
+
+### Latios (Mega) — #381
+
+- Type: Dragon / Psychic
+- Ability: Levitate
+- Learnset: 1 Psywave · 1 Safeguard · 1 Memento · 1 Helping Hand · 1 Heal Block · 4 Protect · 7 Dragon Dance · 10 Stored Power · 13 Refresh · 16 Heal Pulse · 20 Dragonbreath · 24 Luster Purge · 28 Psycho Shift · 32 Recover · 36 Hypnosis · 41 Zen Headbutt · 46 Power Split · 51 Psychic · 56 Dragon Pulse · 61 Memento
+
+### Rayquaza (Mega) — #384
+
+- Type: Dragon / Flying
+- Ability: Delta Stream
+- Learnset: 1 Twister · 5 Scary Face · 15 Ancientpower · 20 Crunch · 30 Air Slash · 35 Rest · 45 Extremespeed · 50 Dragon Pulse · 60 Dragon Dance · 65 Fly · 75 Hyper Voice · 80 Outrage · 90 Hyper Beam
+
+### Staraptor (Mega) — #398
+
+- Type: Fighting / Flying
+- Ability: Contrary
+- Learnset: 1 Wing Attack · 1 Tackle · 1 Growl · 1 Quick Attack · 1 Close Combat · 13 Double Team · 18 Endeavor · 23 Whirlwind · 28 Aerial Ace · 33 Take Down · 41 Agility · 49 Brave Bird · 57 Final Gambit
+
+### Lopunny (Mega) — #428
+
+- Type: Normal / Fighting
+- Ability: Scrappy
+- Learnset: 1 Pound · 1 Defense Curl · 1 Splash · 1 Foresight · 1 Return · 1 Mirror Coat · 1 Magic Coat · 1 Bounce · 1 Healing Wish · 1 Rototiller · 6 Endure · 13 Baby-Doll Eyes · 16 Quick Attack · 23 Jump Kick · 26 Baton Pass · 33 Agility · 36 Dizzy Punch · 43 Belly Drum · 46 Charm · 53 Entrainment · 56 Bounce · 63 Healing Wish · 66 Hi Jump Kick
+
+### Garchomp (Mega) — #445
+
+- Type: Dragon / Ground
+- Ability: Sand Force
+- Learnset: 1 Sand-Attack · 1 Tackle · 1 Dragon Rage · 1 Sandstorm · 1 Crunch · 1 Fire Fang · 1 Twister · 3 Sand-Attack · 7 Dragon Rage · 13 Sandstorm · 15 Take Down · 19 Sand Tomb · 28 Slash · 33 Dragon Claw · 40 Dig · 55 Dragon Rush
+
+### Garchomp (Mega Z) — #445
+
+- Type: Dragon
+- Ability: Levitate
+- Learnset: 1 Sand-Attack · 1 Tackle · 1 Dragonbreath · 1 Crunch · 1 Sand Tomb · 18 Bulldoze · 27 Bite · 34 Slash · 42 Dragon Claw · 52 Dig · 62 Sandstorm · 72 Take Down · 82 Dragon Rush
+
+### Lucario (Mega) — #448
+
+- Type: Fighting / Steel
+- Ability: Adaptability
+- Learnset: 1 Quick Attack · 1 Foresight · 1 Detect · 1 Metal Claw · 1 Aura Sphere · 1 Laser Focus · 6 Counter · 11 Feint · 15 Power-Up Punch · 19 Swords Dance · 24 Metal Sound · 29 Bone Rush · 33 Quick Guard · 37 Me First · 42 Work Up · 47 Calm Mind · 51 Heal Pulse · 55 Close Combat · 60 Dragon Pulse · 65 Extremespeed
+
+### Lucario (Mega Z) — #448
+
+- Type: Fighting / Steel
+- Ability: Aura Guard
+- Learnset: 1 Quick Attack · 1 Screech · 1 Reversal · 1 Detect · 1 Metal Claw · 1 Rock Smash · 1 Helping Hand · 1 Feint · 1 Copycat · 1 Aura Sphere · 1 Vacuum Wave · 1 Final Gambit · 1 Life Dew · 12 Counter · 16 Work Up · 20 Force Palm · 24 Calm Mind · 28 Metal Sound · 32 Quick Guard · 36 Bone Rush · 40 Swords Dance · 44 Heal Pulse · 48 Meteor Mash · 52 Dragon Pulse · 56 Extremespeed · 60 Close Combat
+
+### Abomasnow (Mega) — #460
+
+- Type: Grass / Ice
+- Ability: Snow Warning
+- Learnset: 1 Ice Punch · 1 Leer · 1 Razor Leaf · 1 Powder Snow · 1 Icy Wind · 5 Razor Leaf · 9 Icy Wind · 13 Grasswhistle · 17 Swagger · 21 Mist · 26 Ice Shard · 31 Ingrain · 36 Wood Hammer · 47 Blizzard · 58 Sheer Cold
+
+### Gallade (Mega) — #475
+
+- Type: Psychic / Fighting
+- Ability: Inner Focus
+- Learnset: 1 Leer · 1 Confusion · 1 Teleport · 1 Double Team · 1 Slash · 1 Leaf Blade · 1 Close Combat · 1 Night Slash · 1 Stored Power · 4 Confusion · 6 Double Team · 9 Teleport · 11 Quick Guard · 14 Fury Cutter · 17 Aerial Ace · 19 Heal Pulse · 23 Wide Guard · 26 Swords Dance · 31 Psycho Cut · 35 Helping Hand · 40 Feint · 44 False Swipe · 49 Protect · 53 Close Combat · 58 Stored Power
+
+### Froslass (Mega) — #478
+
+- Type: Ice / Ghost
+- Ability: Snow Warning
+- Learnset: 1 Headbutt · 1 Leer · 1 Bite · 1 Double Team · 1 Powder Snow · 1 Protect · 1 Destiny Bond · 1 Crunch · 1 Astonish · 1 Ice Fang · 1 Hex · 15 Ice Shard · 20 Draining Kiss · 25 Icy Wind · 30 Frost Breath · 35 Confuse Ray · 40 Snowscape · 47 Will-O-Wisp · 54 Aurora Veil · 61 Shadow Ball · 68 Blizzard
+
+### Heatran (Mega) — #485
+
+- Type: Fire / Steel
+- Ability: Water Compaction
+- Learnset: 1 Leer · 1 Fire Spin · 6 Metal Claw · 12 Ancientpower · 18 Fire Fang · 24 Scary Face · 30 Iron Head · 36 Crunch · 42 Lava Plume · 48 Metal Sound · 54 Earth Power · 60 Heat Wave · 66 Stone Edge · 72 Magma Storm
+
+### Darkrai (Mega) — #491
+
+- Type: Dark
+- Ability: none
+- Learnset: 1 Disable · 11 Quick Attack · 20 Hypnosis · 29 Sucker Punch · 38 Night Shade · 47 Double Team · 57 Haze · 66 Dark Void · 75 Nasty Plot · 84 Dream Eater · 93 Dark Pulse
+
+### Emboar (Mega) — #500
+
+- Type: Fire / Fighting
+- Ability: Mold Breaker
+- Learnset: 1 Tackle · 1 Tail Whip · 1 Ember · 1 Arm Thrust · 13 Defense Curl · 15 Flame Charge · 20 Smog · 23 Rollout · 28 Take Down · 31 Heat Crash · 38 Assurance · 43 Flamethrower · 50 Head Smash · 55 Roar · 62 Flare Blitz
+
+### Excadrill (Mega) — #530
+
+- Type: Ground / Steel
+- Ability: Piercing Drill
+- Learnset: 1 Scratch · 1 Horn Drill · 1 Mud-Slap · 1 Rapid Spin · 1 Hone Claws · 12 Fury Swipes · 16 Metal Claw · 20 Sandstorm · 24 Crush Claw · 28 Rock Slide · 34 Dig · 40 Swords Dance · 46 Drill Run · 52 Earthquake · 58 Fissure
+
+### Audino (Mega) — #531
+
+- Type: Normal / Fairy
+- Ability: Healer
+- Learnset: 1 Pound · 1 Growl · 1 Helping Hand · 1 Hyper Voice · 1 Last Resort · 1 Misty Terrain · 1 Play Nice · 5 Baby-Doll Eyes · 9 Refresh · 13 Disarming Voice · 17 Doubleslap · 21 Attract · 25 Secret Power · 29 Entrainment · 33 Take Down · 37 Heal Pulse · 41 Belly Drum · 45 Simple Beam · 49 Double-Edge · 53 Hyper Voice · 57 Last Resort
+
+### Scolipede (Mega) — #545
+
+- Type: Bug / Poison
+- Ability: Shell Armor
+- Learnset: 1 Poison Sting · 1 Defense Curl · 1 Protect · 1 Rollout · 1 Baton Pass · 1 Iron Defense · 12 Poison Tail · 16 Screech · 20 Bug Bite · 26 Venoshock · 34 Take Down · 42 Agility · 50 Toxic · 58 Venom Drench · 66 Double-Edge · 74 Megahorn
+
+### Scrafty (Mega) — #560
+
+- Type: Dark / Fighting
+- Ability: Intimidate
+- Learnset: 1 Headbutt · 1 Leer · 1 Low Kick · 1 Payback · 12 Sand-Attack · 16 Facade · 20 Torment · 24 Beat Up · 28 Scary Face · 32 Brick Break · 36 Swagger · 42 Crunch · 48 Hi Jump Kick · 54 Focus Punch · 60 Head Smash
+
+### Eelektross (Mega) — #604
+
+- Type: Electric
+- Ability: Eelevate
+- Learnset: 1 Headbutt · 1 Thrash · 1 Acid · 1 Zap Cannon · 1 Crunch · 1 Crush Claw · 1 Gastro Acid · 1 Discharge · 1 Coil · 5 Wild Charge
+
+### Chandelure (Mega) — #609
+
+- Type: Ghost / Fire
+- Ability: Infiltrator
+- Learnset: 1 Ember · 1 Fire Spin · 1 Night Shade · 1 Minimize · 1 Confuse Ray · 1 Smog · 1 Curse · 1 Pain Split · 1 Shadow Ball · 1 Will-O-Wisp · 1 Memento · 1 Imprison · 1 Astonish · 1 Overheat · 1 Hex · 1 Inferno
+
+### Golurk (Mega) — #623
+
+- Type: Ground / Ghost
+- Ability: Unseen Fist
+- Learnset: 1 Pound · 1 Defense Curl · 1 Astonish · 1 High Horsepower · 12 Shadow Punch · 16 Curse · 20 Night Shade · 24 Stomping Tantrum · 28 Iron Defense · 32 Mega Punch · 36 Shadow Ball · 40 Heavy Slam · 46 Phantom Force · 52 Hammer Arm · 58 Earthquake · 64 Dynamicpunch
+
+### Chesnaught (Mega) — #652
+
+- Type: Grass / Fighting
+- Ability: Bulletproof
+- Learnset: 1 Vine Whip · 1 Tackle · 1 Growl · 1 Rollout · 1 Hammer Arm · 1 Feint · 1 Spiky Shield · 11 Bite · 15 Leech Seed · 19 Pin Missile · 29 Take Down · 35 Seed Bomb · 41 Mud Shot · 48 Bulk Up · 54 Body Slam · 60 Pain Split · 66 Wood Hammer · 78 Giga Impact
+
+### Delphox (Mega) — #655
+
+- Type: Fire / Psychic
+- Ability: Levitate
+- Learnset: 1 Scratch · 1 Tail Whip · 1 Ember · 1 Shadow Ball · 1 Future Sight · 1 Role Play · 1 Howl · 1 Switcheroo · 1 Mystical Fire · 14 Flame Charge · 18 Psybeam · 22 Fire Spin · 28 Light Screen · 38 Psyshock · 45 Flamethrower · 51 Will-O-Wisp · 57 Psychic · 62 Sunny Day · 68 Magic Room · 74 Fire Blast
+
+### Pyroar (Mega) — #668
+
+- Type: Fire / Normal
+- Ability: Fire Mane
+- Learnset: 1 Tackle · 1 Leer · 1 Ember · 1 Hyper Beam · 1 Work Up · 11 Headbutt · 15 Noble Roar · 20 Take Down · 23 Fire Fang · 28 Endeavor · 33 Echoed Voice · 38 Flamethrower · 42 Crunch · 48 Hyper Voice · 51 Incinerate · 57 Overheat
+
+### Meowstic (Female Mega) — #678
+
+- Type: Psychic
+- Ability: Trace
+- Learnset: 1 Scratch · 1 Leer · 1 Mean Look · 1 Fake Out · 1 Disarming Voice · 9 Confusion · 12 Helping Hand · 15 Charm · 18 Covet · 21 Psybeam · 24 Sucker Punch · 29 Role Play · 34 Light Screen · 34 Reflect · 39 Psyshock · 44 Imprison · 49 Quick Guard · 54 Psychic · 59 Misty Terrain
+
+### Meowstic (Male Mega) — #678
+
+- Type: Psychic
+- Ability: Trace
+- Learnset: 1 Scratch · 1 Leer · 1 Mean Look · 1 Fake Out · 1 Disarming Voice · 9 Confusion · 12 Helping Hand · 15 Charm · 18 Covet · 21 Psybeam · 24 Sucker Punch · 29 Role Play · 34 Light Screen · 34 Reflect · 39 Psyshock · 44 Imprison · 49 Quick Guard · 54 Psychic · 59 Misty Terrain
+
+### Malamar (Mega) — #687
+
+- Type: Dark / Psychic
+- Ability: Contrary
+- Learnset: 1 Tackle · 1 Wrap · 1 Peck · 1 Hypnosis · 1 Reversal · 9 Payback · 12 Pluck · 15 Psybeam · 18 Swagger · 21 Slash · 24 Night Slash · 27 Psycho Cut · 33 Switcheroo · 37 Foul Play · 42 Topsy-Turvy · 47 Superpower
+
+### Barbaracle (Mega) — #689
+
+- Type: Rock / Fighting
+- Ability: Tough Claws
+- Learnset: 1 Scratch · 1 Water Gun · 1 Withdraw · 1 Skull Bash · 1 Mud-Slap · 12 Fury Cutter · 16 Fury Swipes · 20 Ancientpower · 24 Rock Polish · 28 Slash · 32 Hone Claws · 36 Razor Shell · 42 Shell Smash · 48 Cross Chop · 54 Stone Edge
+
+### Dragalge (Mega) — #691
+
+- Type: Poison / Dragon
+- Ability: Regenerator
+- Learnset: 1 Tackle · 1 Acid · 1 Water Gun · 1 Smokescreen · 15 Tail Whip · 20 Double Team · 25 Poison Tail · 30 Water Pulse · 35 Toxic · 40 Dragon Pulse · 45 Aqua Tail · 52 Sludge Bomb · 59 Hydro Pump · 66 Outrage
+
+### Hawlucha (Mega) — #701
+
+- Type: Fighting / Flying
+- Ability: No Guard
+- Learnset: 1 Tackle · 1 Hone Claws · 4 Wing Attack · 8 Detect · 12 Aerial Ace · 16 Encore · 20 Featherdance · 24 Brick Break · 28 Bounce · 32 Taunt · 36 Roost · 40 Swords Dance · 44 Flying Press · 48 Hi Jump Kick · 52 Endeavor · 56 Sky Attack
+
+### Diancie (Mega) — #719
+
+- Type: Rock / Fairy
+- Ability: Magic Bounce
+- Learnset: 1 Tackle · 1 Rock Throw · 1 Harden · 5 Sharpen · 8 Smack Down · 12 Reflect · 18 Stealth Rock · 21 Guard Split · 27 Ancientpower · 31 Flail · 35 Skill Swap · 40 Power Gem · 46 Trick Room · 49 Stone Edge · 50 Moonblast · 50 Diamond Storm · 60 Light Screen · 70 Safeguard
+
+### Crabominable (Mega) — #740
+
+- Type: Fighting / Ice
+- Ability: Iron Fist
+- Learnset: 1 Ice Punch · 1 Leer · 1 Protect · 1 Rock Smash · 17 Bubblebeam · 22 Brick Break · 25 Slam · 29 Avalanche · 33 Reversal · 37 Ice Hammer · 42 Iron Defense · 45 Dynamicpunch · 49 Close Combat
+
+### Golisopod (Mega) — #768
+
+- Type: Bug / Steel
+- Ability: Tough Claws
+- Learnset: 1 Sand-Attack · 1 Defense Curl · 1 Spite · 1 Struggle Bug · 1 First Impression · 4 Rock Smash · 8 Fury Cutter · 12 Mud Shot · 16 Bug Bite · 20 Iron Defense · 24 Sucker Punch · 28 Slash · 32 Razor Shell · 36 Pin Missile · 40 Swords Dance · 44 Liquidation
+
+### Drampa (Mega) — #780
+
+- Type: Normal / Dragon
+- Ability: Berserk
+- Learnset: 1 Echoed Voice · 1 Play Nice · 5 Twister · 10 Protect · 15 Glare · 20 Safeguard · 25 Dragonbreath · 30 Extrasensory · 35 Dragon Pulse · 40 Light Screen · 45 Fly · 50 Hyper Voice · 55 Outrage
+
+### Magearna (Mega) — #801
+
+- Type: Steel / Fairy
+- Ability: none
+- Learnset: 1 Helping Hand · 1 Gyro Ball · 6 Defense Curl · 12 Rollout · 18 Iron Defense · 24 Magnetic Flux · 30 Psybeam · 36 Aurora Beam · 42 Lock-On · 48 Shift Gear · 54 Trick · 60 Iron Head · 66 Aura Sphere · 72 Flash Cannon · 78 Pain Split · 84 Zap Cannon · 90 Fleur Cannon
+
+### Magearna (Original Mega) — #801
+
+- Type: Steel / Fairy
+- Ability: none
+- Learnset: 1 Helping Hand · 1 Gyro Ball · 6 Defense Curl · 12 Rollout · 18 Iron Defense · 24 Magnetic Flux · 30 Psybeam · 36 Aurora Beam · 42 Lock-On · 48 Shift Gear · 54 Trick · 60 Iron Head · 66 Aura Sphere · 72 Flash Cannon · 78 Pain Split · 84 Zap Cannon · 90 Fleur Cannon
+
+### Zeraora (Mega) — #807
+
+- Type: Electric
+- Ability: none
+- Learnset: 1 Scratch · 1 Quick Attack · 1 Spark · 1 Fake Out · 1 Snarl · 1 Power-Up Punch · 8 Fury Swipes · 16 Quick Guard · 24 Slash · 32 Volt Switch · 40 Charge · 48 Thunderpunch · 56 Hone Claws · 64 Discharge · 72 Wild Charge · 80 Agility · 88 Plasma Fists · 96 Close Combat
+
+### Falinks (Mega) — #870
+
+- Type: Fighting
+- Ability: Defiant
+- Learnset: 1 Tackle · 1 Protect · 5 Rock Smash · 10 Focus Energy · 15 Headbutt · 20 Bulk Up · 25 Endure · 30 Reversal · 35 First Impression · 40 No Retreat · 45 Iron Defense · 50 Close Combat · 55 Megahorn · 60 Counter
+
+### Scovillain (Mega) — #952
+
+- Type: Grass / Fire
+- Ability: Spicy Spray
+- Learnset: 1 Leer · 1 Flamethrower · 1 Fire Fang · 1 Leafage · 1 Spicy Extract · 4 Bite · 10 Growth · 13 Razor Leaf · 17 Sunny Day · 21 Bullet Seed · 24 Headbutt · 28 Zen Headbutt · 33 Worry Seed · 38 Crunch · 44 Seed Bomb · 48 Solarbeam · 48 Overheat
+
+### Glimmora (Mega) — #970
+
+- Type: Rock / Poison
+- Ability: Adaptability
+- Learnset: 1 Rock Throw · 1 Harden · 1 Toxic Spikes · 1 Smack Down · 1 Spiky Shield · 1 Mortal Spin · 7 Acid Spray · 11 Ancientpower · 15 Rock Polish · 18 Stealth Rock · 22 Venoshock · 26 Sandstorm · 29 Selfdestruct · 33 Rock Slide · 39 Power Gem · 44 Acid Armor · 50 Sludge Wave
+
+### Tatsugiri (Curly Mega) — #978
+
+- Type: Dragon / Water
+- Ability: Special Order
+- Learnset: 1 Water Gun · 1 Splash · 6 Harden · 12 Helping Hand · 17 Water Pulse · 23 Soak · 28 Taunt · 34 Memento · 39 Muddy Water · 43 Nasty Plot · 47 Mirror Coat · 52 Dragon Pulse
+
+### Tatsugiri (Droopy Mega) — #978
+
+- Type: Dragon / Water
+- Ability: Special Order
+- Learnset: 1 Water Gun · 1 Splash · 6 Harden · 12 Helping Hand · 17 Water Pulse · 23 Soak · 28 Taunt · 34 Memento · 39 Muddy Water · 43 Nasty Plot · 47 Mirror Coat · 52 Dragon Pulse
+
+### Tatsugiri (Stretchy Mega) — #978
+
+- Type: Dragon / Water
+- Ability: Special Order
+- Learnset: 1 Water Gun · 1 Splash · 6 Harden · 12 Helping Hand · 17 Water Pulse · 23 Soak · 28 Taunt · 34 Memento · 39 Muddy Water · 43 Nasty Plot · 47 Mirror Coat · 52 Dragon Pulse
+
+### Baxcalibur (Mega) — #998
+
+- Type: Dragon / Ice
+- Ability: Thermal Exchange
+- Learnset: 1 Tackle · 1 Leer · 1 Ice Shard · 1 Dragon Tail · 1 Breaking Swipe · 1 Glaive Rush · 1 Snowscape · 6 Icy Wind · 12 Dragonbreath · 18 Focus Energy · 24 Bite · 29 Ice Fang · 35 Dragon Claw · 42 Take Down · 48 Ice Beam · 55 Crunch · 62 Icicle Crash
+
+### Kyogre (Primal) — #382
+
+- Type: Water
+- Ability: Primordial Sea
+- Learnset: 1 Ancientpower · 1 Water Pulse · 5 Scary Face · 15 Aqua Tail · 20 Body Slam · 30 Aqua Ring · 35 Ice Beam · 45 Crabhammer · 50 Calm Mind · 60 Muddy Water · 65 Sheer Cold · 75 Hydro Pump · 80 Double-Edge · 90 Water Spout
+
+### Groudon (Primal) — #383
+
+- Type: Ground / Fire
+- Ability: Desolate Land
+- Learnset: 1 Ancientpower · 1 Mud Shot · 5 Scary Face · 15 Earth Power · 20 Lava Plume · 30 Rest · 35 Earthquake · 45 Magnitude · 50 Bulk Up · 60 Solarbeam · 65 Fissure · 75 Fire Blast · 80 Hammer Arm · 90 Eruption
 

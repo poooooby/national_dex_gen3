@@ -26,6 +26,9 @@ return function(core, opts)
 
   -- ------------------------------------------------------------------ whose ability
   local function speciesList(A, b)
+    -- a battle form on Red (the battler's record stays the Pokemon's own: a Mega, a Primal)
+    local fid = type(b) == "table" and rawget(b, "__ndxFormId")
+    if fid and facts.formAbilities and facts.formAbilities[fid] then return facts.formAbilities[fid] end
     local r = A:record(b)
     if r and r.form and facts.formAbilities then
       local list = facts.formAbilities[r.id]
@@ -80,6 +83,15 @@ return function(core, opts)
     local v = A:vol(b)
     if v.abilitySuppressed then return nil end
     if v.ability then return SWAP[v.ability] or v.ability end
+    -- (a Mega, a Primal, Ultra Necrozma, a Terastal form: its one ability, patched or not;
+    -- core.fixedForms from src/gen12/gimmicks/mech.lua)
+    local fixed = core.fixedForms
+    local fid = fixed and (rawget(b, "__ndxFormId") or (A:record(b) or {}).id)
+    if fid and fixed[fid] then
+      local list = facts.formAbilities and facts.formAbilities[fid]
+      local first = list and list[1]
+      if first and first ~= false then return SWAP[first] or first end
+    end
     -- (its hidden ability, switched on: the species', or the one an item made its own)
     if patched(A:mon(b)) then
       local sp = special(A:mon(b))
@@ -379,7 +391,10 @@ return function(core, opts)
       if eff <= 10 then return true end
     end
   end)
-  core:on("ungrounded", function(A, b) if abilityOf(A, b) == "LEVITATE" then return true end end)
+  core:on("ungrounded", function(A, b)
+    local id = abilityOf(A, b)
+    if id == "LEVITATE" or id == "EELEVATE" then return true end
+  end)
   -- Sturdy: a full-HP Pokemon survives with 1 HP
   core:on("damageCap", function(A, u, t, m, dmg)
     if abilityOf(A, t) == "STURDY" and A:hp(t) >= A:maxHp(t) and dmg >= A:hp(t) and A:hp(t) > 1 then
@@ -417,7 +432,9 @@ return function(core, opts)
         end
       elseif e.kind == "set_weather" then
         local w = ({ rain = "rain", sun = "sun", sandstorm = "sand", hail = (id == "SNOWWARNING") and "snow" or "hail" })[e.weather]
-        if w and A:weather() ~= w then
+        -- (the strong weathers are abilities_more.lua's; none replaces another while one holds)
+        local strong = core.STRONG and core.STRONG[id]
+        if w and not strong and A:weather() ~= w and not (core.strongWeather and core.strongWeather(A)) then
           say(A, "%s's %s!", A:name(b), nameOf(id))
           local text = ({ rain = "It started to rain!", sun = "The sunlight turned harsh!",
             sand = "A sandstorm kicked up!", hail = "It started to hail!", snow = "It started to snow!" })[w]
@@ -595,6 +612,14 @@ return function(core, opts)
   end
   core.setAbility = setAbility
   core.abilityEntered = function(A, b) entered(A, b) end
+  -- its ability again, as if it had just come in (a Mega Evolution or Primal Reversion changed
+  -- it: Mega Charizard Y's Drought, Primal Kyogre's Primordial Sea)
+  core.reenter = function(A, b)
+    if not b or A:hp(b) <= 0 then return end
+    A:vol(b).abilityEntered = nil
+    entered(A, b)
+    if core.moreEntered then core.moreEntered(A, b) end
+  end
   local function status(t) t.kind = "status"; return t end
   core:effect("ROLE_PLAY", status({ aimed = true, run = function(A, u, t)
     local id = abilityOf(A, t)

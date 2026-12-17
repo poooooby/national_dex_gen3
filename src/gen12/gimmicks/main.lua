@@ -1,5 +1,5 @@
 -- Mega Evolution, Primal Reversion, Z-Moves and Terastallization on Red to Crystal: the part
--- outside the battle (the battle is src/gen12/gimmicks/red.lua / gold.lua over the same core,
+-- outside the battle (the battle is src/gen12/gimmicks/battle.lua over the same core,
 -- src/gimmicks/core.lua).
 --
 --   G = Main.new(opts)   opts: { mod, generation, require, Core, data = data/gimmicks.lua, log,

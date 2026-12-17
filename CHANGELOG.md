@@ -3,6 +3,41 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [Unreleased]
+
+### Added
+
+- **Mega Evolution** on every game: all 97 Megas (X and Y, Omega Ruby and Alpha Sapphire, Legends:
+  Z-A and Mega Dimension). Give a Pokémon its Mega Stone, carry the Mega Ring and press R in the
+  move menu (START on Red to Crystal). It changes before anyone moves and its new Speed counts that
+  turn. Rayquaza needs no stone, only Dragon Ascent, which it learns at level 1 with Modern Moves.
+- **Primal Reversion**: Groudon holding the Red Orb and Kyogre holding the Blue Orb take their Primal
+  forms as they come in.
+- **Z-Moves**: a Z-Crystal, the Z-Ring and R turn a move into its Z-Move, which breaks through Protect
+  for a quarter of its damage; status moves get their Z-Power bonus first. Signature Z-Moves for the
+  right Pokémon, and Necrozma's Ultra Burst with Ultranecrozium Z.
+- **Terastallizing**: with the Tera Orb a Pokémon becomes its Tera Type for the battle, with today's
+  bonus for moves of that type and a 60 power floor. Ogerpon and Terapagos take their Terastal
+  forms, Tera Blast takes the Tera Type, and Stellar works as in Scarlet and Violet. Every Pokémon's
+  Tera Type shows on its Summary (and in the PC on FireRed to Emerald); 50 Tera Shards of a type
+  change it.
+- Each once a battle, for your side only. Link battles and the Battle Frontier keep the game's rules.
+- **The Deluxe Battle Kit's scenes** for each change, or the animations right on the battlefield
+  (new option **Power-Up Look**). A Terastallized Pokémon wears its type's crystal pattern, and your
+  HP box shows a mark for each change.
+- **The Mega Ring, Z-Ring and Tera Orb** come with the 2nd, 4th and 6th Gym Badges.
+- **POWER EXPRESS**, a vending machine for Mega Stones, the orbs, Z-Crystals and Tera Shards (Lilycove
+  Dept. Store 4F, Celadon Dept. Store rooftop, Goldenrod Dept. Store 6F), unlocking with badges.
+- New abilities, on every game: Aerilate, Parental Bond, Primordial Sea, Desolate Land, Delta Stream,
+  Neuroforce, Embody Aspect, Teraform Zero, Piercing Drill, Dragonize, Mega Sol, Spicy Spray,
+  Eelevate, Fire Mane and Aura Guard. The heavy rain, extremely harsh sunlight and strong winds last
+  while their Pokémon is out, and no other weather replaces them.
+- New options **Mega Evolution**, **Z-Moves** and **Terastallize** (all on) and **Power-Up Look**.
+- With OmniUI, the button sits over its battle deck and its move cards show the Z-Moves. With Max
+  Raids, its Dynamax button comes first where Dynamax can be used.
+- For other mods: `exports.gimmicks` (Tera Types, the Mega / Primal / Ultra form a Pokémon would
+  take, its Z-Move, the items).
+
 ## [1.25.0] - 2026-12-14 (beta)
 
 ### Added

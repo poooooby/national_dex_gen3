@@ -17,6 +17,14 @@ return function(core, opts)
 
   -- the Z-Moves' ids (data/gimmicks.lua zmoves), for Protect
   local data = opts.load("data/gimmicks.lua")
+  -- the forms whose one ability no Ability Patch changes (src/gen12/mech/abilities.lua rawAbility)
+  core.fixedForms = core.fixedForms or {}
+  if type(data) == "table" then
+    for _, r in ipairs(data.megas or {}) do if r.form then core.fixedForms[r.form] = true end end
+    for _, r in ipairs(data.primals or {}) do if r.form then core.fixedForms[r.form] = true end end
+    if type(data.ultra) == "table" and data.ultra.form then core.fixedForms[data.ultra.form] = true end
+    for _, f in pairs(type(data.tera) == "table" and data.tera.forms or {}) do core.fixedForms[f] = true end
+  end
   core.zIds = core.zIds or {}
   for _, z in ipairs(type(data) == "table" and data.zmoves or {}) do
     if z.id then core.zIds[z.id] = true end

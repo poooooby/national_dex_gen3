@@ -334,6 +334,7 @@ function RealAbilities.install(opts)
     MOTOR_DRIVE = "absorb", STORM_DRAIN = "absorb", BULLETPROOF = "absorb", IRON_BARBS = "onDamage",
     JUSTIFIED = "onDamage", RATTLED = "onDamage", STAMINA = "onDamage", WEAK_ARMOR = "onDamage",
     AFTERMATH = "onDamage", POISON_TOUCH = "onDamage", MOXIE = "onDamage", BEAST_BOOST = "onDamage",
+    EELEVATE = "onDamage",
     BATTLE_BOND = "onDamage",
     BIG_PECKS = "stat", DEFIANT = "stat", COMPETITIVE = "stat", FLOWER_VEIL = "stat",
     LEAF_GUARD = "status", SWEET_VEIL = "status",
@@ -752,7 +753,7 @@ function RealAbilities.install(opts)
         if ua == "POISON_TOUCH" and touched and not targetDown and not ad:status(target)
             and ad:roll(1, 100) <= 30 then
           did = Ab.applyStatus(ad, user, target, "PSN", false, M) or did
-        elseif (ua == "MOXIE" or ua == "BEAST_BOOST") and targetDown and ad:hp(user) > 0 then
+        elseif (ua == "MOXIE" or ua == "BEAST_BOOST" or ua == "EELEVATE") and targetDown and ad:hp(user) > 0 then
           local stat = ua == "MOXIE" and "attack" or bestStat(user)
           did = raise(ad, user, stat, 1) == "worked" or did
         elseif ua == "BATTLE_BOND" and targetDown and ad:hp(user) > 0 then

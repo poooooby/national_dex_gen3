@@ -393,6 +393,7 @@ local function factsOf(move)
   moveFacts[n] = f
   return f
 end
+G.factsOf = factsOf
 
 -- While the move menu shows the Z-Moves (src/gimmicks/gen3_ui.lua swaps them into the Pokemon's
 -- four for its draw and input), the Pokemon's own four are here.
@@ -786,6 +787,13 @@ local function holdTera(b)
     __ndxHeldTypes = { b.type1, b.type2 or false } }, { __index = b }))
 end
 
+-- the new form's ability as it takes over (Mega Charizard Y's Drought, Mega Manectric's Intimidate,
+-- Ogerpon's Embody Aspect, Terapagos's Teraform Zero): the battle's own entry abilities
+local function entryAbility(ad, b)
+  local Ab = E.Ab
+  if Ab and type(Ab.switchIn) == "function" and type(b) == "table" and not b.fainted then pcall(Ab.switchIn, ad, b) end
+end
+
 local function teraChange(ad, st, b, row, slot)
   local B = state.forms
   local who = nameOf(ad, st, b)
@@ -813,6 +821,7 @@ local function teraChange(ad, st, b, row, slot)
   st.__ndxTera = st.__ndxTera or setmetatable({}, { __mode = "k" })
   st.__ndxTera[partyMon(b)] = t
   if not shown then ad:say(line, "NDX_FORM:" .. tostring(b.id) .. ":") end
+  if shown then entryAbility(ad, b) end
   state.Core.use(usesOf(st), "tera", ctxOf(st, b))
   if state.changed then pcall(state.changed, b, "tera", slot) end
 end
@@ -859,6 +868,8 @@ local function change(ad, st, b, kind, row, slot)
   B.show(ad, b, slot, wrap(text), { scope = "battle", cry = inplace })
   if inplace then playLook(ad, b, { inplace = true, common = common .. "_2" }) end
   b.__ndxGimmicked = kind
+  -- (Primal Reversion comes as it enters: its ability's entry follows by itself)
+  if kind ~= "primal" then entryAbility(ad, b) end
   state.Core.use(usesOf(st), kind, ctxOf(st, b))
   if state.changed then pcall(state.changed, b, kind, slot) end
 end
@@ -1544,6 +1555,16 @@ function G.install(opts)
   end
   hub.action = gimmickAction
   hub.entered = primal
+  -- Embody Aspect's stat (src/abilities_more.lua asks through the abilities' hub): by the
+  -- Terastallized Ogerpon's form (data/gimmicks.lua tera.aspect)
+  local aspect = tera.aspect or {}
+  local More = E.Ab and rawget(E.Ab, "__ndxMoreHub")
+  if type(More) == "table" then
+    More.aspect = function(b)
+      local f = state.core and state.core.host.formId(b)
+      return f and aspect[f] or nil
+    end
+  end
   hub.zResolve = zResolve
   hub.teraHit, hub.teraCalc, hub.teraEnter = teraHit, teraCalc, teraEnter
   hub.zBegin = zBegin

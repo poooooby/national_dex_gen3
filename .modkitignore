@@ -230,3 +230,5 @@ tests/gimmicks_data_test.lua
 tests/gimmicks_core_test.lua
 tests/gimmicks_test.lua
 tests/drivers/gimmicks_probe.lua
+tests/gen12_gimmicks_test.lua
+tests/drivers/gen12_gimmicks_probe.lua

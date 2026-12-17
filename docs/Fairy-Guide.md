@@ -81,10 +81,16 @@ Poison and Steel moves hit it hard. [Back to the index](Pokemon-Guide.md).
 
 | # | Form | Type |
 |---|---|---|
+| 36 | [Clefable (Mega)](Form-Guide.md#clefable-mega--36) | Fairy / Flying |
 | 38 | [Ninetales (Alola)](Form-Guide.md#ninetales-alola--38) | Ice / Fairy |
 | 78 | [Rapidash (Galar)](Form-Guide.md#rapidash-galar--78) | Psychic / Fairy |
 | 110 | [Weezing (Galar)](Form-Guide.md#weezing-galar--110) | Poison / Fairy |
+| 154 | [Meganium (Mega)](Form-Guide.md#meganium-mega--154) | Grass / Fairy |
+| 282 | [Gardevoir (Mega)](Form-Guide.md#gardevoir-mega--282) | Psychic / Fairy |
+| 303 | [Mawile (Mega)](Form-Guide.md#mawile-mega--303) | Steel / Fairy |
+| 334 | [Altaria (Mega)](Form-Guide.md#altaria-mega--334) | Dragon / Fairy |
 | 493 | [Arceus (Fairy)](Form-Guide.md#arceus-fairy--493) | Fairy |
+| 531 | [Audino (Mega)](Form-Guide.md#audino-mega--531) | Normal / Fairy |
 | 669 | [Flabébé (Yellow)](Form-Guide.md#flabébé-yellow--669) | Fairy |
 | 669 | [Flabébé (Orange)](Form-Guide.md#flabébé-orange--669) | Fairy |
 | 669 | [Flabébé (Blue)](Form-Guide.md#flabébé-blue--669) | Fairy |
@@ -94,12 +100,16 @@ Poison and Steel moves hit it hard. [Back to the index](Pokemon-Guide.md).
 | 670 | [Floette (Orange)](Form-Guide.md#floette-orange--670) | Fairy |
 | 670 | [Floette (Blue)](Form-Guide.md#floette-blue--670) | Fairy |
 | 670 | [Floette (White)](Form-Guide.md#floette-white--670) | Fairy |
+| 670 | [Floette (Mega)](Form-Guide.md#floette-mega--670) | Fairy |
 | 671 | [Florges (Yellow)](Form-Guide.md#florges-yellow--671) | Fairy |
 | 671 | [Florges (Orange)](Form-Guide.md#florges-orange--671) | Fairy |
 | 671 | [Florges (Blue)](Form-Guide.md#florges-blue--671) | Fairy |
 | 671 | [Florges (White)](Form-Guide.md#florges-white--671) | Fairy |
+| 719 | [Diancie (Mega)](Form-Guide.md#diancie-mega--719) | Rock / Fairy |
 | 773 | [Silvally (Fairy)](Form-Guide.md#silvally-fairy--773) | Fairy |
 | 778 | [Mimikyu (Busted)](Form-Guide.md#mimikyu-busted--778) | Ghost / Fairy |
+| 801 | [Magearna (Mega)](Form-Guide.md#magearna-mega--801) | Steel / Fairy |
+| 801 | [Magearna (Original Mega)](Form-Guide.md#magearna-original-mega--801) | Steel / Fairy |
 | 869 | [Alcremie (Ruby Cream)](Form-Guide.md#alcremie-ruby-cream--869) | Fairy |
 | 869 | [Alcremie (Matcha Cream)](Form-Guide.md#alcremie-matcha-cream--869) | Fairy |
 | 869 | [Alcremie (Mint Cream)](Form-Guide.md#alcremie-mint-cream--869) | Fairy |
@@ -111,4 +121,4 @@ Poison and Steel moves hit it hard. [Back to the index](Pokemon-Guide.md).
 | 888 | [Zacian (Crowned)](Form-Guide.md#zacian-crowned--888) | Fairy / Steel |
 | 905 | [Enamorus (Therian)](Form-Guide.md#enamorus-therian--905) | Fairy / Flying |
 
-66 Pokémon (18 of them originals from #1–386) and 29 forms.
+66 Pokémon (18 of them originals from #1–386) and 39 forms.

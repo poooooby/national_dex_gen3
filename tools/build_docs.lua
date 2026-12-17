@@ -598,7 +598,19 @@ local function hiddenText(dex, formId)
   if stand and own:lower():gsub("[^%a]", "") ~= stand:lower():gsub("[^%a]", "") then return own .. " (" .. stand .. " on FireRed to Emerald)" end
   return stand or (own .. " (Red to Crystal only)")
 end
-local function hiddenOf(r) return hiddenText(r.baseDex or r.dex, r.baseSpecies and r.id or nil) end
+-- the battle gimmicks' forms have one ability, which no Ability Patch changes
+local FIXED = {}
+do
+  local gd = load("data/gimmicks.lua") or {}
+  for _, x in ipairs(gd.megas or {}) do if x.form then FIXED[x.form] = true end end
+  for _, x in ipairs(gd.primals or {}) do if x.form then FIXED[x.form] = true end end
+  if type(gd.ultra) == "table" and gd.ultra.form then FIXED[gd.ultra.form] = true end
+  for _, f in pairs(type(gd.tera) == "table" and gd.tera.forms or {}) do FIXED[f] = true end
+end
+local function hiddenOf(r)
+  if r.baseSpecies and FIXED[r.id] then return nil end
+  return hiddenText(r.baseDex or r.dex, r.baseSpecies and r.id or nil)
+end
 
 local function learnsetText(r)
   local parts = {}

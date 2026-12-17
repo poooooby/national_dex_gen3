@@ -511,6 +511,23 @@ stat become the form's.
 On FireRed to Emerald, Zygarde's Complete Forme also brings its much higher HP. The battle-only
 forms are not on the Pokédex FORMS goals and cannot be caught.
 
+### Mega Evolution, Primal Reversion, Ultra Burst and Terastal forms
+
+These are battle-only too, for your Pokémon only, and each is over when the battle ends.
+
+| Pokémon | Form | How | Needs |
+|---|---|---|---|
+| The 97 Pokémon with a Mega (X and Y, ORAS, Legends: Z-A, Mega Dimension) | Mega | R in the move menu (START on Red to Crystal), once a battle | its Mega Stone held, the Mega Ring (2 badges) |
+| Rayquaza | Mega | the same | knowing Dragon Ascent (no stone), the Mega Ring |
+| Groudon, Kyogre | Primal | coming into battle | the Red Orb or Blue Orb held |
+| Necrozma (Dusk Mane, Dawn Wings) | Ultra Necrozma | R, as a Z-Power, once a battle | Ultranecrozium Z held, the Z-Ring (4 badges) |
+| Ogerpon (each mask), Terapagos (Terastal) | Terastal / Stellar | Terastallizing, once a battle | the Tera Orb (6 badges) |
+
+The stones, orbs, Z-Crystals and Tera Shards are sold by POWER EXPRESS (Lilycove Dept. Store 4F,
+Celadon Dept. Store rooftop, Goldenrod Dept. Store 6F). Its stock grows with your badges; the
+legendary Pokémon's stones and the orbs need all eight. Rayquaza holding a Z-Crystal does not
+Mega Evolve.
+
 ## Alternate forms
 
 A form is a Pokémon of its own with its own stats, typing and moves, but it counts as its
@@ -567,7 +584,7 @@ and Typhlosion. (Dusk Lycanroc is not on that list: evolve a Rockruff at dusk.)
 | Tea set looks (4) | Sinistea (Antique), Polteageist (Antique), Poltchageist (Artisan), Sinistcha (Masterpiece) |
 | Legendary (24) | Giratina, Dialga and Palkia (Origin), Shaymin (Sky), Tornadus, Thundurus, Landorus and Enamorus (Therian), Kyurem (Black, White), Hoopa (Unbound), Necrozma (Dusk Mane, Dawn Wings), Calyrex (Ice Rider, Shadow Rider), Zacian and Zamazenta (Crowned), Ogerpon (Wellspring, Hearthflame, Cornerstone masks), Ursaluna (Bloodmoon), Zygarde (10%, Complete), Floette (Eternal) |
 
-Megas, Gigantamax and in-battle or purely cosmetic forms are not included.
+Gigantamax, the battle-only forms (Megas included, [above](#mega-evolution-primal-reversion-ultra-burst-and-terastal-forms)) and purely cosmetic forms are not included.
 
 Stats, typing, abilities and moves for each form are in [Alternate forms](Form-Guide.md).
 

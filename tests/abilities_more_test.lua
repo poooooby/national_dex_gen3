@@ -633,5 +633,56 @@ do
   T.eq(ad9:hp(foe9), 150, "and does not act")
 end
 
+-- ------- the battle gimmicks' forms' abilities (Megas, Primals, Ultra Necrozma, Ogerpon, Terapagos)
+do
+  local DRAGON_CLAW_, THUNDERBOLT_, SUNNY_DAY = 337, 85, 241
+  T.check(dealt("DRAGONIZE", nil, TACKLE, nil, { species = DRAGONITE }) > 2 * dealt(nil, nil, TACKLE, nil, { species = DRAGONITE }),
+    "DRAGONIZE: Tackle is a Dragon move against Dragonite")
+  T.check(more("FIRE_MANE", EMBER) and not more("FIRE_MANE", TACKLE), "FIRE_MANE: Fire moves only")
+  T.check(dealt("NEUROFORCE", nil, THUNDERBOLT_) > dealt(nil, nil, THUNDERBOLT_), "NEUROFORCE: super-effective hits harder")
+  T.eq(dealt("NEUROFORCE", nil, TACKLE), plainTackle, "NEUROFORCE: not a neutral one")
+  T.check(dealt(nil, "AURA_GUARD", TACKLE) < plainTackle, "AURA_GUARD: contact hits softer")
+  T.eq(dealt(nil, "AURA_GUARD", EMBER), dealt(nil, nil, EMBER), "AURA_GUARD: not Ember")
+  local bond = dealt("PARENTAL_BOND", nil, TACKLE)
+  T.check(bond > plainTackle * 1.15 and bond < plainTackle * 1.4,
+    "PARENTAL_BOND: a second hit for a quarter (" .. bond .. " vs " .. plainTackle .. ")")
+  local function protected(st) st.enemy.expProtected = true end
+  T.eq(dealt(nil, nil, TACKLE, nil, nil, protected), 0, "Protect stops Tackle (control)")
+  local pierced = dealt("PIERCING_DRILL", nil, TACKLE, nil, nil, protected)
+  T.check(pierced > 0 and pierced <= math.ceil(plainTackle / 4) + 1, "PIERCING_DRILL: through Protect for a quarter (" .. pierced .. ")")
+  local _, stS, adS = dealt(nil, "SPICY_SPRAY", TACKLE)
+  T.eq(adS:status(stS.player), "BRN", "SPICY_SPRAY: the attacker is burned")
+  T.eq(dealt(nil, "EELEVATE", EARTHQUAKE, nil, { species = 25 }), 0, "EELEVATE: Earthquake misses")
+  do
+    local st, ad = battle(mon(25, { ability = "EELEVATE" }), mon(16, { hp = 1 }))
+    use(st, ad, st.player, st.enemy, TACKLE)
+    local up = 0
+    for _, v in pairs(st.player.stages or {}) do up = up + v end
+    T.eq(up, 1, "EELEVATE: a knock-out raises a stat")
+  end
+  -- the strong weathers
+  local function strong(k) return function(st, ad) st.enemy.mon.ability = k; st.enemy.ability = k; Ab.switchIn(ad, st.enemy) end end
+  local _, stR, adR = dealt(nil, "PRIMORDIAL_SEA", EMBER, nil, nil, strong("PRIMORDIAL_SEA"))
+  T.eq(stR.weather, "RAIN", "PRIMORDIAL_SEA: heavy rain")
+  T.eq(dealt(nil, "PRIMORDIAL_SEA", EMBER, nil, nil, strong("PRIMORDIAL_SEA")), 0, "PRIMORDIAL_SEA: Ember fizzles out")
+  use(stR, adR, stR.player, stR.enemy, SUNNY_DAY)
+  T.eq(stR.weather, "RAIN", "PRIMORDIAL_SEA: Sunny Day can't change it")
+  Ab.switchOut(adR, stR.enemy)
+  T.eq(stR.weather, nil, "PRIMORDIAL_SEA: it ends when its Pokemon leaves")
+  T.eq(dealt(nil, "DESOLATE_LAND", WATER_GUN, nil, nil, strong("DESOLATE_LAND")), 0, "DESOLATE_LAND: Water Gun evaporates")
+  T.check(dealt(nil, "DELTA_STREAM", THUNDERBOLT_, nil, nil, strong("DELTA_STREAM")) < dealt(nil, nil, THUNDERBOLT_),
+    "DELTA_STREAM: Thunderbolt is no longer super effective on a Flying type")
+  T.check(more("MEGA_SOL", EMBER), "MEGA_SOL: Ember as in the sun")
+  local function rain(st) st.weather = "RAIN" end
+  T.check(dealt("MEGA_SOL", nil, WATER_GUN, nil, { species = 25 }, rain) < dealt(nil, nil, WATER_GUN, nil, { species = 25 }, rain),
+    "MEGA_SOL: Water Gun weak, even in the rain")
+  do
+    local st, ad = battle(mon(25, { ability = "TERAFORM_ZERO" }), mon(16))
+    st.weather, st.weatherTurns = "RAIN", 3
+    Ab.switchIn(ad, st.player)
+    T.eq(st.weather, nil, "TERAFORM_ZERO: the weather is gone")
+  end
+end
+
 run.release()
 T.finish("national_dex_gen3 more abilities (" .. GAME .. ")")

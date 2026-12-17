@@ -41,9 +41,10 @@ return function(core, opts)
   local FIVE = { "attack", "defense", "spAtk", "spDef", "speed" }
 
   -- what each move aims at (PokeAPI's target, from data/gen12/api/moves.lua), by id letters only
-  local TARGET, CLASS = {}, {}
+  local TARGET, CLASS, MULTI = {}, {}, {}
   for _, r in ipairs((opts.load and opts.load("data/gen12/api/moves.lua")) or {}) do
     if r.strippedId then TARGET[r.strippedId], CLASS[r.strippedId] = r.target, r.damageClass end
+    if r.strippedId and r.minHits then MULTI[r.strippedId] = true end
   end
   local SELF_TARGET = { user = true, ["users-field"] = true, ["user-and-allies"] = true, ["entire-field"] = true,
     ["all-allies"] = true, ["opponents-field"] = true, ["user-or-ally"] = true }
@@ -58,6 +59,82 @@ return function(core, opts)
     if c then return c == "status" end
     return (m.power or 0) == 0
   end
+
+  -- ------------------------------------------------------------------ the strong weathers
+  -- Primal Kyogre's heavy rain, Primal Groudon's extremely harsh sunlight, Mega Rayquaza's strong
+  -- winds: they last while one of them is out (A:field().strong = { kind = ability }), and no
+  -- other weather (move or ability) takes their place
+  local STRONG = {
+    PRIMORDIALSEA = { weather = "rain", start = "A heavy rain began to fall!",
+      stays = "There is no relief from this heavy rain!", ends = "The heavy rain has lifted!" },
+    DESOLATELAND = { weather = "sun", start = "The sunlight turned extremely harsh!",
+      stays = "The extremely harsh sunlight was not lessened at all!", ends = "The harsh sunlight faded!" },
+    DELTASTREAM = { start = "Mysterious strong winds are protecting Flying-type Pokemon!",
+      stays = "The mysterious strong winds blow on regardless!", ends = "The mysterious strong winds have dissipated!" },
+  }
+  core.STRONG = STRONG
+  local LASTING = 250              -- a strong weather's turns, topped up while it holds
+  core.strongWeather = function(A) return A:field().strong ~= nil end
+  core.strongStays = function(A)
+    local s = A:field().strong
+    if not s then return false end
+    say(A, STRONG[s.kind].stays)
+    return true
+  end
+  local function startStrong(A, b, id)
+    local row, f = STRONG[id], A:field()
+    if f.strong and f.strong.kind == id then return end
+    f.strong = { kind = id }
+    if row.weather then
+      A:setWeather(row.weather, LASTING, A:text(row.start))
+    else
+      if A:weather() then A:clearWeather() end
+      say(A, row.start)
+    end
+  end
+  -- ends once no Pokemon with that ability is out (`leaving`: the one going now)
+  local function strongCheck(A, leaving)
+    local f = A:field()
+    local s = f.strong
+    if not s then return end
+    for _, x in ipairs({ A:battlers() }) do
+      if x and x ~= leaving and A:hp(x) > 0 and ab(A, x) == s.kind then
+        local w = f.weather
+        if w and w.turns then w.turns = LASTING end
+        if A.gen == 2 and type(A.battle) == "table" and A.battle.weather then A.battle.weatherTurns = LASTING end
+        return
+      end
+    end
+    f.strong = nil
+    if STRONG[s.kind].weather then A:clearWeather() end
+    say(A, STRONG[s.kind].ends)
+  end
+  core.strongCheck = strongCheck
+  local WEATHER_MOVE = { RAINDANCE = true, SUNNYDAY = true, SANDSTORM = true, HAIL = true, SNOWSCAPE = true,
+    CHILLYRECEPTION = true }
+  -- Parental Bond: never a second hit for these (charging, fixed damage, self-KO ...) nor the
+  -- multi-hit ones (MULTI)
+  local NO_BOND = {}
+  for _, id in ipairs({ "EXPLOSION", "SELFDESTRUCT", "MISTYEXPLOSION", "FLING", "ENDEAVOR", "SOLARBEAM", "SOLARBLADE",
+    "SKYATTACK", "RAZORWIND", "SKULLBASH", "FLY", "DIG", "DIVE", "BOUNCE", "PHANTOMFORCE", "SHADOWFORCE", "METEORBEAM",
+    "FUTURESIGHT", "DOOMDESIRE", "ROLLOUT", "ICEBALL", "UPROAR", "OUTRAGE", "THRASH", "PETALDANCE", "RAGINGFURY",
+    "DRAGONRAGE", "SONICBOOM", "SEISMICTOSS", "NIGHTSHADE", "SUPERFANG", "RUINATION", "NATURESMADNESS", "PSYWAVE",
+    "COUNTER", "MIRRORCOAT", "METALBURST", "COMEUPPANCE", "FISSURE", "GUILLOTINE", "HORNDRILL", "SHEERCOLD", "SPITUP",
+    "BEATUP", "FOCUSPUNCH", "BIDE", "FINALGAMBIT", "HYPERBEAM", "GIGAIMPACT" }) do NO_BOND[id] = true end
+  -- Ogerpon Terastallized: its mask's stat (data/gimmicks.lua tera.aspect, by form)
+  local ASPECT = {}
+  pcall(function()
+    local g = opts.load and opts.load("data/gimmicks.lua")
+    for k, v in pairs(type(g) == "table" and g.tera and g.tera.aspect or {}) do ASPECT[k] = v end
+  end)
+  local function formIdOf(A, b)
+    local fid = type(b) == "table" and rawget(b, "__ndxFormId")
+    if fid then return fid end
+    local r = A:record(b)
+    return r and r.id or nil
+  end
+  -- a protected target a Piercing Drill contact move went through (its quarter damage)
+  local function pierced(A, u, t) local v = A:vol(u); return v.pierced == t and v.piercedTurn == A:turn() end
 
   local function partyFainted(A, b)
     local n = 0
@@ -238,6 +315,18 @@ return function(core, opts)
         end
       end
     end
+    -- the heavy rain puts out Fire moves, the extremely harsh sunlight dries up Water ones; no
+    -- weather move takes a strong weather's place (Gold's own Rain Dance and Sunny Day too)
+    local strong = A:field().strong
+    if strong and WEATHER_MOVE[letters(m.id)] then return A:text(STRONG[strong.kind].stays) end
+    if strong and (m.power or 0) > 0 and not isStatus(A, m) and not core:ask("noWeather", A) then
+      local mt = A:moveType(m)
+      if strong.kind == "PRIMORDIALSEA" and mt == "FIRE" then
+        return A:text("The Fire-type attack fizzled out in the heavy rain!")
+      elseif strong.kind == "DESOLATELAND" and mt == "WATER" then
+        return A:text("The Water-type attack evaporated in the harsh sunlight!")
+      end
+    end
     -- Protean / Libero: the user becomes the move's type, once each time it comes in
     local uid = ab(A, u)
     if (uid == "PROTEAN" or uid == "LIBERO") and not v.protean then
@@ -298,6 +387,31 @@ return function(core, opts)
     local m = A:moveDef(moveId) or { id = moveId }
     local hitT = t and t ~= u and s[t] and A:hp(t) < s[t].hp
     local contact = hitT and flag("contact", m) and not core:ask("noContact", A, u)
+    local uid0, tid0 = ab(A, u), t and ab(A, t)
+    if hitT and pierced(A, u, t) then
+      say(A, "%s couldn't fully protect itself and got hurt!", A:name(t))
+    end
+    A:vol(u).pierced = nil
+    local strong = f.strong
+    if hitT and strong and strong.kind == "DELTASTREAM" and A:hasType(t, "FLYING") then
+      local mt = A:moveType(m)
+      if mt == "ELECTRIC" or mt == "ICE" or mt == "ROCK" then
+        say(A, "The mysterious strong winds weakened the attack!")
+      end
+    end
+    -- Parental Bond: a move that hits once hits again, for a quarter (the damage the first did)
+    local key = letters(m.id)
+    if uid0 == "PARENTALBOND" and hitT and A:hp(t) > 0 and A:hp(u) > 0 and (m.power or 0) > 0
+        and not MULTI[key] and not NO_BOND[key] then
+      local dealt = s[t].hp - A:hp(t)
+      A:damage(t, math.max(1, math.floor(dealt / 4)))
+      say(A, "Hit 2 times!")
+    end
+    -- Spicy Spray: a damaging hit burns the one that dealt it
+    if tid0 == "SPICYSPRAY" and hitT and A:hp(u) > 0 and not A:status(u) then
+      say(A, "%s's %s!", A:name(t), nameOf(tid0))
+      A:ailment(u, "BURN", { from = t })
+    end
     -- stage changes, both sides
     for _, b in ipairs({ u, t }) do
       local before = b and s[b]
@@ -393,7 +507,7 @@ return function(core, opts)
       if now <= 0 and before > 0 then
         local uid = ab(A, u)
         if A:hp(u) > 0 then
-          if uid == "BEASTBOOST" then say(A, "%s's %s!", A:name(u), nameOf(uid)); A:stages(u, { [bestStat(A, u)] = 1 })
+          if uid == "BEASTBOOST" or uid == "EELEVATE" then say(A, "%s's %s!", A:name(u), nameOf(uid)); A:stages(u, { [bestStat(A, u)] = 1 })
           elseif NEIGH[uid] then say(A, "%s's %s!", A:name(u), nameOf(uid)); A:stages(u, { [NEIGH[uid]] = 1 })
           elseif uid == "MOXIE" then say(A, "%s's %s!", A:name(u), nameOf(uid)); A:stages(u, { attack = 1 })
           elseif uid == "BATTLEBOND" and not A:vol(u).bonded and A:replacement(t) then
@@ -543,7 +657,7 @@ return function(core, opts)
   end)
 
   -- ------------------------------------------------------------------ damage
-  local ATE = { REFRIGERATE = "ICE", PIXILATE = "FAIRY", AERILATE = "FLYING", GALVANIZE = "ELECTRIC" }
+  local ATE = { REFRIGERATE = "ICE", PIXILATE = "FAIRY", AERILATE = "FLYING", GALVANIZE = "ELECTRIC", DRAGONIZE = "DRAGON" }
   local PLATE_TYPE = { FLAME_PLATE = "FIRE", SPLASH_PLATE = "WATER", ZAP_PLATE = "ELECTRIC", MEADOW_PLATE = "GRASS",
     ICICLE_PLATE = "ICE", FIST_PLATE = "FIGHTING", TOXIC_PLATE = "POISON", EARTH_PLATE = "GROUND", SKY_PLATE = "FLYING",
     MIND_PLATE = "PSYCHIC", INSECT_PLATE = "BUG", STONE_PLATE = "ROCK", SPOOKY_PLATE = "GHOST", DRACO_PLATE = "DRAGON",
@@ -586,6 +700,23 @@ return function(core, opts)
     if tid == "PUNKROCK" and flag("sound", m) then k = k * 0.5 end
     if uid == "SNIPER" and info and (info.crit or info.critical) then k = k * 1.5 end
     if (uid == "NORMALIZE" or (ATE[uid] and mt == "NORMAL")) and (m.power or 0) > 0 then k = k * 1.2 end
+    if uid == "FIREMANE" and mt == "FIRE" then k = k * 1.5 end
+    if tid == "AURAGUARD" and u ~= t and flag("contact", m) then k = k * 0.5 end
+    if pierced(A, u, t) then k = k * 0.25 end
+    -- Mega Sol: its moves as in harsh sunlight, whatever the weather (rain's own factor undone)
+    if uid == "MEGASOL" and not core:ask("noWeather", A) then
+      local w = A:weather()
+      if w ~= "sun" then
+        if mt == "FIRE" then k = k * 1.5 * (w == "rain" and 2 or 1)
+        elseif mt == "WATER" then k = k * 0.5 / (w == "rain" and 1.5 or 1) end
+      end
+    end
+    -- the strong winds: what would hit a Flying type hard does not
+    local strong = A:field().strong
+    if strong and strong.kind == "DELTASTREAM" and t and A:hasType(t, "FLYING") and not core:ask("noWeather", A)
+        and (mt == "ELECTRIC" or mt == "ICE" or mt == "ROCK") then
+      k = k * 0.5
+    end
     local ub, tb = boosted(A, u), boosted(A, t)
     if ub and ((ub == "attack" and cat == "physical") or (ub == "spAtk" and cat == "special")) then k = k * 1.3 end
     if tb and ((tb == "defense" and cat == "physical") or (tb == "spDef" and cat == "special")) then k = k / 1.3 end
@@ -617,6 +748,7 @@ return function(core, opts)
   core:on("immune", function(A, u, t, m)
     if u == t then return nil end
     local tid = ab(A, t)
+    if tid == "EELEVATE" and A:moveType(m) == "GROUND" and (m.power or 0) > 0 then return true end
     if (tid == "BULLETPROOF" and flag("bullet", m)) or (tid == "SOUNDPROOF" and flag("sound", m))
         or (tid == "OVERCOAT" and flag("powder", m)) then
       return true
@@ -671,7 +803,20 @@ return function(core, opts)
   end)
   core:on("ignoreStages", function(A, holder) if ab(A, holder) == "UNAWARE" then return true end end)
   core:on("infiltrates", function(A, u) if ab(A, u) == "INFILTRATOR" then return true end end)
-  core:on("bypassProtect", function(A, u, t, m) if ab(A, u) == "UNSEENFIST" and flag("contact", m) then return true end end)
+  core:on("bypassProtect", function(A, u, t, m)
+    local id = ab(A, u)
+    if id == "UNSEENFIST" and flag("contact", m) then return true end
+    -- Piercing Drill: through, for a quarter of the damage
+    if id == "PIERCINGDRILL" and flag("contact", m) and (m.power or 0) > 0 then
+      local v = A:vol(u)
+      v.pierced, v.piercedTurn = t, A:turn()
+      return true
+    end
+  end)
+  -- Mega Sol: Solar Beam and Solar Blade need no charge
+  core:on("skipCharge", function(A, u, m)
+    if ab(A, u) == "MEGASOL" and m and (letters(m.id) == "SOLARBEAM" or letters(m.id) == "SOLARBLADE") then return true end
+  end)
   core:on("noForceSwitch", function(A, t)
     local id = ab(A, t)
     if id == "SUCTIONCUPS" or id == "GUARDDOG" then
@@ -880,6 +1025,26 @@ return function(core, opts)
       say(A, ENTRY_LINE[id], who)
     end
     if UNNERVING[id] and o then A:vol(o).unnerved = true end
+    if STRONG[id] then startStrong(A, b, id) end
+    if id == "EMBODYASPECT" then
+      local stat = ASPECT[formIdOf(A, b) or ""]
+      if stat then
+        say(A, "The mask worn by %s shone brilliantly!", A:name(b))
+        A:stages(b, { [stat] = 1 })
+      end
+    end
+    -- Terapagos's Stellar Form: the weather and any terrain gone, once a battle
+    if id == "TERAFORMZERO" then
+      f.teraform = f.teraform or setmetatable({}, { __mode = "k" })
+      local mon = A:mon(b)
+      if not f.teraform[mon] then
+        f.teraform[mon] = true
+        local any = A:weather() ~= nil or f.terrain ~= nil or f.strong ~= nil
+        if A:weather() or f.strong then A:clearWeather() end
+        f.terrain, f.strong = nil, nil
+        if any then say(A, "%s's %s cleared the field!", A:name(b), nameOf(id)) end
+      end
+    end
     if not (o and A:hp(o) > 0) then retype(A, b) return end
     local oid = ab(A, o)
     if id == "TRACE" and oid and not NO_COPY[oid] then
@@ -947,8 +1112,12 @@ return function(core, opts)
   core:on("switchedIn", function(A, ev)
     local v = ev.battler and A:vol(ev.battler)
     if v then v.moreEntered = true end
+    strongCheck(A, ev.previous)
     cameIn(A, ev)
   end)
+  -- (abilities.lua core.reenter: its ability changed as it stood there)
+  core.moreEntered = function(A, b) cameIn(A, { battler = b }) end
+  core:on("endTurn", function(A) strongCheck(A) end)
   -- The two Pokemon a battle starts with come in too: its event, else the first turn's (a battle
   -- that began without one), once each. Without this a form taken on entering (a school, a
   -- Crowned Zacian) and an entry line only came at the end of the first turn.

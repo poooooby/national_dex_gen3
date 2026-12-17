@@ -153,6 +153,62 @@ do
   w.flush()
   T.eq(speciesNow(w), "GROUDON_PRIMAL", "Primal Groudon")
   T.eq(Bt.markOf(w.battle, w.battler("player")), "primal", "marked Primal")
+  local core, A = sim.mech.core, w.adapter()
+  T.eq(core.abilityOf(A, w.battler("player")), "DESOLATELAND", "Primal Groudon has Desolate Land")
+  T.eq(A:weather(), "sun", "the extremely harsh sunlight comes with it")
+  T.check(A:field().strong ~= nil, "a strong weather")
+end
+
+-- a Mega's own ability as it changes: Mega Charizard Y's Drought
+do
+  local w = sim.fresh({ mine = "CHARIZARD", foe = "RATTATA", level = 50 })
+  hold(w, "CHARIZARDITE_Y")
+  local list = setMoves(w, { "EMBER", "SCRATCH" })
+  Bt.gim(w.battle).pending = "mega"
+  turn(w, list, 1)
+  T.eq(speciesNow(w), "CHARIZARD_MEGA_Y", "Mega Charizard Y")
+  local core, A = sim.mech.core, w.adapter()
+  T.eq(core.abilityOf(A, w.battler("player")), "DROUGHT", "with Drought")
+  T.eq(A:weather(), "sun", "the sunlight turns harsh as it Mega Evolves")
+end
+
+-- an Ability Patch (Solar Power) does not follow it into its Mega: Mega Charizard X has Tough Claws
+do
+  local w = sim.fresh({ mine = "CHARIZARD", foe = "RATTATA", level = 50 })
+  hold(w, "CHARIZARDITE_X")
+  local mon = w.mon("player")
+  mon.extra = mon.extra or {}
+  mon.extra.national_dex_gen3 = mon.extra.national_dex_gen3 or {}
+  mon.extra.national_dex_gen3.hiddenAbility = true
+  local core, A = sim.mech.core, w.adapter()
+  T.eq(core.abilityOf(A, w.battler("player")), "SOLARPOWER", "a patched Charizard has Solar Power")
+  local list = setMoves(w, { "EMBER", "SCRATCH" })
+  Bt.gim(w.battle).pending = "mega"
+  turn(w, list, 1)
+  T.eq(core.abilityOf(A, w.battler("player")), "TOUGHCLAWS", "... and its Mega X has Tough Claws")
+end
+
+-- exports.gimmicks: the same calls as on Gen 3
+do
+  local X = api and api.gimmicks
+  T.check(type(X) == "table" and X.version == 1, "exports.gimmicks is published")
+  if X then
+    local w = sim.fresh({ mine = "CHARIZARD", foe = "RATTATA", level = 50 })
+    local m = w.mon("player")
+    hold(w, "CHARIZARDITE_Y")
+    T.eq(X.megaFormOf(m), "CHARIZARD_MEGA_Y", "megaFormOf: Charizard holding Charizardite Y")
+    hold(w, "FIRIUM_Z")
+    T.eq(X.megaFormOf(m), nil, "megaFormOf: a Z-Crystal held, no Mega")
+    local z = X.zMoveFor(m, "EMBER")
+    T.eq(z and z.id, "INFERNO_OVERDRIVE", "zMoveFor: Ember with Firium Z")
+    T.check(z and z.moveId ~= nil, "zMoveFor: its move here (" .. tostring(z and z.moveId) .. ")")
+    local own = X.teraType(m)
+    T.check(own == "FIRE" or own == "FLYING", "teraType: one of its own types (" .. tostring(own) .. ")")
+    T.check(X.setTeraType(m, "WATER") == true and X.teraType(m) == "WATER", "setTeraType: WATER kept")
+    local ok, why = X.setTeraType(m, "SOUND")
+    T.check(ok == false and why == "type", "setTeraType: not a type")
+    T.eq(#X.items(), #(G.data.items or {}), "items(): every gimmick item")
+  end
 end
 
 sim.release()

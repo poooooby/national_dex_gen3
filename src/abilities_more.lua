@@ -82,7 +82,27 @@ local FIXED = set{ "MULTITYPE", "STANCE_CHANGE", "SCHOOLING", "SHIELDS_DOWN", "D
 -- never taken over from a fainted partner (Receiver, Power of Alchemy)
 local NO_RECEIVE = set{ "RECEIVER", "POWER_OF_ALCHEMY", "FLOWER_GIFT", "ZEN_MODE", "BATTLE_BOND" }
 -- the -ate abilities: Normal moves of another type, 1.2x
-local ATE = { REFRIGERATE = "ICE", GALVANIZE = "ELECTRIC", PIXILATE = "FAIRY", AERILATE = "FLYING" }
+local ATE = { REFRIGERATE = "ICE", GALVANIZE = "ELECTRIC", PIXILATE = "FAIRY", AERILATE = "FLYING",
+  DRAGONIZE = "DRAGON" }
+
+-- the strong weathers (Primal Groudon / Kyogre, Mega Rayquaza): the weather they bring, lasting
+-- while one of them is out (st.__ndxAbStrong = { kind = ability, weather }); the words for each
+local STRONG = {
+  PRIMORDIAL_SEA = { weather = "RAIN", start = "A heavy rain began to fall!", anim = "RAIN_CONTINUES",
+    stays = "There is no relief from this heavy rain!", ends = "The heavy rain has lifted!" },
+  DESOLATE_LAND = { weather = "SUN", start = "The sunlight turned extremely harsh!", anim = "SUN_CONTINUES",
+    stays = "The extremely harsh sunlight was not lessened at all!", ends = "The harsh sunlight faded!" },
+  DELTA_STREAM = { weather = "STRONG_WINDS", start = "Mysterious strong winds are protecting FLYING-type POKeMON!",
+    stays = "The mysterious strong winds blow on regardless!", ends = "The mysterious strong winds have dissipated!" },
+}
+-- the weather moves a strong weather stops (the cart's effect ids)
+local WEATHER_MOVES = { EXP_WEATHER_SUNNY = true, EXP_WEATHER_RAINY = true, EXP_WEATHER_SANDSTORM = true,
+  EXP_WEATHER_HAIL = true }
+-- Parental Bond: never a second hit for these (multi-hit, charging, fixed damage, self-KO...)
+local NO_BOND = { "MULTI_HIT", "DOUBLE_HIT", "TWINEEDLE", "TRIPLE_KICK", "EXPLOSION", "RAZOR_WIND", "SOLAR_BEAM",
+  "SKY_ATTACK", "SKULL_BASH", "SEMI_INVULNERABLE", "FUTURE_SIGHT", "ROLLOUT", "FURY_CUTTER", "BIDE", "UPROAR",
+  "RAMPAGE", "DRAGON_RAGE", "SONICBOOM", "LEVEL_DAMAGE", "SUPER_FANG", "PSYWAVE", "ENDEAVOR", "COUNTER",
+  "MIRROR_COAT", "OHKO", "SPIT_UP", "BEAT_UP", "FOCUS_PUNCH", "SNORE", "PURSUIT"}
 local DONDOZO = 977 + 64                       -- Commander's partner, by its slot (dex + 64)
 local MOLD = set{ "MOLD_BREAKER", "TURBOBLAZE", "TERAVOLT", "MYCELIUM_MIGHT" }
 local MOLD_MOVES = set{ "SUNSTEELSTRIKE", "MOONGEISTBEAM", "PHOTONGEYSER", "MENACINGMOONRAZEMAELSTROM" }
@@ -454,6 +474,7 @@ function More.hooks(mod)
       end
     end)
     pcall(More.partnerFainted, C, ad, ev.battler)
+    pcall(More.strongCheck, C, ad, ev.battler)
   end)
 
   -- Ball Fetch: the first Poke Ball that fails, picked up by a Pokemon holding nothing
@@ -493,6 +514,71 @@ function More.partnerFainted(C, ad, fainted)
   C.say(ad, "%s's %s took on %s!", C.who(ad, p), C.nameOf(k), C.nameOf(gone))
 end
 
+-- ------------------------------------------------------------------ the strong weathers
+-- Cloud Nine / Air Lock out: no weather counts
+function More.weatherQuiet(C, ad)
+  for _, x in ipairs(ad:activeBattlers() or {}) do
+    local k = C.ab(ad, x)
+    if (k == "CLOUD_NINE" or k == "AIR_LOCK") and ad:hp(x) > 0 then return true end
+  end
+  return false
+end
+
+-- Parental Bond's second hit: not for a move that hits more than once already, charges, does
+-- fixed damage or knocks its user out, nor one that hits two Pokemon in a double battle
+function More.bondable(C, M)
+  local eff = tonumber(M.effect) or 0
+  local E = C.EffectIds
+  if E then
+    for _, n in ipairs(NO_BOND) do
+      if E[n] ~= nil and E[n] == eff then return false end
+    end
+  end
+  local st = M.adapter and M.adapter._st
+  local tg = tonumber(M.move and M.move.target) or 0
+  if st and st.double and (tg == 8 or tg == 32) then return false end
+  return true
+end
+
+-- one of the three comes in: its weather, until it leaves
+function More.startStrong(C, ad, b, k)
+  local s = STRONG[k]
+  local st = ad._st
+  if not (s and st) then return false end
+  local cur = st.__ndxAbStrong
+  if cur and cur.kind == k and st.weather == s.weather then return false end
+  st.__ndxAbStrong = { kind = k, weather = s.weather }
+  st.weather, st.weatherTurns = s.weather, 0
+  C.say(ad, s.start)
+  if s.anim then pcall(ad.playAnim, ad, "general", s.anim, nil, nil) end
+  return true
+end
+
+-- after anything that may have changed the weather (an entry ability, Orichalcum Pulse): a strong
+-- weather's holder still out keeps it; none out any more, it ends
+function More.strongCheck(C, ad, leaving)
+  local st = ad and ad._st
+  local cur = st and st.__ndxAbStrong
+  if not cur then return false end
+  local s = STRONG[cur.kind]
+  local holder = false
+  for _, x in ipairs(ad:activeBattlers() or {}) do
+    if x ~= leaving and ad:hp(x) > 0 and C.ab(ad, x) == cur.kind then holder = true break end
+  end
+  if not holder then
+    st.__ndxAbStrong = nil
+    if st.weather == cur.weather then st.weather, st.weatherTurns = nil, 0 end
+    C.say(ad, s.ends)
+    return true
+  end
+  if st.weather ~= cur.weather then
+    st.weather, st.weatherTurns = cur.weather, 0
+    C.say(ad, s.stays)
+    return true
+  end
+  return false
+end
+
 -- ------------------------------------------------------------------ the damage hook
 -- c: the battle.damage call (user, target, move view, moveNum); info: the engine's result
 function More.damage(C, ad, c, dmg, info)
@@ -524,6 +610,15 @@ function More.damage(C, ad, c, dmg, info)
   if ua == "STEELWORKER" and mt == ID.STEEL then m = m * 1.5 end
   if ua == "TRANSISTOR" and mt == ID.ELECTRIC then m = m * 1.3 end
   if ua == "DRAGONS_MAW" and mt == ID.DRAGON then m = m * 1.5 end
+  if ua == "FIRE_MANE" and mt == ID.FIRE then m = m * 1.5 end
+  if ua == "NEUROFORCE" and (tonumber(info.effectiveness) or 1) > 1 then m = m * 1.25 end
+  -- Parental Bond's second hit: a quarter (u.__ndxAbBond counts this move's hits)
+  if u.__ndxAbBond then
+    u.__ndxAbBond = u.__ndxAbBond + 1
+    if u.__ndxAbBond >= 2 then m = m * 0.25 end
+  end
+  -- Piercing Drill: through Protect, for a quarter
+  if u.__ndxAbPierce == t then m = m * 0.25 end
   if ua == "WATER_BUBBLE" and mt == ID.WATER then m = m * 2 end
   if ATE[ua or ""] and u.__ndxAbRefrigerated then m = m * 1.2 end
   if ua == "ROCKY_PAYLOAD" and mt == ID.ROCK then m = m * 1.5 end
@@ -571,6 +666,16 @@ function More.damage(C, ad, c, dmg, info)
   -- the target's
   if t ~= u then
     if ta == "FUR_COAT" and phys then m = m * 0.5 end
+    if ta == "AURA_GUARD" and (contact(c.move) or C.flag("contact", c.move, num)) then m = m * 0.5 end
+    -- Delta Stream's strong winds: what would hit a Flying type super effectively for being
+    -- Flying (Electric, Ice, Rock) hits it normally
+    local strong = ad._st and ad._st.__ndxAbStrong
+    if strong and strong.kind == "DELTA_STREAM" and (tonumber(info.effectiveness) or 1) > 1
+        and (mt == ID.ELECTRIC or mt == ID.ICE or mt == ID.ROCK) and ad:hasType(t, ID.FLYING)
+        and not More.weatherQuiet(C, ad) then
+      m = m * 0.5
+      t.__ndxAbWinds = num or true
+    end
     if ta == "PUNK_ROCK" and C.flag("sound", c.move, num) then m = m * 0.5 end
     if ta == "WATER_BUBBLE" and mt == ID.FIRE then m = m * 0.5 end
     if ta == "PURIFYING_SALT" and mt == ID.GHOST then m = m * 0.5 end
@@ -618,6 +723,23 @@ function More.install(opts)
   More._ctx = C
   local ID = C.ID
   local ab, who, say, stat = C.ab, C.who, C.say, C.stat
+
+  -- ---------------------------------------------------------------- Mega Sol
+  -- its own move resolves as in harsh sunlight (Solar Beam's charge, Synthesis, Weather Ball,
+  -- the Fire / Water power): the weather reads SUN while it moves (st.__ndxAbSol, set by the
+  -- Engine.resolveMove wrap), unless Cloud Nine or Air Lock is out
+  local okR, Rules = pcall(require, "src.core.game3.battle.rules")
+  if okR and type(Rules) == "table" and type(Rules.weather) == "table"
+      and type(Rules.weather.effective) == "function" and not Rules.weather.__ndxAbSol then
+    Rules.weather.__ndxAbSol = true
+    local effective = Rules.weather.effective
+    Rules.weather.effective = function(st, adapter, ...)
+      local w = effective(st, adapter, ...)
+      local by = type(st) == "table" and rawget(st, "__ndxAbSol")
+      if by and w ~= "SUN" and hub.C and not (adapter and More.weatherQuiet(hub.C, adapter)) then return "SUN" end
+      return w
+    end
+  end
 
   -- ---------------------------------------------------------------- the adapter
   if not Adapter.__ndxAbMore then
@@ -781,7 +903,10 @@ function More.install(opts)
       end)
       local prevBounce, prevMover = hub.bounceBy, hub.mover
       hub.bounceBy, hub.mover = bouncer or prevBounce, who
+      local prevSol = st.__ndxAbSol
+      if k == "MEGA_SOL" then st.__ndxAbSol = who end
       local r = { pcall(resolve, user, target, moveId, slot, ad, st, out, o, ...) }
+      st.__ndxAbSol = prevSol
       st.__ndxAbMold = prev
       hub.mover = prevMover
       if bouncer then
@@ -1011,7 +1136,14 @@ function More.install(opts)
       local X = hub.C
       if X and self.user and self.target and self.target ~= self.user and X.ab(self.adapter, self.user) == "UNSEEN_FIST"
           and contact(self.move) then return false end
-      return isProtected(self, ...)
+      local r = isProtected(self, ...)
+      -- Piercing Drill: its contact moves get through for a quarter (the damage hook, afterHit's line)
+      if r and X and self.user and self.target and self.target ~= self.user and contact(self.move)
+          and X.ab(self.adapter, self.user) == "PIERCING_DRILL" then
+        self.user.__ndxAbPierce = self.target
+        return false
+      end
+      return r
     end
     Ctx.accuracyCheck = function(self, mode, printFail, ...)
       local X = hub.C
@@ -1050,6 +1182,31 @@ function More.install(opts)
       if not (okB and blocked) then
         okB, blocked = pcall(telepathy, ad, user, target, M.move)
       end
+      -- heavy rain puts out Fire moves, extremely harsh sunlight dries up Water moves
+      if not (okB and blocked) then
+        okB, blocked = pcall(function()
+          local strong = ad._st and ad._st.__ndxAbStrong
+          if not strong or (tonumber(M.move and M.move.power) or 0) <= 0 or More.weatherQuiet(X, ad) then return false end
+          local mt = tonumber(M.moveType or (M.move and M.move.type)) or 0
+          if strong.kind == "PRIMORDIAL_SEA" and mt == ID.FIRE then
+            if M.attackString then M:attackString() end
+            say(ad, "The FIRE-type attack fizzled out in the heavy rain!")
+            if M.ppReduce then M:ppReduce() end
+            return true
+          elseif strong.kind == "DESOLATE_LAND" and mt == ID.WATER then
+            if M.attackString then M:attackString() end
+            say(ad, "The WATER-type attack evaporated in the extremely harsh sunlight!")
+            if M.ppReduce then M:ppReduce() end
+            return true
+          end
+          return false
+        end)
+        if okB and blocked then
+          M.failed, M.noEffect = true, true
+          if M.anim then M.anim.missed = true end
+          return
+        end
+      end
       if okB and blocked then
         if M.attackString then M:attackString() end
         if M.ppReduce then M:ppReduce() end
@@ -1061,7 +1218,23 @@ function More.install(opts)
       pcall(protean, ad, user, M.move, M.moveType)
       local st = ad._st
       local restore = {}
+      user.__ndxAbPierce = nil
       pcall(function()
+        -- Parental Bond: a damaging move that hits once, at one Pokemon, hits twice (the second
+        -- a quarter: the damage hook counts them)
+        if ua == "PARENTAL_BOND" and type(M.move) == "table" and (tonumber(M.move.power) or 0) > 0
+            and M.move.hits == nil and target and target ~= user and More.bondable(X, M) then
+          local mv = M.move
+          local copy = {}
+          for k, v in pairs(mv) do copy[k] = v end
+          copy.hits = 2
+          M.move = copy
+          user.__ndxAbBond = 0
+          restore[#restore + 1] = function()
+            if M.move == copy then M.move = mv end
+            user.__ndxAbBond = nil
+          end
+        end
         -- this move's Sheer Force, kept to its next move: Life Orb asks after the move ends
         user.__ndxAbSheerUsed = nil
         if ua == "SHEER_FORCE" and sheerMove(M) then
@@ -1230,6 +1403,14 @@ function More.install(opts)
       local num = tonumber(M and M.mnum) or tonumber(moveId)
       local mv = type(move) == "table" and move or X.moveRec(num)
       local key = X.moveKey(mv, num)
+      local strong = ad._st and ad._st.__ndxAbStrong
+      if strong and WEATHER_MOVES[id] then
+        if M and M.attackString then M:attackString() end
+        if M and M.ppReduce then M:ppReduce() end
+        say(ad, STRONG[strong.kind].stays)
+        if M then M.failed = true end
+        return true
+      end
       if type(target) == "table" and target ~= user and target.side ~= user.side and aimed(mv) then
         local ta = X.ab(ad, target)
         local blocked
@@ -1461,8 +1642,13 @@ function More.install(opts)
       end
       local r = switchIn(ad, b, ...)
       local X = hub.C
-      if r or not X or not b or ad:isFainted(b) then return r end
+      if not X or not b or ad:isFainted(b) then return r end
+      if r then
+        pcall(More.strongCheck, X, ad)
+        return r
+      end
       local ok, acted = pcall(More.onEntry, X, ad, b)
+      pcall(More.strongCheck, X, ad)
       if ok then return acted or r end
       return r
     end
@@ -1539,13 +1725,16 @@ function More.install(opts)
         local kind
         if k == "WELL_BAKED_BODY" and mt == ID.FIRE then kind = "def"
         elseif k == "EARTH_EATER" and mt == ID.GROUND then kind = "heal"
+        elseif k == "EELEVATE" and mt == ID.GROUND and not target.__ndxGrounded then kind = "float"
         elseif k == "WIND_RIDER" and X.flag("wind", M.move, M.mnum) then kind = "atk"
         end
         if not kind then return false end
         if M.attackString then M:attackString() end
         M.absorbed, M.noEffect = true, true
         if M.anim then M.anim.missed = true end
-        if kind == "heal" then
+        if kind == "float" then
+          say(ad, "It doesn't affect %s...", who(ad, target))
+        elseif kind == "heal" then
           if ad:hp(target) < ad:maxHp(target) then
             ad:heal(target, math.max(1, math.floor(ad:maxHp(target) / 4)))
             say(ad, "%s restored HP using its %s!", who(ad, target), X.nameOf(k))
@@ -1625,6 +1814,7 @@ function More.install(opts)
     Ab.switchOut = function(ad, b, ...)
       local r = switchOut(ad, b, ...)
       local X = hub.C
+      if X and b then pcall(More.strongCheck, X, ad, b) end
       if X and b and b.mon then
         pcall(function()
           if ab(ad, b) == "ZERO_TO_HERO" and ad:hp(b) > 0 then
@@ -1877,6 +2067,25 @@ function More.onEntry(C, ad, b)
       local ok = pcall(Special.transform, { adapter = ad, user = b, target = foe })
       return ok
     end
+  end
+  if STRONG[k] then return More.startStrong(C, ad, b, k) end
+  -- Ogerpon Terastallized: its mask's stat (data/gimmicks.lua tera.aspect by form)
+  if k == "EMBODY_ASPECT" then
+    local h = C.Ab and rawget(C.Ab, "__ndxMoreHub")
+    local s = h and h.aspect and h.aspect(b)
+    if s then
+      say(ad, "The mask worn by %s shone brilliantly!", who(ad, b))
+      return stat(ad, b, s, 1, { user = true }) == "worked"
+    end
+  end
+  -- Terapagos's Stellar Form: the weather and any terrain gone, once
+  if k == "TERAFORM_ZERO" and once("teraform") then
+    local f = st.__ndxField
+    local any = st.weather ~= nil or (f and (f.terrainTurns or 0) > 0)
+    st.weather, st.weatherTurns, st.__ndxAbStrong = nil, 0, nil
+    if f then f.terrain, f.terrainTurns = nil, 0 end
+    if any then say(ad, "%s's TERAFORM ZERO cleared the field!", who(ad, b)) end
+    return any
   end
   if k == "TERA_SHIFT" and not b.__ndxAbTeraShell then
     -- Terapagos' Terastal Form (slot TERAPAGOS_TERASTAL: picture, stats, HP, Tera Shell) for the
@@ -2133,7 +2342,20 @@ function More.afterHit(C, M)
   local crossed = tUp and hp0 > half and ad:hp(target) <= half
   local did = false
   local ID = C.ID
+  if user.__ndxAbPierce == target then
+    user.__ndxAbPierce = nil
+    say(ad, "%s couldn't fully protect itself and got hurt!", who(ad, target))
+  end
+  if target.__ndxAbWinds and (target.__ndxAbWinds == true or target.__ndxAbWinds == num) then
+    target.__ndxAbWinds = nil
+    say(ad, "The mysterious strong winds weakened the attack!")
+  end
   -- the target's
+  if ta == "SPICY_SPRAY" and uUp and not ad:status(user) and ad:canApplyStatus(user, "BRN", target, {}) then
+    ad:applyStatus(user, "BRN", target, { force = true })
+    say(ad, "%s was burned by %s's SPICY SPRAY!", who(ad, user), who(ad, target))
+    did = true
+  end
   if target.__ndxAbIllusion then
     -- a damaging hit breaks the illusion
     More.illusionOff(target)

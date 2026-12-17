@@ -36,7 +36,7 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 
 ### Core Mechanics
 
-- 🆕 **Every Pokémon, #1–1025**, plus [199 alternate forms](docs/Form-Guide.md)
+- 🆕 **Every Pokémon, #1–1025**, plus [304 alternate forms](docs/Form-Guide.md), Megas included
 - 🌱 **[The Generation X starters](docs/pokemon/gen10.md)**: Browt, Pombon and Gecqua, with evolutions of
   WoobleDex's own: Brumpeak and Bushawk (Grass / Ground), Bonshin and Baronguard (Fire / Fairy),
   Tailash and Shengong (Water / Psychic). They evolve at 16 and 36
@@ -83,6 +83,33 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 - ⚖️ **Modern Rules**: battle by today's rules (critical hits, burn, paralysis, sleep, confusion,
   powders, trapping, weather), on every game
 - 📐 **Move Updates**: the original moves with today's power, accuracy and PP (Tackle 40, Surf 90)
+
+### Mega Evolution, Z-Moves and Terastallizing
+
+Power-ups from later games, for your Pokémon, on every game. Each can be used once a battle.
+
+- 💎 **Mega Evolution**: all 97 Megas, from X and Y, Omega Ruby and Alpha Sapphire, Legends: Z-A
+  and Mega Dimension. Give a Pokémon its Mega Stone, carry the Mega Ring and press R in the move
+  menu (START on Red to Crystal). It changes before anyone moves, and its new Speed counts that turn.
+  Rayquaza needs no stone, only Dragon Ascent, which it learns at level 1 with Modern Moves
+- 🌋 **Primal Reversion**: Groudon holding the Red Orb and Kyogre holding the Blue Orb return to
+  their Primal forms as they come in, bringing heavy rain or extremely harsh sunlight that no other
+  weather can replace. Mega Rayquaza calls up strong winds that shield Flying types
+- ⚡ **Z-Moves**: give a Pokémon a Z-Crystal, carry the Z-Ring and turn one of its moves into a Z-Move.
+  Damaging ones hit hard and even break through Protect; status moves gain a Z-Power bonus first.
+  Signature Z-Moves like Catastropika for the right Pokémon, and Necrozma's Ultra Burst with
+  Ultranecrozium Z
+- 🔷 **Terastallizing**: carry the Tera Orb and your Pokémon becomes its Tera Type for the battle,
+  with today's bonus for moves of that type. Every Pokémon has a Tera Type, shown on its Summary;
+  50 Tera Shards of a type change it. Ogerpon and Terapagos take their Terastal
+  forms, and Tera Blast takes on the Tera Type
+- 🎬 **Scenes from the Deluxe Battle Kit**: your trainer, the Pokémon and the stone or crystal on a
+  stage of their own, or the animations played right on the battlefield if you prefer (the
+  **Power-Up Look** option)
+- 🎖️ **The Mega Ring, Z-Ring and Tera Orb** come with your 2nd, 4th and 6th Gym Badges
+- 🏪 **POWER EXPRESS**, a vending machine for Mega Stones, the orbs, Z-Crystals and Tera Shards:
+  the Lilycove Dept. Store 4F, the Celadon Dept. Store rooftop and the Goldenrod Dept. Store 6F.
+  More of them unlock as you earn badges, the legendaries' last
 
 ### Quality of Life
 
@@ -165,6 +192,10 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 | **Modern Rules** | On / Off | On in Red, Blue and Yellow; Off elsewhere | Today's battle rules: critical hits, burn, paralysis, sleep, confusion and more (Red, Blue and Yellow also lose their Gen 1 bugs). Link battles keep the game's rules |
 | **Move Updates** | On / Off | Off | The original moves get today's power, accuracy and PP. Link battles keep the game's numbers |
 | **Move Split** | On / Off | Off | Physical or special by the move itself, as in today's games, instead of by its type |
+| **Mega Evolution** | On / Off | On | Mega Evolution with a Mega Stone and the Mega Ring, and Primal Reversion with the Red Orb or Blue Orb |
+| **Z-Moves** | On / Off | On | Z-Moves with a Z-Crystal and the Z-Ring, and Necrozma's Ultra Burst |
+| **Terastallize** | On / Off | On | Terastallizing with the Tera Orb |
+| **Power-Up Look** | Cut-in / In place | Cut-in | How Mega Evolution, Primal Reversion, Ultra Burst, Z-Moves and Terastallizing look: a scene of their own over the battle (A or B skips it), or an animation on the battlefield |
 
 ## 💾 Installation
 
@@ -175,12 +206,13 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 
 ## 🔗 Works With
 
-- 🎞️ [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3): **the pictures.** Needed, or new Pokémon show blank
+- 🎞️ [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3): **the pictures.** Needed, or new Pokémon show blank. Megas, Primals, Ultra Necrozma and the Terastal forms show their own
 - 🗺️ [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns): **the wild.** Pokémon from every generation in every area
 - 🌿 [Wilds of Hoenn](https://github.com/poooooby/wilds-of-hoenn): Pokémon roaming the overworld
 - 🔍 [WoobleView](https://github.com/poooooby/gen3-hd-sprites): true-to-size battles, with the Stat Hints and Type Hints placed to match
 - 💎 [Facets](https://github.com/ElvieBlooms/facets): type badges and Stat Hints follow its battle boxes
-- 🖥️ [OmniUI](https://github.com/1Jamie/omni_ui) (0.5.2 or later is best): type badges, Stat Hints and Type Hints sit on its battle cards (all four in doubles), each move card shows what it will do to the foe, and its move labels follow Move Split, on every game; on FireRed to Emerald its Summary also gets a **Dynamax** tab and its PC shows the G-MAX mark
+- 🖥️ [OmniUI](https://github.com/1Jamie/omni_ui) (0.5.2 or later is best): type badges, Stat Hints and Type Hints sit on its battle cards (all four in doubles), each move card shows what it will do to the foe, and its move labels follow Move Split, on every game; on FireRed to Emerald its Summary also gets a **Dynamax** tab, its PC shows the G-MAX mark, the Mega / Z-Move / Tera button sits over its battle deck and its move cards show the Z-Moves
+- ⚔️ **Max Raids**: where its Dynamax can be used, its button comes first
 - 🏆 **Recomp Achievements**: shows WoobleDex's achievements
 - 🎁 [Event Distributions](https://github.com/CapnJames95/gen1recomp-event-distributions): event gifts arrive as usual
 
@@ -188,7 +220,8 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 
 - **WoobleDex was once called National Dex Gen 3.** Saves and settings carry over.
 - **On Red to Crystal it replaces the original National Dex mod.** Turn that one off.
-- **WoobleDex adds no wild encounters.** Pair it with WoobleSpawns to meet the new Pokémon and forms in the wild. There are no Megas or Gigantamax forms, and only Terapagos Terastallizes, through its own ability.
+- **WoobleDex adds no wild encounters.** Pair it with WoobleSpawns to meet the new Pokémon and forms in the wild. There are no Gigantamax forms.
+- **Mega Evolution, Z-Moves and Terastallizing are yours alone:** trainers you battle don't use them. Link battles and the Battle Frontier keep the game's rules.
 - **A few evolutions are adapted** where the game can't check a condition ([details](docs/Evolution-Guide.md)).
 - **The Generation X starters are made up beyond what has been shown.** Only Browt, Pombon and Gecqua
   are real so far: their evolutions, stats, moves and Pokédex entries are WoobleDex's own, and they
@@ -209,7 +242,11 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
   and Drake Baku) and the Gen 9 Animation Project (led by KRLW890 and Nut0066, with Toxillian,
   QuahogTheCreator, Lcorp and Shashu-Greninja); sounds from BellBlitzKing's Pokemon Sound Effects
   Pack: Gen 1 to Gen 7 - All Attacks SFX
-- Terapagos's Terastal effect from Lucidious89's [[DBK] Terastallization](https://lucidious89-tutorials.gitbook.io/deluxe-battle-kit-tutorial/deluxe-battle-kit-for-v21.1/add-on-tutorials/terastallization) plugin
+- Mega Evolution, Primal Reversion, Z-Move, Ultra Burst and Terastallizing scenes, pictures, sounds
+  and rules from Lucidious89's [Deluxe Battle Kit](https://lucidious89-tutorials.gitbook.io/deluxe-battle-kit-tutorial/)
+  and its [DBK] Z-Power and [[DBK] Terastallization](https://lucidious89-tutorials.gitbook.io/deluxe-battle-kit-tutorial/deluxe-battle-kit-for-v21.1/add-on-tutorials/terastallization)
+  plugins (Terapagos's Terastal effect too); Mega Stone and orb icons from the Gen 9 Pack for
+  Pokémon Essentials
 - Move and item facts from [Pokémon Showdown](https://github.com/smogon/pokemon-showdown)
 - Cries and item sprites: see [CREDITS.md](CREDITS.md)
 
