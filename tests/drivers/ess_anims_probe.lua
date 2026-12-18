@@ -21,6 +21,13 @@ local function body(game, log)
     end
     return pred() and true or false
   end
+  -- PROBE_WIN=WxH: the window's size (a wide screen shows what WoobleView's Fill Screen carries
+  -- past the 240 x 160 box: screen-wide effects, Surf's wave)
+  local ww, wh = (os.getenv("PROBE_WIN") or ""):match("^(%d+)x(%d+)$")
+  if ww and love.window and love.window.setMode then
+    pcall(love.window.setMode, tonumber(ww), tonumber(wh), { resizable = true })
+    log(("window %sx%s"):format(ww, wh))
+  end
   if not waitFor(function() return game.phase == "boot" and game.boot end, 900) then log("FAIL boot"); return end
   game:_handleBootAction({ action = "new_game", name = "ANIM", gender = 0 })
   U.wait(240)

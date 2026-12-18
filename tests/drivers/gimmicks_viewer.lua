@@ -299,11 +299,11 @@ local function body(game, log)
       api.gimmicks.setTrainerPlanner(function() return c.plan end)
       local foe = trainerFoe(c)
       if not foe then status = "no trainer"; return end
-      ok, err = BattleBridge.start(Runtime._mod, game, foe, { trainerId = c.trainer, fade = false })
+      ok, err = BattleBridge.start(Runtime._mod, game, foe, { trainerId = c.trainer, fade = os.getenv("VIEWER_FADE") == "1" })
     else
       local f = c.foe
       ok, err = BattleBridge.startWild(Runtime._mod, game,
-        { species = species(f.id), level = f.level, moves = { move(f.moves[1]) } }, { fade = false })
+        { species = species(f.id), level = f.level, moves = { move(f.moves[1]) } }, { fade = os.getenv("VIEWER_FADE") == "1" })
     end
     if not ok then status = "Battle did not start: " .. tostring(err); log(title() .. ": " .. status); return end
     waitFor(function() return Battle.isActive() end, 600)
@@ -327,6 +327,7 @@ local function body(game, log)
         if G.selected(st.player) == c.want then break end
         U.tap(game, "r")
         U.wait(10)
+        if os.getenv("VIEWER_SELFTEST") == "1" then log("  after R: " .. tostring(G.selected(st.player)) .. " mode " .. tostring(Ui._mode)) end
       end
       if G.selected(st.player) ~= c.want then
         status = ("Not offered: %s (offer: %s)"):format(c.want, tostring(G.offer(st, st.player)))
@@ -342,7 +343,13 @@ local function body(game, log)
   if os.getenv("VIEWER_SELFTEST") == "1" then
     -- (each once, played for you: the log says what changed, a shot mid-way and after)
     local fails = 0
+    -- (VIEWER_ONLY=1,4: just those; VIEWER_BURST=n: n shots 12 frames apart once it plays)
+    local only = os.getenv("VIEWER_ONLY")
+    local burst = tonumber(os.getenv("VIEWER_BURST") or "") or 0
+    -- (VIEWER_LOOK=inplace / cutin: the Power-Up Look for this run, put back after)
+    if os.getenv("VIEWER_LOOK") then setLook(os.getenv("VIEWER_LOOK")) end
     for n = 1, #cases do
+      if only and not ("," .. only .. ","):find("," .. n .. ",", 1, true) then goto skip end
       ci = n
       if dir then menuShot = function(tag) U.shot(game, ("%s/self_%02d_%s.png"):format(dir, n, tag)) end end
       load()
@@ -351,7 +358,13 @@ local function body(game, log)
       local st0 = Battle._st
       local before = st0 and { you = st0.player.species, foe = st0.enemy.species } or {}
       if ok then ok = auto() end
-      if ok and dir then
+      if ok and dir and burst > 0 then
+        for i = 1, burst do
+          U.wait(12)
+          U.shot(game, ("%s/self_%02d_burst%02d.png"):format(dir, n, i))
+          if Ui.dialogPending and Ui.dialogPending() then U.tap(game, "a") end
+        end
+      elseif ok and dir then
         U.wait(45)
         U.shot(game, ("%s/self_%02d_a.png"):format(dir, n))
       end
@@ -375,6 +388,7 @@ local function body(game, log)
       if not good then fails = fails + 1 end
       log((good and "ok   " or "FAIL ") .. line)
       if dir and Battle.isActive() then U.shot(game, ("%s/self_%02d_b.png"):format(dir, n)) end
+      ::skip::
     end
     stopBattle()
     restoreLook()

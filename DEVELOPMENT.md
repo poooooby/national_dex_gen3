@@ -362,6 +362,66 @@ user and target stand, the screen's size, the scale, and the generation's hooks 
 `playSound` at a level and rate it is given, `dropSounds`). `src/ess_anims.lua` is the Gen 3 glue
 (the VM task, `present`, the wraps) and `src/gen12/ess_anims.lua` the Gen 1/2 one.
 
+#### The Essen V22 Gen9 Animation Pack (`tools/ess22.py`)
+
+A few animations come instead from the [Essen V22 Gen9 Animation Pack](https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack)
+(Pokémon Essentials v22; credited in CREDITS.md / LICENSE / README; the owner: fine with credit,
+2026-12-18): `V22_TAKE` in `tools/build_ess_anims.py`: Fake Out, Memento, `C_TERASTALLIZE`
+(the in-place Terastallizing, `src/gimmicks/gen3.lua` `teraChange`, falling back to the forms'
+`tera` effect when the data has none) and the 115 moves the owner picked from the comparison
+gallery over the Gen 9 Move Animation Project's (2026-12-18). v22 animations are not frames: they are particles with
+keyframed properties (`SetX` / `MoveX = frame, duration, value, easing`), emitters (rates, spawn
+areas, speeds, gravity, helix / polar motion, randomness), foci (user, target, the line, the screen,
+sides), second layers, tiled pictures and colours / tones / invert. Owner (2026-12-18): one player,
+nothing new per frame. So `tools/ess22.py` reads the PBS files and plays each animation offline the
+way v22's `AnimationPlayer` does (followed line by line: Maruno17/pokemon-essentials `44bb2d25`,
+`007_BattleAnimationPlayer.rb`, `022_Animation.rb`; random numbers seeded by the move's name, so a
+build is the same every time), samples it at 20 frames a second and writes each sprite as a cel:
+
+- The layout is fixed: the bottom battler's centre at (128, 224), the top one's at (384, 96)
+  (the v21 cels' FOCUSUSER / FOCUSTARGET), feet 96 below. A cel follows what its particle followed:
+  focus 2 the bottom battler, 1 the top one, 3 the line, 4 the screen; sides and "positions" are the
+  battler with the feet offset.
+- Both versions are baked: `move` with the user at the bottom, `opp` with it at the top (the pack's
+  OppMove, else the Move with its FoeInvert / FoeFlip flags). The bottom battler is always the cels'
+  "user" (-1 / -3), which is the swap `src/ess_anims.lua` already makes for an OppMove.
+- Depth: v22's z against the battlers' (bottom 1100, top 900) gives priority 1 (in front of both),
+  4 (between them; new in `Core.layerOf`) or 0 (behind both).
+- A battler's picture (the User / Target particles, and copies of it) zooms and turns about its feet
+  in v22: the cel carries the picture's centre instead. A picture mirrored about an origin that isn't
+  its middle is moved, since LÖVE mirrors about the origin.
+- `SetInvertColor` is cel field 20, drawn with the subtract shader and the cel's own blend.
+- A screen-sized picture (at least 512 x 288) on a side focus (Surf's water, on the user's side) goes
+  by the screen, focus 4 (`focus_of`): a battler-focused cel follows where Gen 3 draws that battler,
+  a few pixels off Essentials' place scaled down, so the picture missed the battle's edge.
+- Full screen (owner, 2026-12-18: Surf stopped at the 240 x 160 battle under WoobleView's Fill
+  Screen): WoobleView spreads a draw that covers the whole battle over the screen, and draws a move
+  animation's pieces that cross or lie just past the battle's sides uncut (`freeDraw`, `hd.inAnim`:
+  our task draws inside `Anim.drawParticles`). A picture as wide as the screen that doesn't cover the
+  battle's height (Surf's rising water) got neither, so `beside` adds a mirrored copy either side of
+  it (mirrored: each meets it without a seam). On a plain screen they draw past the canvas: nothing
+  shows. Only Surf and Aura Sphere have one today. Particles past the sides (rain, sand) already
+  show; covering backgrounds already fill it. Check with `PROBE_WIN=1280x720` on
+  `tests/drivers/ess_anims_probe.lua` and WoobleView's Fill Screen on (NaviPlay off: its panel takes
+  half the window).
+- Every (picture, frame, origin) used is one cel of one shared sheet, `v22` (`cell = 0`: the rect's
+  ox / oy are from the sprite's origin), shrunk by `SCALE` like the v21 cels and packed after them, so
+  the v21 pages stay as they were. Sounds are `NDX_V22_<folder>_<name>` in the same sounds.ogg.
+- Not baked, and reported by the build: a particle's mask (`MaskGraphic`: Harden, Iron Defense, Night
+  Daze, the stat commons) and the scripts that tone or shake the battle's background (`darkpulse`,
+  `earthquake`, `bulldoze`; the player doesn't draw the background). `protect`, `roost`, `swift`
+  and `toxicspikes` are baked.
+
+Cost: v22 emitters make many cels. With the owner's picks data/ess is 14.3 MB (was 7.5), 1.8 MB
+zipped (was 1.1); Water Gun alone is 358 KB, 145 cels in a frame. A file loads only when its move
+plays. The pack lacks one sound its Snowscape names (`Ice/Snowscape`): that cue is silent.
+To compare: `python tools/build_ess_anims.py --no-sounds --v22-all` (never ship it), run
+`tests/drivers/ess_anims_probe.lua` on both builds (`MOVES=...`, `FOE=1`) and
+`python tools/ess_gallery.py <after> --before <before> --crop 90,210,560,520` (one GIF a move, both
+side by side, a box to tick each). The pack's clone: `../1SpriteReferences/Essen V22 Gen9 Animation Pack`.
+Its Heart Stamp, Pounce, Toxic Thread and Trailblaze are of no use: those moves play as cart moves
+here (`tools/move_map.py`).
+
 #### On Gen 1 / Gen 2 (`src/gen12/ess_anims.lua`)
 
 The same data plays on Red/Blue/Yellow and Gold/Silver/Crystal (owner, 2026-11-19: the same scope as

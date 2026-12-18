@@ -32,6 +32,16 @@ data/battle_anim_scripts.s), which Gen 1/2 cannot play.
 SKIP lists the moves that keep their current animation, with why; BORROW gives a move the pack
 has no animation for another move's. tests/drivers/ess_anims_probe.lua and tools/ess_gallery.py
 make a review page from the real game.
+
+The moves and common animations in V22_TAKE come instead from the Essen V22 Gen9 Animation Pack
+(https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack, Pokémon Essentials v22: Hazy Crazy,
+Maruno, Dawn Bronze, Clara; credited in CREDITS.md), whose particles and emitters tools/ess22.py
+plays offline and bakes into the same cels (one shared sheet, "v22"), so the one player plays both.
+
+    python tools/build_ess_anims.py [--v22 <Essen V22 Gen9 Animation Pack>] [--v22-all]
+
+--v22-all takes every animation the v22 pack has for a name (to compare the two packs; never
+shipped that way).
 """
 from __future__ import annotations
 
@@ -44,6 +54,7 @@ import re
 import shutil
 import subprocess
 import sys
+import zlib
 from datetime import date
 from pathlib import Path
 
@@ -52,9 +63,38 @@ from PIL import Image
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import ess_marshal as M  # noqa: E402
+import ess22  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
 DEFAULT_PACK = ROOT.parent / "1SpriteReferences" / "Gen 9 Move Animation Project"
+DEFAULT_V22 = ROOT.parent / "1SpriteReferences" / "Essen V22 Gen9 Animation Pack"
+V22_SOURCE = "Essen V22 Gen9 Animation Pack (Pokémon Essentials v22)"
+V22_SHEET = "v22"
+# what plays the Essen V22 Gen9 Animation Pack's animation instead (data/ess names: a move's id, a
+# common animation's C_<NAME>): the moves the Gen 9 Move Animation Project has none for, and the
+# Terastallization the battle gimmicks play in place, then the updates the owner picked from the
+# comparison (2026-12-18, tools/ess_gallery.py --before). (Its Heart Stamp, Pounce, Toxic Thread and
+# Trailblaze have no use: WoobleDex plays those moves as cart moves, tools/move_map.py)
+V22_TAKE = {
+    "FAKE_OUT", "MEMENTO", "C_TERASTALLIZE", "ABSORB", "ACID_ARMOR", "ACROBATICS", "AIR_CUTTER",
+    "AQUA_RING", "AQUA_TAIL", "ASTONISH", "AURA_SPHERE", "BELLY_DRUM", "BIND", "BITE",
+    "BODY_PRESS", "BUBBLE", "BUG_BITE", "BUG_BUZZ", "BULK_UP", "CALM_MIND", "CHARGE",
+    "COTTON_GUARD", "CRABHAMMER", "CRUNCH", "CRUSH_CLAW", "DARK_PULSE", "DOUBLE_KICK",
+    "DOUBLE_SLAP", "DRAGON_CLAW", "DRAGON_PULSE", "DRAGON_RAGE", "DYNAMIC_PUNCH", "EMBER",
+    "EXTREME_SPEED", "FEINT_ATTACK", "FICKLE_BEAM", "FIRE_PUNCH", "FIRST_IMPRESSION", "FISSURE",
+    "FLAMETHROWER", "FLY", "FOLLOW_ME", "FORESIGHT", "FURY_CUTTER", "FURY_SWIPES", "GLARE",
+    "GRUDGE", "GUST", "HAIL", "HARDEN", "HAZE", "HEAL_BELL", "HONE_CLAWS", "HOWL", "ICE_BEAM",
+    "ICE_PUNCH", "ICY_WIND", "INCINERATE", "KARATE_CHOP", "KNOCK_OFF", "LEER", "LICK",
+    "MACH_PUNCH", "MEAN_LOOK", "MEGAHORN", "MEGA_DRAIN", "METAL_SOUND", "MOONLIGHT",
+    "MUD_SPORT", "PECK", "PIN_MISSILE", "POISON_STING", "POWER_GEM", "PROTECT", "PSYCHIC",
+    "QUICK_ATTACK", "QUIVER_DANCE", "RAIN_DANCE", "RAZOR_LEAF", "ROCK_POLISH", "ROCK_SLIDE",
+    "ROCK_SMASH", "ROOST", "SANDSTORM", "SAND_TOMB", "SCALD", "SCARY_FACE", "SCRATCH",
+    "SHADOW_BALL", "SHADOW_CLAW", "SLUDGE", "SNOWSCAPE", "SOAK", "SONIC_BOOM", "SPIKES",
+    "STRENGTH", "STRING_SHOT", "STRUGGLE", "STRUGGLE_BUG", "SUNNY_DAY", "SURF", "SWEET_KISS",
+    "SWIFT", "TACKLE", "TAILWIND", "TAIL_GLOW", "TELEPORT", "THUNDER_PUNCH", "THUNDER_SHOCK",
+    "THUNDER_WAVE", "TOXIC_SPIKES", "TWINEEDLE", "VINE_WHIP", "VITAL_THROW", "WATERFALL",
+    "WATER_GUN", "WATER_PULSE", "WING_ATTACK", "X_SCISSOR", "ZEN_HEADBUTT",
+}
 EXPANSION = ROOT.parent / "pokeemerald-expansion"
 
 # Essentials' battle (512 x 384) to Gen 3's (240 x 160): the user -> target line is 286 px there,
@@ -105,7 +145,8 @@ COMMONS = {
                 "PRIMAL_KYOGRE": "PrimalKyogre", "PRIMAL_KYOGRE_2": "PrimalKyogre2",
                 "PRIMAL_GROUDON": "PrimalGroudon", "PRIMAL_GROUDON_2": "PrimalGroudon2",
                 "ULTRA_BURST": "UltraBurst", "ULTRA_BURST_2": "UltraBurst2", "Z_POWER": "ZPower",
-                "HEAVY_RAIN": "HeavyRain", "HARSH_SUN": "HarshSun", "STRONG_WINDS": "StrongWinds"},
+                "HEAVY_RAIN": "HeavyRain", "HARSH_SUN": "HarshSun", "STRONG_WINDS": "StrongWinds",
+                "TERASTALLIZE": "Terastallize"},
 }
 # (0 is Bind or Wrap alike: the cart's own plays, so neither borrows the other's)
 TRAP = {1: "FireSpin", 2: "Whirlpool", 3: "Clamp", 4: "SandTomb"}
@@ -191,8 +232,11 @@ def read_moves():
     read_moves.on_user = {i for i, t in re.findall(r'id = "(\w+)", index = \d+,.*?target = (\d+),', src) if int(t) == 16}
     cart = {}
     text = (EXPANSION / "include" / "constants" / "moves.h").read_text(encoding="utf-8")
-    for name, num in re.findall(r"^\s*MOVE_(\w+) = (\d+),", text, re.M):
-        if 1 <= int(num) <= 354:
+    # (each generation's first move is written as the count before it: Sketch, Fake Out)
+    counts = {"MOVES_COUNT_GEN1": 166, "MOVES_COUNT_GEN2": 252}
+    for name, num in re.findall(r"^\s*MOVE_(\w+) = (\d+|MOVES_COUNT_GEN\d),", text, re.M):
+        num = counts.get(num, num)
+        if str(num).isdigit() and 1 <= int(num) <= 354:
             cart[name] = int(num)
     # the carts' own moves on their user (pokeemerald-expansion's TARGET_USER): Gen 1/2 have no
     # target to read (Gen 3 reads its cart's)
@@ -408,6 +452,93 @@ class Sheets:
         return index
 
 
+class V22Cels:
+    """The v22 pack's pictures the baked animations draw, one sheet ("v22") for every animation:
+    each (graphic, frame, origin) shrunk by SCALE and trimmed; its rect's (ox, oy) is where the
+    trimmed picture's corner is from the sprite's origin (the sheet's cell is 0, so src/ess_core.lua
+    draws the origin where the cel is)."""
+
+    def __init__(self, pack: Path):
+        self.dir = pack / "Graphics" / "Battle animations"
+        self.images: dict[str, Image.Image | None] = {}
+        self.index: dict[tuple, int | None] = {}
+        self.cels: list[tuple] = []
+
+    def image(self, g):
+        if g not in self.images:
+            path = self.dir / (g + ".png")
+            self.images[g] = Image.open(path).convert("RGBA") if path.exists() else None
+        return self.images[g]
+
+    def size(self, g):
+        img = self.image(g)
+        return img.size if img else None
+
+    def cel(self, g, sx, sw, sh, ox, oy):
+        k = (g, sx, sw, sh, ox, oy)
+        if k not in self.index:
+            n = None
+            img = self.image(g)
+            if img is not None:
+                crop = img.crop((sx, 0, sx + sw, sh))
+                if crop.getchannel("A").getbbox():
+                    small = shrink(crop, max(1, round(sw * SCALE)), max(1, round(sh * SCALE)))
+                    bb = small.getchannel("A").getbbox()
+                    if bb:
+                        n = len(self.cels)
+                        self.cels.append((small.crop(bb), round(bb[0] - ox * SCALE), round(bb[1] - oy * SCALE)))
+            self.index[k] = n
+        return self.index[k]
+
+    def sheet(self):
+        return {"map": {n: n for n in range(len(self.cels))}, "cels": self.cels, "cell": 0}
+
+
+def v22_select(anims, names):
+    """{data/ess name: {move, opp: v22 animation}} for every name the v22 pack animates."""
+    by = {norm(n): n for n in names}
+    common = {norm(n): n for t in COMMONS.values() for n in t.values()} | {norm(n): n for n in TRAP.values()}
+    out: dict[str, dict] = {}
+    for an in anims:
+        if an["version"] or an.get("ignore"):
+            continue
+        if an["kind"] in ("Move", "OppMove"):
+            name = by.get(norm(an["move"]))
+        else:
+            c = common.get(norm(an["move"]))
+            name = "C_" + c.upper() if c and an["kind"] == "Common" else None
+        if name:
+            out.setdefault(name, {})["opp" if an["kind"].startswith("Opp") else "move"] = an
+    return {k: v for k, v in sorted(out.items()) if "move" in v}
+
+
+def v22_convert(d, cels: V22Cels, sounds: dict, pack: Path, stats):
+    """Bakes a v22 animation (its user on the player's side) and the foe's version (the pack's
+    OppMove, else the same with its user on the foe's side) -> {move, opp} as convert() gives."""
+    def sound_of(file, vol, pitch):
+        folder, _, base = file.replace("\\", "/").rpartition("/")
+        path = find_file(pack / "Audio" / "SE" / "Anim" / folder, base, (".ogg", ".wav", ".mp3", ".WAV"))
+        if not path:
+            stats["missing_se"].add(file)
+            return None
+        sid = "NDX_V22_" + slug(file).upper()
+        if vol != 100 or pitch != 100:
+            sid += "_V%d_P%d" % (vol, pitch)
+        sounds[sid] = (path, vol, pitch)
+        stats["pack_se"] += 1
+        return sid
+
+    out = {}
+    for kind, an, user in (("move", d["move"], 0), ("opp", d.get("opp") or d["move"], 1)):
+        target = None if an["no_target"] else 1 - user
+        baked = ess22.bake(an, user, target, cels.size, seed=zlib.crc32(an["move"].encode()))
+        stats["v22_notes"] |= {"%s: %s" % (an["move"], n) for n in baked["notes"]}
+        a = ess22.encode(baked, user, target, cels.cel, sound_of)
+        a["sheet"] = V22_SHEET
+        out[kind] = a
+    return out
+
+
 # ---------- the atlas -------------------------------------------------------------------------
 
 PAD = 1   # transparent pixels between pictures
@@ -612,6 +743,8 @@ def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--pack", type=Path, default=Path(os.environ.get("ESS_PACK") or DEFAULT_PACK))
     ap.add_argument("--no-sounds", action="store_true", help="keep the sound files already built")
+    ap.add_argument("--v22", type=Path, default=Path(os.environ.get("ESS22_PACK") or DEFAULT_V22))
+    ap.add_argument("--v22-all", action="store_true", help="take every v22 animation (a comparison build)")
     args = ap.parse_args()
     pack = args.pack
     source = "Gen 9 Move Animation Project (Pokémon Essentials v21.1)"
@@ -619,16 +752,25 @@ def main():
     anims = M.load((pack / "Data" / "PkmnAnimations.rxdata").read_bytes()).get("array")
     new, cart = read_moves()
     names = set(new) | {n for n in cart if n not in CART_KEEPS}
-    chosen = select(anims, names)
+    v22_all = v22_select(ess22.load_pack(args.v22), names) if args.v22.is_dir() else {}
+    if not v22_all:
+        print("warning: no Essen V22 Gen9 Animation Pack at %s" % args.v22)
+    v22_chosen = {k: v for k, v in v22_all.items() if args.v22_all or k in V22_TAKE}
+    chosen = {k: v for k, v in select(anims, names - set(v22_chosen)).items() if k not in v22_chosen}
     carts = cart_sounds()
 
     sheets = Sheets(pack)
     bgs: dict[str, Path] = {}
     sounds: dict[str, tuple] = {}
-    stats = {"cart_se": 0, "pack_se": 0, "missing_sheet": set(), "missing_se": set(), "missing_bg": set()}
+    stats = {"cart_se": 0, "pack_se": 0, "missing_sheet": set(), "missing_se": set(), "missing_bg": set(),
+             "v22_notes": set()}
     converted = {}
     for move, d in chosen.items():
         converted[move] = {k: convert(an, sheets, bgs, sounds, carts, pack, stats) for k, an in d.items()}
+    v22cels = V22Cels(args.v22)
+    for move, d in v22_chosen.items():
+        converted[move] = v22_convert(d, v22cels, sounds, args.v22, stats)
+    converted = dict(sorted(converted.items()))
 
     assets = ROOT / "assets" / "ess"
     assets.mkdir(parents=True, exist_ok=True)
@@ -636,6 +778,8 @@ def main():
     for p in assets.glob("*.png"):
         p.unlink()
     index = sheets.cels()
+    if v22cels.cels:
+        index[V22_SHEET] = v22cels.sheet()
     for d in converted.values():
         for a in d.values():
             remap(a, index)
@@ -672,8 +816,13 @@ def main():
             rest = rest[lo:]
         return sizes, places
 
-    sheet_order = sorted(index, key=lambda k: hue(max((c[0] for c in index[k]["cels"]), key=lambda i: i.width * i.height)))
+    # (the v22 sheet's cels go last, each by its own hue: they are every v22 animation's pictures)
+    sheet_order = sorted((k for k in index if k != V22_SHEET),
+                         key=lambda k: hue(max((c[0] for c in index[k]["cels"]), key=lambda i: i.width * i.height)))
     cel_items = [((k, n), img) for k in sheet_order for n, (img, _, _) in enumerate(index[k]["cels"])]
+    if V22_SHEET in index:
+        cel_items += sorted((((V22_SHEET, n), img) for n, (img, _, _) in enumerate(index[V22_SHEET]["cels"])),
+                            key=lambda it: hue(it[1]))
     cel_sizes, cel_places = grouped(cel_items, CEL_PAGE)
     cel_pages = write_pages("cels", cel_items, cel_places, cel_sizes, assets)
 
@@ -728,14 +877,16 @@ def main():
     shutil.rmtree(move_dir, ignore_errors=True)
     move_dir.mkdir(parents=True)
     for move, d in converted.items():
-        write_move(move_dir / (move + ".lua"), move, d, source)
+        write_move(move_dir / (move + ".lua"), move, d, V22_SOURCE if move in v22_chosen else source)
 
     lines = [
         "-- Generated by tools/build_ess_anims.py. Do not edit by hand.",
         "-- Battle animations from the Gen 9 Move Animation Project for Pokémon Essentials",
         "-- (https://eeveeexpo.com/resources/1480/; the Gen 8 and Gen 9 Animation Projects and their",
         "-- contributors, with BellBlitzKing's sound effects; see CREDITS.md), for every move it names (the",
-        "-- newer ones and the carts' own) and the cart's status, weather and trap animations it has.",
+        "-- newer ones and the carts' own) and the cart's status, weather and trap animations it has; a few",
+        "-- (pack = \"v22\") from the Essen V22 Gen9 Animation Pack (Hazy Crazy, Maruno, Dawn Bronze, Clara;",
+        "-- see CREDITS.md), baked into the same frames by tools/ess22.py.",
         "-- src/ess_anims.lua plays them through its visual task NdxEss; data/ess/<NAME>.lua holds each",
         "-- one's frames.",
         "return {",
@@ -755,7 +906,7 @@ def main():
         for n, (img, ox, oy) in enumerate(s["cels"]):
             pg, x, y = cel_places[(k, n)]
             r += [pg + 1, x, y, img.width, img.height, ox, oy]
-        lines.append("    %s = { cell = %d, count = %d, r = %s }," % (key(k), CELL, len(s["cels"]), lua(r)))
+        lines.append("    %s = { cell = %d, count = %d, r = %s }," % (key(k), s.get("cell", CELL), len(s["cels"]), lua(r)))
     lines.append("  },")
     lines.append("  bgs = {")
     for k, b in bg_index.items():
@@ -802,6 +953,8 @@ def main():
             row["se"] = se
         if move in cart and move in read_moves.cart_user:
             row["cartUser"] = True
+        if move in v22_chosen:
+            row["pack"] = "v22"
         lines.append("    %s = %s," % (move, lua(row)))
     lines.append("  },")
     lines.append("  -- the cart's table animations (Anim.tableScript kind, name) -> a data/ess file")
@@ -827,7 +980,8 @@ def main():
         len(index), len(bg_index), len(pages), ", ".join("%dx%d" % (pg["w"], pg["h"]) for pg in pages),
         size(assets) / 1e6 - len(blob) / 1e6, len(se_index), len(blob) / 1e6, stats["cart_se"]))
     print("data/ess: %.1f MB" % (size(move_dir) / 1e6))
-    for k in ("missing_sheet", "missing_se", "missing_bg"):
+    print("v22: %d animations (%s)" % (len(v22_chosen), ", ".join(sorted(v22_chosen))))
+    for k in ("missing_sheet", "missing_se", "missing_bg", "v22_notes"):
         if stats[k]:
             print("%s: %s" % (k, sorted(stats[k])))
     print("newer moves without one: %s" % [m for m in new if m not in converted])

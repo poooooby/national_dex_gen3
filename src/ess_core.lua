@@ -16,15 +16,16 @@ Core.SRC_UX, Core.SRC_UY, Core.SRC_TX, Core.SRC_TY = 128, 224, 384, 96   -- FOCU
 local SRC_UX, SRC_UY, SRC_TX, SRC_TY = Core.SRC_UX, Core.SRC_UY, Core.SRC_TX, Core.SRC_TY
 
 -- a cel: pattern, x, y, focus, zoom x, zoom y, angle, opacity, blend, mirror, priority,
--- colour r g b a, tone r g b gray (data/ess/*.lua leaves trailing defaults off)
+-- colour r g b a, tone r g b gray, invert (data/ess/*.lua leaves trailing defaults off; invert and
+-- priority 4, between the battlers, come from the v22 animations tools/ess22.py bakes)
 local C = {
   P = 1, CX = 2, CY = 3, FOCUS = 4, ZX = 5, ZY = 6, ANGLE = 7, OPACITY = 8, BLEND = 9, MIRROR = 10,
-  PRIO = 11, CR = 12, CG = 13, CB = 14, CA = 15, TR = 16, TG = 17, TB = 18, TGRAY = 19,
+  PRIO = 11, CR = 12, CG = 13, CB = 14, CA = 15, TR = 16, TG = 17, TB = 18, TGRAY = 19, INVERT = 20,
 }
 Core.CEL = C
 local P, CX, CY, FOCUS, ZX, ZY, ANGLE, OPACITY, BLEND, MIRROR, PRIO =
   C.P, C.CX, C.CY, C.FOCUS, C.ZX, C.ZY, C.ANGLE, C.OPACITY, C.BLEND, C.MIRROR, C.PRIO
-local CR, CG, CB, CA, TR, TG, TB, TGRAY = C.CR, C.CG, C.CB, C.CA, C.TR, C.TG, C.TB, C.TGRAY
+local CR, CG, CB, CA, TR, TG, TB, TGRAY, INVERT = C.CR, C.CG, C.CB, C.CA, C.TR, C.TG, C.TB, C.TGRAY, C.INVERT
 
 -- Essentials' subtract blend (the screen minus the cel), as the cel's inverse drawn over it: what
 -- subtracting gives on the light battle backgrounds (a battle's canvas holds no backdrop to subtract
@@ -177,10 +178,12 @@ function Core.place(st, c)
   return x * st.screenX, y * st.screenY
 end
 
--- which band: 1 behind the enemy, 2 between the battlers, 3 in front of the player
+-- which band: 1 behind the enemy, 2 between the battlers, 3 in front of the player (priority 0 / 1:
+-- behind / in front of both, 2 / 3: behind / in front of the battler it follows, 4: between them)
 function Core.layerOf(st, c)
   local pr, f = c[PRIO] or 1, c[FOCUS]
   if pr == 0 then return 1 end
+  if pr == 4 then return 2 end
   local side = (f == 1 and st.tSide) or (f == 2 and st.uSide) or nil
   if pr == 2 then
     if side == "player" then return 2 end
@@ -384,7 +387,11 @@ function Core.drawCels(state, st, list)
       local blend = c[BLEND] or 0
       local ca, tr, tg, tb, tgray = c[CA] or 0, c[TR] or 0, c[TG] or 0, c[TB] or 0, c[TGRAY] or 0
       local sh = (ca > 0 or tr ~= 0 or tg ~= 0 or tb ~= 0 or tgray > 0) and Core.shader(state) or nil
-      if blend == 2 and Core.subShader(state) then
+      if (c[INVERT] or 0) > 0 and blend ~= 2 and Core.subShader(state) then
+        -- an inverted cel (v22's SetInvertColor): its colours turned over, drawn as its blend says
+        sh = Core.subShader(state)
+        love.graphics.setBlendMode(blend == 1 and "add" or "alpha", "alphamultiply")
+      elseif blend == 2 and Core.subShader(state) then
         sh = Core.subShader(state)
         love.graphics.setBlendMode("alpha", "alphamultiply")
       elseif blend == 1 then

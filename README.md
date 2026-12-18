@@ -75,7 +75,10 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 
 ### In Battle
 
-- 🎬 **Animations from the Gen 9 Move Animation Project** for the newer moves and the original ones, on every game
+- 🎬 **Animations from the Gen 9 Move Animation Project** for the newer moves and the original ones, on every game,
+  and from the Essen V22 Gen9 Animation Pack for over a hundred more (Surf, Flamethrower, Psychic,
+  Rain Dance, Protect...), Fake Out, Memento and the in-place Terastallizing; screen-wide effects
+  fill a wide screen with WoobleView's Fill Screen
 - 🏷️ **Type badges** beside each HP box
 - 📊 **Stat Hints** show each stat change and what it multiplies by ("ATK 2x")
 - 🎯 **Type Hints**: while you pick a move, the foe's HP box says what it will do: "SUPER 2x",
@@ -245,6 +248,8 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
   and Drake Baku) and the Gen 9 Animation Project (led by KRLW890 and Nut0066, with Toxillian,
   QuahogTheCreator, Lcorp and Shashu-Greninja); sounds from BellBlitzKing's Pokemon Sound Effects
   Pack: Gen 1 to Gen 7 - All Attacks SFX
+- 117 move animations and the Terastallize animation from the [Essen V22 Gen9 Animation Pack](https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack)
+  for Pokémon Essentials v22, by Hazy Crazy, Maruno, Dawn Bronze and Clara (and Anon)
 - Mega Evolution, Primal Reversion, Z-Move, Ultra Burst and Terastallizing scenes, pictures, sounds
   and rules from Lucidious89's [Deluxe Battle Kit](https://lucidious89-tutorials.gitbook.io/deluxe-battle-kit-tutorial/)
   and its [DBK] Z-Power and [[DBK] Terastallization](https://lucidious89-tutorials.gitbook.io/deluxe-battle-kit-tutorial/deluxe-battle-kit-for-v21.1/add-on-tutorials/terastallization)

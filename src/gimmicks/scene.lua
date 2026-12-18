@@ -242,12 +242,15 @@ function Scene.new(host, Scenes, Timeline)
     G.setColor(r, g, bb, a)
   end
 
-  -- the battle's ground over the whole window, toned and coloured as the backdrop picture is
+  -- the battle's ground over the whole window, toned and coloured as the backdrop picture is: its
+  -- rows down to the text box's line (P.GROUND), whatever the window's shape - the cart's rows under
+  -- it are the text box's (black), and a picture fitted whole showed them as a band
   function P.bg(_, v)
     local G = love.graphics
-    local k = math.max(P.vw / 240, P.vh / 160)
+    local rows = P.GROUND
+    local k = math.max(P.vw / 240, P.vh / rows)
     G.push()
-    G.translate((P.vw - 240 * k) / 2, (P.vh - 160 * k) / 2)
+    G.translate((P.vw - 240 * k) / 2, (P.vh - rows * k) / 2)
     G.scale(k)
     local shaded = P.shade(v)
     G.setColor(1, 1, 1, v.op / 255)
@@ -270,6 +273,7 @@ function Scene.new(host, Scenes, Timeline)
     love.graphics.rectangle("fill", 0, 0, P.vw, P.vh)
   end
 
+  P.GROUND = 112
   P.kinds = { cell = P.cell, poke = P.poke, item = P.item, trainer = P.trainer, base = P.base, bg = P.bg, rect = P.rect }
 
   -- ------- playing

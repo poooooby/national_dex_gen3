@@ -5,12 +5,37 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Added
+
+- **Animations from the Essen V22 Gen9 Animation Pack** (Hazy Crazy, Maruno, Dawn Bronze, Clara),
+  on every game the move animations play on: Fake Out and Memento (they played the cart's own),
+  Terastallizing's in-place look (a plain glow in the Tera Type's colour before), and newer takes
+  on 115 moves: Absorb, Acid Armor, Acrobatics, Air Cutter, Aqua Ring, Aqua Tail, Astonish, Aura
+  Sphere, Belly Drum, Bind, Bite, Body Press, Bubble, Bug Bite, Bug Buzz, Bulk Up, Calm Mind,
+  Charge, Cotton Guard, Crabhammer, Crunch, Crush Claw, Dark Pulse, Double Kick, Double Slap,
+  Dragon Claw, Dragon Pulse, Dragon Rage, Dynamic Punch, Ember, Extreme Speed, Feint Attack, Fickle
+  Beam, Fire Punch, First Impression, Fissure, Flamethrower, Fly, Follow Me, Foresight, Fury
+  Cutter, Fury Swipes, Glare, Grudge, Gust, Hail, Harden, Haze, Heal Bell, Hone Claws, Howl, Ice
+  Beam, Ice Punch, Icy Wind, Incinerate, Karate Chop, Knock Off, Leer, Lick, Mach Punch, Mean Look,
+  Megahorn, Mega Drain, Metal Sound, Moonlight, Mud Sport, Peck, Pin Missile, Poison Sting, Power
+  Gem, Protect, Psychic, Quick Attack, Quiver Dance, Rain Dance, Razor Leaf, Rock Polish, Rock
+  Slide, Rock Smash, Roost, Sandstorm, Sand Tomb, Scald, Scary Face, Scratch, Shadow Ball, Shadow
+  Claw, Sludge, Snowscape, Soak, Sonic Boom, Spikes, Strength, String Shot, Struggle, Struggle Bug,
+  Sunny Day, Surf, Sweet Kiss, Swift, Tackle, Tailwind, Tail Glow, Teleport, Thunder Punch, Thunder
+  Shock, Thunder Wave, Toxic Spikes, Twineedle, Vine Whip, Vital Throw, Waterfall, Water Gun, Water
+  Pulse, Wing Attack, X-Scissor and Zen Headbutt. Their screen-wide effects (Surf's water, the
+  weather skies) fill a wide screen with WoobleView's Fill Screen.
+
 ### Fixed
 
 - **The Mega / Ultra Burst / Z-Move / Tera button** (FireRed to Emerald) says what R does
   (MEGA EVOLVE, ULTRA BURST, Z-MOVE, TERASTALLIZE, then the Tera Type once picked) instead of the
   kit's "ACTION", is drawn sharp at the screen's resolution, and sits on WoobleView's Battle Text
   Box bar instead of floating above it.
+- **Sketch** plays the Gen 9 Move Animation Project's animation; it was missed (as was Fake Out)
+  because the cart lists those two moves by count instead of by number.
+- **The Mega Evolution / Primal Reversion / Ultra Burst / Z-Move / Tera cut-in** fills the whole
+  screen with WoobleView's Fill Screen: the battle's ground, without the black band under it.
 
 ## [1.26.0] - 2026-12-17
 

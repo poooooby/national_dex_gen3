@@ -4,7 +4,7 @@
 -- -3 / -4 a copy of the user's / the target's picture) and timings, as src/ess_anims.lua plays them.
 return {
   move = {
-    sheet = "pras_tail_glow",
+    sheet = nil,
     frames = {
       {{-1, 128, 224, 2}, {-2, 384, 96, 1}},
       {{-1, 141, 224, 2}, {-2, 384, 96, 1}},

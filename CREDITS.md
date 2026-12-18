@@ -61,6 +61,15 @@ ships are fan-made, and the credits below belong to their authors.
     contributions by **Toxillian**, **QuahogTheCreator**, **Lcorp** and **Shashu-Greninja**;
   - their sound effects (`assets/ess/se/`) include **BellBlitzKing**'s *Pokemon Sound Effects
     Pack: Gen 1 to Gen 7 - All Attacks SFX*. Thank you.
+- The animations of 117 moves (Fake Out, Memento, and the 115 the owner picked over the Gen 9 Move
+  Animation Project's: Surf, Flamethrower, Psychic, Rain Dance, Protect...) and the in-place
+  Terastallize animation (`data/ess/` files whose header names it, `C_TERASTALLIZE.lua`, the `v22`
+  sheet in `assets/ess/`, the `NDX_V22_` sounds in `assets/ess/sounds.ogg`) come from the **Essen V22 Gen9 Animation Pack** for Pokémon Essentials
+  v22 (<https://github.com/HazyCrazy/Essen-V22-Gen9-Animation-Pack>), its animations made by
+  **Hazy Crazy**, **Maruno**, **Dawn Bronze** and **Clara** (and others credited as Anon), played
+  offline and baked into the same frames as the Gen 9 Move Animation Project's
+  (`tools/ess22.py`, which follows Pokémon Essentials v22's animation player by **Maruno**).
+  Thank you.
 - The crystals, jewel, shine and shards of Terapagos's Terastal Form effect (`assets/forms/tera.png`)
   come from **Lucidious89**'s **[DBK] Terastallization** plugin for Pokémon Essentials
   (<https://lucidious89-tutorials.gitbook.io/deluxe-battle-kit-tutorial/deluxe-battle-kit-for-v21.1/add-on-tutorials/terastallization>),

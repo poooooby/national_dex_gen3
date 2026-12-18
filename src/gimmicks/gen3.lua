@@ -911,10 +911,17 @@ local function teraChange(ad, st, b, row, slot)
   local t = row.type
   if inplace then
     ad:say(wrap(("%s is reacting to %s's %s!"):format(who, trainerOf(st, b), itemName("TERA_ORB"))))
-    -- (the form effects' Tera, in the type's colour: src/forms/fx_gen3.lua)
-    local X = state.formFx
-    local n = X and X.queue and X.queue(b.id, { form = "TERA_" .. t, fx = { "tera", colour = "TYPE" } }, true, nil)
-    if n then pcall(ad.playAnim, ad, "general", X.name(n), b, b) end
+    -- the pack's Terastallize (the Essen V22 Gen9 Animation Pack's, data/ess), else the form
+    -- effects' Tera in the type's colour (src/forms/fx_gen3.lua)
+    local Anim = E.Anim
+    local ok, s = pcall(Anim.tableScript, "gimmick", "TERASTALLIZE")
+    if ok and type(s) == "table" then
+      playLook(ad, b, { inplace = true, common = "TERASTALLIZE" })
+    else
+      local X = state.formFx
+      local n = X and X.queue and X.queue(b.id, { form = "TERA_" .. t, fx = { "tera", colour = "TYPE" } }, true, nil)
+      if n then pcall(ad.playAnim, ad, "general", X.name(n), b, b) end
+    end
   else
     local spec = sceneSpec(st, b, "tera", nil, slot)
     spec.type = t
