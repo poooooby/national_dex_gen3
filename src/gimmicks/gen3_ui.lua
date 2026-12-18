@@ -2,7 +2,9 @@
 -- game: the Deluxe Battle Kit's own button (its art: off, then lit when picked; Terastallization's
 -- lit in its Tera Type) over the move menu's top left corner while the Pokemon choosing can, and R
 -- to pick it, then the next it can make (a Z-Crystal holder may Terastallize instead), then none. Backing out of the
--- move menu puts it back too. With Z-Power picked the menu shows the Z-Moves (and a doubles
+-- move menu puts it back too. In game it is drawn at the window's resolution (render.hud), where the
+-- game's UI went, with what R does written on it in place of the plugin's "ACTION", just over the
+-- battle's bar (WoobleView's Battle Text Box bar too: its exports.barTop). With Z-Power picked the menu shows the Z-Moves (and a doubles
 -- battle's target choice works on them): a status move as "Z-" and its name, a move with no Z-Move
 -- as "-", which A refuses.
 --
@@ -97,14 +99,125 @@ local function buttonArt(kind, on, teraType)
   return page, q, c.w, half
 end
 
+-- the button's row in the game's 240 x 160: BUTTON.y, or as far over WoobleView's Battle Text Box
+-- bar (its exports.barTop, a row lower than the cart's 112) as BUTTON is over the cart's
+U.BAR_TOP = 112
+function U.buttonY()
+  local B = U.BUTTON
+  local okV, view = pcall(state.view)
+  if not (okV and type(view) == "table" and type(view.barTop) == "function") then return B.y end
+  local ok, row = pcall(view.barTop)
+  row = ok and tonumber(row) or nil
+  if row and row > U.BAR_TOP and row <= 160 then return B.y + (row - U.BAR_TOP) end
+  return B.y
+end
+
 local function drawButton(kind, on, teraType)
   local page, q, _, half = buttonArt(kind, on, teraType)
   if not page then return end
   local B = U.BUTTON
   local k = B.h / half
   love.graphics.setColor(1, 1, 1, 1)
-  love.graphics.draw(page, q, B.x, B.y, 0, k, k)
+  love.graphics.draw(page, q, B.x, U.buttonY(), 0, k, k)
 end
+
+-- At the window's resolution the plugin's word on the button ("ACTION", the same on every one) is
+-- painted over with the button's own band (its column BAND.src stretched over BAND.x0..x1, in the
+-- art's pixels) and what R does is written there instead (LOVE's font, outlined as the art's word).
+U.BAND = { src = 56, x0 = 54, x1 = 136 }
+-- the word's room, in the art's pixels: from the icon's right edge (each button's own) to the coloured
+-- face's right edge, from its top to where the battle's bar covers it (a game pixel of its foot)
+U.TEXT = { right = 142, top = 6, bottom = 43, icon = { mega = 48, ultra = 50, z = 52, tera = 48 } }
+-- (a word a line, as big as fits the band: two short lines read better than one small one)
+U.LABELS = { mega = { "MEGA", "EVOLVE" }, ultra = { "ULTRA", "BURST" }, z = { "Z-MOVE" }, tera = { "TERA", "STALLIZE" } }
+local teraLabels = {}
+local fonts = {}
+local fitSize = {}   -- label -> { height drawn at, font size that fits }
+local function fontOf(px)
+  local f = fonts[px]
+  if not f then
+    f = love.graphics.newFont(px)
+    fonts[px] = f
+  end
+  return f
+end
+local function labelOf(kind, on, teraType)
+  if kind == "tera" and on and teraType then
+    local l = teraLabels[teraType]
+    if not l then
+      l = { "TERA", tostring(teraType) }
+      teraLabels[teraType] = l
+    end
+    return l
+  end
+  return U.LABELS[kind]
+end
+
+-- the button at (x, y), h window units tall, with its word; -> its width
+local function paintButton(G, kind, on, teraType, x, y, h)
+  local page, q, w, half = buttonArt(kind, on, teraType)
+  if not page then return 0 end
+  local k = h / half
+  G.setColor(1, 1, 1, 1)
+  G.draw(page, q, x, y, 0, k, k)
+  local label = labelOf(kind, on, teraType)
+  if not label then return w * k end
+  local A = U.BAND
+  local _, qy = q:getViewport()
+  local cq = state.colQuad
+  if not cq then
+    cq = G.newQuad(0, 0, 1, 1, page:getDimensions())
+    state.colQuad = cq
+  end
+  local c = state.fx.cells[CURSOR[kind]]
+  cq:setViewport(c.x + A.src, qy, 1, half, page:getDimensions())
+  G.draw(page, cq, x + A.x0 * k, y, 0, (A.x1 - A.x0) * k, k)
+  -- (the word: as big as the band holds its lines, smaller till the widest fits)
+  local n = #label
+  local Tx = U.TEXT
+  local left = Tx.icon[kind] or A.x0
+  local bandW = (Tx.right - left - 4) * k
+  local bandH = (Tx.bottom - Tx.top - 2) * k
+  local memo = fitSize[label]
+  if not memo then
+    memo = { h = -1, px = 0 }
+    fitSize[label] = memo
+  end
+  if memo.h ~= bandH then
+    local px = math.max(6, math.floor(bandH / n * 0.95))
+    local function wide(f)
+      local m = 0
+      for i = 1, n do m = math.max(m, f:getWidth(label[i])) end
+      return m
+    end
+    while px > 6 and (wide(fontOf(px)) > bandW or fontOf(px):getHeight() * n > bandH * 1.1) do px = px - 1 end
+    memo.h, memo.px = bandH, px
+  end
+  local font = fontOf(memo.px)
+  local lh = font:getHeight() * 0.92
+  local o = math.max(1, math.floor(memo.px / 8 + 0.5))
+  -- (centred on the capitals themselves: from the first line's tops to the last's baseline; Vera's
+  -- capitals stand 0.73 of its size)
+  local cap = memo.px * 0.73
+  local cy = y + (Tx.top + Tx.bottom) / 2 * k - ((n - 1) * lh + cap) / 2 - (font:getBaseline() - cap)
+  G.setFont(font)
+  for i = 1, n do
+    local line = label[i]
+    local tx = math.floor(x + (left + Tx.right) / 2 * k - font:getWidth(line) / 2 + 0.5)
+    local ty = math.floor(cy + (i - 1) * lh + 0.5)
+    G.setColor(0.09, 0.09, 0.11, 1)
+    for dx = -o, o do
+      for dy = -o, o do
+        if dx ~= 0 or dy ~= 0 then G.print(line, tx + dx, ty + dy) end
+      end
+    end
+    G.setColor(1, 1, 1, 1)
+    G.print(line, tx, ty)
+    G.print(line, tx + 1, ty)
+  end
+  return w * k
+end
+U.paintButton = paintButton
 
 -- OmniUI's deck: the button over its top left corner (as Max Raids' DYNAMAX one), a game pixel two
 -- window units grown with the display's scale, on whole screen pixels; where it went, for taps
@@ -127,8 +240,7 @@ function U.omniDraw(layout)
   local y = math.floor((deck.y - h - 6) * d + 0.5) / d
   omniAt.x, omniAt.y, omniAt.w, omniAt.h, omniAt.frame = x, y, w * k, h, state.frame or 0
   G.push("all")
-  G.setColor(1, 1, 1, 1)
-  G.draw(page, q, x, y, 0, k, k)
+  paintButton(G, kind, on, teraType, x, y, h)
   G.pop()
   local slot = state.slot
   if slot then pcall(slot.on, slot) end
@@ -138,6 +250,47 @@ local function omniLive() return (state.frame or 0) - omniAt.frame <= 2 end
 U.omniLive = omniLive
 
 U.drawButton = function(kind, on, teraType) return drawButton(kind, on, teraType) end
+
+-- render.hud: the button at the window's resolution, where the game's UI went (WoobleView's uiMap,
+-- else the engine's fit of the game: render.hud's viewport), on whole screen pixels. The game's UI
+-- leaves it out while this one draws (hudLive); a host with no render.hud keeps the UI's.
+local hudAt = { frame = -9, kind = nil, on = false, t = nil }
+local function hudLive() return (state.frame or 0) - hudAt.frame <= 2 end
+U.hudLive = hudLive
+U._hudAt = hudAt
+function U.hudDraw(viewport)
+  local kind = hudAt.kind
+  if not kind or hudAt.want ~= state.frame then return end
+  local x0, y0, sx, sy
+  local okV, view = pcall(state.view)
+  if okV and type(view) == "table" and type(view.uiMap) == "function" then
+    local okM, map = pcall(view.uiMap)
+    if okM and type(map) == "table" and (tonumber(map.sx) or 0) > 0 then
+      x0, y0, sx, sy = tonumber(map.x) or 0, tonumber(map.y) or 0, map.sx, tonumber(map.sy) or map.sx
+    end
+  end
+  if not x0 then
+    if type(viewport) ~= "table" or not ((tonumber(viewport.scale) or 0) > 0) then return end
+    sx = viewport.scale
+    sy = (tonumber(viewport.gameHeight) or 0) > 0 and viewport.gameHeight / 160 or sx
+    x0, y0 = tonumber(viewport.gameX) or 0, tonumber(viewport.gameY) or 0
+  end
+  local G = love.graphics
+  local d = G.getDPIScale and G.getDPIScale() or 1
+  if not (d and d > 0) then d = 1 end
+  local B = U.BUTTON
+  local x = math.floor((x0 + B.x * sx) * d + 0.5) / d
+  local y = math.floor((y0 + U.buttonY() * sy) * d + 0.5) / d
+  local h = math.floor(B.h * sy * d + 0.5) / d
+  G.push("all")
+  G.origin()
+  G.setScissor()
+  G.setShader()
+  G.setBlendMode("alpha")
+  paintButton(G, kind, hudAt.on, hudAt.t, x, y, h)
+  G.pop()
+  hudAt.frame = state.frame or 0
+end
 
 -- ------------------------------------------------------------------ the Terastal look
 
@@ -434,7 +587,8 @@ function U.pointer(nxt, game, ev)
     elseif kind then
       local x, y = U.toUi(ev)
       local B = U.BUTTON
-      if x and x >= B.x and y >= B.y and x <= B.x + buttonW(kind) and y <= B.y + B.h then
+      local by = U.buttonY()
+      if x and x >= B.x and y >= by and x <= B.x + buttonW(kind) and y <= by + B.h then
         if U.toggle() then return true end
       end
     end
@@ -500,6 +654,13 @@ function U.install(opts)
   if state.slot then state.slot:off() end
   state.slot = (opts.Slot and opts.mod) and opts.Slot.new(opts.mod, "input.pointer",
     function(nxt, game, ev) return U.pointer(nxt, game, ev) end) or nil
+  -- (the button at the window's resolution: held while it shows)
+  if state.hud then state.hud:off() end
+  state.hud = (opts.Slot and opts.mod) and opts.Slot.new(opts.mod, "render.hud", function(nxt, game, viewport)
+    local res = nxt(game, viewport)
+    pcall(U.hudDraw, viewport)
+    return res
+  end) or nil
   local Ui = state.Ui
   if not (Ui and state.State and state.G) then return false, "no battle UI" end
   -- (OmniUI's battle widget, src/omni.lua's, draws the button on its deck when it is there)
@@ -597,7 +758,18 @@ function U.install(opts)
       local s = u._state
       s.frame = (s.frame or 0) + 1
       local okS, kind, on, teraType = pcall(u.shown)
-      if okS and kind and not u.omniLive() then pcall(u.drawButton, kind, on, teraType) end
+      -- (at the window's resolution from render.hud; the UI's own pixels until that draws. OmniUI's
+      -- deck draws its own: the tap below still wants the slot)
+      local drawn = okS and kind and not u.omniLive()
+      local hud = s.hud
+      if drawn and hud then
+        u._hudAt.kind, u._hudAt.on, u._hudAt.t, u._hudAt.want = kind, on, teraType, s.frame
+        pcall(hud.on, hud)
+      elseif hud and hud:held() then
+        u._hudAt.kind = nil
+        hud:off()
+      end
+      if drawn and not (hud and u.hudLive()) then pcall(u.drawButton, kind, on, teraType) end
       local slot = s.slot
       if slot then
         if okS and kind then pcall(slot.on, slot) elseif slot:held() then slot:off() end

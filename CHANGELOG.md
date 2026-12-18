@@ -5,6 +5,13 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Fixed
+
+- **The Mega / Ultra Burst / Z-Move / Tera button** (FireRed to Emerald) says what R does
+  (MEGA EVOLVE, ULTRA BURST, Z-MOVE, TERASTALLIZE, then the Tera Type once picked) instead of the
+  kit's "ACTION", is drawn sharp at the screen's resolution, and sits on WoobleView's Battle Text
+  Box bar instead of floating above it.
+
 ## [1.26.0] - 2026-12-17
 
 ### Added
