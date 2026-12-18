@@ -5,6 +5,8 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [1.26.0] - 2026-12-17
+
 ### Added
 
 - **Mega Evolution** on every game: all 97 Megas (X and Y, Omega Ruby and Alpha Sapphire, Legends:
@@ -40,6 +42,9 @@ All notable changes to this mod are documented here, in
   take, its Z-Move, the items) and, for trainer mods, a planner that gives one boss's Pokémon a
   Mega Evolution, Z-Move or Terastallization (once a battle, never before you own its key item).
   WoobleSpawns' BOSS POWER-UPS uses it: the foe's change plays its own scene, with its trainer.
+
+- **The online Pokédex** has a MAP tab on every Pokémon: where WoobleSpawns puts it in your game,
+  for your seed, on the region map, with a link to the full spawn finder.
 
 ### Changed
 
