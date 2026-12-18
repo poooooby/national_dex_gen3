@@ -1937,13 +1937,23 @@ files by each Pokémon's link key (`garchomp`, `vulpix-alola`, `nidoran-f`), all
 Pictures are linked from PokeAPI/sprites on GitHub (never copied into the repo); #1026-1034 have
 none and show a drawn Poké Ball. Search matches a Pokémon's name or number, or the words its name
 doesn't cover against one of its own evolution steps or its form's ways in ("eevee stone",
-"gracidea"). Links are `#<key>`, `#<key>/<tab>` (overview, evolution, forms, moves) or `#<dex>`;
+"gracidea"). Links are `#<key>`, `#<key>/<tab>` (overview, evolution, forms, moves, map) or `#<dex>`;
 `?game=rby|gsc` picks the evolutions' game (also remembered). `docs/learnsets/` and
 `docs/evolutions/` are redirects that keep the key and the game. Pages serves `docs/` from `main`
 (`docs/.nojekyll`; `docs/index.html` redirects to the page):
 https://poooooby.github.io/national_dex_gen3/pokedex/. Check a change in a browser at a desktop
 width and at 400 px (headless Chrome won't go below about 500, so shoot a page holding a 400 px
 iframe). None of it ships in the mod (`.modkitignore`).
+
+**MAP tab and `docs/spawns/` (WoobleSpawns' spawn finder).** The `map` tab shows where the
+Pokémon lives in the player's game with WoobleSpawns, for their seed. Its code, the engine (the
+WoobleSpawns mod's own Lua in wasmoon), each game's snapshot and the full finder page live in
+`docs/spawns/`, which is **not edited here**: WoobleSpawns' `tools/web/publish.mjs` rewrites it
+whole and lists its files in a managed block of `.modkitignore` (see WoobleSpawns'
+DEVELOPMENT.md "Web spawn finder"). The page itself only adds the tab, imports
+`../spawns/maptab.js` when the tab opens (`mapTab()` above `// ---- the entry`), passes the
+Pokémon's key, dex number, form flag and the evolutions game, and links SPAWN FINDER in the
+header. Republish from WoobleSpawns whenever either mod's species or spawns change.
 
 ## Form changes (`src/forms/`, `data/form_changes.lua`)
 

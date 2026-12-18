@@ -235,3 +235,32 @@ tests/gimmicks_test.lua
 tests/drivers/gimmicks_probe.lua
 tests/gen12_gimmicks_test.lua
 tests/drivers/gen12_gimmicks_probe.lua
+
+# docs/spawns/ (managed by g1r_modern_spawns tools/web/publish.mjs; do not edit)
+docs/spawns/engine/src/config.lua
+docs/spawns/engine/src/generator.lua
+docs/spawns/engine/src/map_context.lua
+docs/spawns/engine/src/rates.lua
+docs/spawns/engine/src/rng.lua
+docs/spawns/engine/tools/web/spawn_web.lua
+docs/spawns/finder.js
+docs/spawns/games/blue.txt
+docs/spawns/games/crystal.txt
+docs/spawns/games/emerald.txt
+docs/spawns/games/firered.txt
+docs/spawns/games/gold.txt
+docs/spawns/games/leafgreen.txt
+docs/spawns/games/red.txt
+docs/spawns/games/ruby.txt
+docs/spawns/games/sapphire.txt
+docs/spawns/games/silver.txt
+docs/spawns/games/yellow.txt
+docs/spawns/index.html
+docs/spawns/maptab.js
+docs/spawns/paths.js
+docs/spawns/spawns.css
+docs/spawns/spawns.js
+docs/spawns/vendor/glue.wasm
+docs/spawns/vendor/wasmoon-LICENSE.txt
+docs/spawns/vendor/wasmoon.js
+# end docs/spawns/

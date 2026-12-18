@@ -1,0 +1,363 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>WoobleSpawns Finder · WoobleDex</title>
+<meta name="description" content="Type your WoobleSpawns seed and see where every wild Pokémon lives in your game: Red to Crystal and FireRed to Emerald.">
+<meta name="theme-color" content="#0a0f1f">
+<link rel="icon" href="data:,">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400;500;600;700&family=Inter:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="./spawns.css" data-woobspawns="1">
+<style>
+/* the page around the shared parts: the WoobleDex Pokédex's device header and layout */
+:root {
+  color-scheme: dark;
+  --bg: #0a0f1f; --panel: #121a38; --panel2: #18224a; --sunk: #0b1128;
+  --line: #24306a; --line2: #34448f; --ink: #eef1ff; --muted: #94a0cf; --dim: #67729f;
+  --pink: #ff4f8b; --teal: #22e0c4; --yellow: #ffd447; --red: #ff3d4e; --blue: #4aa8ff;
+  --pixel: "Pixelify Sans", ui-monospace, "Consolas", monospace;
+  --body: "Inter", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+html { overflow-x: hidden; }
+body {
+  background:
+    radial-gradient(1200px 600px at 80% -10%, rgba(255, 79, 139, .10), transparent 60%),
+    radial-gradient(900px 500px at -10% 20%, rgba(34, 224, 196, .08), transparent 60%),
+    var(--bg);
+  background-attachment: fixed;
+  color: var(--ink); font: 15px/1.5 var(--body); min-height: 100vh;
+}
+body::before {
+  content: ""; position: fixed; inset: 0; pointer-events: none; z-index: 0;
+  background-image: linear-gradient(rgba(120, 140, 255, .045) 1px, transparent 1px), linear-gradient(90deg, rgba(120, 140, 255, .045) 1px, transparent 1px);
+  background-size: 24px 24px;
+}
+:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+
+header.device {
+  position: sticky; top: 0; z-index: 20;
+  background: linear-gradient(180deg, #1a2350, #121a3c);
+  border-bottom: 2px solid var(--line2); box-shadow: 0 4px 0 #050817;
+  padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px));
+}
+header.device::after {
+  content: ""; position: absolute; left: 0; right: 0; bottom: -8px; height: 4px; opacity: .85;
+  background: repeating-linear-gradient(90deg, var(--pink) 0 48px, var(--teal) 48px 96px, var(--yellow) 96px 144px);
+}
+.bar { max-width: 1280px; margin: 0 auto; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; position: relative; z-index: 1; }
+.brand { display: flex; align-items: center; gap: 12px; text-decoration: none; color: var(--ink); margin-right: auto; }
+.lens {
+  width: 34px; height: 34px; border-radius: 50%; flex: none;
+  background: radial-gradient(circle at 35% 30%, #d7f3ff 0 12%, #4aa8ff 13% 55%, #1b4fb8 56% 100%);
+  border: 3px solid #eef1ff; box-shadow: 0 0 0 2px #050817, 0 0 14px rgba(74, 168, 255, .7);
+}
+.leds { display: flex; gap: 5px; align-self: flex-start; margin-top: 2px; }
+.leds i { width: 8px; height: 8px; border: 2px solid #050817; display: block; }
+.leds i:nth-child(1) { background: var(--red); } .leds i:nth-child(2) { background: var(--yellow); } .leds i:nth-child(3) { background: #3ddc6a; }
+.brand h1 { margin: 0; font: 600 22px/1 var(--pixel); letter-spacing: .06em; }
+.brand h1 small { display: block; font: 500 11px/1.2 var(--pixel); color: var(--muted); letter-spacing: .12em; margin-top: 4px; }
+.headlinks { display: flex; gap: 14px; font: 500 13px var(--pixel); letter-spacing: .06em; }
+.headlinks a { color: var(--muted); text-decoration: none; }
+.headlinks a:hover, .headlinks a[aria-current] { color: var(--ink); }
+
+.page { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 28px 16px 48px; }
+.top { margin-bottom: 20px; }
+.panel { background: var(--panel); border: 2px solid var(--line2); box-shadow: 0 4px 0 #050817; padding: 16px; min-width: 0; }
+.cols { display: grid; gap: 20px; grid-template-columns: 320px minmax(0, 1fr); align-items: start; }
+@media (max-width: 860px) { .cols { grid-template-columns: minmax(0, 1fr); } }
+
+.tabs { display: flex; gap: 8px; margin-bottom: 12px; }
+.tabs button { flex: 1; background: var(--sunk); border: 2px solid var(--line2); padding: 7px 14px; cursor: pointer;
+               font: 600 13px var(--pixel); letter-spacing: .08em; color: var(--muted); }
+.tabs button[aria-selected=true] { color: var(--bg); background: var(--teal); border-color: var(--teal); }
+.list { position: relative; max-height: 640px; overflow: auto; border: 2px solid var(--line); background: var(--sunk); margin-top: 8px; }
+@media (max-width: 860px) { .list { max-height: 280px; } }
+.list button { display: flex; align-items: center; gap: 8px; width: 100%; text-align: left; background: none;
+               border: 0; border-bottom: 1px solid var(--line); padding: 4px 8px; cursor: pointer; }
+.list button:hover { background: var(--panel2); }
+.list button[aria-current=true] { background: var(--panel2); box-shadow: inset 3px 0 0 var(--pink); }
+.list button.none { opacity: .45; }
+.list img.spr { width: 32px; height: 32px; }
+.list .no { font: 500 11px var(--pixel); color: var(--dim); min-width: 34px; }
+.list .count { margin-left: auto; font: 500 11px var(--pixel); color: var(--muted); }
+.dexlink { font: 500 12px var(--pixel); letter-spacing: .08em; text-decoration: none; border: 2px solid var(--line2); padding: 3px 8px; margin-left: auto; }
+.dexlink:hover { border-color: var(--teal); }
+footer { position: relative; z-index: 1; max-width: 1280px; margin: 0 auto; padding: 0 16px 40px; color: var(--dim); font-size: 13px; }
+footer a { color: var(--teal); }
+</style>
+</head>
+<body>
+<header class="device">
+  <div class="bar">
+    <a class="brand" href="./" aria-label="WoobleSpawns Finder">
+      <span class="lens" aria-hidden="true"></span>
+      <span class="leds" aria-hidden="true"><i></i><i></i><i></i></span>
+      <h1>WOOBLESPAWNS FINDER<small id="subtitle">WILD POKÉMON BY SEED</small></h1>
+    </a>
+    <nav class="headlinks" aria-label="More">
+      <a id="dexnav" href="#">POKÉDEX</a>
+      <a href="https://github.com/poooooby/g1r_modern_spawns">WOOBLESPAWNS</a>
+    </nav>
+  </div>
+</header>
+
+<div class="page ws" id="app">
+  <section class="panel top" aria-label="Your game">
+    <div id="intro"></div>
+    <div id="settings"></div>
+    <div class="status" id="status" role="status" aria-live="polite"></div>
+    <div class="versions" id="versions"></div>
+  </section>
+
+  <div class="cols" id="cols" hidden>
+    <section class="panel" aria-label="Find">
+      <div class="tabs" role="tablist">
+        <button type="button" role="tab" id="tab-mon" aria-selected="true">BY POKÉMON</button>
+        <button type="button" role="tab" id="tab-map" aria-selected="false">BY AREA</button>
+      </div>
+      <input id="filter" type="search" placeholder="Search…" aria-label="Search" autocomplete="off">
+      <div class="list" id="list"></div>
+    </section>
+    <section class="panel" aria-label="Results">
+      <div id="detail"></div>
+    </section>
+  </div>
+</div>
+
+<footer>
+  <p>The map is drawn from each game's own region map layout. It shows the wild Pokémon WoobleSpawns gives your seed; the Old Rod and Rock Smash stay the game's own. Pictures: <a href="https://github.com/PokeAPI/sprites">PokeAPI/sprites</a>. Pokémon and its names are trademarks of Nintendo, Creatures and Game Freak; WoobleSpawns is a fan project.</p>
+</footer>
+
+<script type="module">
+import * as W from "./spawns.js";
+const { el, title, placeName, monName, PATHS, GAME_NAME } = W;
+
+const $ = (id) => document.getElementById(id);
+const s = W.loadSettings();
+const view = { tab: "mon", sel: null, filter: "" };
+let G = null, where = null, revealPick = false;
+
+// the address can carry every setting (a shared link), and wins over what's remembered
+function readUrl() {
+  const q = new URLSearchParams(location.search);
+  if (GAME_NAME[q.get("game")]) s.game = q.get("game");
+  // a link with a seed is a whole setup (writeUrl leaves defaults out): every option it
+  // doesn't name is the default, not what this browser remembers
+  if (q.get("seed")) {
+    s.seed = q.get("seed").slice(0, 10);
+    for (const k of ["mode", "gen", "custom", "genx", "tod", "period"]) s[k] = structuredClone(W.DEFAULTS[k]);
+  }
+  if (q.get("mode") === "limited") s.mode = "seeded"; else if (q.get("mode") === "complete") s.mode = "complete";
+  const g = q.get("gen");
+  if (g && /^[1-9]$/.test(g)) s.gen = g;
+  else if (g && /^\d(,\d)*$/.test(g)) { s.gen = "custom"; s.custom = g.split(",").map(Number).filter((x) => x >= 1 && x <= 9); }
+  if (q.has("genx")) s.genx = q.get("genx") !== "0";
+  if (["off", "prefer", "strict"].includes(q.get("tod"))) s.tod = q.get("tod");
+  if (q.get("period") === "night") s.period = "night";
+  if (q.get("mon")) { view.tab = "mon"; view.sel = q.get("mon"); }
+  if (q.has("area")) { view.tab = "map"; view.sel = q.get("area") || null; }
+}
+function writeUrl() {
+  const q = new URLSearchParams();
+  q.set("game", s.game);
+  if (s.seed) q.set("seed", s.seed);
+  if (s.mode === "seeded") q.set("mode", "limited");
+  if (s.gen === "custom") q.set("gen", s.custom.slice().sort((a, b) => a - b).join(",") || "0");
+  else if (s.gen !== "9") q.set("gen", s.gen);
+  if (s.genx) q.set("genx", "1");
+  if (s.tod !== "off") { q.set("tod", s.tod); if (s.period === "night") q.set("period", "night"); }
+  if (view.sel) q.set(view.tab === "mon" ? "mon" : "area", view.sel);
+  else if (view.tab === "map") q.set("area", "");
+  history.replaceState(null, "", "?" + q.toString());
+}
+
+readUrl();
+W.saveSettings(s);
+$("intro").appendChild(W.introBox("page"));
+const card = W.settingsCard(s, { onChange: () => { view.sel = view.tab === "mon" ? view.sel : null; refresh(); } });
+$("settings").appendChild(card.node);
+$("dexnav").href = PATHS.pokedex;
+
+function status(text, kind) { $("status").textContent = text; $("status").className = "status" + (kind ? " " + kind : ""); }
+
+$("filter").addEventListener("input", () => { view.filter = $("filter").value.trim().toLowerCase(); renderList(); });
+for (const t of ["mon", "map"]) $("tab-" + t).addEventListener("click", () => {
+  view.tab = t; view.sel = null; $("filter").value = ""; view.filter = ""; render();
+});
+
+let ticket = 0;
+async function refresh() {
+  const mine = ++ticket;
+  writeUrl();
+  $("subtitle").textContent = "WILD POKÉMON BY SEED · " + GAME_NAME[s.game].toUpperCase();
+  if (!s.seed) {
+    $("cols").hidden = true; status("Type your seed above to see your game's wild Pokémon.");
+    try { G = await W.gameInfo(s.game); if (mine === ticket) $("versions").textContent = W.versionsText(G); } catch (e) { /* shown once a seed is typed */ }
+    return;
+  }
+  try {
+    const t = performance.now();
+    const r = await W.whereFor(s, (text) => status(text, "busy"));
+    if (mine !== ticket) return;
+    G = r.G; where = r.where;
+    $("versions").textContent = W.versionsText(G);
+    status("Seed " + s.seed + " · " + GAME_NAME[s.game] + " · ready in " + ((performance.now() - t) / 1000).toFixed(1) + "s");
+    if (view.tab === "mon" && view.sel && !G.info.dex[view.sel]) view.sel = null;
+    if (view.tab === "map" && view.sel && !G.info.mapNames[view.sel]) view.sel = null;
+    $("cols").hidden = false;
+    render();
+  } catch (e) {
+    if (mine === ticket) status("Couldn't draw this seed: " + e.message, "bad");
+  }
+}
+
+function render() {
+  writeUrl();
+  $("tab-mon").setAttribute("aria-selected", String(view.tab === "mon"));
+  $("tab-map").setAttribute("aria-selected", String(view.tab === "map"));
+  $("filter").placeholder = view.tab === "mon" ? "Search Pokémon…" : "Search areas…";
+  renderList(); renderDetail();
+}
+
+// on a phone the results sit under the list: bring them into view after a pick
+const stacked = window.matchMedia("(max-width: 860px)");
+function toResults() { if (stacked.matches) $("detail").scrollIntoView({ block: "start", behavior: "smooth" }); }
+
+function speciesRows() {
+  const ids = Object.keys(G.info.dex).filter((id) => G.info.dex[id] <= 1025 || where[id]);
+  ids.sort((a, b) => G.info.dex[a] - G.info.dex[b] || a.localeCompare(b));
+  return ids.map((id) => ({ id, dex: G.info.dex[id], name: monName(G, id), places: (where[id] || []) }));
+}
+
+function renderList() {
+  const list = $("list"); list.textContent = "";
+  if (!where) return;
+  const f = view.filter;
+  if (view.tab === "mon") {
+    const rows = speciesRows().filter((r) => !f || r.name.toLowerCase().includes(f) || String(r.dex) === f);
+    // found ones first, then the rest (greyed: not in the wild with these settings)
+    rows.sort((a, b) => (b.places.length > 0) - (a.places.length > 0) || a.dex - b.dex);
+    for (const r of rows.slice(0, 400)) {
+      const n = new Set(r.places.map((p) => p.map)).size;
+      const b = el("button", r.places.length ? "" : "none"); b.type = "button";
+      if (view.sel === r.id) b.setAttribute("aria-current", "true");
+      const img = el("img", "spr"); img.loading = "lazy"; img.alt = ""; img.src = W.SPR + r.dex + ".png";
+      b.append(img, el("span", "no", "#" + String(r.dex).padStart(3, "0")), el("span", null, r.name),
+               el("span", "count", n ? n + (n === 1 ? " place" : " places") : "—"));
+      b.addEventListener("click", () => { view.sel = r.id; render(); toResults(); });
+      list.appendChild(b);
+    }
+  } else {
+    for (const id of G.info.maps) {
+      const name = placeName(G.info.mapNames[id] || id);
+      if (f && !name.toLowerCase().includes(f)) continue;
+      const b = el("button"); b.type = "button";
+      if (view.sel === id) b.setAttribute("aria-current", "true");
+      b.append(el("span", null, name));
+      b.addEventListener("click", () => { view.sel = id; render(); toResults(); });
+      list.appendChild(b);
+    }
+  }
+  const cur = revealPick && list.querySelector("[aria-current=true]");
+  if (cur) list.scrollTop = cur.offsetTop - (list.clientHeight - cur.offsetHeight) / 2;
+  revealPick = false;
+}
+
+function renderDetail() {
+  const d = $("detail"); d.textContent = "";
+  if (!where) return;
+  const period = s.tod === "off" ? "" : s.period;
+  if (view.tab === "map") return renderArea(d, period);
+  if (!view.sel) { d.appendChild(el("p", "empty", "Pick a Pokémon to see where to find it.")); return; }
+  const id = view.sel, dex = G.info.dex[id];
+  const places = where[id] || [];
+  const n = new Set(places.map((p) => p.map)).size;
+  const head = el("div", "ws-head");
+  const img = el("img", "spr"); img.alt = ""; img.src = W.SPR + dex + ".png";
+  const h = el("div");
+  h.append(el("h3", null, monName(G, id)),
+           el("div", "sub", "#" + String(dex).padStart(3, "0") + " · " +
+             (n ? n + (n === 1 ? " place" : " places") : "not in the wild with these settings") +
+             (period ? (period === "night" ? " · at night" : " · by day") : "")));
+  const dexA = el("a", "dexlink", "POKÉDEX ›"); dexA.href = W.pokedexHref(G, id);
+  head.append(img, h, dexA); d.appendChild(head);
+  if (!places.length) {
+    const up = W.wildAncestor(G, where, id);
+    if (up) {
+      const box = el("div", "evolve");
+      const b = el("a", null, monName(G, up.id)); b.href = "#";
+      b.addEventListener("click", (e) => { e.preventDefault(); view.sel = up.id; render(); });
+      box.append("Catch ", b, " and evolve it.");
+      d.appendChild(box);
+    } else {
+      d.appendChild(el("p", "empty", s.mode === "seeded"
+        ? "LIMITED keeps each map to a few Pokémon. Try COMPLETE, or evolve one you can catch."
+        : "It may evolve from one you can catch, or need a generation you've left out."));
+    }
+    return;
+  }
+  d.appendChild(W.placesView(G, places, { onRow: (p) => { view.tab = "map"; view.sel = p.map; revealPick = true; render(); } }));
+}
+
+// a place picked on the map opens its first wild map (the list's order); the others in the
+// same place (a cave's floors) are one click away under the map
+function pickSection(sec) {
+  const maps = G.mapsOfSection[sec];
+  if (!maps) return;
+  view.sel = maps[0]; revealPick = true; render();
+}
+
+async function renderArea(d, period) {
+  const sec = view.sel != null ? G.info.mapSection[view.sel] : null;
+  const mine = ticket;
+  const enc = view.sel ? await W.encountersFor(s, view.sel, (text) => status(text, "busy")) : null;
+  if (mine !== ticket) return;
+  d.textContent = "";
+  if (enc) {
+    const head = el("div", "ws-head"); const h = el("div");
+    h.append(el("h3", null, placeName(enc.name)), el("div", "sub", period ? (period === "night" ? "At night" : "By day") : "Any time"));
+    head.appendChild(h); d.appendChild(head);
+  }
+  const map = W.regionMap(G, [], { sel: sec, onPick: pickSection });
+  if (map) d.appendChild(map);
+  if (!view.sel) { if (!map) d.appendChild(el("p", "empty", "Pick an area to see its wild Pokémon.")); return; }
+  const others = sec != null ? G.mapsOfSection[sec] || [] : [];
+  if (others.length > 1) {
+    const also = el("div", "also"); also.appendChild(el("span", null, "Also here:"));
+    for (const id of others) {
+      const b = el("button", null, placeName(G.info.mapNames[id] || id)); b.type = "button";
+      if (id === view.sel) b.setAttribute("aria-current", "true");
+      b.addEventListener("click", () => { view.sel = id; revealPick = true; render(); });
+      also.appendChild(b);
+    }
+    d.appendChild(also);
+  }
+  for (const sec of enc.sections) {
+    const cap = el("div"); cap.style.margin = "14px 0 4px"; cap.appendChild(W.methodTag(sec.method, sec.time));
+    if (W.VANILLA[sec.method]) cap.appendChild(el("span", "vanilla", "  the game's own"));
+    d.appendChild(cap);
+    const t = el("table");
+    for (const m of sec.mons) {
+      const id = m.id, dex = G.info.dex[m.id];
+      const tr = el("tr", dex ? "click" : "");
+      const who = el("td"); const box = el("div", "mon");
+      if (dex) { const img = el("img", "spr"); img.loading = "lazy"; img.alt = ""; img.src = W.SPR + dex + ".png"; box.appendChild(img); }
+      box.appendChild(el("span", null, monName(G, m.id)));
+      who.appendChild(box);
+      tr.append(who, W.chanceCell(m.chance), el("td", "num", W.levels(m.minLevel, m.maxLevel)));
+      if (dex) tr.addEventListener("click", () => { view.tab = "mon"; view.sel = id; render(); });
+      t.appendChild(tr);
+    }
+    d.appendChild(t);
+  }
+}
+
+refresh();
+</script>
+</body>
+</html>

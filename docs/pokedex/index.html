@@ -397,6 +397,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
       <kbd>/</kbd>
     </div>
     <nav class="headlinks" aria-label="More">
+      <a href="../spawns/">SPAWN FINDER</a>
       <a href="https://github.com/poooooby/national_dex_gen3#-player-guides">GUIDES</a>
       <a href="https://github.com/poooooby/national_dex_gen3">GITHUB</a>
     </nav>
@@ -423,13 +424,13 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
 <footer>
   <p><strong>WoobleDex</strong> adds every Pokémon from #387 to #1025, the Generation X starters and their forms to FireRed, LeafGreen, Ruby, Sapphire and Emerald, and #152 to #1034 to Red to Crystal, in gen1recomp. The moves shown are those of FireRed to Emerald; Red to Crystal use the same modern level-up lists, but their TMs, tutors and the original Pokémon's own moves are those games' own.</p>
   <p><strong>Night</strong> is 8 pm to 4 am and <strong>dusk</strong> 7 to 8 pm. FireRed, LeafGreen, Red, Blue and Yellow read your device's clock; Ruby, Sapphire and Emerald their own (or the device's, with the Clock Source option); Gold, Silver and Crystal their own clock for night. A held item a level-up asks for is kept on FireRed to Emerald and used up on Red to Crystal.</p>
-  <p><a href="https://github.com/poooooby/g1r_modern_spawns">WoobleSpawns</a> puts every Pokémon in the wild on every game, and on FireRed to Emerald their wild forms too (regional forms and looks such as Flabébé's colours). Pictures in the game come from a sprite mod such as WoobleSpritePack.</p>
+  <p><a href="https://github.com/poooooby/g1r_modern_spawns">WoobleSpawns</a> puts every Pokémon in the wild on every game, and on FireRed to Emerald their wild forms too (regional forms and looks such as Flabébé's colours). Each Pokémon's MAP tab and the <a href="../spawns/">spawn finder</a> show where, for your save's seed. Pictures in the game come from a sprite mod such as WoobleSpritePack.</p>
   <p>Pictures on this page: <a href="https://github.com/PokeAPI/sprites">PokeAPI/sprites</a>. Fonts: <a href="https://fonts.google.com/specimen/Pixelify+Sans">Pixelify Sans</a> and <a href="https://fonts.google.com/specimen/Inter">Inter</a> (SIL Open Font License). Pokémon and its names are trademarks of Nintendo, Creatures and Game Freak; WoobleDex is a fan project.</p>
 </footer>
 <div class="hints" aria-hidden="true">
   <span><kbd>/</kbd> SEARCH</span>
   <span><kbd>←</kbd><kbd>→</kbd> PREV / NEXT</span>
-  <span><kbd>1</kbd>–<kbd>4</kbd> TABS</span>
+  <span><kbd>1</kbd>–<kbd>5</kbd> TABS</span>
   <span><kbd>R</kbd> RANDOM</span>
 </div>
 
@@ -452,7 +453,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
   var GAMES = { g3: "FireRed to Emerald", rby: "Red, Blue and Yellow", gsc: "Gold, Silver and Crystal" };
   var STORE_GROUPS = [["frlg", "FireRed, LeafGreen"], ["rse", "Ruby, Sapphire, Emerald"], ["rby", "Red, Blue, Yellow"], ["gsc", "Gold, Silver, Crystal"]];
   var REGION_ADJ = { Alola: "Alolan", Galar: "Galarian", Hisui: "Hisuian", Paldea: "Paldean" };
-  var TABS = ["overview", "evolution", "forms", "moves"];
+  var TABS = ["overview", "evolution", "forms", "moves", "map"];
 
   var $ = function (id) { return document.getElementById(id); };
   var q = $("q"), rowsBox = $("rows"), main = $("main"), typef = $("typef");
@@ -993,6 +994,22 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     return frag;
   }
 
+  // ---- MAP: where it lives in the player's game with WoobleSpawns. The finder (its engine,
+  // the games' data and the region map) is WoobleSpawns' own, published to ../spawns/ by
+  // g1r_modern_spawns tools/web/publish.mjs, and only loaded when this tab is opened.
+  var MAP_GAME = { g3: "g3", rby: "rby", gsc: "gsc" };
+  function mapTab(m) {
+    var box = el("div");
+    var wait = el("p", "hint", "Loading the map…");
+    box.appendChild(wait);
+    import("../spawns/maptab.js").then(function (mod) {
+      box.replaceChildren(mod.mapTab({ key: m.k, dex: m.d, form: !!m.f, name: m.n, wild: !!(m.fm && m.fm.w), gameHint: MAP_GAME[game] }));
+    }, function () {
+      wait.textContent = "The map couldn't load. Try again in a moment, or open the spawn finder.";
+    });
+    return box;
+  }
+
   // ---- the entry
   var tab = TABS.indexOf(store("ndx.tab")) >= 0 ? store("ndx.tab") : "overview";
   var paneBox = null, tabBtns = {};
@@ -1003,7 +1020,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     var t = avail.indexOf(tab) >= 0 ? tab : "overview";
     Object.keys(tabBtns).forEach(function (k) { tabBtns[k].setAttribute("aria-selected", String(k === t)); });
     var y = window.scrollY;
-    paneBox.replaceChildren(t === "evolution" ? evolution(current) : t === "forms" ? formsTab(current) : t === "moves" ? movesTab(current) : overview(current));
+    paneBox.replaceChildren(t === "evolution" ? evolution(current) : t === "forms" ? formsTab(current) : t === "moves" ? movesTab(current) : t === "map" ? mapTab(current) : overview(current));
     window.scrollTo(0, y);
   }
   function setTab(t) { tab = t; store("ndx.tab", t); renderPane(); }
@@ -1114,6 +1131,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     intro.appendChild(h);
     intro.appendChild(el("p", null, "The WoobleDex Pokédex lists every Pokémon the mod puts in your game: its typing, abilities and stats, every move it learns, its whole evolution family, and each of its forms with how to get it, from the item that changes it to the store that sells that item."));
     intro.appendChild(el("p", null, "Search by name or number, or by an item, a move or a method to find every Pokémon that evolves or changes that way."));
+    intro.appendChild(el("p", null, "Playing with WoobleSpawns? Every Pokémon's MAP tab shows where it lives in your game: type your save's seed once and every page answers for your save."));
     var forms = mons.filter(function (m) { return m.f; }).length;
     var reg = mons.filter(function (m) { return m.fm && m.fm.r; }).length;
     var cs = el("div", "counters");
@@ -1190,7 +1208,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     else if (e.key === "ArrowLeft") step(-1);
     else if (e.key === "ArrowRight") step(1);
     else if (e.key === "r" || e.key === "R") randomMon();
-    else if (current && /^[1-4]$/.test(e.key)) { var t = tabsFor(current)[parseInt(e.key, 10) - 1]; if (t) setTab(t); }
+    else if (current && /^[1-5]$/.test(e.key)) { var t = tabsFor(current)[parseInt(e.key, 10) - 1]; if (t) setTab(t); }
   });
   window.addEventListener("popstate", route);
   window.addEventListener("hashchange", route);

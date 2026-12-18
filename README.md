@@ -135,7 +135,8 @@ All of the above, plus:
 ## 📚 Player Guides
 
 📖 **[The Pokédex](https://poooooby.github.io/national_dex_gen3/pokedex/)**: every Pokémon's moves, evolutions and
-forms, searchable, on one page.
+forms, searchable, on one page. With [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns), each Pokémon's
+MAP tab and the [spawn finder](https://poooooby.github.io/national_dex_gen3/spawns/) show where it lives for your seed.
 
 [Pokémon](docs/Pokemon-Guide.md) · [Forms](docs/Form-Guide.md) · [Evolutions](docs/Evolution-Guide.md) ·
 [Moves](docs/Move-Guide.md) · [Abilities](docs/Ability-Guide.md) · [Fairy types](docs/Fairy-Guide.md) ·
