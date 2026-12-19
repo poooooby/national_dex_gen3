@@ -900,6 +900,25 @@ do
       if not fx.sounds[id] then missing[#missing + 1] = id end
     end
     T.eq(table.concat(missing, ", "), "", kind .. ": every picture and sound is packed")
+    -- (the player's side: the Pokemon alone, its held item over it; the foe's: their trainer, and a
+    -- Mega's stone only as the Mega mark at the end)
+    local function count(t2, k2, field, value)
+      local n = 0
+      for _, pc in ipairs(t2.pics) do if pc.spec.kind == k2 and (not field or pc.spec[field] == value) then n = n + 1 end end
+      return n
+    end
+    T.eq(count(tl, "trainer"), 0, kind .. ": no trainer on the player's side")
+    if ctx.ring then T.eq(count(tl, "item", "item", ctx.ring), 0, kind .. ": nor their key item") end
+    if ctx.item then T.check(count(tl, "item", "item", ctx.item) > 0, kind .. ": the held item over the Pokemon") end
+    if ctx.ring then
+      local foe = {}
+      for k2, v in pairs(ctx) do foe[k2] = v end
+      foe.opposes = true
+      local ftl = Scenes[kind](foe)
+      T.eq(count(ftl, "trainer"), 1, kind .. ": the foe's trainer slides in")
+      T.check(count(ftl, "item", "item", ctx.ring) > 0, kind .. ": with their key item")
+      if kind == "mega" then T.eq(count(ftl, "item", "item", ctx.item), 0, "mega: the foe's stone not raised with the ring") end
+    end
     local nan = false
     for f = 0, tl.total, 0.25 do
       tl:at(f)
@@ -1084,7 +1103,7 @@ do
   local spec = G.sceneSpec(st, st.enemy, "mega", nil, MEGA_VENUSAUR)
   T.check(spec.opposes == true and spec.wild == false, "a trainer's Pokemon: its scene has its trainer")
   spec = G.sceneSpec(st, st.player, "mega", nil, MEGA_VENUSAUR)
-  T.check(spec.opposes == false and spec.wild == false, "yours: your own trainer")
+  T.check(spec.opposes == false and spec.wild == false, "yours: not wild (its scene: the Pokemon alone)")
   st, ad = battle({ mon("PIDGEY") }, mon("VENUSAUR"))
   spec = G.sceneSpec(st, st.enemy, "primal", nil, nil)
   T.check(spec.wild == true, "a wild Pokemon: no trainer")

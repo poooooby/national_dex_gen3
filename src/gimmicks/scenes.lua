@@ -7,6 +7,8 @@
 -- ctx (each scene takes what it needs):
 --   opposes   the Pokemon is the foe's (it faces the other way; its trainer comes from the right)
 --   wild      no trainer (nothing slides in, the Pokemon stands lower)
+-- Only the foe's trainer slides in, with their key item: on the player's side the Pokemon stands
+-- alone (the player's picture is a back picture, cut off at its waist), its held item over it.
 --   ring      the key item the trainer raises (MEGA_RING, Z_RING, TERA_ORB)
 --   item      the held item shown over the Pokemon (its Mega Stone, its Z-Crystal)
 --   topOld, topNew   how far down its 192-pixel box each picture's art starts (Essentials' findTop)
@@ -239,7 +241,7 @@ function S.mega(ctx)
   local tl = TL.new()
   local delay = 0
   local cx, cy = S.W / 2, S.H / 2
-  local trainer = not ctx.wild
+  local trainer = ctx.opposes and not ctx.wild
   local bg = setBackdrop(tl, delay)
   local bases, baseW = setBases(tl, ctx, delay, cx, cy, trainer)
   local trPic, items
@@ -248,7 +250,9 @@ function S.mega(ctx)
   local poke = setPokemon(tl, "old", delay, not ctx.opposes, trainer)
   local _, py = pokeXY(trainer)
   local itemY = py - S.POKE + (ctx.topOld or 40)
-  local stone = setItemWithOutline(tl, ctx.item, delay, cx, itemY)
+  -- (with the foe's trainer only their Mega Ring rises at first: the Mega mark over the Pokemon comes
+  -- at the end)
+  local stone = setItemWithOutline(tl, (not trainer) and ctx.item or nil, delay, cx, itemY)
   local offY = trainer and cy + 20 or cy
   local orb = setSprite(tl, "mega_orb1", delay, cx, offY, "center", 0, 0)
   local shine = setSprite(tl, "mega_shine", delay, cx, offY)
@@ -568,7 +572,7 @@ function S.zmove(ctx)
   local tl = TL.new()
   local delay = 0
   local cx, cy = S.W / 2, S.H / 2
-  local trainer = not ctx.wild
+  local trainer = ctx.opposes and not ctx.wild
   local outline = { ctx.outline[1], ctx.outline[2], ctx.outline[3], 255 }
   local bgColor = { ctx.bg[1], ctx.bg[2], ctx.bg[3], 180 }
   local bg = setBackdrop(tl, delay)
@@ -681,7 +685,7 @@ function S.tera(ctx)
   local tl = TL.new()
   local delay = 0
   local cx, cy = S.W / 2, S.H / 2
-  local trainer = not ctx.wild
+  local trainer = ctx.opposes and not ctx.wild
   local outline = { ctx.outline[1], ctx.outline[2], ctx.outline[3], 255 }
   local bgColor = { ctx.bg[1], ctx.bg[2], ctx.bg[3], 180 }
   local bg = setBackdrop(tl, delay)

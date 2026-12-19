@@ -478,7 +478,12 @@ end
 -- a second; JITTER: the most it trembles each STEP seconds. The uniforms are named as the battle's
 -- stat-change pattern's (origin, size, flip, maskTex: the picture's place in the battle's pixels),
 -- so WoobleView carries it onto its full-resolution battlers as it carries that one.
+-- The glints: a four-point star now and then at a random spot of each GLINT.CELL battle pixels
+-- square (CHANCE of the squares have one), lit GLINT.LIT of each PERIOD seconds, its arms 8 battle pixels
+-- long at most, only where the picture is; worked out in the same shader (its own clock, `glint`), so they
+-- are as sharp as the picture is drawn.
 U.PATTERN = { K = 0.8, SPEED = 10, JITTER = 1.7, STEP = 0.05, ALPHA = 150 / 255 }
+U.GLINT = { CELL = 16, CHANCE = 0.5, PERIOD = 1.5, LIT = 0.3 }
 local PATTERN_SRC = [[
 extern Image maskTex;
 extern vec2 origin;
@@ -489,6 +494,9 @@ extern vec2 maskSize;
 extern vec2 scroll;
 extern float k;
 extern float eva;
+extern float glint;
+extern vec4 glintSet;
+float hash(vec2 v) { return fract(sin(dot(v, vec2(12.9898, 78.233))) * 43758.5453); }
 vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
   float a = Texel(tex, tc).a;
   if (a < 0.01) discard;
@@ -498,11 +506,34 @@ vec4 effect(vec4 color, Image tex, vec2 tc, vec2 sc) {
   vec2 c = mod(pos * k + scroll, cell.zw);
   c = clamp(c, vec2(0.5), cell.zw - vec2(0.5));
   vec4 p = Texel(maskTex, (cell.xy + c) / maskSize);
-  return vec4(p.rgb, eva * a * p.a * color.a);
+  // (the glints: each square's star, if it has one, lit for a moment of each period; the squares
+  // round this one too, so an arm reaching over a square's edge is not cut)
+  float g = 0.0;
+  vec2 here = floor(pos / glintSet.x);
+  for (int i = -1; i <= 1; i++) {
+    for (int j = -1; j <= 1; j++) {
+      vec2 id = here + vec2(float(i), float(j));
+      if (hash(id + vec2(3.1, 7.7)) < glintSet.y) {
+        float ph = fract(glint / glintSet.z + hash(id));
+        if (ph < glintSet.w) {
+          float life = sin(3.14159 * ph / glintSet.w);
+          vec2 at = (id + vec2(0.25) + 0.5 * vec2(hash(id + 1.3), hash(id + 5.9))) * glintSet.x;
+          vec2 d = abs(pos - at);
+          float arm = 7.0 * life + 1.0;
+          float h = max(0.0, 1.0 - d.x / arm) * max(0.0, 1.0 - d.y * 0.9);
+          float v = max(0.0, 1.0 - d.y / arm) * max(0.0, 1.0 - d.x * 0.9);
+          float core = max(0.0, 1.0 - length(d) / (2.0 * life + 0.5));
+          float halo = 0.45 * max(0.0, 1.0 - length(d) / (4.0 * life + 1.0));
+          g = max(g, clamp((max(max(h, v), core) + halo) * life * 1.3, 0.0, 1.0));
+        }
+      }
+    }
+  }
+  return vec4(mix(p.rgb, vec3(1.0), g), max(eva * p.a, g) * a * color.a);
 }
 ]]
 local pat = { tried = false, sh = nil, page = nil, cells = {}, o = { 0, 0 }, s = { 0, 0 }, sc = { 0, 0 },
-  cell = { 0, 0, 1, 1 }, ms = { 1, 1 }, jy = 0, jt = 0, now = 0,
+  cell = { 0, 0, 1, 1 }, ms = { 1, 1 }, jy = 0, jt = 0, now = 0, gs = { 13, 0.45, 1.7, 0.22 },
   -- (the picture Ui.sidePic handed out last, and its Tera Type or false: the draw after it is it)
   img = nil, t = false, on = false, draws = 0 }
 U._pat = pat
@@ -527,6 +558,10 @@ local function sendPattern(sh, flip, eva)
   sh:send("scroll", pat.sc)
   sh:send("k", U.PATTERN.K)
   sh:send("eva", eva)
+  local Gl, gs = U.GLINT, pat.gs
+  gs[1], gs[2], gs[3], gs[4] = Gl.CELL, Gl.CHANCE, Gl.PERIOD, Gl.LIT
+  sh:send("glint", pat.now % 3600)
+  sh:send("glintSet", gs)
 end
 
 -- the pattern over a picture just drawn by `draw` at (x, y), scaled (sx, sy) about (ox, oy)
@@ -683,10 +718,74 @@ local function drawMark(b, x, y, size)
   return true
 end
 
+-- With WoobleView placing the battle's UI (its uiMap), the mark waits for render.hud and is drawn
+-- there at the window's resolution, where the box went (banded: the band its row is in, clipped to
+-- that band's box, as the Stat Hints' chips); else on the game's pixels. The hook is held only while
+-- a mark waits (src/hook_slot.lua); MARKS_MAX a frame, nothing made per frame.
+local MARKS_MAX = 4
+local marks = { n = 0 }
+for i = 1, MARKS_MAX do marks[i] = { b = nil, x = 0, y = 0, size = 0 } end
+U._marks = marks
+local function viewPlaces()
+  local okV, view = pcall(state.view)
+  if not (okV and type(view) == "table" and type(view.features) == "table" and view.features.uiMap
+    and type(view.uiMap) == "function" and type(view.isActive) == "function") then return nil end
+  local okA, on = pcall(view.isActive)
+  return (okA and on) and view or nil
+end
 function U.boxMark(b, side, x, y, game)
   local spot = U.MARK[side]
   if not (game and spot) then return end
-  drawMark(b, x + spot.x, y + spot.y, spot.size)
+  local mx, my = x + spot.x, y + spot.y
+  local slot, G = state.markHud, state.G
+  if slot and marks.n < MARKS_MAX and type(b) == "table" and G and G.markOf(G.heldOf(b) or b) and viewPlaces() then
+    local n = marks.n + 1
+    local m = marks[n]
+    m.b, m.x, m.y, m.size = b, mx, my, spot.size
+    marks.n = n
+    pcall(slot.on, slot)
+    return
+  end
+  drawMark(b, mx, my, spot.size)
+end
+local function drawMarks(Gr, map)
+  for i = 1, marks.n do
+    local m = marks[i]
+    local top = map.banded and m.y < (tonumber(map.split) or 0)
+    local box = map.banded and (top and map.topBox or map.lowBox) or map.box
+    if type(box) == "table" then Gr.setScissor(box[1], box[2], box[3], box[4]) else Gr.setScissor() end
+    local oy = (top and tonumber(map.topY)) or tonumber(map.y) or 0
+    local sx, sy = map.sx, tonumber(map.sy) or map.sx
+    drawMark(m.b, (tonumber(map.x) or 0) + m.x * sx, oy + m.y * sy, m.size * sx)
+  end
+end
+-- render.hud (held while marks wait): this frame's marks, then the queue cleared; a frame with none
+-- lets the hook go
+function U.markHud(nxt, game, ...)
+  local a, b2, c = nxt(game, ...)
+  if marks.n > 0 then
+    local view = viewPlaces()
+    local okM, map = false, nil
+    if view then okM, map = pcall(view.uiMap) end
+    if okM and type(map) == "table" and (tonumber(map.sx) or 0) > 0 then
+      local Gr = love.graphics
+      Gr.push("all")
+      Gr.origin()
+      Gr.setShader()
+      Gr.setBlendMode("alpha")
+      local ok, err = pcall(drawMarks, Gr, map)
+      Gr.pop()
+      if not ok and state.log and not state.markWarned then
+        state.markWarned = true
+        state.log:warn("battle gimmicks: the HP box mark failed (%s)", tostring(err))
+      end
+    end
+    for i = 1, marks.n do marks[i].b = nil end
+    marks.n = 0
+  elseif state.markHud then
+    state.markHud:off()
+  end
+  return a, b2, c
 end
 
 -- OmniUI's battle card (its overlay hides the HP boxes): the same mark on the card's top right
@@ -898,6 +997,11 @@ function U.install(opts)
     pcall(U.hudDraw, viewport)
     return res
   end) or nil
+  -- (the HP box marks at the window's resolution with WoobleView: held while one waits)
+  if state.markHud then state.markHud:off() end
+  marks.n = 0
+  state.markHud = (opts.Slot and opts.mod) and opts.Slot.new(opts.mod, "render.hud",
+    function(nxt, game, ...) return U.markHud(nxt, game, ...) end) or nil
   local Ui = state.Ui
   if not (Ui and state.State and state.G) then return false, "no battle UI" end
   -- (OmniUI's battle widget, src/omni.lua's, draws the button on its deck when it is there)

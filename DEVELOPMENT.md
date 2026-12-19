@@ -2745,8 +2745,17 @@ personality / DVs (nothing written until a shard changes it). Tests `tests/gimmi
 - The look (option `gimmick_look`): `cutin` = the DBK scenes, written out close to line for line on
   a PictureEx-like timeline and drawn from `render.hud` at window resolution through `hook_slot`;
   `inplace` = the animation pack's Commons. The Terastal pattern is a second pass of the battler's
-  picture (`U.catch` in `Ui.draw`), and the HP box gets DBK's databox mark (`Healthbox.__ndxBoxMark`
-  in `src/type_badges.lua`).
+  picture (`U.catch` in `Ui.draw`), with glints of its own in the same shader (`U.GLINT`: a square
+  `CELL` pixels wide has a star with chance `CHANCE`, lit `LIT` of each `PERIOD` seconds; each pixel
+  looks at its own square and the eight round it, so an arm is never cut at a square's edge). The
+  HP box gets DBK's databox mark (`Healthbox.__ndxBoxMark` in `src/type_badges.lua`): with
+  WoobleView placing the UI (`uiMap`, `isActive`) `U.boxMark` only queues it (`U._marks`, at most
+  `MARKS_MAX`, preallocated) and `state.markHud` (a `hook_slot` on `render.hud`, held while marks are
+  queued) draws it at window resolution through the map (band, scissor); otherwise in game pixels.
+- The scenes' trainer: only the FOE's trainer slides in (`trainer = ctx.opposes and not ctx.wild` in
+  mega / zmove / tera; `sc.trainer` likewise in scene.lua): the player's is a back picture, cut at
+  its waist. A foe trainer's Mega raises only the ring at first (no stone over the Pokemon); the
+  `mega_icon` over it at the end stays.
 - Outside battle: the key items come with the badges (`src/charms.lua`'s hand-over), Tera Shards are
   item effects (50 of a type), the Tera Type shows on the Summary and the PC beside the G-MAX mark.
 - Tests `tests/gimmicks_test.lua [game]`; driver `tests/drivers/gimmicks_probe.lua`.

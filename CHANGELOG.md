@@ -39,6 +39,8 @@ All notable changes to this mod are documented here, in
   a touch screen. The cut-in scenes' SKIP shows the key that skips them the same way (every game).
 - **Galar Rising's DYNAMAX button** takes the same look as the power-up buttons when both mods are
   installed (Galar Rising 1.2.5 or newer).
+- **Terastallized Pokémon glint** (FireRed to Emerald): little four-point stars flash across the
+  Tera Type's crystal pattern while it battles.
 - **OmniUI's battle cards** (FireRed to Emerald) wear the Mega Evolution, Primal Reversion, Ultra
   Burst or Tera Type mark on the corner while a Pokémon is in that state, where Galar Rising puts
   its Dynamax mark.
@@ -49,6 +51,12 @@ All notable changes to this mod are documented here, in
   (MEGA EVOLVE, ULTRA BURST, Z-MOVE, TERASTALLIZE, then the Tera Type once picked) instead of the
   kit's "ACTION", is drawn sharp at the screen's resolution, and sits on WoobleView's Battle Text
   Box bar instead of floating above it.
+- **The Mega Evolution, Z-Move and Terastallizing cut-ins** for your own Pokémon show it alone:
+  your trainer's back picture was cut off at the waist, and its key item rose with the stone. A foe
+  trainer's Mega Evolution opens with only their Mega Ring raised, no stone over the Pokémon at the
+  same time; the Mega mark over it at the end stays.
+- **The Mega / Primal / Ultra Burst / Tera marks on the HP boxes** are drawn sharp at the
+  screen's resolution with WoobleView (FireRed to Emerald), instead of in the game's pixels.
 - **Sketch** plays the Gen 9 Move Animation Project's animation; it was missed (as was Fake Out)
   because the cart lists those two moves by count instead of by number.
 - **The Mega Evolution / Primal Reversion / Ultra Burst / Z-Move / Tera cut-in** fills the whole

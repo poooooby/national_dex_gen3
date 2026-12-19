@@ -195,6 +195,11 @@ local function body(game, log)
     U.shot(game, dir .. "/t_field_1.png")
     U.wait(30)
     U.shot(game, dir .. "/t_field_2.png")
+    -- (the glints: a few more moments)
+    for i = 3, 6 do
+      U.wait(7)
+      U.shot(game, dir .. ("/t_field_%d.png"):format(i))
+    end
     check(pt and pt.draws > draws0, ("the Tera pattern is drawn (%s draws)"):format(tostring(pt and pt.draws - draws0)))
     if os.getenv("DIAG") == "1" and uhub then
       local u = uhub.U

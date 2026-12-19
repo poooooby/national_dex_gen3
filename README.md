@@ -107,15 +107,16 @@ Pokémon changes only once (Ultra Necrozma can still use its Z-Move).
 - 🔷 **Terastallizing**: carry the Tera Orb and your Pokémon becomes its Tera Type for the battle,
   with today's bonus for moves of that type. Every Pokémon has a Tera Type, shown on its Summary;
   50 Tera Shards of a type change it. Ogerpon and Terapagos take their Terastal
-  forms, and Tera Blast takes on the Tera Type
+  forms, and Tera Blast takes on the Tera Type. A Terastallized Pokémon shines in its Tera Type's
+  crystal pattern, glinting as it battles
 - 🎮 **A button that says what it does**: the move menu shows what your Pokémon can do and the key
   that picks it, as you have it bound, on the keyboard, a controller or the touch screen. Press it
   again to change your mind before attacking. When a Pokémon has more than one choice, L or a tap on
   **CYCLE** moves to the next. The scenes' SKIP shows its key the same way. With Galar Rising, its
   DYNAMAX button takes the same look
-- 🎬 **Scenes from the Deluxe Battle Kit**: your trainer, the Pokémon and the stone or crystal on a
-  stage of their own, or the animations played right on the battlefield if you prefer (the
-  **Power-Up Look** option)
+- 🎬 **Scenes from the Deluxe Battle Kit**: your Pokémon and its stone or crystal on a stage of
+  their own (a rival trainer slides in raising their Mega Ring, Z-Ring or Tera Orb), or the
+  animations played right on the battlefield if you prefer (the **Power-Up Look** option)
 - 🎖️ **The Mega Ring, Z-Ring and Tera Orb** come with your 2nd, 4th and 6th Gym Badges
 - 🏪 **POWER EXPRESS**, a vending machine for Mega Stones, the orbs, Z-Crystals and Tera Shards:
   the Lilycove Dept. Store 4F, the Celadon Dept. Store rooftop and the Goldenrod Dept. Store 6F.
@@ -220,7 +221,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 - 🎞️ [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3): **the pictures.** Needed, or new Pokémon show blank. Megas, Primals, Ultra Necrozma and the Terastal forms show their own
 - 🗺️ [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns): **the wild.** Pokémon from every generation in every area, and with its BOSS POWER-UPS the bosses Mega Evolve, use Z-Moves or Terastallize too
 - 🌿 [Wilds of Hoenn](https://github.com/poooooby/wilds-of-hoenn): Pokémon roaming the overworld
-- 🔍 [WoobleView](https://github.com/poooooby/gen3-hd-sprites): true-to-size battles, with the Stat Hints and Type Hints placed to match
+- 🔍 [WoobleView](https://github.com/poooooby/gen3-hd-sprites): true-to-size battles, with the Stat Hints and Type Hints placed to match and the power-up marks on the HP boxes drawn sharp
 - 💎 [Facets](https://github.com/ElvieBlooms/facets): type badges and Stat Hints follow its battle boxes
 - 🖥️ [OmniUI](https://github.com/1Jamie/omni_ui) (0.5.2 or later is best): type badges, Stat Hints and Type Hints sit on its battle cards (all four in doubles), each move card shows what it will do to the foe, and its move labels follow Move Split, on every game; on FireRed to Emerald its Summary also gets a **Dynamax** tab, its PC shows the G-MAX mark, the Mega / Z-Move / Tera button sits over its battle deck, its move cards show the Z-Moves and a Mega Evolved, Primal, Ultra Burst or Terastallized Pokémon's card wears its mark on the corner
 - ⚔️ **Max Raids**: where its Dynamax can be used, its button comes first

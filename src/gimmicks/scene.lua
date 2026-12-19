@@ -417,7 +417,7 @@ function Scene.new(host, Scenes, Timeline)
     local sc = { spec = spec, t = 0, fired = 0, cue = 0, handle = { done = false } }
     sc.oldPic = host.picture(spec.old, spec.mon)
     sc.newPic = host.picture(spec.new, spec.mon)
-    sc.trainer = (not spec.wild) and host.trainer(spec) or nil
+    sc.trainer = (spec.opposes and not spec.wild) and host.trainer(spec) or nil
     sc.base = host.base()
     sc.tl = build(ctxOf(spec, sc))
     sc.drawnAt = now()
