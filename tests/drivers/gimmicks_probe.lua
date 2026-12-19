@@ -115,7 +115,7 @@ local function body(game, log)
     return false, n
   end
 
-  -- ------- Terastallization: Charizard, Tera Type Water, holding Firium Z (R: Z-Power, then Tera)
+  -- ------- Terastallization: Charizard, Tera Type Water, holding Firium Z (R: Z-Power; L on to Tera, R)
   local function teraBattle()
     for _, key in ipairs({ "TERA_ORB", "Z_RING" }) do
       local id = ItemsData.toNumericId(key)
@@ -144,9 +144,40 @@ local function body(game, log)
     U.wait(10)
     check(G.selected(ts.player) == "z", "R: Z-Power")
     U.still(game, dir .. "/tmenu_z.png")
+    -- (L: CYCLE, on to Terastallization, unpicked; then R picks it)
+    U.tap(game, "l")
+    U.wait(10)
+    local uk = rawget(Ui, "__ndxGimmickUi").U
+    check(G.selected(ts.player) == nil and uk.shown() == "tera", "L: CYCLE to Terastallization, unpicked (" .. tostring(uk.shown()) .. ")")
+    U.still(game, dir .. "/tmenu_cycled.png")
+    -- (the caps say what is bound now, on the device last used: a rebind, a controller, touch)
+    local K = uk.keys
+    if K then
+      local Input = require("src.core.Input")
+      local inp = game.input
+      local apply = inp and inp.applyBindings and function(o) inp:applyBindings(o) end
+        or function(o) Input:applyBindings(o) end
+      apply({ r = { key = "f" }, l = { key = "g" } })
+      U.wait(2)
+      check(K.label("r") == "F" and K.label("l") == "G", "rebound: the caps show F and G (" .. tostring(K.label("r")) .. ", " .. tostring(K.label("l")) .. ")")
+      U.still(game, dir .. "/tmenu_rebound.png")
+      apply(game.options and game.options.bindings)
+      K.setDevice("pad")
+      U.wait(2)
+      check(K.label("r") == "R" and K.label("l") == "L", "a controller: R and L")
+      U.still(game, dir .. "/tmenu_pad.png")
+      K.setDevice("touch")
+      U.wait(2)
+      local _, style = K.label("r")
+      check(style == "touch", "touch: the touch pad's buttons")
+      U.still(game, dir .. "/tmenu_touch.png")
+      K.setDevice("key")
+      U.wait(2)
+      check(K.label("r") == "E" and K.label("l") == "Q", "the keyboard: E and Q (" .. tostring(K.label("r")) .. ")")
+    end
     U.tap(game, "r")
     U.wait(10)
-    check(G.selected(ts.player) == "tera", "R again: Terastallization (" .. tostring(G.selected(ts.player)) .. ")")
+    check(G.selected(ts.player) == "tera", "R: Terastallization (" .. tostring(G.selected(ts.player)) .. ")")
     U.still(game, dir .. "/tmenu_on.png")
     local uhub = rawget(Ui, "__ndxGimmickUi")
     local pt = uhub and uhub.U and uhub.U._pat

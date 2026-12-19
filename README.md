@@ -108,6 +108,11 @@ Pokémon changes only once (Ultra Necrozma can still use its Z-Move).
   with today's bonus for moves of that type. Every Pokémon has a Tera Type, shown on its Summary;
   50 Tera Shards of a type change it. Ogerpon and Terapagos take their Terastal
   forms, and Tera Blast takes on the Tera Type
+- 🎮 **A button that says what it does**: the move menu shows what your Pokémon can do and the key
+  that picks it, as you have it bound, on the keyboard, a controller or the touch screen. Press it
+  again to change your mind before attacking. When a Pokémon has more than one choice, L or a tap on
+  **CYCLE** moves to the next. The scenes' SKIP shows its key the same way. With Galar Rising, its
+  DYNAMAX button takes the same look
 - 🎬 **Scenes from the Deluxe Battle Kit**: your trainer, the Pokémon and the stone or crystal on a
   stage of their own, or the animations played right on the battlefield if you prefer (the
   **Power-Up Look** option)
@@ -217,7 +222,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 - 🌿 [Wilds of Hoenn](https://github.com/poooooby/wilds-of-hoenn): Pokémon roaming the overworld
 - 🔍 [WoobleView](https://github.com/poooooby/gen3-hd-sprites): true-to-size battles, with the Stat Hints and Type Hints placed to match
 - 💎 [Facets](https://github.com/ElvieBlooms/facets): type badges and Stat Hints follow its battle boxes
-- 🖥️ [OmniUI](https://github.com/1Jamie/omni_ui) (0.5.2 or later is best): type badges, Stat Hints and Type Hints sit on its battle cards (all four in doubles), each move card shows what it will do to the foe, and its move labels follow Move Split, on every game; on FireRed to Emerald its Summary also gets a **Dynamax** tab, its PC shows the G-MAX mark, the Mega / Z-Move / Tera button sits over its battle deck and its move cards show the Z-Moves
+- 🖥️ [OmniUI](https://github.com/1Jamie/omni_ui) (0.5.2 or later is best): type badges, Stat Hints and Type Hints sit on its battle cards (all four in doubles), each move card shows what it will do to the foe, and its move labels follow Move Split, on every game; on FireRed to Emerald its Summary also gets a **Dynamax** tab, its PC shows the G-MAX mark, the Mega / Z-Move / Tera button sits over its battle deck, its move cards show the Z-Moves and a Mega Evolved, Primal, Ultra Burst or Terastallized Pokémon's card wears its mark on the corner
 - ⚔️ **Max Raids**: where its Dynamax can be used, its button comes first
 - 🏆 **Recomp Achievements**: shows WoobleDex's achievements
 - 🎁 [Event Distributions](https://github.com/CapnJames95/gen1recomp-event-distributions): event gifts arrive as usual

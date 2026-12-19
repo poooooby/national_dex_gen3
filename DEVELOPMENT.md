@@ -2711,10 +2711,37 @@ personality / DVs (nothing written until a shard changes it). Tests `tests/gimmi
   `expLastTakenMove`...) name the base move, so Sketch never keeps a Z-Move.
 - The key items are looked for by their number in the running game (`G.liveIndex`, the charms'
   `opts.itemIndex`): another mod's item of the same id, if it kept the slot.
-- The button (`gen3_ui.lua`): DBK's art over the move menu, R or a tap; Z-Power shows the Z-Moves in
-  the menu. FireRed / LeafGreen's Help System leaves R alone while the button shows. OmniUI: the
-  button over its deck, Z-Moves on its move cards. Max Raids: nothing is offered in a battle where
-  its Dynamax is allowed, so the two buttons never show together.
+- The button (`gen3_ui.lua`): DBK's art over the move menu; Z-Power shows the Z-Moves in the menu.
+  R (or a tap on the card) ACTIVATES what it shows: picks it, or puts it back (`U.toggle`). L (or a
+  tap on the CYCLE chip) moves it on to the next change the Pokemon can make, round to the first,
+  unpicked (`U.cycle`; the shown one is `focus[b.id]`, cleared with each new battle state); CYCLE
+  shows for two or more (`U.offers`). L is ignored while it presses A too (FireRed / LeafGreen's L=A
+  mode, `input.aliases.l == "a"`: tap only, no L cap). FireRed / LeafGreen's Help System leaves R
+  alone while the button shows, and L while it cycles. Kanto Gear's `src/gear.lua` calls `U.shown` /
+  `U.toggle` (activate only).
+- The keys' caps (`src/gimmicks/keycaps.lua`, shared with the cut-in's SKIP and Red to Crystal's
+  scenes): what is bound to R / L / A NOW, on the device last pressed with (the engine's
+  `Input.keypressed` / `gamepadpressed` / `joystickpressed` / `overlayPressed` wrapped once a run, hub
+  `Input.__ndxKeyDev`; before any press: touch on a phone, a pad if one is plugged in, else keys).
+  Bindings come from the game's Input (`setInput`, from the battle's `handleInput`): a player's own
+  binding first, then the engine's defaults (E / right Ctrl, Q / left Ctrl, Z / Enter / Space).
+  Keyboard: a key cap; controller: a pill; touch: the engine's `assets/touch/*.png`. Drivers set the
+  device with `K.setDevice`. Drawn with LOVE at window resolution, nothing made per frame (labels and
+  fonts memoised).
+- The card: the art cut at column `FACE` (14: past its rounded corner, where the icon starts), the
+  band column (56: border, rim and face, no word) stretched under the R cap, the rest moved right;
+  the CYCLE chip past its right edge, its corners round the L cap's own. Hit rects are written while
+  drawing (`hudAt` / `omniAt`, window units). OmniUI: the card stands on its deck's top edge (the art's
+  foot is open), as big as the game's own UI draws it (WoobleView's uiMap `sy`, else window height /
+  160), never under the art's own 46. Z-Moves on its move cards.
+- Galar Rising's DYNAMAX button is drawn as one of ours (`U.card`): its `exports.dynamaxButton`
+  (api 1: shown, picked, toggle, host) found with `mod.find("max_raids")`; `host(fn)` makes its own
+  stand down (`U.cardHosted` in its dmax_ui.lua) while ours draws. Mega Evolution's unlit art, darker
+  until picked, the icon painted over with the band and `assets/ui/icon_dynamax.png` drawn there. R /
+  START stay Galar Rising's; a tap on our card calls its `toggle`. Nothing of ours is offered where
+  its Dynamax is allowed (`G.allowed`), so the two never compete.
+- The cut-in's SKIP button: the plugin's ACTION key is painted over with the button's own column
+  (`P.SKIP_KEY`, `src/gimmicks/scene.lua`) and the cap for A drawn there (`host.keys`).
 - The look (option `gimmick_look`): `cutin` = the DBK scenes, written out close to line for line on
   a PictureEx-like timeline and drawn from `render.hud` at window resolution through `hook_slot`;
   `inplace` = the animation pack's Commons. The Terastal pattern is a second pass of the battler's

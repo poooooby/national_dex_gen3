@@ -816,7 +816,7 @@ return function(mod, loadSibling)
           Timeline = GScene and loadSibling(mod, "src/gimmicks/timeline.lua") or nil, Slot = HookSlot,
           fx = readData("data/gimmick_fx.lua"), data = gData, formsFx = function() return mod.exports._formsFx end,
           Ess = loadSibling(mod, "src/ess_core.lua"), KEY = GCore.KEY, look = lookOption, game = theGame,
-          log = mod.log }) or nil
+          log = mod.log, keys = loadSibling(mod, "src/gimmicks/keycaps.lua") }) or nil
         if look then
           local okL, errL = pcall(look.install)
           if not okL then mod.log:warn("the battle gimmicks' scenes are off: %s", tostring(errL)) end

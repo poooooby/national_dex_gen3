@@ -40,9 +40,22 @@ local function activeBattler(Ui, State, st)
 end
 
 -- the button's art for a change: its cell in the atlas (two halves: off, then on)
-local CURSOR = { mega = "cursor_mega", ultra = "cursor_ultra", z = "cursor_zmove", tera = "cursor_tera" }
+local CURSOR = { mega = "cursor_mega", ultra = "cursor_ultra", z = "cursor_zmove", tera = "cursor_tera",
+  dynamax = "cursor_mega" }
+
+-- the change the button shows for each battler when none is picked (CYCLE moves it on), this battle's
+local focus = {}
+state.focus = focus
+local function focusOf(st, b)
+  if state.focusSt ~= st then
+    for k in pairs(focus) do focus[k] = nil end
+    state.focusSt = st
+  end
+  return b.id ~= nil and focus[b.id] or nil
+end
 
 -- whether the button shows now, and for what: kind, picked, and for Terastallization the Tera Type
+-- (the picked change, else the one CYCLE moved to while it can, else the first it can make)
 function U.shown()
   local Ui, State, G = state.Ui, state.State, state.G
   local st = Ui and Ui._st
@@ -51,12 +64,66 @@ function U.shown()
   if not b or b.side ~= "player" then return nil end
   local picked = G.selected(b)
   local kind, on = picked, true
-  if not picked then kind, on = G.offer(st, b), false end
+  if not picked then
+    local f = focusOf(st, b)
+    if f and G.can(st, b, f) then kind = f else kind = G.offer(st, b) end
+    on = false
+  end
   if kind == "tera" then
     local row = G.teraOf(b)
     return kind, on, row and row.type
   end
   return kind, on
+end
+
+-- how many changes the Pokemon choosing can make (CYCLE shows for two or more)
+function U.offers()
+  local Ui, G = state.Ui, state.G
+  local st = Ui and Ui._st
+  local b = st and activeBattler(Ui, state.State, st)
+  if not (b and G) then return 0 end
+  local n, k = 0, nil
+  repeat
+    k = G.nextOffer(st, b, k)
+    if k then n = n + 1 end
+  until not k or n >= 8
+  return n
+end
+
+-- Galar Rising's DYNAMAX button (its exports.dynamaxButton), drawn as one of ours: it shows where it
+-- allows Dynamax, which is where ours offers nothing (src/gimmicks/gen3.lua's G.allowed)
+local function dynamax()
+  local dx = state.dx
+  if dx == nil then
+    dx = false
+    local m = state.mod
+    local okF, found = pcall(function()
+      return m and type(m.find) == "function" and m.find("max_raids") or nil
+    end)
+    local api = okF and type(found) == "table" and type(found.exports) == "table" and found.exports.dynamaxButton or nil
+    if type(api) == "table" and api.api == 1 and type(api.shown) == "function" and type(api.toggle) == "function" then
+      dx = api
+      if type(api.host) == "function" then
+        pcall(api.host, function() return state.hud ~= nil end)
+      end
+    end
+    state.dx = dx
+  end
+  return dx or nil
+end
+U.dynamaxApi = dynamax
+
+-- what the button shows now: U.shown's, else Galar Rising's DYNAMAX ("dynamax", picked)
+function U.card()
+  local kind, on, t = U.shown()
+  if kind then return kind, on, t end
+  local Ui = state.Ui
+  local dx = Ui and Ui._mode == "moves" and Ui._st and dynamax()
+  if not dx then return nil end
+  local ok, yes = pcall(dx.shown)
+  if not (ok and yes) then return nil end
+  local okP, p = pcall(dx.picked)
+  return "dynamax", okP and p == true
 end
 
 -- the Tera button's art: a row a type (Gen 3's order, Fairy, Stellar) under the unlit one
@@ -87,7 +154,7 @@ local function buttonArt(kind, on, teraType)
     half = c.h / U.TERA_ROWS
     local row = on and state.G.TERA_ROW[teraType or ""]
     y = row and (row + 1) * half or 0
-  elseif on then
+  elseif on and kind ~= "dynamax" then
     y = half
   end
   local q = state.quad
@@ -113,6 +180,7 @@ function U.buttonY()
 end
 
 local function drawButton(kind, on, teraType)
+  if kind == "dynamax" then return end
   local page, q, _, half = buttonArt(kind, on, teraType)
   if not page then return end
   local B = U.BUTTON
@@ -127,9 +195,10 @@ end
 U.BAND = { src = 56, x0 = 54, x1 = 136 }
 -- the word's room, in the art's pixels: from the icon's right edge (each button's own) to the coloured
 -- face's right edge, from its top to where the battle's bar covers it (a game pixel of its foot)
-U.TEXT = { right = 142, top = 6, bottom = 43, icon = { mega = 48, ultra = 50, z = 52, tera = 48 } }
+U.TEXT = { right = 142, top = 6, bottom = 43, icon = { mega = 48, ultra = 50, z = 52, tera = 48, dynamax = 48 } }
 -- (a word a line, as big as fits the band: two short lines read better than one small one)
-U.LABELS = { mega = { "MEGA", "EVOLVE" }, ultra = { "ULTRA", "BURST" }, z = { "Z-MOVE" }, tera = { "TERA", "STALLIZE" } }
+U.LABELS = { mega = { "MEGA", "EVOLVE" }, ultra = { "ULTRA", "BURST" }, z = { "Z-MOVE" }, tera = { "TERA", "STALLIZE" },
+  dynamax = { "DYNA", "MAX" } }
 local teraLabels = {}
 local fonts = {}
 local fitSize = {}   -- label -> { height drawn at, font size that fits }
@@ -153,95 +222,192 @@ local function labelOf(kind, on, teraType)
   return U.LABELS[kind]
 end
 
--- the button at (x, y), h window units tall, with its word; -> its width
-local function paintButton(G, kind, on, teraType, x, y, h)
+-- The key that picks it (R's, as bound now: src/gimmicks/keycaps.lua) on a cap inside the card, left
+-- of the icon: the art from column FACE on (past its rounded corner, where the icon starts) moved right
+-- by the cap's room, the plain column SLOT_SRC (BAND's: border, rim and face, no word) stretched under
+-- it; the cap from the face's left edge INNER. KEY: the cap's height and the room either side, in the
+-- art's pixels; MID: the face's middle row. Past the card's right edge, while the Pokemon can make two or more changes, a
+-- chip with L's cap and CYCLE (no cap while L presses A too, FireRed / LeafGreen's L=A mode: a tap
+-- still cycles). Galar Rising's DYNAMAX card is Mega Evolution's unlit art, darker until picked, its
+-- icon painted over with the face and the Dynamax icon drawn there.
+U.FACE, U.INNER, U.SLOT_SRC, U.MID = 14, 8, 56, 24.5
+U.KEY = { h = 22, pad = 3, gap = 5 }
+U.DYNAMAX_DIM = 0.62
+U.DYNAMAX_ICON = 34
+U.CYCLE = "CYCLE"
+local quads = {}
+local function quadOf(i, G, pw, ph)
+  local q = quads[i]
+  if not q then
+    q = G.newQuad(0, 0, 1, 1, pw, ph)
+    quads[i] = q
+  end
+  return q
+end
+local dmaxIcon = nil
+local function outlined(G, text, tx, ty, o)
+  G.setColor(0.09, 0.09, 0.11, 1)
+  for dx = -o, o do
+    for dy = -o, o do
+      if dx ~= 0 or dy ~= 0 then G.print(text, tx + dx, ty + dy) end
+    end
+  end
+  G.setColor(1, 1, 1, 1)
+  G.print(text, tx, ty)
+  G.print(text, tx + 1, ty)
+end
+
+-- the button at (x, y), h window units tall, with its key and word (and CYCLE's chip when `cycle`);
+-- where its card and chip went into `at` (window units; at.cw 0: no chip) -> the card's width
+local function paintButton(G, kind, on, teraType, x, y, h, at, cycle)
   local page, q, w, half = buttonArt(kind, on, teraType)
   if not page then return 0 end
   local k = h / half
-  G.setColor(1, 1, 1, 1)
-  G.draw(page, q, x, y, 0, k, k)
-  local label = labelOf(kind, on, teraType)
-  if not label then return w * k end
-  local A = U.BAND
-  local _, qy = q:getViewport()
-  local cq = state.colQuad
-  if not cq then
-    cq = G.newQuad(0, 0, 1, 1, page:getDimensions())
-    state.colQuad = cq
-  end
   local c = state.fx.cells[CURSOR[kind]]
-  cq:setViewport(c.x + A.src, qy, 1, half, page:getDimensions())
-  G.draw(page, cq, x + A.x0 * k, y, 0, (A.x1 - A.x0) * k, k)
-  -- (the word: as big as the band holds its lines, smaller till the widest fits)
-  local n = #label
+  local _, qy = q:getViewport()
+  local pw, ph = page:getDimensions()
+  local K = state.keys
+  local KY = U.KEY
+  local capH = KY.h * k
+  local F = U.FACE
+  local slot = K and math.max(0, K.width(G, "r", capH) / k + 2 * KY.pad - (F - U.INNER)) or 0
+  local dim = (kind == "dynamax" and not on) and U.DYNAMAX_DIM or 1
+  local lq, cq, rq = quadOf(1, G, pw, ph), quadOf(2, G, pw, ph), quadOf(3, G, pw, ph)
+  G.setColor(dim, dim, dim, 1)
+  lq:setViewport(c.x, qy, F, half, pw, ph)
+  G.draw(page, lq, x, y, 0, k, k)
+  if slot > 0 then
+    cq:setViewport(c.x + U.SLOT_SRC, qy, 1, half, pw, ph)
+    G.draw(page, cq, x + F * k, y, 0, slot * k, k)
+  end
+  -- (the art's own columns from FACE on, moved right by the cap's room)
+  local sx = x + slot * k
+  rq:setViewport(c.x + F, qy, w - F, half, pw, ph)
+  G.draw(page, rq, sx + F * k, y, 0, k, k)
+  local cardW = (w + slot) * k
+  if at then
+    at.x, at.y, at.w, at.h, at.cw = x, y, cardW, h, 0
+  end
+  -- (the plugin's word painted over with the face: DYNAMAX's icon too)
+  local A = U.BAND
   local Tx = U.TEXT
-  local left = Tx.icon[kind] or A.x0
-  local bandW = (Tx.right - left - 4) * k
-  local bandH = (Tx.bottom - Tx.top - 2) * k
-  local memo = fitSize[label]
-  if not memo then
-    memo = { h = -1, px = 0 }
-    fitSize[label] = memo
-  end
-  if memo.h ~= bandH then
-    local px = math.max(6, math.floor(bandH / n * 0.95))
-    local function wide(f)
-      local m = 0
-      for i = 1, n do m = math.max(m, f:getWidth(label[i])) end
-      return m
+  local b0 = kind == "dynamax" and F or A.x0
+  cq:setViewport(c.x + A.src, qy, 1, half, pw, ph)
+  G.draw(page, cq, sx + b0 * k, y, 0, (A.x1 - b0) * k, k)
+  if kind == "dynamax" then
+    if dmaxIcon == nil then
+      dmaxIcon = state.image and state.image("assets/ui/icon_dynamax.png") or false
+      if dmaxIcon then dmaxIcon:setFilter("linear", "linear") end
     end
-    while px > 6 and (wide(fontOf(px)) > bandW or fontOf(px):getHeight() * n > bandH * 1.1) do px = px - 1 end
-    memo.h, memo.px = bandH, px
+    if dmaxIcon then
+      local s = U.DYNAMAX_ICON * k
+      local iw, ih = dmaxIcon:getDimensions()
+      local d = on and 1 or 0.8
+      G.setColor(d, d, d, 1)
+      G.draw(dmaxIcon, sx + (F + Tx.icon.dynamax) / 2 * k - s / 2, y + U.MID * k - s / 2, 0, s / iw, s / ih)
+    end
   end
-  local font = fontOf(memo.px)
-  local lh = font:getHeight() * 0.92
-  local o = math.max(1, math.floor(memo.px / 8 + 0.5))
-  -- (centred on the capitals themselves: from the first line's tops to the last's baseline; Vera's
-  -- capitals stand 0.73 of its size)
-  local cap = memo.px * 0.73
-  local cy = y + (Tx.top + Tx.bottom) / 2 * k - ((n - 1) * lh + cap) / 2 - (font:getBaseline() - cap)
-  G.setFont(font)
-  for i = 1, n do
-    local line = label[i]
-    local tx = math.floor(x + (left + Tx.right) / 2 * k - font:getWidth(line) / 2 + 0.5)
-    local ty = math.floor(cy + (i - 1) * lh + 0.5)
-    G.setColor(0.09, 0.09, 0.11, 1)
-    for dx = -o, o do
-      for dy = -o, o do
-        if dx ~= 0 or dy ~= 0 then G.print(line, tx + dx, ty + dy) end
+  if K then K.draw(G, "r", x + (U.INNER + KY.pad) * k, y + U.MID * k - capH / 2, capH, on) end
+  local label = labelOf(kind, on, teraType)
+  if label then
+    -- (the word: as big as the band holds its lines, smaller till the widest fits)
+    local n = #label
+    local left = Tx.icon[kind] or A.x0
+    local bandW = (Tx.right - left - 4) * k
+    local bandH = (Tx.bottom - Tx.top - 2) * k
+    local memo = fitSize[label]
+    if not memo then
+      memo = { h = -1, px = 0 }
+      fitSize[label] = memo
+    end
+    if memo.h ~= bandH then
+      local px = math.max(6, math.floor(bandH / n * 0.95))
+      local function wide(f)
+        local m = 0
+        for i = 1, n do m = math.max(m, f:getWidth(label[i])) end
+        return m
       end
+      while px > 6 and (wide(fontOf(px)) > bandW or fontOf(px):getHeight() * n > bandH * 1.1) do px = px - 1 end
+      memo.h, memo.px = bandH, px
     end
-    G.setColor(1, 1, 1, 1)
-    G.print(line, tx, ty)
-    G.print(line, tx + 1, ty)
+    local font = fontOf(memo.px)
+    local lh = font:getHeight() * 0.92
+    local o = math.max(1, math.floor(memo.px / 8 + 0.5))
+    -- (centred on the capitals themselves: from the first line's tops to the last's baseline; Vera's
+    -- capitals stand 0.73 of its size)
+    local cap = memo.px * 0.73
+    local cy = y + (Tx.top + Tx.bottom) / 2 * k - ((n - 1) * lh + cap) / 2 - (font:getBaseline() - cap)
+    G.setFont(font)
+    for i = 1, n do
+      local line = label[i]
+      local tx = math.floor(sx + (left + Tx.right) / 2 * k - font:getWidth(line) / 2 + 0.5)
+      outlined(G, line, tx, math.floor(cy + (i - 1) * lh + 0.5), o)
+    end
   end
-  return w * k
+  if cycle then
+    -- (CYCLE's chip: L's cap and the word on a dark ground as tall as the cap and its room, its
+    -- corners round the cap's own, the same room all round it: a key's square-ish, a button's a pill)
+    local lCap = K and not K.lIsA()
+    local p = KY.pad * k
+    local px = math.max(6, math.floor(capH * 0.62 + 0.5))
+    local f = fontOf(px)
+    local tw = f:getWidth(U.CYCLE)
+    local lw = lCap and K.width(G, "l", capH) or 0
+    local chipH = capH + 2 * p
+    local chipW = (lCap and (lw + 2.5 * p) or 2 * p) + tw + 2 * p
+    local cx = x + cardW + KY.gap * k
+    local cy = y + U.MID * k - chipH / 2
+    local rr = lCap and math.min(chipH / 2, p + K.radius("l", capH)) or chipH / 2
+    G.setColor(0.05, 0.05, 0.08, 0.78)
+    G.rectangle("fill", cx, cy, chipW, chipH, rr, rr)
+    G.setColor(1, 1, 1, 0.4)
+    G.rectangle("line", cx + 0.5, cy + 0.5, chipW - 1, chipH - 1, rr, rr)
+    local tx = cx + 2 * p
+    if lCap then
+      K.draw(G, "l", cx + p, cy + p, capH, false)
+      tx = cx + p + lw + 1.5 * p
+    end
+    G.setFont(f)
+    outlined(G, U.CYCLE, math.floor(tx + 0.5), math.floor(cy + (chipH - f:getHeight()) / 2 + 0.5),
+      math.max(1, math.floor(px / 10 + 0.5)))
+    if at then at.cx, at.cy, at.cw, at.ch = cx, cy, chipW, chipH end
+  end
+  return cardW
 end
 U.paintButton = paintButton
 
--- OmniUI's deck: the button over its top left corner (as Max Raids' DYNAMAX one), a game pixel two
--- window units grown with the display's scale, on whole screen pixels; where it went, for taps
-U.OMNI_N = 2
-local omniAt = { x = 0, y = 0, w = 0, h = 0, frame = -9 }
+-- OmniUI's deck: the button standing on its top edge (the art's foot is open: it sits on a bar), in
+-- from its left as OmniUI pads its cards, as big as the game's own UI would draw it (BUTTON.h game
+-- rows: WoobleView's uiMap, else the window's height over the game's 160), never under the art's own
+-- size (OMNI_H window units), on whole screen pixels; where it went, for taps
+U.OMNI_H = 46
+local omniAt = { x = 0, y = 0, w = 0, h = 0, cx = 0, cy = 0, cw = 0, ch = 0, frame = -9 }
+U._omniAt = omniAt
 function U.omniDraw(layout)
   local deck = type(layout) == "table" and layout.deck
   if not (type(deck) == "table" and tonumber(deck.x) and tonumber(deck.y)) then return end
-  local okS, kind, on, teraType = pcall(U.shown)
+  local okS, kind, on, teraType = pcall(U.card)
   if not (okS and kind) then return end
-  local page, q, w, half = buttonArt(kind, on, teraType)
-  if not page then return end
+  if not buttonArt(kind, on, teraType) then return end
+  local okN, offers = false, 0
+  if kind ~= "dynamax" then okN, offers = pcall(U.offers) end
   local G = love.graphics
   local d = G.getDPIScale and G.getDPIScale() or 1
   if not (d and d > 0) then d = 1 end
-  local n = math.max(1, math.floor(U.OMNI_N * d + 0.5)) / d
-  local h = U.BUTTON.h * n
-  local k = h / half
+  local sy = G.getHeight() / 160
+  local okV, view = pcall(state.view)
+  if okV and type(view) == "table" and type(view.uiMap) == "function" then
+    local okM, map = pcall(view.uiMap)
+    local m = okM and type(map) == "table" and (tonumber(map.sy) or tonumber(map.sx)) or nil
+    if m and m > 0 then sy = m end
+  end
+  local h = math.floor(math.max(U.OMNI_H, U.BUTTON.h * sy) * d + 0.5) / d
   local x = math.floor((deck.x + 10) * d + 0.5) / d
-  local y = math.floor((deck.y - h - 6) * d + 0.5) / d
-  omniAt.x, omniAt.y, omniAt.w, omniAt.h, omniAt.frame = x, y, w * k, h, state.frame or 0
+  local y = math.floor((deck.y - h) * d + 0.5) / d
   G.push("all")
-  paintButton(G, kind, on, teraType, x, y, h)
+  paintButton(G, kind, on, teraType, x, y, h, omniAt, okN and (tonumber(offers) or 0) >= 2)
   G.pop()
+  omniAt.frame = state.frame or 0
   local slot = state.slot
   if slot then pcall(slot.on, slot) end
 end
@@ -254,7 +420,7 @@ U.drawButton = function(kind, on, teraType) return drawButton(kind, on, teraType
 -- render.hud: the button at the window's resolution, where the game's UI went (WoobleView's uiMap,
 -- else the engine's fit of the game: render.hud's viewport), on whole screen pixels. The game's UI
 -- leaves it out while this one draws (hudLive); a host with no render.hud keeps the UI's.
-local hudAt = { frame = -9, kind = nil, on = false, t = nil }
+local hudAt = { frame = -9, kind = nil, on = false, t = nil, n = 0, x = 0, y = 0, w = 0, h = 0, cx = 0, cy = 0, cw = 0, ch = 0 }
 local function hudLive() return (state.frame or 0) - hudAt.frame <= 2 end
 U.hudLive = hudLive
 U._hudAt = hudAt
@@ -287,7 +453,7 @@ function U.hudDraw(viewport)
   G.setScissor()
   G.setShader()
   G.setBlendMode("alpha")
-  paintButton(G, kind, hudAt.on, hudAt.t, x, y, h)
+  paintButton(G, kind, hudAt.on, hudAt.t, x, y, h, hudAt, kind ~= "dynamax" and (hudAt.n or 0) >= 2)
   G.pop()
   hudAt.frame = state.frame or 0
 end
@@ -471,23 +637,24 @@ local MARK_CELL = { mega = "icon_mega", ultra = "icon_ultra",
   primal = { GROUDON = "icon_primal_GROUDON", KYOGRE = "icon_primal_KYOGRE" } }
 U.TERA_ICONS = 20
 
-function U.boxMark(b, side, x, y, game)
+-- battler b's mark drawn size x size with its top left at (x, y), in whatever units the caller draws
+-- in; true when it drew one
+local function drawMark(b, x, y, size)
   local G, fx = state.G, state.fx
-  local spot = U.MARK[side]
-  if not (game and G and fx and spot and type(b) == "table") then return end
+  if not (G and fx and type(b) == "table") then return false end
   local shown = G.heldOf(b) or b
   local kind, what = G.markOf(shown)
-  if not kind then return end
+  if not kind then return false end
   local name = MARK_CELL[kind]
   if type(name) == "table" then name = name[what] end
   if kind == "tera" then name = "tera_types" end
   local c = name and fx.cells[name]
   local page = c and pageOf(c.page)
-  if not page then return end
+  if not page then return false end
   local cy, h = c.y, c.h
   if kind == "tera" then
     local row = G.TERA_ROW[what]
-    if not row then return end
+    if not row then return false end
     h = c.h / U.TERA_ICONS
     cy = c.y + row * h
   end
@@ -497,10 +664,26 @@ function U.boxMark(b, side, x, y, game)
     state.markQuad = q
   end
   q:setViewport(c.x, cy, c.w, h, page:getDimensions())
-  local k = spot.size / math.max(c.w, h)
+  local k = size / math.max(c.w, h)
   local Gr = love.graphics
   Gr.setColor(1, 1, 1, 1)
-  Gr.draw(page, q, x + spot.x + (spot.size - c.w * k) / 2, y + spot.y + (spot.size - h * k) / 2, 0, k, k)
+  Gr.draw(page, q, x + (size - c.w * k) / 2, y + (size - h * k) / 2, 0, k, k)
+  return true
+end
+
+function U.boxMark(b, side, x, y, game)
+  local spot = U.MARK[side]
+  if not (game and spot) then return end
+  drawMark(b, x + spot.x, y + spot.y, spot.size)
+end
+
+-- OmniUI's battle card (its overlay hides the HP boxes): the same mark on the card's top right
+-- corner, half over its edge, where Galar Rising (max_raids) puts its Dynamax icon; x, y, w: the
+-- card's top left and width in OmniUI's units (window pixels)
+U.OMNI_MARK = 18
+function U.omniMark(b, x, y, w)
+  local s = U.OMNI_MARK
+  return drawMark(b, x + w - s * 0.6, y - s * 0.4, s)
 end
 
 -- OmniUI's move card for a slot (its deck, not the game's menu, shows the moves): the Z-Move's
@@ -563,28 +746,67 @@ local function buttonW(kind)
   return c.w * U.BUTTON.h / (c.h / (kind == "tera" and U.TERA_ROWS or 2))
 end
 
--- R or a tap for the Pokemon choosing: the first change it can make, then the next (a Pokemon
--- holding a Z-Crystal may Terastallize instead), then none
+-- R, or a tap on the card: the change the button shows picked, or put back (the next attack makes it)
 function U.toggle()
   local Ui, G = state.Ui, state.G
   local st = Ui and Ui._st
   local b = st and activeBattler(Ui, state.State, st)
   local kind, picked = U.shown()
   if not (b and kind) then return false end
-  G.select(st, b, G.nextOffer(st, b, picked and kind or nil))
+  G.select(st, b, (not picked) and kind or nil)
   if state.Audio and state.Audio.playSe and state.Se and state.Se.SE_SELECT then pcall(state.Audio.playSe, state.Se.SE_SELECT) end
   return true
 end
 
--- input.pointer: a press on the button
+-- L, or a tap on CYCLE: the button on to the next change the Pokemon can make (round to the first),
+-- unpicked; false with one or none
+function U.cycle()
+  local Ui, G = state.Ui, state.G
+  local st = Ui and Ui._st
+  local b = st and activeBattler(Ui, state.State, st)
+  local kind = U.shown()
+  if not (b and kind and b.id ~= nil) then return false end
+  local nxt = G.nextOffer(st, b, kind) or G.nextOffer(st, b, nil)
+  if not nxt or nxt == kind then return false end
+  G.select(st, b, nil)
+  focusOf(st, b)
+  focus[b.id] = nxt
+  if state.Audio and state.Audio.playSe and state.Se and state.Se.SE_SELECT then pcall(state.Audio.playSe, state.Se.SE_SELECT) end
+  return true
+end
+
+-- whether L cycles now: the button shows, two or more changes, and L is not A too
+function U.cycles()
+  local K = state.keys
+  if K and K.lIsA() then return false end
+  return U.shown() ~= nil and U.offers() >= 2
+end
+
+-- a tap on the card: ours toggled, Galar Rising's DYNAMAX through its own toggle
+function U.press()
+  local kind = U.card()
+  if kind == "dynamax" then
+    local dx = dynamax()
+    local ok, done = pcall(dx.toggle)
+    return ok and done == true
+  end
+  return U.toggle()
+end
+
+local function inside(x, y, ax, ay, aw, ah) return aw > 0 and x >= ax and y >= ay and x <= ax + aw and y <= ay + ah end
+
+-- input.pointer: a press on the card (U.press) or on CYCLE's chip (U.cycle)
 function U.pointer(nxt, game, ev)
   if type(ev) == "table" and ev.phase == "pressed" then
-    local kind = U.shown()
-    if kind and omniLive() then
+    local K = state.keys
+    if K then K.noteTouch(ev) end
+    local kind = U.card()
+    local A = kind and (omniLive() and omniAt or (hudLive() and hudAt)) or nil
+    if A then
       local x, y = tonumber(ev.x) or -1, tonumber(ev.y) or -1
-      local A = omniAt
-      if x >= A.x and y >= A.y and x <= A.x + A.w and y <= A.y + A.h and U.toggle() then return true end
-    elseif kind then
+      if inside(x, y, A.x, A.y, A.w, A.h) and U.press() then return true end
+      if A.cw > 0 and inside(x, y, A.cx, A.cy, A.cw, A.ch) and U.cycle() then return true end
+    elseif kind and kind ~= "dynamax" then
       local x, y = U.toUi(ev)
       local B = U.BUTTON
       local by = U.buttonY()
@@ -642,6 +864,9 @@ function U.install(opts)
   state.Moves = req(require, "src.core.game3.battle.moves")
   state.G, state.fx, state.image = opts.gimmicks, opts.fx, opts.image
   state.log, state.option = opts.log, opts.option
+  state.keys, state.mod, state.dx = opts.keys, opts.mod, nil
+  U.keys = opts.keys
+  if state.keys and state.keys.setRequire then state.keys.setRequire(require) end
   -- (the Summary's and the PC's Tera Type: src/dynamax_summary.lua draws it)
   if opts.summary then
     opts.summary.extra = function(Gr, mon, at) return U.summaryMark(Gr, mon, at) end
@@ -669,7 +894,10 @@ function U.install(opts)
   if type(ohub) == "table" then
     ohub.gimmick = function(layout) return U.omniDraw(layout) end
     ohub.zCard = function(slot) return U.zCard(slot) end
+    ohub.mark = function(b, x, y, w) return U.omniMark(b, x, y, w) end
   end
+  -- (Galar Rising's DYNAMAX button: ours draws it, in the same look)
+  pcall(dynamax)
   local hub = rawget(Ui, "__ndxGimmickUi")
   if hub then
     hub.U = U
@@ -701,8 +929,12 @@ function U.install(opts)
     if not (u and input and st and (mode == "moves" or mode == "target")) then return handleInput(input, ...) end
     local s = u._state
     local G = s.G
+    if s.keys then s.keys.setInput(input) end
     local b = activeBattler(Ui, s.State, st)
     if b and mode == "moves" and input:wasPressed("r") and not input:wasPressed("l") and u.toggle() then return true end
+    -- (L cycles: not while it presses A too, FireRed / LeafGreen's L=A mode)
+    if b and mode == "moves" and input:wasPressed("l") and not input:wasPressed("r") and not input:wasPressed("a")
+      and u.cycle() then return true end
     local z = b and G.selected(b) == "z"
     if z and mode == "moves" and input:wasPressed("a") and not G.zSlot(b, Ui._moveIndex) then
       if s.Audio and s.Audio.playSe and s.Se and s.Se.SE_FAILURE then pcall(s.Audio.playSe, s.Se.SE_FAILURE) end
@@ -757,13 +989,17 @@ function U.install(opts)
     if u and love and love.graphics then
       local s = u._state
       s.frame = (s.frame or 0) + 1
-      local okS, kind, on, teraType = pcall(u.shown)
+      local okS, kind, on, teraType = pcall(u.card)
       -- (at the window's resolution from render.hud; the UI's own pixels until that draws. OmniUI's
       -- deck draws its own: the tap below still wants the slot)
       local drawn = okS and kind and not u.omniLive()
       local hud = s.hud
       if drawn and hud then
-        u._hudAt.kind, u._hudAt.on, u._hudAt.t, u._hudAt.want = kind, on, teraType, s.frame
+        local H = u._hudAt
+        H.kind, H.on, H.t, H.want = kind, on, teraType, s.frame
+        local okN, n = false, 0
+        if kind ~= "dynamax" then okN, n = pcall(u.offers) end
+        H.n = okN and tonumber(n) or 0
         pcall(hud.on, hud)
       elseif hud and hud:held() then
         u._hudAt.kind = nil
@@ -824,9 +1060,16 @@ function U.install(opts)
     Help.update = function(game, ...)
       local input = type(game) == "table" and game.input or nil
       local u = hub.U
-      if u and not Help.open and input and input.wasPressed and input:wasPressed("r") and not input:wasPressed("l") then
-        local ok, kind = pcall(u.shown)
-        if ok and kind then return false end
+      if u and not Help.open and input and input.wasPressed then
+        -- (R while the button shows, L while it cycles: ours)
+        local r, l = input:wasPressed("r"), input:wasPressed("l")
+        if r and not l then
+          local ok, kind = pcall(u.shown)
+          if ok and kind then return false end
+        elseif l and not r and not input:wasPressed("a") then
+          local ok, yes = pcall(u.cycles)
+          if ok and yes then return false end
+        end
       end
       return helpUpdate(game, ...)
     end

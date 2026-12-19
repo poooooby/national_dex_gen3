@@ -863,6 +863,9 @@ return function(mod)
     end
     -- the cut-in scenes over the window (src/gimmicks/scene.lua)
     local scene = nil
+    -- (the keys' caps on the button and the scenes' SKIP, as bound now: src/gimmicks/keycaps.lua)
+    local Keycaps = loadSibling(mod, "src/gimmicks/keycaps.lua")
+    if Keycaps then Keycaps.setRequire(require) end
     local GScene = HookSlot and loadSibling(mod, "src/gimmicks/scene.lua") or nil
     local GScenes = GScene and loadSibling(mod, "src/gimmicks/scenes.lua") or nil
     local GTimeline = GScenes and loadSibling(mod, "src/gimmicks/timeline.lua") or nil
@@ -879,7 +882,7 @@ return function(mod)
         return Chrome, Bg
       end
       scene = GScene.new({
-        fx = fx, items = itemIcons, image = image,
+        fx = fx, items = itemIcons, image = image, keys = Keycaps,
         backdrop = function()
           local C2, B2 = chrome()
           C2.drawCleanBg(B2.sheetKey())
@@ -955,7 +958,8 @@ return function(mod)
         return okF and type(found) == "table" and type(found.exports) == "table" and found.exports or nil
       end
       local okU, doneU, whyU = pcall(GimmickUi.install, { require = require, gimmicks = Gimmicks, fx = fx, image = image,
-        view = view, mod = mod, Slot = HookSlot, log = mod.log, option = gimmickOption, summary = DynamaxSummary })
+        view = view, mod = mod, Slot = HookSlot, log = mod.log, option = gimmickOption, summary = DynamaxSummary,
+        keys = Keycaps })
       if not (okU and doneU) then mod.log:warn("the Mega Evolution button is off: %s", tostring(okU and whyU or doneU)) end
     end
   end

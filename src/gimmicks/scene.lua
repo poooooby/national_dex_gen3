@@ -12,6 +12,7 @@
 --   picture(slot, mon)     a species' front picture (a LOVE image), or nil
 --   sound(id)              play a scene sound (the id is the sounds table's: "Anim/Sword2@80")
 --   cry(slot)              play a species' cry
+--   keys                   src/gimmicks/keycaps.lua (optional): the SKIP button's key, as bound now
 --
 --   local S = Scene.new(host, Scenes, Timeline)
 --   S.install(mod, Slot)          (src/hook_slot.lua: render.hud held only while a scene plays)
@@ -185,6 +186,36 @@ function Scene.new(host, Scenes, Timeline)
     P.put(img, pq, 1 / sc, (ox - (x0 - srcX)) * sc, (oy - (y0 - srcY)) * sc, v, false)
   end
 
+  -- the SKIP button's key (the plugin's art says ACTION there): painted over with the button's own
+  -- face (its plain column SKIP_KEY.col stretched over the key's place) and the cap of what skips it
+  -- drawn there instead (A, as bound now, on the device last used: host.keys,
+  -- src/gimmicks/keycaps.lua), in the art's pixels
+  P.SKIP_KEY = { x0 = 76, x1 = 136, y0 = 11, y1 = 37, col = 72, h = 17, mid = 22.5 }
+  function P.skipKey(p, v)
+    local K = host.keys
+    local c = cells.skip_button
+    local img = c and res.pages[c.page]
+    if not (K and img) then return end
+    local G = love.graphics
+    local A = P.SKIP_KEY
+    local sc = c.scale
+    local kx, ky = P.S * v.zx / 100, P.S * v.zy / 100
+    local x, y = P.X0 + v.x * P.S, P.Y0 + v.y * P.S
+    local q = p.keyQuad
+    if not q then
+      q = G.newQuad(0, 0, 1, 1, img:getDimensions())
+      p.keyQuad = q
+    end
+    local pw, ph = img:getDimensions()
+    q:setViewport(c.x + (A.col - c.cx) * sc, c.y + (A.y0 - c.cy) * sc, sc, (A.y1 - A.y0) * sc, pw, ph)
+    G.setColor(1, 1, 1, v.op / 255)
+    G.draw(img, q, x + A.x0 * kx, y + A.y0 * ky, 0, (A.x1 - A.x0) * kx / sc, ky / sc)
+    local h = A.h * ky
+    local w = K.width(G, "a", h)
+    K.draw(G, "a", x + (A.x0 + A.x1) / 2 * kx - w / 2, y + A.mid * ky - h / 2, h, false)
+    G.setColor(1, 1, 1, 1)
+  end
+
   function P.poke(p, v, sc)
     local img = p.spec.which == "new" and sc.newPic or sc.oldPic
     if not img then return end
@@ -344,6 +375,7 @@ function Scene.new(host, Scenes, Timeline)
       if v.vis and v.op > 0 then
         local fn = P.kinds[p.spec.kind]
         if fn then fn(p, v, sc) end
+        if p.spec.cell == "skip_button" then P.skipKey(p, v) end
       end
     end
     G.pop()

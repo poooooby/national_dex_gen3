@@ -298,8 +298,6 @@ function Omni.install(api, opts)
     if not (gen3() and type(slot) == "table" and slot.active ~= false) then return end
     local battler = type(raw) == "table" and type(raw.mon or raw.pokemon) == "table" and raw or battlerFor(side, slot)
     if type(battler) ~= "table" then return end
-    local n = collect(battler, side)
-    if n == 0 then return end
     local vw, vh = 800, 600
     if love and love.graphics and love.graphics.getDimensions then vw, vh = love.graphics.getDimensions() end
     local cw, ch = tonumber(w), tonumber(h)
@@ -307,6 +305,12 @@ function Omni.install(api, opts)
       local ctx = Layout.getContext and Layout.getContext(vw, vh) or {}
       cw, ch = Omni.cardSize(side, vw, ctx.isUltraCompact)
     end
+    -- (a Mega's, Primal's, Ultra Burst's or Terastallized Pokemon's mark on the card's corner:
+    -- src/gimmicks/gen3_ui.lua)
+    local mark = hub.mark
+    if mark then pcall(mark, battler, x, y, cw) end
+    local n = collect(battler, side)
+    if n == 0 then return end
     drawTheme = theme
     if w and ch <= Omni.STACKED[side] then
       -- one of a stacked pair: beside it, toward the middle of the window, up to two cards wide

@@ -256,8 +256,9 @@ function Look.new(opts)
     if opts.Scene and opts.Scenes and opts.Timeline and Slot and type(love) == "table" and love.graphics then
       local items = {}
       for _, it in ipairs(opts.data and opts.data.items or {}) do items[it.id] = it.icon end
+      if opts.keys and opts.keys.setRequire then opts.keys.setRequire(opts.require) end
       scene = opts.Scene.new({
-        fx = opts.fx or {}, items = items, image = image,
+        fx = opts.fx or {}, items = items, image = image, keys = opts.keys,
         -- (the Game Boy's battle has no ground: its pale screen)
         backdrop = function()
           local G = love.graphics

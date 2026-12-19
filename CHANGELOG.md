@@ -25,6 +25,17 @@ All notable changes to this mod are documented here, in
   Shock, Thunder Wave, Toxic Spikes, Twineedle, Vine Whip, Vital Throw, Waterfall, Water Gun, Water
   Pulse, Wing Attack, X-Scissor and Zen Headbutt. Their screen-wide effects (Surf's water, the
   weather skies) fill a wide screen with WoobleView's Fill Screen.
+- **The power-up button picks or cycles** (FireRed to Emerald): R picks what the button shows or
+  puts it back, so a Pokémon no longer has to use a change at once, and when it has more than one
+  (a Z-Crystal holder that can also Terastallize) L, or a tap on **CYCLE** beside the button, moves
+  on to the next. The keys are drawn on it as caps, read from your bindings and the device you last
+  used: the key on the keyboard, the shoulder button on a controller, the touch pad's own button on
+  a touch screen. The cut-in scenes' SKIP shows the key that skips them the same way (every game).
+- **Galar Rising's DYNAMAX button** takes the same look as the power-up buttons when both mods are
+  installed (Galar Rising 1.2.5 or newer).
+- **OmniUI's battle cards** (FireRed to Emerald) wear the Mega Evolution, Primal Reversion, Ultra
+  Burst or Tera Type mark on the corner while a Pokémon is in that state, where Galar Rising puts
+  its Dynamax mark.
 
 ### Fixed
 

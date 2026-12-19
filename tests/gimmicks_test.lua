@@ -633,6 +633,67 @@ do
   T.eq(G.nextOffer(st, st.player, "z"), "tera", "then Terastallization")
   T.eq(G.nextOffer(st, st.player, "tera"), nil, "then none")
 
+  -- the button: R picks what it shows, L moves it on to the next (unpicked, round to the first), a
+  -- tap on the card or on CYCLE's chip the same; Galar Rising's DYNAMAX drawn as ours where it shows
+  do
+    local BUi = require("src.core.game3.battle.ui")
+    local U = rawget(BUi, "__ndxGimmickUi").U
+    local oldSt, oldMode = BUi._st, BUi._mode
+    BUi._st, BUi._mode = st, "moves"
+    local function keys(a2, b2)
+      return { wasPressed = function(_, k) return k == a2 or k == b2 end }
+    end
+    T.eq(U.shown(), "z", "the button shows Z-Power first")
+    T.eq(U.offers(), 2, "two changes: CYCLE shows")
+    T.eq(U.cycles(), true, "and L cycles")
+    T.eq(BUi.handleInput(keys("l")), true, "L is the button's")
+    local k, on = U.shown()
+    T.check(k == "tera" and on == false, "L: Terastallization, unpicked (" .. tostring(k) .. ")")
+    BUi.handleInput(keys("r"))
+    T.eq(G.selected(st.player), "tera", "R picks what it shows")
+    BUi.handleInput(keys("r"))
+    T.eq(G.selected(st.player), nil, "R again puts it back")
+    T.eq(U.shown(), "tera", "(and the button stays on it)")
+    BUi.handleInput(keys("r"))
+    BUi.handleInput(keys("l"))
+    T.eq(U.shown(), "z", "L again: round to Z-Power")
+    T.eq(G.selected(st.player), nil, "and the pick put back")
+    local H = U._hudAt
+    local oldFrame = H.frame
+    H.frame = U._state.frame or 0
+    H.x, H.y, H.w, H.h, H.cx, H.cy, H.cw, H.ch = 0, 0, 100, 30, 110, 5, 60, 20
+    local passed = 0
+    local function nxt() passed = passed + 1 return false end
+    U.pointer(nxt, nil, { phase = "pressed", x = 130, y = 15 })
+    T.eq(U.shown(), "tera", "a tap on CYCLE")
+    U.pointer(nxt, nil, { phase = "pressed", x = 50, y = 15 })
+    T.eq(G.selected(st.player), "tera", "a tap on the card picks it")
+    U.pointer(nxt, nil, { phase = "pressed", x = 300, y = 15 })
+    T.eq(passed, 1, "a tap off both goes on to the game")
+    G.select(st, st.player, nil)
+    -- (one change: no CYCLE, and L is the game's)
+    G.testKeys({ TERA_ORB = true })
+    T.eq(U.offers(), 1, "one change: no CYCLE")
+    T.eq(U.cycle(), false, "L does nothing then")
+    -- (none of ours where Galar Rising's DYNAMAX shows: its card, its toggle)
+    G.testKeys({})
+    local presses, picked = 0, false
+    local oldDx = U._state.dx
+    U._state.dx = { api = 1, shown = function() return true end, picked = function() return picked end,
+      toggle = function() presses = presses + 1 picked = not picked return true end }
+    T.eq(U.shown(), nil, "(nothing of ours)")
+    local ck, con = U.card()
+    T.check(ck == "dynamax" and con == false, "the DYNAMAX card, unlit")
+    U.pointer(nxt, nil, { phase = "pressed", x = 50, y = 15 })
+    T.eq(presses, 1, "a tap on it is Galar Rising's toggle")
+    ck, con = U.card()
+    T.check(ck == "dynamax" and con == true, "lit once picked")
+    U._state.dx = oldDx
+    G.testKeys({ TERA_ORB = true, Z_RING = true })
+    H.frame = oldFrame
+    BUi._st, BUi._mode = oldSt, oldMode
+  end
+
   -- in place: the form effects' Tera
   local look = G._state.look
   G._state.look = function() return "inplace" end
