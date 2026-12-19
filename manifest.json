@@ -19,7 +19,8 @@
   "dependencies": [],
   "optional_dependencies": [
     "g9-battle-sprites-gen3",
-    "recomp_achievements@>=0.1.0"
+    "recomp_achievements@>=0.1.0",
+    "kanto_gear"
   ],
   "conflicts": [
     "1025dex",

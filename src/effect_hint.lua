@@ -74,6 +74,7 @@ local function highest(_, _, hi) return tonumber(hi) or 100 end
 
 -- opts: { require, enabled = fn() -> bool, log }. Returns the state: state.forFoe(battler) -> words, up
 -- (the move under the cursor); state.card(i) -> tag, up (move i against the foe or foes);
+-- state.against(i, foe) -> number | nil (move i against one foe: Kanto Gear's cards);
 -- state.multiplier(attacker, moveId, defender, moveType) -> number | nil
 function EffectHint.install(opts)
   local require = opts.require
@@ -179,6 +180,14 @@ function EffectHint.install(opts)
     local two = st.double and type(bs) == "table" and bs[3] or nil
     return EffectHint.tag(standing(one) and ask(b, i, mv, one, st.turn) or nil,
       standing(two) and ask(b, i, mv, two, st.turn) or nil)
+  end
+
+  -- move i against one foe, as a multiplier (Kanto Gear's move cards, src/gear.lua), or nil
+  function state.against(i, foe)
+    local b, st = picking()
+    local mv = b and moveIn(b, i)
+    if not (mv and standing(foe)) or foe == b or foe.side == b.side then return nil end
+    return ask(b, i, mv, foe, st.turn)
   end
   return state
 end

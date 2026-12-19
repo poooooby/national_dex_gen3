@@ -7,6 +7,12 @@ All notable changes to this mod are documented here, in
 
 ### Added
 
+- **Kanto Gear's battle view** (Gen 3; a Gear with its `battleUi` API, such as the Gear Link build):
+  in GEAR and FULL GEAR the Gear's own screen now shows the Mega / Ultra Burst / Z-Move / Tera
+  button, the Z-Moves on its move cards (a move with none is refused), each battler's types (a third
+  type and Fairy too) and its Tera / Mega / Primal / Ultra mark, the Stat Hints' chips, the type hint
+  worked out by the battle itself, and the Move Split's class. The game's own button stands down
+  while the Gear has the move menu.
 - **Animations from the Essen V22 Gen9 Animation Pack** (Hazy Crazy, Maruno, Dawn Bronze, Clara),
   on every game the move animations play on: Fake Out and Memento (they played the cart's own),
   Terastallizing's in-place look (a plain glow in the Tera Type's colour before), and newer takes

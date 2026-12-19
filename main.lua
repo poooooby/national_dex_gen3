@@ -92,6 +92,8 @@ return function(mod)
   local BoxShape = loadSibling(mod, "src/box_shape.lua")
   -- optional: the badges, chips and Dynamax marks through OmniUI's API, when it is installed
   local OmniBridge = loadSibling(mod, "src/omni.lua")
+  -- optional: the button, Z-Moves, badges, chips and type hints in Kanto Gear's battle view
+  local GearBridge = loadSibling(mod, "src/gear.lua")
   -- optional: without it every new move plays the cart animation named in data/moves.lua
   local MoveAnims = loadSibling(mod, "src/anims.lua")
   -- optional: without it the moves data/ess_anims.lua animates keep their cart look
@@ -1077,6 +1079,21 @@ return function(mod)
         end
       end)
       if not okO then mod.log:warn("OmniUI hookup failed: %s", tostring(err)) end
+    end
+    -- Kanto Gear (optional; its battleUi API, api 1): its GEAR / FULL GEAR battle view draws move
+    -- cards and HP cards of its own, so the button, Z-Moves, badges, chips and type hints go through
+    -- that API (src/gear.lua); a Gear without the API is left alone
+    if GearBridge then
+      local okK, err = pcall(function()
+        local found = type(mod.find) == "function" and mod.find("kanto_gear") or nil
+        local exports = type(found) == "table" and found.exports or nil
+        local api = type(exports) == "table" and exports.battleUi or nil
+        if type(api) == "table" and api.api == 1 and GearBridge.install(api, { require = require,
+            log = mod.log, chips = StatHints, hint = typeHints }) then
+          mod.log:info("Kanto Gear: the battle button, Z-Moves, type badges, Stat Hints and type hints in its battle view")
+        end
+      end)
+      if not okK then mod.log:warn("Kanto Gear hookup failed: %s", tostring(err)) end
     end
     -- last of all (battleGimmicks, above)
     battleGimmicks()

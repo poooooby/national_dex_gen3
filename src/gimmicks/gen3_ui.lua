@@ -16,7 +16,9 @@
 -- click on the button picks it too (input.pointer, held only while the button shows). With OmniUI's
 -- battle deck on (its overlay hides the game's move menu) the button stands over the deck's top
 -- left corner at window resolution instead, drawn from its battle widget (src/omni.lua), and its
--- move cards show the Z-Moves (its move card provider, src/omni.lua, asks U.zCard).
+-- move cards show the Z-Moves (its move card provider, src/omni.lua, asks U.zCard). With Kanto
+-- Gear's battle view on (it draws the move menu on its own screen) the Gear draws the button and the
+-- Z-Moves (src/gear.lua), and this one stands down.
 --
 -- On the field: a Terastallized Pokemon wears its type's pattern (a second pass of its picture,
 -- caught as Ui.draw draws it: U.catch), and the player's HP box the plugin's databox mark (Mega,
@@ -415,6 +417,16 @@ end
 local function omniLive() return (state.frame or 0) - omniAt.frame <= 2 end
 U.omniLive = omniLive
 
+-- whether Kanto Gear's battle view has the move menu now (src/gear.lua leaves the ask on the battle
+-- UI module): its own button stands in for this one, and a tap there is the Gear's
+local function gearHosted()
+  local f = state.Ui and rawget(state.Ui, "__ndxGearHost")
+  if type(f) ~= "function" then return false end
+  local ok, on = pcall(f)
+  return ok and on == true
+end
+U.gearHosted = gearHosted
+
 U.drawButton = function(kind, on, teraType) return drawButton(kind, on, teraType) end
 
 -- render.hud: the button at the window's resolution, where the game's UI went (WoobleView's uiMap,
@@ -801,12 +813,12 @@ function U.pointer(nxt, game, ev)
     local K = state.keys
     if K then K.noteTouch(ev) end
     local kind = U.card()
-    local A = kind and (omniLive() and omniAt or (hudLive() and hudAt)) or nil
+    local A = kind and (omniLive() and omniAt or (hudLive() and not gearHosted() and hudAt)) or nil
     if A then
       local x, y = tonumber(ev.x) or -1, tonumber(ev.y) or -1
       if inside(x, y, A.x, A.y, A.w, A.h) and U.press() then return true end
       if A.cw > 0 and inside(x, y, A.cx, A.cy, A.cw, A.ch) and U.cycle() then return true end
-    elseif kind and kind ~= "dynamax" then
+    elseif kind and kind ~= "dynamax" and not gearHosted() then
       local x, y = U.toUi(ev)
       local B = U.BUTTON
       local by = U.buttonY()
@@ -990,6 +1002,8 @@ function U.install(opts)
       local s = u._state
       s.frame = (s.frame or 0) + 1
       local okS, kind, on, teraType = pcall(u.card)
+      -- (Kanto Gear's battle view draws the button of its own: src/gear.lua)
+      if okS and kind and not u.omniLive() and u.gearHosted and u.gearHosted() then kind = nil end
       -- (at the window's resolution from render.hud; the UI's own pixels until that draws. OmniUI's
       -- deck draws its own: the tap below still wants the slot)
       local drawn = okS and kind and not u.omniLive()
