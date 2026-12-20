@@ -40,6 +40,20 @@ for _, s in ipairs(list) do
   if s.slot ~= want then T.check(false, s.id .. " sits at its slot (" .. want .. ")") break end
 end
 
+-- the 11 Ultra Beasts carry ultraBeast (beside legendary / mythical); nothing else does
+do
+  local UB = { [793] = true, [794] = true, [795] = true, [796] = true, [797] = true, [798] = true,
+    [799] = true, [803] = true, [804] = true, [805] = true, [806] = true }
+  local right, wrong = 0, {}
+  for _, s in ipairs(list) do
+    if (s.ultraBeast == true) == (UB[s.dex] == true) then
+      if UB[s.dex] and not s.legendary and not s.mythical then right = right + 1 end
+    else wrong[#wrong + 1] = tostring(s.id) end
+  end
+  T.eq(right, 11, "the 11 Ultra Beasts are flagged ultraBeast, not legendary or mythical")
+  T.eq(#wrong, 0, "no other species is flagged ultraBeast " .. table.concat(wrong, " "))
+end
+
 local turtwig = run.loader.content.pokemon:get("TURTWIG")
 T.eq(turtwig.index, 451, "TURTWIG is FireRed slot 451")
 T.eq(turtwig.dex, 387, "national dex 387")

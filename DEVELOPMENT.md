@@ -777,7 +777,7 @@ its list, as MODS does. Not wired in the Gen 3 save editor. Test: `tests/options
 |---|---|
 | `isActive()` | always `true` |
 | `provider()` | always `"national_dex_gen3"` |
-| `listSpecies()` | `{ { dex, id, slot, name, legendary, mythical } }` |
+| `listSpecies()` | `{ { dex, id, slot, name, legendary, mythical, ultraBeast } }` (`ultraBeast`: true on the 11 Ultra Beasts, which PokéAPI flags neither legendary nor mythical; `ULTRA_BEASTS` in tools/build_species.py, written only where true) |
 | `slotOf(idOrDex)` | the running game's slot |
 | `idOfSlot(slot)` / `listForms()` | (apiVersion 2) a slot's species id, and the registered forms (a form has `baseSpecies`) |
 | `evolutionsOf(idOrDex)` | `{ id, dex, evolvesFrom = { id, methods }, evolvesInto = { … } }`, also for a cart species that gains a step into a new one, e.g. `evolutionsOf("RHYDON")` |

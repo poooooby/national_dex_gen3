@@ -3,6 +3,16 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [Unreleased]
+
+### Added
+
+- **The Ultra Beasts have a category of their own** beside Legendary and Mythical, on every game:
+  WoobleDex marks Nihilego, Buzzwole, Pheromosa, Xurkitree, Celesteela, Kartana, Guzzlord,
+  Poipole, Naganadel, Stakataka and Blacephalon as Ultra Beasts, and other mods can read it
+  (`listSpecies`' `ultraBeast`). With WoobleSpawns they are kept out of the wild and trainer teams
+  like the legendaries, and turn up rarely with its LEGENDARIES option.
+
 ## [1.26.1] - 2026-12-19
 
 ### Added

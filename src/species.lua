@@ -176,6 +176,7 @@ local function toRecord(r, moveName, itemId, byDex, formById)
     spriteBack = enginePicPath("back", r.slot),
     -- carried through for readers (this mod's API, spawn mods)
     legendary = r.legendary or nil, mythical = r.mythical or nil,
+    ultraBeast = r.ultraBeast or nil,
     -- a FORM points back at its base species (nil on a base species): spawn
     -- mods skip a record with these, and `dex`/`baseDex` stay the base's number
     baseSpecies = r.baseSpecies, form = r.form, baseDex = r.baseDex,
@@ -260,7 +261,8 @@ function Species.register(mod, payload, crossgen, forms)
       end
       registered[#registered + 1] = {
         id = r.id, dex = r.dex, slot = r.slot, name = r.name,
-        legendary = r.legendary, mythical = r.mythical, evolutions = evolutions,
+        legendary = r.legendary, mythical = r.mythical, ultraBeast = r.ultraBeast,
+        evolutions = evolutions,
         teach = r.teach or {}, dexEntry = r.dexEntry,
       }
     else
@@ -297,7 +299,8 @@ function Species.register(mod, payload, crossgen, forms)
       registeredForms[#registeredForms + 1] = {
         id = r.id, dex = r.baseDex, slot = r.slot, name = r.name,
         form = r.form, baseSpecies = r.baseSpecies, baseDex = r.baseDex,
-        legendary = r.legendary, mythical = r.mythical, evolutions = evolutions,
+        legendary = r.legendary, mythical = r.mythical, ultraBeast = r.ultraBeast,
+        evolutions = evolutions,
         teach = r.teach or {}, weight = r.weight, battleOnly = r.battleOnly,
       }
     else

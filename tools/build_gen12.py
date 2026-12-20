@@ -392,6 +392,7 @@ def species_record(item: dict[str, Any], pokemon: dict[str, Any], evolutions: li
         "friendship": min(255, species["base_happiness"] if species.get("base_happiness") is not None else 70),
         "legendary": bool(species.get("is_legendary")),
         "mythical": bool(species.get("is_mythical")),
+        **({"ultraBeast": True} if dex in bs.ULTRA_BEASTS else {}),
         "learnset": [list(r) for r in bs.modern_learnset(pokemon)],
         "teach": taught(pokemon),
         "eggMoves": egg(pokemon),

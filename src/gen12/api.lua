@@ -1,6 +1,6 @@
 -- mod.exports on Gen 1 / Gen 2: the same src/api.lua the Gen 3 path publishes (loaded as it
 -- is), handed this path's species, forms and the cart species' new evolutions in the shape it
--- reads: records { id, dex, slot, name, legendary, mythical, evolutions = { { species, method,
+-- reads: records { id, dex, slot, name, legendary, mythical, ultraBeast, evolutions = { { species, method,
 -- level } } }, forms { ..., baseSpecies, form, baseDex }, bridges { sourceId, sourceDex,
 -- species, method, level }. The slot is the Gen 3 slot (dex + 64, forms 1090+): the stable key
 -- every game shares, and the key of the cries and of a sprite mod's pictures.
@@ -26,7 +26,8 @@ return function(mod, opts)
   for dex, entry in pairs(species.byDex) do
     local r = entry.data
     list[#list + 1] = { id = entry.id, dex = dex, slot = r.slot, name = r.name,
-      legendary = r.legendary, mythical = r.mythical, evolutions = steps(entry.id) }
+      legendary = r.legendary, mythical = r.mythical, ultraBeast = r.ultraBeast,
+      evolutions = steps(entry.id) }
   end
   table.sort(list, function(a, b) return a.dex < b.dex end)
 

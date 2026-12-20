@@ -170,6 +170,8 @@ for _, version in ipairs(H.versions()) do
   T.check(resolved / math.max(total, 1) > 0.5,
     ("%s: %d of %d level-up moves resolve to a move here"):format(version, resolved, total))
   T.check(list[25].formIds and list[25].forms == #list[25].formIds, version .. ": listSpecies form ids")
+  T.eq(list[793].ultraBeast, true, version .. ": listSpecies: Nihilego is an Ultra Beast")
+  T.eq(list[150].ultraBeast, false, version .. ": listSpecies: Mewtwo is not")
 
   -- evolutions ----------------------------------------------------------------------------
   local eevee = api.evolutionsOf("EEVEE")

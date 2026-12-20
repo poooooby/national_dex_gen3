@@ -68,12 +68,13 @@ return function(mod, state)
   exports.isActive = function() return true end
   exports.provider = function() return "national_dex_gen3" end
 
-  -- { { dex, id, slot, name, legendary, mythical }, ... } ascending by dex
+  -- { { dex, id, slot, name, legendary, mythical, ultraBeast }, ... } ascending by dex
+  -- (ultraBeast: the 11 Ultra Beasts, true; nil on every other species)
   exports.listSpecies = function()
     local out = {}
     for i, r in ipairs(species) do
       out[i] = { dex = r.dex, id = r.id, slot = r.slot, name = r.name,
-                 legendary = r.legendary, mythical = r.mythical }
+                 legendary = r.legendary, mythical = r.mythical, ultraBeast = r.ultraBeast }
     end
     return out
   end

@@ -9,7 +9,7 @@
 --       { { level, move, name, slug } }, movesByMethod { machine, tutor, egg, other }, eggGroups,
 --       baseHappiness, genderRate, growthRateName, forms (a base's own form records)
 --   listSpecies()            every base species #1-1025 here: { dex, id, slot, name, legendary,
---                            mythical, forms = count, formIds }
+--                            mythical, ultraBeast, forms = count, formIds }
 --   formsOf(idOrDex)         the base's form records (statsBySpecies shape, plus slot)
 --   splitStats(id), hasSplitStats(id)
 --   moveById(id)             PokéAPI's facts for a move, by the id this game registers it under,
@@ -427,7 +427,7 @@ return function(mod, opts)
         local fids = formIds(id)
         out[#out + 1] = { dex = dex, id = id, slot = dex + 64, name = live.name,
           legendary = live.legendary or false, mythical = live.mythical or false,
-          forms = #fids, formIds = copy(fids) }
+          ultraBeast = live.ultraBeast or false, forms = #fids, formIds = copy(fids) }
       end
     end
     return out

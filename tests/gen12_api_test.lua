@@ -34,6 +34,19 @@ for _, version in ipairs(H.versions()) do
     if s.dex ~= i or s.slot ~= s.dex + 64 then ordered = false end
   end
   T.check(ordered, version .. ": in dex order, each at its Gen 3 slot")
+  -- the 11 Ultra Beasts carry ultraBeast (beside legendary / mythical); nothing else does
+  do
+    local UB = { [793] = true, [794] = true, [795] = true, [796] = true, [797] = true, [798] = true,
+      [799] = true, [803] = true, [804] = true, [805] = true, [806] = true }
+    local right, wrong = 0, {}
+    for _, s in ipairs(list) do
+      if (s.ultraBeast == true) == (UB[s.dex] == true) then
+        if UB[s.dex] and not s.legendary and not s.mythical then right = right + 1 end
+      else wrong[#wrong + 1] = tostring(s.id) end
+    end
+    T.eq(right, 11, version .. ": " .. "the 11 Ultra Beasts are flagged ultraBeast, not legendary or mythical")
+    T.eq(#wrong, 0, version .. ": " .. "no other species is flagged ultraBeast " .. table.concat(wrong, " "))
+  end
   T.eq(api.slotOf("LUCARIO"), 512, version .. ": slotOf by id")
   T.eq(api.slotOf(448), 512, version .. ": slotOf by dex number")
   T.eq(api.idOfSlot(512), "LUCARIO", version .. ": idOfSlot")

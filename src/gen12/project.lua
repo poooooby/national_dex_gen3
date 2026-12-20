@@ -17,7 +17,7 @@
 -- Gen 2 (Gold/Silver/Crystal): split specials, levelMoves, a single type written twice, two egg
 -- groups, egg cycles as eggSteps, the entry text inline (<NEXT> between lines), an index of its
 -- own (1000 + dex, forms 1000 + slot: past every cart index and never 255).
--- Both: the Gen 3 slot, legendary / mythical, the form fields (baseSpecies, form, baseDex), and
+-- Both: the Gen 3 slot, legendary / mythical / ultraBeast, the form fields (baseSpecies, form, baseDex), and
 -- top-level spAttack / spDefense (modern_spawns reads them on Gen 1). A form gets the made-up
 -- dex number FORM_DEX + its place in data/gen12/forms.lua: Gen 1's Pokedex lists species with
 -- pairs, so a form sharing its base's number would randomly stand in for it.
@@ -91,6 +91,7 @@ local function common(r, ctx, dex)
     -- extra fields (the top level of a record keeps them): the stable key, and what other
     -- mods read
     slot = r.slot, legendary = r.legendary or nil, mythical = r.mythical or nil,
+    ultraBeast = r.ultraBeast or nil,
     spAttack = r.baseStats.specialAttack, spDefense = r.baseStats.specialDefense,
   }
   if r.baseSpecies then

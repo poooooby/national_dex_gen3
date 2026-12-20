@@ -71,6 +71,10 @@ VERSION_GROUPS = [
     "diamond-pearl",
 ]
 
+# The Ultra Beasts (Bulbapedia's list): PokeAPI marks them neither legendary nor mythical, so the
+# records carry `ultraBeast = true` (written only where true) for the readers of those two flags.
+ULTRA_BEASTS = frozenset({793, 794, 795, 796, 797, 798, 799, 803, 804, 805, 806})
+
 GROWTH_RATES = {
     "slow": "SLOW", "medium": "MEDIUM_FAST", "fast": "FAST",
     "medium-slow": "MEDIUM_SLOW", "slow-then-very-fast": "ERRATIC",
@@ -497,6 +501,7 @@ def species_record(species: dict[str, Any], pokemon: dict[str, Any], dex: int,
         "evolutions": evolutions,
         "legendary": bool(species.get("is_legendary")),
         "mythical": bool(species.get("is_mythical")),
+        **({"ultraBeast": True} if dex in ULTRA_BEASTS else {}),
         "dexEntry": {
             "kind": re.sub(r"\s*Pok[eé]mon$", "", genus).upper(),
             "height": pokemon.get("height") or 0,   # decimetres, as Gen 3 stores it
