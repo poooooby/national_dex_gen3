@@ -17,8 +17,8 @@
 -- battle deck on (its overlay hides the game's move menu) the button stands over the deck's top
 -- left corner at window resolution instead, drawn from its battle widget (src/omni.lua), and its
 -- move cards show the Z-Moves (its move card provider, src/omni.lua, asks U.zCard). With Kanto
--- Gear's battle view on (it draws the move menu on its own screen) the Gear draws the button and the
--- Z-Moves (src/gear.lua), and this one stands down.
+-- Gear's battle view on (it draws the move menu on its own screen) the Gear draws a button and the
+-- Z-Moves too (src/gear.lua), and this one stays on the game screen's bottom edge (U.buttonY).
 --
 -- On the field: a Terastallized Pokemon wears its type's pattern (a second pass of its picture,
 -- caught as Ui.draw draws it: U.catch), and the player's HP box the plugin's databox mark (Mega,
@@ -142,6 +142,7 @@ local function pageOf(n)
   end
   return page or nil
 end
+U.pageOf = pageOf
 
 -- the button's page and its half's quad (off / on; Terastallization: unlit / its type's), or nil
 local function buttonArt(kind, on, teraType)
@@ -169,10 +170,14 @@ local function buttonArt(kind, on, teraType)
 end
 
 -- the button's row in the game's 240 x 160: BUTTON.y, or as far over WoobleView's Battle Text Box
--- bar (its exports.barTop, a row lower than the cart's 112) as BUTTON is over the cart's
+-- bar (its exports.barTop, a row lower than the cart's 112) as BUTTON is over the cart's. With the bar
+-- hidden by another mod (a second screen's battle view drawing the menus, as Kanto Gear's GEAR view
+-- does; U.watchBar) the button stands on the game screen's bottom edge as it stood on the bar.
 U.BAR_TOP = 112
 function U.buttonY()
   local B = U.BUTTON
+  local seen = state.barSeen
+  if seen and seen.shown == false then return B.y + (160 - U.BAR_TOP) end
   local okV, view = pcall(state.view)
   if not (okV and type(view) == "table" and type(view.barTop) == "function") then return B.y end
   local ok, row = pcall(view.barTop)
@@ -418,7 +423,8 @@ local function omniLive() return (state.frame or 0) - omniAt.frame <= 2 end
 U.omniLive = omniLive
 
 -- whether Kanto Gear's battle view has the move menu now (src/gear.lua leaves the ask on the battle
--- UI module): its own button stands in for this one, and a tap there is the Gear's
+-- UI module). The Gear draws a button of its own there; this one still shows on the game screen (on
+-- its bottom edge, the bar being hidden: U.buttonY), and both work
 local function gearHosted()
   local f = state.Ui and rawget(state.Ui, "__ndxGearHost")
   if type(f) ~= "function" then return false end
@@ -912,12 +918,12 @@ function U.pointer(nxt, game, ev)
     local K = state.keys
     if K then K.noteTouch(ev) end
     local kind = U.card()
-    local A = kind and (omniLive() and omniAt or (hudLive() and not gearHosted() and hudAt)) or nil
+    local A = kind and (omniLive() and omniAt or (hudLive() and hudAt)) or nil
     if A then
       local x, y = tonumber(ev.x) or -1, tonumber(ev.y) or -1
       if inside(x, y, A.x, A.y, A.w, A.h) and U.press() then return true end
       if A.cw > 0 and inside(x, y, A.cx, A.cy, A.cw, A.ch) and U.cycle() then return true end
-    elseif kind and kind ~= "dynamax" and not gearHosted() then
+    elseif kind and kind ~= "dynamax" then
       local x, y = U.toUi(ev)
       local B = U.BUTTON
       local by = U.buttonY()
@@ -945,6 +951,25 @@ function U.battlerOf(mon)
   if type(p) == "table" and p.mon == mon then return p end
   if type(e) == "table" and e.mon == mon then return e end
   return nil
+end
+
+-- Whether the battle's bar is drawn, as the battle's draw last asked (its Ui.bottomUIVisible() each
+-- frame, which the mods hiding it answer): the answer is kept as it goes by, so the button asks
+-- nothing more a frame. One watch however often this installs (Ui.__ndxBarSeen).
+function U.watchBar(Ui)
+  local seen = rawget(Ui, "__ndxBarSeen")
+  if type(seen) ~= "table" then
+    local base = Ui.bottomUIVisible
+    if type(base) ~= "function" then return nil end
+    seen = { shown = true }
+    rawset(Ui, "__ndxBarSeen", seen)
+    Ui.bottomUIVisible = function(st, query, ...)
+      local v = base(st, query, ...)
+      if st == nil then seen.shown = v ~= false end
+      return v
+    end
+  end
+  return seen
 end
 
 -- the Tera Type a Pokemon on the field shows now (its battler as drawn: not before its line), or nil
@@ -1004,6 +1029,7 @@ function U.install(opts)
     function(nxt, game, ...) return U.markHud(nxt, game, ...) end) or nil
   local Ui = state.Ui
   if not (Ui and state.State and state.G) then return false, "no battle UI" end
+  state.barSeen = U.watchBar(Ui)
   -- (OmniUI's battle widget, src/omni.lua's, draws the button on its deck when it is there)
   local GV = req(require, "src.core.GameVersion")
   local ohub = GV and rawget(GV, "__ndxOmni3")
@@ -1106,8 +1132,6 @@ function U.install(opts)
       local s = u._state
       s.frame = (s.frame or 0) + 1
       local okS, kind, on, teraType = pcall(u.card)
-      -- (Kanto Gear's battle view draws the button of its own: src/gear.lua)
-      if okS and kind and not u.omniLive() and u.gearHosted and u.gearHosted() then kind = nil end
       -- (at the window's resolution from render.hud; the UI's own pixels until that draws. OmniUI's
       -- deck draws its own: the tap below still wants the slot)
       local drawn = okS and kind and not u.omniLive()

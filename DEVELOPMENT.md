@@ -681,6 +681,38 @@ registration, Gen 1 draws nothing, the tab). In game: `stat_hints_probe.lua` wit
 and doubles on Emerald with OmniUI 0.5.2, 2026-12-09, plus a scratch driver for the labels (Fire
 Punch, Moonblast, Growl through `MoveDatabase.getCategory`) and the PC mark (`BoxStorageUI.show`).
 
+## Kanto Gear / Gear Link (`src/gear.lua`, `src/gear_screen.lua`, Gen 3)
+
+Kanto Gear's GEAR and FULL GEAR battle views hide the game's move menu and HP boxes and draw cards
+of their own. A Gear with the `battleUi` API (api 1: the Gear Link fork, `../gear-link`) is told
+what we add to those (`src/gear.lua`, installed on `game.ready` after OmniUI's hookup): a battler's
+types and mark, the Stat Hints' chips, the Z-Move cards, the type hint, the move class, and the
+power-up button (its state and press). `Ui.__ndxGearHost` (the Gear's `hosting()`, `U.gearHosted`)
+says when the Gear has the move menu; the game's own button still shows then (owner, 2026-12-20),
+on the game screen's bottom edge since the Gear hides the bar (`U.watchBar` / `U.buttonY`).
+
+The themed move screen (`src/gear_screen.lua`, 2026-12-20; Gear Link's `registerMoveScreen`, feature
+detected): while a power-up is picked (`U.card()` picked: Mega, Ultra Burst, Z-Power, Terastallize,
+or Max Raids' Dynamax) `active()` answers a key (`mega`, `ultra`, `z`, `tera:<TYPE>`, `dynamax`)
+and the Gear calls `draw(screen)` in place of its own move screen, on its 240 x 216 canvas. The draw
+lays a backdrop of the change (mixed with the skin's `colors.bg`, Light or Dark; Pokégear's stripes
+or C-Gear's hex dots on top), then the Gear's own pieces (`screen:drawStatus()`, `screen:drawCard(slot)`
+at `screen.cards`, its taps' fixed rects), a glow under and a trim over each live card (moved with
+the Gear's press when `H:isPressed`), and the button at `screen.actionRect` with the change's icon
+moving (the gimmicks' atlas through `U.pageOf`; Tera through `U.drawTeraIcon`; Dynamax's
+`assets/ui/icon_dynamax.png`). It asks the Gear to repaint (`H:wantAmbient(S.HOLD, S.FAST)`), which
+does nothing with the Gear's UI motion off: then it is a still picture. The Gear protects the draw
+(a failure falls back to its own screen and switches ours off until the next game). Per draw: no
+tables or closures of ours (the Gear's own helpers allocate); `tests/gear_test.lua` measures it
+with the JIT off (a trace being compiled counts as memory too).
+
+The `Gear Link` engine side lives in its repo (`runtime/battle_extensions.lua` `registerMoveScreen`
+/ `drawMoveScreen`, `runtime/battle_views.lua`'s `moveScreen` table). In game:
+`tests/drivers/gear_screen_probe.lua` (Gear Link on, display combined and stacked; OmniUI, WoobleOS,
+Max Raids off): every theme Mega / Z / Tera in both skins, Light and Dark, GEAR and FULL GEAR, and
+a Gear without the API (the button on the bottom edge). 0 failures on Emerald, 2026-12-20. With
+OmniUI on, the Gear did not take the panel in that run (OmniUI's deck stays, our button on it).
+
 ## Art
 
 Pictures (battle, summary and Pokédex) come from a sprite mod:
@@ -2718,7 +2750,11 @@ personality / DVs (nothing written until a shard changes it). Tests `tests/gimmi
   shows for two or more (`U.offers`). L is ignored while it presses A too (FireRed / LeafGreen's L=A
   mode, `input.aliases.l == "a"`: tap only, no L cap). FireRed / LeafGreen's Help System leaves R
   alone while the button shows, and L while it cycles. Kanto Gear's `src/gear.lua` calls `U.shown` /
-  `U.toggle` (activate only).
+  `U.toggle` (activate only). With the battle's bar hidden by another mod (any Kanto Gear's GEAR view,
+  which a Gear without the battleUi API does without telling us) the button stands on the game
+  screen's bottom edge instead of over a bar that isn't there: `U.watchBar` wraps
+  `Ui.bottomUIVisible` once (hub `Ui.__ndxBarSeen`) and keeps the answer the battle's own draw asked
+  for each frame, so `U.buttonY` asks nothing more.
 - The keys' caps (`src/gimmicks/keycaps.lua`, shared with the cut-in's SKIP and Red to Crystal's
   scenes): what is bound to R / L / A NOW, on the device last pressed with (the engine's
   `Input.keypressed` / `gamepadpressed` / `joystickpressed` / `overlayPressed` wrapped once a run, hub

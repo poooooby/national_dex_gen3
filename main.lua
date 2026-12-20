@@ -94,6 +94,8 @@ return function(mod)
   local OmniBridge = loadSibling(mod, "src/omni.lua")
   -- optional: the button, Z-Moves, badges, chips and type hints in Kanto Gear's battle view
   local GearBridge = loadSibling(mod, "src/gear.lua")
+  -- (its themed move screen for Gear Link: kept on the bridge, no upvalue of its own)
+  if GearBridge then GearBridge.Screen = loadSibling(mod, "src/gear_screen.lua") end
   -- optional: without it every new move plays the cart animation named in data/moves.lua
   local MoveAnims = loadSibling(mod, "src/anims.lua")
   -- optional: without it the moves data/ess_anims.lua animates keep their cart look

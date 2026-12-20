@@ -5,7 +5,10 @@
 -- types (a third type too) and its HP box's mark, its stat changes as chips, the Z-Moves on the move
 -- cards while Z-Power is picked (a move with none refused), the type hint from the engine's own
 -- damage sum, a move's class, and the move menu's button (its state and a press, as R); a second
--- install leaves one of each; while the Gear has the move menu, the game's own button lets a tap by.
+-- install leaves one of each; while the Gear has the move menu, the game's own button still takes a tap.
+-- Gear Link's move screen (src/gear_screen.lua): asked for the picked change, and drawn for every
+-- theme in both skins, Light and Dark, GEAR and FULL GEAR (a stand-in skin and graphics), with the
+-- Gear's own strip, cards and button pieces called and nothing left on the graphics stack.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 
 local T = require("tests.modkit")
@@ -45,7 +48,7 @@ T.check(G ~= nil and U ~= nil and hint ~= nil, "the gimmicks, their button and t
 local ghub = rawget(Engine, "__ndxGimmicks")
 
 -- ------- a stand-in of the Gear's battleUi (it refuses a second provider of a kind, as the Gear does)
-local providers, buttons, hosting, unregistered = {}, {}, false, 0
+local providers, buttons, screens, hosting, unregistered = {}, {}, {}, false, 0
 local function add(kind)
   return function(id, fn)
     providers[kind] = providers[kind] or {}
@@ -63,16 +66,22 @@ local api = { api = 1,
     buttons[spec.id] = spec
     return true
   end,
+  registerMoveScreen = function(spec)
+    if screens[spec.id] then return nil, "already registered" end
+    screens[spec.id] = spec
+    return true
+  end,
   unregister = function(id)
     unregistered = unregistered + 1
     for _, list in pairs(providers) do list[id] = nil end
-    buttons[id] = nil
+    buttons[id], screens[id] = nil, nil
     return true
   end,
   hosting = function() return hosting end,
 }
 
 local Gear = dofile("mods/national_dex_gen3/src/gear.lua")
+Gear.Screen = dofile("mods/national_dex_gen3/src/gear_screen.lua")
 local SH = dofile("mods/national_dex_gen3/src/stat_hints.lua")
 local opts = { require = require, chips = SH, hint = hint }
 T.eq(Gear.install({ api = 2 }), false, "a Gear without api 1 is left alone")
@@ -85,6 +94,8 @@ for _, kind in ipairs({ "types", "chips", "card", "effectiveness", "category" })
 end
 T.check(buttons[ID] and buttons[ID].order == 20, "its button is in, after Galar Rising's Dynamax (10)")
 T.eq(type(rawget(BUi, "__ndxGearHost")), "function", "the Gear's ask is on the battle UI module")
+T.check(screens[ID] and type(screens[ID].active) == "function" and type(screens[ID].draw) == "function",
+  "its move screen is in")
 
 -- ------- a battle: Charmander (Ember, Tackle) holding a Firium Z, against Chansey
 local itemOf = {}
@@ -158,7 +169,7 @@ T.eq(providers.effectiveness[ID](1, nil, ctx), nil, "no target, no hint")
 T.eq(providers.category[ID]("EMBER", ctx, 1), "SPECIAL", "Ember is special")
 T.eq(providers.category[ID]("TACKLE", ctx, 2), "PHYSICAL", "Tackle is physical")
 
--- while the Gear has the move menu: a tap on the game's own button goes by
+-- while the Gear has the move menu: the game's own button still shows and takes a tap
 do
   local fake = { features = { uiMap = true }, isActive = function() return true end,
     uiMap = function() return { x = 10, y = 20, sx = 4, sy = 4 } end }
@@ -169,15 +180,145 @@ do
   local tap = { phase = "pressed", x = 10 + (B.x + 4) * 4, y = 20 + (B.y + 4) * 4 }
   hosting = true
   T.eq(U.gearHosted(), true, "the Gear has the move menu")
-  U.pointer(nxt, nil, tap)
-  T.eq(passed, 1, "a tap where the game's button was goes on")
-  T.eq(G.selected(st.player), nil, "(and picks nothing)")
+  T.eq(U.pointer(nxt, nil, tap), true, "the game's own button takes the tap")
+  T.eq(passed, 0, "(the tap goes no further)")
+  T.eq(G.selected(st.player), "z", "(and picks)")
+  G.select(st, st.player, nil)
   hosting = false
   T.eq(U.gearHosted(), false, "the Gear has let it go")
-  T.eq(U.pointer(nxt, nil, tap), true, "the game's own button takes the tap again")
+  T.eq(U.pointer(nxt, nil, tap), true, "the game's own button takes the tap as before")
   T.eq(G.selected(st.player), "z", "(and picks)")
   G.select(st, st.player, nil)
   U._state.view = function() return nil end
+end
+
+-- ------- the battle's bar hidden by a Gear with no battle API: the button on the screen's bottom edge
+do
+  local hidden = false
+  local fakeUi = { bottomUIVisible = function() return not hidden end }
+  local seen = U.watchBar(fakeUi)
+  T.check(seen and seen.shown == true, "the bar watch starts with the bar shown")
+  T.eq(U.watchBar(fakeUi), seen, "one watch however often it installs")
+  local saved = U._state.barSeen
+  U._state.barSeen = seen
+  local normal = U.buttonY()
+  hidden = true
+  fakeUi.bottomUIVisible()
+  T.eq(seen.shown, false, "the battle's draw asking sees the bar hidden")
+  T.eq(U.buttonY(), U.BUTTON.y + 160 - U.BAR_TOP, "the button stands on the game screen's bottom edge")
+  fakeUi.bottomUIVisible({ other = true })
+  T.eq(seen.shown, false, "(a question about another battler's state leaves it)")
+  hidden = false
+  fakeUi.bottomUIVisible()
+  T.eq(U.buttonY(), normal, "the bar back: the button over it again")
+  U._state.barSeen = saved
+end
+
+-- ------- Gear Link's move screen: themed while a change is picked
+local screen = screens[ID]
+T.eq(screen.active(ctx), nil, "no move screen while nothing is picked")
+button.press(ctx)
+T.eq(screen.active(ctx), "z", "Z-Power picked: the Z theme")
+button.press(ctx)
+T.eq(screen.active(ctx), nil, "put back: the Gear's own screen")
+G.testKeys({ Z_RING = true, TERA_ORB = true })
+if G.can(st, st.player, "tera") then
+  G.select(st, st.player, "tera")
+  local key = screen.active(ctx)
+  T.check(type(key) == "string" and key:match("^tera:%u+$") ~= nil, "Terastallize picked: its type's theme (" .. tostring(key) .. ")")
+  G.select(st, st.player, nil)
+end
+G.testKeys({ Z_RING = true })
+BUi._mode = "menu"
+button.press(ctx)
+T.eq(screen.active(ctx), nil, "outside the move menu: none")
+BUi._mode = "moves"
+G.select(st, st.player, nil)
+
+do
+  -- a stand-in of LOVE's graphics: counts what is drawn, keeps the stack depth and the scissor
+  local calls, depth, scissor = {}, 0, false
+  local function count(name) return function() calls[name] = (calls[name] or 0) + 1 end end
+  local img = { getDimensions = function() return 1024, 1024 end, setFilter = function() end }
+  local Gr = setmetatable({
+    push = function() depth = depth + 1 end,
+    pop = function() depth = depth - 1 end,
+    setScissor = function(x) scissor = x ~= nil end,
+    transformPoint = function(x, y) return x, y end,
+    newQuad = function() return { setViewport = function() end } end,
+  }, { __index = function(t, k) local f = count(k); rawset(t, k, f); return f end })
+  local oldLove = rawget(_G, "love")
+  _G.love = { graphics = Gr }
+  local Ustate = U._state
+  local oldPages, oldImage = Ustate.pages, Ustate.image
+  Ustate.pages = setmetatable({}, { __index = function() return img end })
+  Ustate.image = function() return img end
+
+  -- a stand-in of the Gear's skin (the calls the screen makes of it)
+  local clock = 0
+  local Hs = { colors = { bg = { 0.8, 0.9, 0.85, 1 } }, v4 = { rampOf = function(c) return { M = c, L = c, D = c, Hi = c } end } }
+  local presses, ends, ambient = 0, 0, 0
+  function Hs:clock() clock = clock + 0.04 return clock end
+  function Hs:wantAmbient() ambient = ambient + 1 end
+  function Hs:beginPress() presses = presses + 1 return false end
+  function Hs:endPress() ends = ends + 1 end
+  function Hs:isPressed() return false end
+  function Hs:v4Button() return 0 end
+  local typeTone = { 0.9, 0.4, 0.2, 1 }
+  function Hs:typeColor() return typeTone end
+  local mv = { available = true, name = "EMBER", type = "FIRE" }
+  local off = { available = true, name = "-", disabled = true }
+  local view = { moves = { mv, mv, off, { available = false } }, actionButton = { label = "MEGA", armed = true } }
+  local pieces = {}
+  local rects = { { x = 6, y = 33, w = 112, h = 80 }, { x = 122, y = 33, w = 112, h = 80 },
+    { x = 6, y = 118, w = 112, h = 80 }, { x = 122, y = 118, w = 112, h = 80 } }
+  local sc = { H = Hs, mon = view, cards = rects, actionRect = { x = 94, y = 5, w = 42, h = 21 } }
+  function sc:drawStatus() pieces.status = (pieces.status or 0) + 1 end
+  function sc:drawCard(slot) pieces[slot] = (pieces[slot] or 0) + 1 end
+  function sc:drawActionButton() pieces.button = (pieces.button or 0) + 1 end
+  local okAll, why, n = true, nil, 0
+  for _, key in ipairs({ "mega", "ultra", "z", "tera:FIRE", "tera:STELLAR", "dynamax" }) do
+    for _, skin in ipairs({ "pokegear", "cgear" }) do
+      for _, dark in ipairs({ false, true }) do
+        for _, full in ipairs({ false, true }) do
+          Hs.skinName, Hs.dark, sc.full, sc.key = skin, dark, full, key
+          for k in pairs(pieces) do pieces[k] = nil end
+          local ok, err = pcall(screen.draw, sc)
+          n = n + 1
+          if not ok then okAll, why = false, key .. "/" .. skin .. ": " .. tostring(err) end
+          -- (an empty slot is the Gear's to leave out, as its own screen does)
+          if pieces.status ~= 1 or pieces[1] ~= 1 or pieces[2] ~= 1 or pieces[3] ~= 1 or pieces[4] ~= nil then
+            okAll, why = false, key .. ": the Gear's pieces were not each drawn once"
+          end
+          if depth ~= 0 or scissor then okAll, why = false, key .. ": the stack or the scissor was left" end
+        end
+      end
+    end
+  end
+  T.check(okAll, "every theme draws in both skins, Light and Dark, GEAR and FULL GEAR (" .. n .. " draws) " .. tostring(why or ""))
+  T.eq(presses, ends, "every press it began is ended")
+  T.check(ambient >= n, "it asks the Gear to keep repainting while it animates")
+  T.check((calls.polygon or 0) > 0 and (calls.draw or 0) > 0, "it draws shapes and the gimmicks' pictures")
+  -- (no garbage worth the name: the Gear may repaint 24 times a second while it moves)
+  -- (measured with the JIT off: a trace being compiled is memory too, but not garbage a draw makes)
+  local worst, worstKey = 0, nil
+  if jit then jit.off() end
+  for _, key in ipairs({ "mega", "ultra", "z", "tera:WATER", "dynamax" }) do
+    sc.key = key
+    for _ = 1, 20 do screen.draw(sc) end
+    collectgarbage("collect")
+    collectgarbage("stop")
+    local before = collectgarbage("count")
+    for _ = 1, 100 do screen.draw(sc) end
+    local kb = collectgarbage("count") - before
+    collectgarbage("restart")
+    if kb > worst then worst, worstKey = kb, key end
+  end
+  if jit then jit.on() end
+  T.check(worst < 4, ("100 draws make at most %.1f KB of garbage (%s)"):format(worst, tostring(worstKey)))
+
+  Ustate.pages, Ustate.image = oldPages, oldImage
+  _G.love = oldLove
 end
 
 BUi._st, BUi._mode = oldSt, oldMode

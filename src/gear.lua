@@ -11,7 +11,9 @@
 --     (src/effect_hint.lua), so Hidden Power, Weather Ball, Tera Blast and the rest are right
 --   registerMoveCategoryProvider: PHYSICAL / SPECIAL by the Move Split option, else by type
 --   registerActionButton: the move menu's button (U.shown / U.toggle, as R and a tap)
--- While the Gear has the move menu (its hosting()) the game's own button stands down: the ask is left
+--   registerMoveScreen (Gear Link's, when it has it): the move screen in the picked change's theme
+--     (src/gear_screen.lua)
+-- While the Gear has the move menu (its hosting()) the game's own button still shows: the ask is left
 -- on the battle UI module (Ui.__ndxGearHost) for src/gimmicks/gen3_ui.lua. The Gear asks only while
 -- a Gen 3 battle is on, and copies every answer.
 --
@@ -28,7 +30,8 @@ Gear.NO_Z = "NO Z-MOVE"
 Gear.MYSTERY = 9
 
 -- api: the Gear's exports.battleUi; opts: { require, log, chips = src/stat_hints.lua,
--- hint = src/effect_hint.lua's state }. -> whether it is in.
+-- hint = src/effect_hint.lua's state, screen = src/gear_screen.lua (else Gear.Screen, which main.lua
+-- sets) }. -> whether it is in.
 function Gear.install(api, opts)
   if type(api) ~= "table" or api.api ~= 1 or type(api.registerActionButton) ~= "function" then return false end
   local require = opts.require
@@ -185,8 +188,11 @@ function Gear.install(api, opts)
   okAll = api.registerMoveCategoryProvider(Gear.ID, category) and okAll
   okAll = api.registerActionButton({ id = Gear.ID, order = Gear.BUTTON_ORDER, state = buttonState, press = press })
     and okAll
-  -- (the game's own button stands down while the Gear draws the move menu)
+  -- (asked by src/gimmicks/gen3_ui.lua; the game's own button shows beside the Gear's)
   rawset(Ui, "__ndxGearHost", function() return api.hosting() == true end)
+  -- (a Gear Link with registerMoveScreen: its move screen themed while a change is picked)
+  local screen = opts.screen or Gear.Screen
+  if screen then pcall(screen.install, api, Ui, Gear.ID) end
   return okAll and true or false
 end
 

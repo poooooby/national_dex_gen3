@@ -12,6 +12,20 @@ All notable changes to this mod are documented here, in
   Poipole, Naganadel, Stakataka and Blacephalon as Ultra Beasts, and other mods can read it
   (`listSpecies`' `ultraBeast`). With WoobleSpawns they are kept out of the wild and trainer teams
   like the legendaries, and turn up rarely with its LEGENDARIES option.
+- **Gear Link's move screen in the look of your power-up** (Gen 3; a Gear Link build with
+  `registerMoveScreen`): once Mega Evolution, Ultra Burst, Z-Power or Terastallization (or Max
+  Raids' Dynamax) is picked, the GEAR and FULL GEAR move screens take on its theme, in Pokégear or
+  C-Gear, Light or Dark: a rainbow keystone swirl and a gleam over the cards for Mega, prism rays and
+  light running round the cards for Ultra Burst, gold rays and a gold frame for the Z-Moves, the Tera
+  Type's crystal facets for Terastallization, red clouds for Dynamax. The cards keep their type
+  colours, and the button over VS shows the power-up's icon, moving (still with the Gear's motion
+  off).
+
+### Fixed
+
+- **The power-up button no longer floats over the field** when Kanto Gear's GEAR view hides the
+  game's battle bar: it stands on the bottom edge of the game screen instead. With Gear Link it
+  shows there too (it stood down while the Gear had the move menu), beside the Gear's own.
 
 ## [1.26.1] - 2026-12-19
 
