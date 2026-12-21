@@ -5,6 +5,8 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [1.27.0] - 2026-12-21 (beta)
+
 ### Added
 
 - **110 more forms, 414 in all**, on every game. **Looks a Pokémon is born with**: every Vivillon
@@ -23,7 +25,6 @@ All notable changes to this mod are documented here, in
   Ash's eight caps. Each opens a list to pick from, and is sold with the other form items.
 - **Xerneas battles in Active Mode**, and **Minior's Core is its own colour** (one of seven) when
   Shields Down breaks its shell.
-
 - **The Ultra Beasts have a category of their own** beside Legendary and Mythical, on every game:
   WoobleDex marks Nihilego, Buzzwole, Pheromosa, Xurkitree, Celesteela, Kartana, Guzzlord,
   Poipole, Naganadel, Stakataka and Blacephalon as Ultra Beasts, and other mods can read it
