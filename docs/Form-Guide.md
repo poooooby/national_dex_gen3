@@ -2749,6 +2749,7 @@ form also counts the base Pokémon in your Pokédex.
 - Type: Ghost
 - Ability: Run Away
 - Learnset: 1 Tackle · 1 Astonish
+- Evolves: into Gholdengo (level up)
 
 ### Zarude (Dada) — #893
 

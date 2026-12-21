@@ -257,7 +257,7 @@ stand-in is a TM or a level-up move the Pokémon already has, so no learnset is 
 | Sliggoo (level 50+) | Goodra | Level up while it is raining (rain, thunderstorm or downpour) |
 | Primeape (level 35+) | Annihilape | Use Rage Fist 20 times in battle, then level up (Rage does not count) |
 | Pawmo, Bramblin, Rellor | Pawmot, Brambleghast, Rabsca | Walk 1000 steps while first in the party |
-| Gimmighoul | Gholdengo | Level up with 999 coins in the Coin Case; the 999 are spent |
+| Gimmighoul (Chest or Roaming Form) | Gholdengo | Level up with 999 coins in the Coin Case; the 999 are spent |
 | Sneasel | Weavile | Level up holding a Razor Claw, at night |
 | Gligar | Gliscor | Level up holding a Razor Fang, at night |
 | Happiny | Chansey | Level up holding an Oval Stone, by day |

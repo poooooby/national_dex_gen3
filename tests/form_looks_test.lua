@@ -187,6 +187,16 @@ isA(pk, "PIKACHU_ORIGINAL_CAP", "-> the Original Cap")
 T.check(not useItem("cap-case", mon("RAICHU")), "and not on Raichu")
 T.eq(#(Pokemon.evolutions and Pokemon.evolutions(slot("PIKACHU_ORIGINAL_CAP")) or {}), 0, "a Pikachu in a cap does not evolve")
 
+-- ---- a rare look still evolves as its base does: the Roaming Gimmighoul into Gholdengo
+local function evolvesInto(from, to)
+  for _, row in ipairs(Pokemon.evolutions(slot(from))) do
+    if tonumber(row.target or row[3]) == slot(to) then return true end
+  end
+  return false
+end
+T.check(evolvesInto("GIMMIGHOUL", "GHOLDENGO"), "Gimmighoul evolves into Gholdengo")
+T.check(evolvesInto("GIMMIGHOUL_ROAMING", "GHOLDENGO"), "and so does the Roaming Form")
+
 -- ---- Xerneas: Active Mode as it enters a battle
 local xr = mon("XERNEAS")
 T.eq(F.enterRule(xr) and F.enterRule(xr).form, "XERNEAS_ACTIVE", "Xerneas is in Active Mode in a battle")

@@ -351,6 +351,8 @@ FORM_CONDITIONAL_EVOLUTIONS = {
         {"method": "EVO_LEVEL", "level": 1, "targetForm": "BASCULEGION_FEMALE",
          "when": {"gender": "F", "recoil": 294}},
     ],
+    # the Roaming Form evolves as the Chest Form does
+    "GIMMIGHOUL_ROAMING": [_when(1, 1000, coins=999)],                   # -> Gholdengo, 999 coins
 }
 
 # Evolutions OF the cart's own species (#1-386) into the new ones that Gen 3 cannot check
