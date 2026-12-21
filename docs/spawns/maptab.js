@@ -102,7 +102,7 @@ export function mapTab(mon) {
     const gens = W.generationsOf(s);
     const say = (text) => out.appendChild(el("div", "evolve", text));
     if (G.info.special[id]) {
-      say("Legendary and mythical Pokémon never fill a wild slot. With LEGENDARIES on, each one can turn up very rarely in its home areas once you've entered the Hall of Fame.");
+      say("Legendary and mythical Pokémon and the Ultra Beasts never fill a wild slot. With LEGENDARIES on, each one can turn up very rarely in its home areas once you've entered the Hall of Fame.");
       return;
     }
     if (gen === 10 && !s.genx) { say("Generation X Pokémon join the wild only with GENERATION X on. Turn it on in your WoobleSpawns options, and here."); return; }

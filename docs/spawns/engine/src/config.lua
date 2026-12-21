@@ -45,12 +45,14 @@ Config.SpawnConfig = {
   -- weighted by (score above the worst of them + 1) ^ `power`. SEEDED favors
   -- the best fit; the modes that redraw spread wider so redraws differ.
   -- LEGENDARIES ON: a hosted legendary replaces 1 in `chance` encounters on
-  -- its home maps (mythicals 1 in `mythical_chance`). Each species gets its
+  -- its home maps (mythicals 1 in `mythical_chance`, Ultra Beasts 1 in
+  -- `ultra_beast_chance`). Each species gets its
   -- best `homes_per_species` maps whose levels are within `level_tolerance`
   -- of its own and whose habitat or theme fits it. Once owned, it stops.
   legendary = {
     chance = 1024,
     mythical_chance = 2048,
+    ultra_beast_chance = 1024,
     homes_per_species = 2,
     level_tolerance = 10,
     -- a host map's table must reach this level: no legendary on early routes
@@ -266,10 +268,20 @@ function Config.newSeed(random)
   return table.concat(out)
 end
 
--- LEGENDARIES (default OFF): rare hosted legendary/mythical encounters.
+-- LEGENDARIES (default OFF): rare hosted legendary/mythical/Ultra Beast encounters.
 function Config.legendaries(mod)
   local value = get(mod, "legendaries", "off")
   return value == "on" or value == true
+end
+
+-- The kept-out categories (data/spawn_profiles.lua `special`), in the order
+-- LEGENDARIES rolls them, and each one's odds (1 in n) on a home map.
+Config.LEGENDARY_CATEGORIES = { "legendary", "mythical", "ultra_beast" }
+function Config.legendaryOdds(category)
+  local rules = Config.SpawnConfig.legendary
+  if category == "mythical" then return rules.mythical_chance end
+  if category == "ultra_beast" then return rules.ultra_beast_chance end
+  return rules.chance
 end
 
 -- TIME OF DAY SPAWNS (default OFF), following WoobleDex's clock (src/clock.lua):

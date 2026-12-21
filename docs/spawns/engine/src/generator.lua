@@ -12,7 +12,7 @@
 -- pass, so the rolling history (recent species/families) never depends on
 -- the order the player happens to visit maps in.
 --
--- Legendary and mythical species are a hard eligibility rule -- never a
+-- Legendary, mythical and Ultra Beast species are a hard eligibility rule -- never a
 -- score, never relaxed when a pool is thin (contract section 9).
 
 local Generator = {}
@@ -962,7 +962,7 @@ end
 
 -- ------------------------------------------------------------ legendaries
 
--- Where each legendary/mythical may appear when LEGENDARIES is ON. They are
+-- Where each legendary/mythical/Ultra Beast may appear when LEGENDARIES is ON. They are
 -- never put in a table (eligible() refuses them at every tier); instead each
 -- one gets a few HOME maps, and the runtime lets a tiny share of encounters
 -- there become that species. A home must fit on level (the table's levels
