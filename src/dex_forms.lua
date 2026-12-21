@@ -17,11 +17,17 @@
 local DexForms = {}
 
 -- { [baseDex] = { { id, form }, ... } } from the forms this mod registers, in slot order.
+-- Alcremie's sweet toppings (ALCREMIE_LEMON_CREAM_RIBBON_SWEET, ALCREMIE_STAR_SWEET): 54 looks
+-- the page leaves out, so its nine creams keep pictures big enough to see
+function DexForms.topping(id)
+  return type(id) == "string" and id:match("^ALCREMIE_.*_SWEET$") ~= nil
+end
+
 function DexForms.byDex(forms)
   local out = {}
   for _, r in ipairs(forms or {}) do
     local dex = tonumber(r.baseDex or r.dex)
-    if dex and r.id then
+    if dex and r.id and not DexForms.topping(r.id) then
       out[dex] = out[dex] or {}
       table.insert(out[dex], { id = r.id, form = r.form, slot = r.slot })
     end

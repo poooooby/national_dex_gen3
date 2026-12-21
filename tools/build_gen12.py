@@ -124,6 +124,8 @@ EXTRA_EVOLUTIONS = {
 # tools/form_list.py's CONDITIONAL_CROSSGEN names, for "knows", a Gen 3 move the cart's
 # species can learn there (Rock Tomb for Rollout ...). Gen 1/2 get the real move.
 REAL_KNOWS = {463: [205], 473: [246], 465: [246], 469: [246], 424: [458], 981: [888], 982: [887]}
+# a cross-generation step into a FORM: its base's dex, for REAL_KNOWS
+FORM_DEX = {"DUDUNSPARCE_THREE_SEGMENT": 982}
 
 # A cart effect whose damage or behaviour hangs on the move's own id: never lent to a new move.
 EFFECT_DENY = {"SPECIAL_DAMAGE_EFFECT", "EFFECT_STATIC_DAMAGE"}
@@ -429,8 +431,9 @@ def build(api: bs.API, workers: int, engine: Path) -> dict[str, Any]:
         out = []
         for step in form_list.CONDITIONAL_CROSSGEN:
             step = dict(step)
-            if step["target"] in REAL_KNOWS and "when" in step and "knows" in step["when"]:
-                step["when"] = dict(step["when"], knows=[api_to_index.get(n, n) for n in REAL_KNOWS[step["target"]]])
+            target = step.get("target") or FORM_DEX.get(step.get("targetForm"))
+            if target in REAL_KNOWS and "when" in step and "knows" in step["when"]:
+                step["when"] = dict(step["when"], knows=[api_to_index.get(n, n) for n in REAL_KNOWS[target]])
             out.append(step)
         return out
 
@@ -452,6 +455,9 @@ def build(api: bs.API, workers: int, engine: Path) -> dict[str, Any]:
 
     records = [species_record(by_dex[d], by_dex[d]["pokemon"], evolutions_of(d), proxies_for(d), by_dex)
                for d in range(FIRST_DEX, LAST_DEX + 1)]
+    for rec in records:
+        if rec["id"] in form_list.SPECIES_GENDER:      # the female Indeedee is a form of her own
+            rec["genderRatio"] = form_list.SPECIES_GENDER[rec["id"]]
 
     # evolutions FROM the cart species (#1-251) into newer ones
     crossgen = [dict(step, source=src) for src, rows in sorted(steps.items()) if src <= 251
@@ -479,6 +485,8 @@ def build(api: bs.API, workers: int, engine: Path) -> dict[str, Any]:
         del rec["dexEntry"]
         if item.get("battleOnly"):
             rec["battleOnly"] = True
+        if item["id"] in form_list.FORM_GENDER:
+            rec["genderRatio"] = form_list.FORM_GENDER[item["id"]]
         forms.append(rec)
 
     # Modern Moves: the carts' own species' newest level-up and egg lists (#1-251, National move

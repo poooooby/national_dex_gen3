@@ -35,7 +35,7 @@ for slot = 1310, 1414 do
   end
 end
 T.eq(late, 105, "105 late forms (97 Megas, 2 Primals, Ultra Necrozma, 5 Terastal forms)")
-T.check(bySlot[1289] == nil and bySlot[1415] == nil, "nothing past the two ranges")
+T.check(bySlot[1289] == nil and bySlot[1525] == nil, "nothing past the ranges (the looks and event forms follow at 1415-1524)")
 
 -- the items: unique indices in their ranges, names that fit, icons in the sheet
 local RANGES = { key = { 1700, 1709 }, orb = { 1710, 1719 }, megaStone = { 1720, 1849 },

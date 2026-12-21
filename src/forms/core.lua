@@ -19,8 +19,11 @@
 --   day()                today, as a day count
 --   season()             "spring" | "summer" | "autumn" | "winter"
 --   partyMax             how many a party holds (6)
+--   personality(mon)     its personality (Gen 1/2: the DVs as one number x 65536), for the looks
+--   nature(mon)          its own nature, 0-24 (never a Mint's); personality % 25 when missing
+--   female(mon, ratio)   would it be female at that gender ratio (Gen 3's scale)
 --
---   local F = Forms.new(data, host)
+--   local F = Forms.new(data, host, looks)          looks: data/form_looks.lua (optional)
 --   F.use(mon, slug, ctx) -> ok, text, rule, toForm   an item used on it from the Bag
 --                                                     (ctx.party: the party, for a fusion)
 --   F.usable(mon, slug, ctx) -> bool, why not        would F.use do something now (nothing changes)
@@ -41,6 +44,10 @@
 --   F.formRule(mon) -> the rule of the kept form it is in, or nil
 --   F.baseKeyOf(mon) -> its base species, when a rule knows its family
 --   F.enterRule(mon)                     for the battle presenters
+--   F.look(mon) -> changed               the look it was born with (data/form_looks.lua): a
+--                                        Vivillon of the base pattern becomes its own pattern
+--   F.lookAll(list) -> how many changed
+--   F.lookKey(mon) -> key | nil          the look its facts give (also a battle-only one: Minior's Core)
 local Forms = {}
 
 Forms.NO_EFFECT = "It won't have any effect."
@@ -90,7 +97,12 @@ local function listOf(v)
   return type(v) == "table" and v or { v }
 end
 
-function Forms.new(data, host)
+-- the bucket of n a personality falls in (the evolutions' `pick`: its upper half)
+function Forms.bucket(personality, n)
+  return (math.floor((tonumber(personality) or 0) / 65536) % 65536) % n
+end
+
+function Forms.new(data, host, looks)
   local F = { host = host, rules = {}, byForm = {}, byBase = {}, items = {}, byId = {}, notices = {}, muted = 0 }
   for _, it in ipairs(type(data) == "table" and data.items or {}) do F.items[it.slug] = it end
   for _, r in ipairs(type(data) == "table" and data.rules or {}) do
@@ -497,6 +509,8 @@ function Forms.new(data, host)
     if type(mon) ~= "table" then return nil end
     for _, rule in ipairs(F.byBase[host.speciesOf(mon)] or {}) do
       if rule.scope ~= "kept" and rule.change.held ~= nil and holds(mon, rule.change.held) then return rule end
+      -- (one it always takes: Xerneas' Active Mode)
+      if rule.scope ~= "kept" and rule.change.enter then return rule end
     end
     return nil
   end
@@ -553,7 +567,8 @@ function Forms.new(data, host)
       local a = F.revert(mon, "pc")
       local b = F.settle(mon)
       local c = F.sync(mon)
-      return a or b or c
+      local d = F.look(mon)
+      return a or b or c or d
     end)
   end
   function F.tickAll(list) return each(list, F.tick) end
@@ -566,6 +581,66 @@ function Forms.new(data, host)
     end
     return false
   end
+
+  -- The looks (data/form_looks.lua), by every species key they cover: the base and its looks
+  local lookBy = {}
+  for id, l in pairs(type(looks) == "table" and looks or {}) do
+    local baseKey = host.keyOf(id)
+    if baseKey ~= nil then
+      local entry = { rule = l, baseKey = baseKey, keys = {} }
+      local function key(formId)
+        if not formId then return nil end
+        local k = host.keyOf(formId)
+        if k ~= nil then entry.keys[formId] = k end
+        return k
+      end
+      key(l.form)
+      for _, f in pairs(l.looks or {}) do key(f) end
+      for _, f in pairs(l.gender or {}) do key(f) end
+      for _, k in pairs(entry.keys) do lookBy[k] = entry end
+      lookBy[baseKey] = entry
+    end
+  end
+  F.lookBy = lookBy
+
+  -- the look its facts give: the key of that look (the base's for the base look), or nil when
+  -- no look is for it (or the game can't tell)
+  function F.lookKey(mon)
+    if type(mon) ~= "table" then return nil end
+    local entry = lookBy[host.speciesOf(mon)]
+    local p = entry and host.personality and tonumber(host.personality(mon))
+    if not p then return nil end
+    local l, want = entry.rule, nil
+    if l.gender then
+      if not host.female then return nil end
+      want = host.female(mon, l.ratio or 127) and l.gender.F or l.gender.M
+    elseif l.nature then
+      local n = host.nature and tonumber(host.nature(mon)) or p % 25
+      for _, v in ipairs(l.nature) do
+        if v == n then want = l.form break end
+      end
+    elseif l.pick then
+      want = (l.looks or {})[Forms.bucket(p, l.pick)]
+    end
+    if not want then return entry.baseKey end
+    return entry.keys[want] or entry.baseKey
+  end
+
+  -- it takes the look it was born with: only from its base (a look is never taken away), except a
+  -- look by gender, which follows its gender both ways
+  function F.look(mon)
+    if type(mon) ~= "table" then return false end
+    local sp = host.speciesOf(mon)
+    local entry = lookBy[sp]
+    if not entry or entry.rule.battle then return false end
+    if sp ~= entry.baseKey and not entry.rule.gender then return false end
+    local want = F.lookKey(mon)
+    if want == nil or want == sp then return false end
+    if not host.setSpecies(mon, want) then return false end
+    if host.looked then pcall(host.looked, mon, want) end
+    return true
+  end
+  function F.lookAll(list) return each(list, F.look) end
 
   function F.watching(list)
     if type(list) ~= "table" then return false end

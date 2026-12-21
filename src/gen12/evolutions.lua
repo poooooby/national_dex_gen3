@@ -372,7 +372,7 @@ function Evolutions.install(opts)
       night = night, dusk = dusk,
       friendship = gen == 1 and Evolutions.friendship(mon, state.baseFriendship[mon.species])
         or (mon.happiness or 0),
-      personality = dvValue * 65536, gender = gender, moves = moves,
+      personality = dvValue * 65536, nature = dvValue % 25, gender = gender, moves = moves,
       partySpecies = partySpecies, partyTypes = partyTypes,
       speciesSlot = function(name) return name end,
       uses = bag.moveUses or {}, steps = bag.stepsAsLead or 0, coins = coins(),

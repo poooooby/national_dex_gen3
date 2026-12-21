@@ -105,11 +105,13 @@ Poison and Steel moves hit it hard. [Back to the index](Pokemon-Guide.md).
 | 671 | [Florges (Orange)](Form-Guide.md#florges-orange--671) | Fairy |
 | 671 | [Florges (Blue)](Form-Guide.md#florges-blue--671) | Fairy |
 | 671 | [Florges (White)](Form-Guide.md#florges-white--671) | Fairy |
+| 716 | [Xerneas (Active)](Form-Guide.md#xerneas-active--716) | Fairy |
 | 719 | [Diancie (Mega)](Form-Guide.md#diancie-mega--719) | Rock / Fairy |
 | 773 | [Silvally (Fairy)](Form-Guide.md#silvally-fairy--773) | Fairy |
 | 778 | [Mimikyu (Busted)](Form-Guide.md#mimikyu-busted--778) | Ghost / Fairy |
 | 801 | [Magearna (Mega)](Form-Guide.md#magearna-mega--801) | Steel / Fairy |
 | 801 | [Magearna (Original Mega)](Form-Guide.md#magearna-original-mega--801) | Steel / Fairy |
+| 801 | [Magearna (Original)](Form-Guide.md#magearna-original--801) | Steel / Fairy |
 | 869 | [Alcremie (Ruby Cream)](Form-Guide.md#alcremie-ruby-cream--869) | Fairy |
 | 869 | [Alcremie (Matcha Cream)](Form-Guide.md#alcremie-matcha-cream--869) | Fairy |
 | 869 | [Alcremie (Mint Cream)](Form-Guide.md#alcremie-mint-cream--869) | Fairy |
@@ -118,7 +120,61 @@ Poison and Steel moves hit it hard. [Back to the index](Pokemon-Guide.md).
 | 869 | [Alcremie (Ruby Swirl)](Form-Guide.md#alcremie-ruby-swirl--869) | Fairy |
 | 869 | [Alcremie (Caramel Swirl)](Form-Guide.md#alcremie-caramel-swirl--869) | Fairy |
 | 869 | [Alcremie (Rainbow Swirl)](Form-Guide.md#alcremie-rainbow-swirl--869) | Fairy |
+| 869 | [Alcremie (Berry Sweet)](Form-Guide.md#alcremie-berry-sweet--869) | Fairy |
+| 869 | [Alcremie (Love Sweet)](Form-Guide.md#alcremie-love-sweet--869) | Fairy |
+| 869 | [Alcremie (Star Sweet)](Form-Guide.md#alcremie-star-sweet--869) | Fairy |
+| 869 | [Alcremie (Clover Sweet)](Form-Guide.md#alcremie-clover-sweet--869) | Fairy |
+| 869 | [Alcremie (Flower Sweet)](Form-Guide.md#alcremie-flower-sweet--869) | Fairy |
+| 869 | [Alcremie (Ribbon Sweet)](Form-Guide.md#alcremie-ribbon-sweet--869) | Fairy |
+| 869 | [Alcremie (Ruby Cream Berry Sweet)](Form-Guide.md#alcremie-ruby-cream-berry-sweet--869) | Fairy |
+| 869 | [Alcremie (Ruby Cream Love Sweet)](Form-Guide.md#alcremie-ruby-cream-love-sweet--869) | Fairy |
+| 869 | [Alcremie (Ruby Cream Star Sweet)](Form-Guide.md#alcremie-ruby-cream-star-sweet--869) | Fairy |
+| 869 | [Alcremie (Ruby Cream Clover Sweet)](Form-Guide.md#alcremie-ruby-cream-clover-sweet--869) | Fairy |
+| 869 | [Alcremie (Ruby Cream Flower Sweet)](Form-Guide.md#alcremie-ruby-cream-flower-sweet--869) | Fairy |
+| 869 | [Alcremie (Ruby Cream Ribbon Sweet)](Form-Guide.md#alcremie-ruby-cream-ribbon-sweet--869) | Fairy |
+| 869 | [Alcremie (Matcha Cream Berry Sweet)](Form-Guide.md#alcremie-matcha-cream-berry-sweet--869) | Fairy |
+| 869 | [Alcremie (Matcha Cream Love Sweet)](Form-Guide.md#alcremie-matcha-cream-love-sweet--869) | Fairy |
+| 869 | [Alcremie (Matcha Cream Star Sweet)](Form-Guide.md#alcremie-matcha-cream-star-sweet--869) | Fairy |
+| 869 | [Alcremie (Matcha Cream Clover Sweet)](Form-Guide.md#alcremie-matcha-cream-clover-sweet--869) | Fairy |
+| 869 | [Alcremie (Matcha Cream Flower Sweet)](Form-Guide.md#alcremie-matcha-cream-flower-sweet--869) | Fairy |
+| 869 | [Alcremie (Matcha Cream Ribbon Sweet)](Form-Guide.md#alcremie-matcha-cream-ribbon-sweet--869) | Fairy |
+| 869 | [Alcremie (Mint Cream Berry Sweet)](Form-Guide.md#alcremie-mint-cream-berry-sweet--869) | Fairy |
+| 869 | [Alcremie (Mint Cream Love Sweet)](Form-Guide.md#alcremie-mint-cream-love-sweet--869) | Fairy |
+| 869 | [Alcremie (Mint Cream Star Sweet)](Form-Guide.md#alcremie-mint-cream-star-sweet--869) | Fairy |
+| 869 | [Alcremie (Mint Cream Clover Sweet)](Form-Guide.md#alcremie-mint-cream-clover-sweet--869) | Fairy |
+| 869 | [Alcremie (Mint Cream Flower Sweet)](Form-Guide.md#alcremie-mint-cream-flower-sweet--869) | Fairy |
+| 869 | [Alcremie (Mint Cream Ribbon Sweet)](Form-Guide.md#alcremie-mint-cream-ribbon-sweet--869) | Fairy |
+| 869 | [Alcremie (Lemon Cream Berry Sweet)](Form-Guide.md#alcremie-lemon-cream-berry-sweet--869) | Fairy |
+| 869 | [Alcremie (Lemon Cream Love Sweet)](Form-Guide.md#alcremie-lemon-cream-love-sweet--869) | Fairy |
+| 869 | [Alcremie (Lemon Cream Star Sweet)](Form-Guide.md#alcremie-lemon-cream-star-sweet--869) | Fairy |
+| 869 | [Alcremie (Lemon Cream Clover Sweet)](Form-Guide.md#alcremie-lemon-cream-clover-sweet--869) | Fairy |
+| 869 | [Alcremie (Lemon Cream Flower Sweet)](Form-Guide.md#alcremie-lemon-cream-flower-sweet--869) | Fairy |
+| 869 | [Alcremie (Lemon Cream Ribbon Sweet)](Form-Guide.md#alcremie-lemon-cream-ribbon-sweet--869) | Fairy |
+| 869 | [Alcremie (Salted Cream Berry Sweet)](Form-Guide.md#alcremie-salted-cream-berry-sweet--869) | Fairy |
+| 869 | [Alcremie (Salted Cream Love Sweet)](Form-Guide.md#alcremie-salted-cream-love-sweet--869) | Fairy |
+| 869 | [Alcremie (Salted Cream Star Sweet)](Form-Guide.md#alcremie-salted-cream-star-sweet--869) | Fairy |
+| 869 | [Alcremie (Salted Cream Clover Sweet)](Form-Guide.md#alcremie-salted-cream-clover-sweet--869) | Fairy |
+| 869 | [Alcremie (Salted Cream Flower Sweet)](Form-Guide.md#alcremie-salted-cream-flower-sweet--869) | Fairy |
+| 869 | [Alcremie (Salted Cream Ribbon Sweet)](Form-Guide.md#alcremie-salted-cream-ribbon-sweet--869) | Fairy |
+| 869 | [Alcremie (Ruby Swirl Berry Sweet)](Form-Guide.md#alcremie-ruby-swirl-berry-sweet--869) | Fairy |
+| 869 | [Alcremie (Ruby Swirl Love Sweet)](Form-Guide.md#alcremie-ruby-swirl-love-sweet--869) | Fairy |
+| 869 | [Alcremie (Ruby Swirl Star Sweet)](Form-Guide.md#alcremie-ruby-swirl-star-sweet--869) | Fairy |
+| 869 | [Alcremie (Ruby Swirl Clover Sweet)](Form-Guide.md#alcremie-ruby-swirl-clover-sweet--869) | Fairy |
+| 869 | [Alcremie (Ruby Swirl Flower Sweet)](Form-Guide.md#alcremie-ruby-swirl-flower-sweet--869) | Fairy |
+| 869 | [Alcremie (Ruby Swirl Ribbon Sweet)](Form-Guide.md#alcremie-ruby-swirl-ribbon-sweet--869) | Fairy |
+| 869 | [Alcremie (Caramel Swirl Berry Sweet)](Form-Guide.md#alcremie-caramel-swirl-berry-sweet--869) | Fairy |
+| 869 | [Alcremie (Caramel Swirl Love Sweet)](Form-Guide.md#alcremie-caramel-swirl-love-sweet--869) | Fairy |
+| 869 | [Alcremie (Caramel Swirl Star Sweet)](Form-Guide.md#alcremie-caramel-swirl-star-sweet--869) | Fairy |
+| 869 | [Alcremie (Caramel Swirl Clover Sweet)](Form-Guide.md#alcremie-caramel-swirl-clover-sweet--869) | Fairy |
+| 869 | [Alcremie (Caramel Swirl Flower Sweet)](Form-Guide.md#alcremie-caramel-swirl-flower-sweet--869) | Fairy |
+| 869 | [Alcremie (Caramel Swirl Ribbon Sweet)](Form-Guide.md#alcremie-caramel-swirl-ribbon-sweet--869) | Fairy |
+| 869 | [Alcremie (Rainbow Swirl Berry Sweet)](Form-Guide.md#alcremie-rainbow-swirl-berry-sweet--869) | Fairy |
+| 869 | [Alcremie (Rainbow Swirl Love Sweet)](Form-Guide.md#alcremie-rainbow-swirl-love-sweet--869) | Fairy |
+| 869 | [Alcremie (Rainbow Swirl Star Sweet)](Form-Guide.md#alcremie-rainbow-swirl-star-sweet--869) | Fairy |
+| 869 | [Alcremie (Rainbow Swirl Clover Sweet)](Form-Guide.md#alcremie-rainbow-swirl-clover-sweet--869) | Fairy |
+| 869 | [Alcremie (Rainbow Swirl Flower Sweet)](Form-Guide.md#alcremie-rainbow-swirl-flower-sweet--869) | Fairy |
+| 869 | [Alcremie (Rainbow Swirl Ribbon Sweet)](Form-Guide.md#alcremie-rainbow-swirl-ribbon-sweet--869) | Fairy |
 | 888 | [Zacian (Crowned)](Form-Guide.md#zacian-crowned--888) | Fairy / Steel |
 | 905 | [Enamorus (Therian)](Form-Guide.md#enamorus-therian--905) | Fairy / Flying |
 
-66 Pokémon (18 of them originals from #1–386) and 39 forms.
+66 Pokémon (18 of them originals from #1–386) and 95 forms.

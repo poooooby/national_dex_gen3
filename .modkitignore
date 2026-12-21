@@ -170,6 +170,8 @@ docs/evolutions/index.html
 tools/build_evolutions.lua
 tests/forms_change_test.lua
 tests/gen12_forms_change_test.lua
+tests/form_looks_test.lua
+tests/gen12_form_looks_test.lua
 tests/drivers/forms_probe.lua
 tests/drivers/forms_more_probe.lua
 tests/drivers/forms_fx_probe.lua

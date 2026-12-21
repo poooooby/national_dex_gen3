@@ -37,6 +37,8 @@ def form_slugs(form_id: str, base: str, form: str, variety: str) -> list[str]:
     out = []
     if variety != base_slug:
         out.append(variety)
+    if base == "ALCREMIE" and look.endswith("-sweet") and "-cream-" not in look and "-swirl-" not in look:
+        out.append(f"alcremie-vanilla-cream-{look}")    # PokeAPI names the Vanilla Cream too
     out.append(f"{base_slug}-{look}")
     out.append(variety)
     seen, uniq = set(), []

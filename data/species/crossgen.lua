@@ -31,4 +31,5 @@ return {
   { method = "EVO_LEVEL", level = 1, target = 461, when = { hold = "razor-claw", time = "night" }, source = 215 },
   { method = "EVO_LEVEL", level = 1, target = 472, when = { hold = "razor-fang", time = "night" }, source = 207 },
   { method = "EVO_LEVEL", level = 31, target = 899, source = 234 },
+  { method = "EVO_LEVEL", level = 32, targetForm = "DUDUNSPARCE_THREE_SEGMENT", when = { knows = { 36 }, pick = { 99, 100 }, priority = 1 }, source = 206 },
 }

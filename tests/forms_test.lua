@@ -46,12 +46,12 @@ local api = run.loader.exports.national_dex_gen3
 
 local forms = api.listForms()
 -- two ranges: 1090-1288, then (past the Gen X starters' 1301-1309) the Megas, Primals, Ultra
--- Necrozma and the Terastal forms at 1310-1414
-T.eq(#forms, 304, "304 alternate forms are registered (199 + 105 battle-only)")
+-- Necrozma and the Terastal forms at 1310-1414, and the looks and event forms at 1415-1524
+T.eq(#forms, 414, "414 alternate forms are registered (199 + 105 battle-only + 110)")
 T.eq(forms[1].slot, 1090, "the first form is slot 1090")
 T.eq(forms[199].slot, 1288, "the last of the first range is 1288")
 T.eq(forms[200].slot, 1310, "the second range starts at 1310")
-T.eq(forms[#forms].slot, 1414, "the last is 1414")
+T.eq(forms[#forms].slot, 1524, "the last is 1524")
 local seen, ordered = {}, true
 for i, f in ipairs(forms) do
   local want = i <= 199 and 1089 + i or 1310 + (i - 200)

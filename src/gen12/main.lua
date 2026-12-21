@@ -590,7 +590,8 @@ return function(mod, loadSibling)
       local FormFx = FormFxCore and loadSibling(mod, "src/forms/fx_gb.lua") or nil
       local FormScene = FormFx and loadSibling(mod, "src/forms/scene.lua") or nil
       formState = FormHost.new({ mod = mod, generation = generation, require = require, core = FormCore,
-        data = formData, clock = Clock, clockSource = clockSource, log = mod.log, moveId = directMove, fx = FormFx })
+        data = formData, clock = Clock, clockSource = clockSource, log = mod.log, moveId = directMove, fx = FormFx,
+        looks = readData("data/form_looks.lua") })
       formState.register()
       formState.install()
       if FormFx then

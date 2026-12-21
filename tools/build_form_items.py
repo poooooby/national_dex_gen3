@@ -25,11 +25,12 @@ from build_items import ICON_SIZE, find_icon, fit_cell  # noqa: E402
 # Append-only (the slug's cell number is in data/form_changes.lua).
 CELLS = ["gracidea", "reveal-glass", "zygarde-cube", "prison-bottle", "red-nectar", "yellow-nectar",
          "pink-nectar", "purple-nectar", "rotom-catalog", "dna-splicers", "n-solarizer", "n-lunarizer",
-         "reins-of-unity", "grooming-clippers", "ability-patch", "ashs-cap"]
-# an item the icon packs have no picture of: the pack icon it borrows. None today: the Grooming
-# Clippers and Ash's Cap have pictures of their own (by Wooble), kept in the icons folder as
-# grooming-clippers.png / ashs-cap.png.
-ALIAS: dict[str, str] = {}
+         "reins-of-unity", "grooming-clippers", "ability-patch", "ashs-cap", "space-meteorite", "costume-trunk",
+         "cap-case"]
+# an item the icon packs have no picture of: the pack icon it borrows. (The Grooming Clippers,
+# Ash's Cap, the Costume Trunk and the Cap Case have pictures of their own, by Wooble, kept in the
+# icons folder as grooming-clippers.png / ashs-cap.png / costume-trunk.png / cap-case.png.)
+ALIAS: dict[str, str] = {"space-meteorite": "meteorite"}
 
 
 def main() -> None:

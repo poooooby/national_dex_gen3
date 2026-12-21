@@ -465,6 +465,9 @@ def build(api: API, workers: int, cart_dir: Path) -> tuple[list[dict[str, Any]],
                               form_list.CONDITIONAL_EVOLUTIONS.get(item["dex"])
                               or steps.get(item["dex"], []))
                for item in fetched]
+    for rec in records:
+        if rec["id"] in form_list.SPECIES_GENDER:      # the female Indeedee is a form of her own
+            rec["genderRatio"] = form_list.SPECIES_GENDER[rec["id"]]
     forms = [form_record(item, mapper) for item in form_items]
     return records, crossgen, mapper, forms
 
@@ -579,6 +582,8 @@ def form_record(item: dict[str, Any], mapper: "move_map.MoveMapper") -> dict[str
     del rec["dexEntry"]
     if item.get("battleOnly"):
         rec["battleOnly"] = True
+    if item["id"] in form_list.FORM_GENDER:
+        rec["genderRatio"] = form_list.FORM_GENDER[item["id"]]
     return rec
 
 

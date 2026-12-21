@@ -90,8 +90,8 @@ See [the clock](#which-clock-the-game-reads) for which clock is used.
 
 Milcery evolves when it levels up at **level 25 or higher while holding one of the seven
 sweets** (Strawberry, Berry, Love, Star, Clover, Flower or Ribbon Sweet). Without a sweet
-it does not evolve. All seven sweets do exactly the same thing, and the sweet is not used
-up.
+it does not evolve. The sweet is not used up, and it becomes the topping: a Milcery holding a
+Ribbon Sweet becomes an Alcremie with a ribbon on its cream, whichever cream it is.
 
 Which Alcremie you get depends on the time and on the Milcery itself:
 
@@ -107,11 +107,10 @@ Which Alcremie you get depends on the time and on the Milcery itself:
 - Rainbow Swirl needs only the dusk hour and a held sweet; friendship does not matter. At
   any other time you get the day or night creams above.
 - Day, dusk and night follow [the clock the game reads](#which-clock-the-game-reads).
-- In the real games each cream also comes in seven decorations; here there is one Alcremie
-  per cream, and the sweet does not change how it looks.
+- Nine creams and seven sweets make 63 Alcremie, as in the real games. The Pokédex FORMS page
+  shows the nine creams; the toppings are on the [online Pokédex](https://poooooby.github.io/national_dex_gen3/pokedex/).
 - With the [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3)
-  companion mod, every Alcremie uses the Vanilla Cream artwork, because that mod has only one
-  Alcremie picture.
+  companion mod, an Alcremie whose look the pack has no picture of shows the Vanilla Cream one.
 
 ## Sinistea and Poltchageist
 
@@ -180,9 +179,19 @@ with a Dusk Stone, or Doublade → Aegislash). They are listed under each item i
   flower colour all the way (red, yellow, orange, blue or white).
 - **Shellos → Gastrodon** at level 30, the west-sea one into the west-sea Gastrodon and the
   east-sea one into the east-sea Gastrodon.
-- **Deerling → Sawsbuck** (level 34) always gives the spring Sawsbuck, and **Scatterbug → Spewpa →
-  Vivillon** (levels 9 and 12) always the base look; the other seasons and patterns are not
-  modelled.
+- **Deerling → Sawsbuck** (level 34) always gives the spring Sawsbuck (both then follow the
+  seasons: see [Form changes](#form-changes)).
+- **Scatterbug → Spewpa → Vivillon** (levels 9 and 12): each Spewpa becomes the Vivillon of its own
+  wing pattern, one of twenty (Meadow, Icy Snow, Polar, Tundra, Continental, Garden, Elegant,
+  Modern, Marine, Archipelago, High Plains, Sandstorm, River, Monsoon, Savanna, Sun, Ocean,
+  Jungle, Fancy, Poké Ball), all equally likely. The pattern belongs to that Pokémon: it is the
+  same whenever it evolves.
+- **Toxel → Toxtricity** at level 30: Amped Form or **Low Key Form** by Toxel's nature, as in the
+  real games (Low Key for Lonely, Bold, Relaxed, Timid, Serious, Modest, Mild, Quiet, Bashful,
+  Calm, Gentle and Careful).
+- **Tandemaus → Maushold** at level 25 gives the Family of Four, or rarely (one in a hundred) the
+  **Family of Three**. **Dunsparce → Dudunsparce** the same way: Two-Segment, or rarely
+  **Three-Segment**. Which one is decided by that Pokémon, not by luck on the day.
 - **Darumaka (Galar) → Darmanitan (Galar)** with an Ice Stone, and
   **Zorua (Hisui) → Zoroark (Hisui)** at level 30. See [Alternate forms](#alternate-forms).
 - **Pumpkaboo and Gourgeist** come in four sizes (average, small, large, super). Each
@@ -263,8 +272,8 @@ items are not used up.
 other player, a hidden value, a tower), so they evolve by level alone: Stantler → Wyrdeer (31),
 Qwilfish (Hisui) → Overqwil (28), Meltan → Melmetal (40), Karrablast → Escavalier (37),
 Shelmet → Accelgor (37), Toxel → Toxtricity (30), Tandemaus → Maushold (25), Inkay → Malamar
-(30) and Finizen → Palafin (38). Toxel and Tandemaus always give the same form (Low Key and
-Family of Three are not modelled). Karrablast and Shelmet no longer need a trade with each other.
+(30) and Finizen → Palafin (38). Toxel and Tandemaus still give both their forms (see
+[Other evolutions worth knowing](#other-evolutions-worth-knowing)). Karrablast and Shelmet no longer need a trade with each other.
 
 **Phione and Manaphy.** Phione never evolves. A bred Manaphy (with a Ditto too) lays a Phione egg,
 as in the real games.
@@ -399,6 +408,9 @@ Forme, the FORMS page counts it as caught.
 | Oricorio | **Red / Yellow / Pink / Purple Nectar** (used up) | Baile / Pom-Pom / Pa'u / Sensu Style, from any other style | another Nectar |
 | Rotom | **Rotom Catalog** (kept) | opens a list: plain Rotom or the Heat, Wash, Frost, Fan or Mow appliance, each with its type and move | choose Rotom in the list |
 | Furfrou | **Grooming Clippers** (kept) | opens a list: its natural coat or the Heart, Star, Diamond, Debutante, Matron, Dandy, La Reine, Kabuki or Pharaoh Trim | five days later, when it is put in the PC, or the natural coat in the list |
+| Deoxys | **Meteorite** (kept) | opens a list: Normal, Attack, Defense or Speed Forme | another Forme in the list |
+| Pikachu | **Costume Trunk** (kept) | opens a list: no costume, Cosplay Pikachu, or Pikachu Rock Star, Belle, Pop Star, Ph.D. or Libre, each with its move | no costume in the list |
+| Pikachu | **Cap Case** (kept) | opens a list: no cap, or the Original, Hoenn, Sinnoh, Unova, Kalos, Alola, Partner or World Cap | no cap in the list |
 
 **Rotom's moves.** Each appliance has its move: Overheat, Hydro Pump, Blizzard, Air Slash, Leaf
 Storm. Rotom learns it on entering the appliance if it has a free move slot (the move of the
@@ -406,7 +418,14 @@ appliance it just left makes room), and forgets it on leaving. If that would lea
 move at all, it learns Thunder Shock. With four moves already, the game asks which move to forget
 (on FireRed, LeafGreen, Ruby, Sapphire and Emerald, ask the Move Reminder).
 
-The Grooming Clippers are this mod's own item: in the newer games a stylist trims Furfrou.
+**Pikachu's costumes.** Rock Star learns Meteor Mash, Belle Icicle Crash, Pop Star Draining Kiss,
+Ph.D. Electric Terrain and Libre Flying Press, the same way as Rotom's appliances (Thunder Shock
+if it would be left with no move). A Pikachu in a costume or a cap does not evolve; take it off
+first.
+
+The Grooming Clippers, the Costume Trunk and the Cap Case are this mod's own items: in the newer
+games a stylist trims Furfrou, and the costumed and capped Pikachu are gifts. The Meteorite is
+WoobleDex's too, not the game's own story Meteorite (that one does nothing to Deoxys).
 
 **When an item does nothing, it says why:** "It won't change at night.", "It can't change the way
 it is now." (frozen), "It needs RESHIRAM or ZEKROM in the party.", "The party is full!", "One
@@ -497,7 +516,8 @@ stat become the form's.
 |---|---|---|---|
 | Aegislash (Stance Change) | Blade Forme | it uses an attacking move | it uses King's Shield, or switches out |
 | Wishiwashi (Schooling) | School Form | level 20 or more and above a quarter HP | a quarter HP or less, or it switches out |
-| Minior (Shields Down) | Core | half HP or less | above half HP, or it switches out |
+| Minior (Shields Down) | Core, in its own colour (red, orange, yellow, green, blue, indigo or violet) | half HP or less | above half HP, or it switches out |
+| Xerneas | Active Mode | it comes into battle | the battle ends |
 | Darmanitan (Zen Mode, Red to Crystal) | Zen Mode | half HP or less | above half HP, or it switches out |
 | Morpeko (Hunger Switch) | Hangry Mode | every other turn | the next turn, or it switches out |
 | Cramorant (Gulp Missile) | Gulping / Gorging | it uses Surf or Dive | it is hit and spits its catch out |
@@ -546,12 +566,35 @@ it seen or caught also marks Darumaka. Forms never add to the Pokédex totals.
 - **Evolution**, for the forms in the next table,
 - **A form change**, for the forms a Pokémon switches in and out of, such as Shaymin's Sky Forme,
   the Therian Formes, Rotom's appliances and Arceus's types (see [Form changes](#form-changes)), and
+- **The Pokémon itself**, for the looks a Pokémon is born with (below), and
 - the gen1recomp **save editor**, which can create any form, but is **not required**.
+
+**Looks a Pokémon is born with.** Some species come in several looks that never change. A wild
+one, a hatched one or one received any other way takes its look as it appears, and keeps it for
+life (in the PC, through trades, after evolving):
+
+| Pokémon | Looks |
+|---|---|
+| Vivillon | twenty wing patterns, one in twenty each |
+| Squawkabilly | Green, Blue, Yellow or White Plumage, one in four each |
+| Tatsugiri | Curly, Droopy or Stretchy, one in three each |
+| Indeedee | male or female, half and half (the female has her own stats) |
+| Toxtricity | Amped or Low Key, by its nature |
+| Maushold, Dudunsparce | Family of Three, Three-Segment: one in a hundred |
+| Pichu | Spiky-eared: one in a hundred |
+| Magearna, Zarude, Gimmighoul | Original Color, Dada, Roaming: one in fifty |
+
+On Red to Crystal the Pokémon's DVs decide it, the way they decide its gender. An Indeedee
+caught before her look was added becomes the female form the next time the save is loaded.
 
 | Form | How |
 |---|---|
 | Midnight and Dusk Lycanroc | Evolve Rockruff, see [above](#rockruff--lycanroc) |
-| The eight Alcremie creams past Vanilla | Evolve Milcery, see [above](#milcery--alcremie) |
+| The eight Alcremie creams past Vanilla, and every sweet topping | Evolve Milcery, see [above](#milcery--alcremie) |
+| Vivillon's patterns | Evolve Spewpa, or meet one wild |
+| Toxtricity (Low Key) | Evolve Toxel of a Low Key nature |
+| Maushold (Family of Three), Dudunsparce (Three-Segment) | Evolve Tandemaus or Dunsparce (one in a hundred) |
+| Deoxys's Formes, Pikachu's costumes and caps | The Meteorite, the Costume Trunk, the Cap Case (see [Form changes](#form-changes)) |
 | Darmanitan (Galar, Standard) | Evolve Darumaka (Galar) with an Ice Stone |
 | Zoroark (Hisui) | Evolve Zorua (Hisui) at level 30 |
 | Urshifu (Rapid Strike) | Use a Scroll of Waters on Kubfu |

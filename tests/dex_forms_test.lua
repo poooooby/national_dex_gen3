@@ -15,7 +15,8 @@ local forms = assert(loadfile(here .. "/../data/species/forms.lua"))()
 
 local byDex = DexForms.byDex(forms)
 T.eq(#(byDex[479] or {}), 5, "Rotom has 5 forms")
-T.eq(#(byDex[869] or {}), 8, "Alcremie has 8")
+T.eq(#(byDex[869] or {}), 8, "Alcremie has 8 (its creams: the sweet toppings stay off the page)")
+T.eq(#(byDex[666] or {}), 19, "Vivillon has 19 patterns")
 T.eq(byDex[392], nil, "Infernape has none")
 T.eq(#(byDex[211] or {}), 1, "a cart species with a form (Qwilfish) has it")
 

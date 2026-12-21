@@ -26,6 +26,7 @@
 --                  held    while it holds this item (a held item's slug, or a list of them);
 --                          it turns back when the item is gone
 --                  knows   while it knows this move (a National move number)
+--                  enter   as it comes into a battle, always (Xerneas' Active Mode; scope battle)
 --                  season  while it is this season ("summer", "autumn", "winter"; the base is
 --                          spring): the month of the device's date, a season a month
 --                  terrain the ground of the last battle it took part in ("sandy", "trash"; the
@@ -143,11 +144,22 @@ local rules = {
     swap = { { 442, 781 } }, text = { change = "%s became the Crowned Sword!" } },
   { base = "ZAMAZENTA", form = "ZAMAZENTA_CROWNED", scope = "battle", fx = { "glow", colour = { 1.00, 0.86, 0.36 } }, change = { held = "rusted-shield" },
     swap = { { 442, 782 } }, text = { change = "%s became the Crowned Shield!" } },
+  -- Xerneas: in Active Mode whenever it battles (its Neutral Mode is the one outside)
+  { base = "XERNEAS", form = "XERNEAS_ACTIVE", scope = "battle", fx = { "glow", colour = { 0.56, 0.78, 1.00 } }, change = { enter = true },
+    text = { change = "%s entered Active Mode!" } },
 
   -- Forms an ability makes during a battle
   { base = "AEGISLASH", form = "AEGISLASH_BLADE", scope = "active", fx = { "swipe", colour = { 1.00, 0.90, 0.50 } }, change = { ability = "STANCE_CHANGE" } },
   { base = "WISHIWASHI", form = "WISHIWASHI_SCHOOL", scope = "active", fx = { "glow", colour = { 0.32, 0.56, 1.00 }, grow = 1 }, change = { ability = "SCHOOLING" } },
+  -- (Minior's Core is one of seven colours, its own for life: the MINIOR look in
+  -- data/form_looks.lua, read by Shields Down)
   { base = "MINIOR", form = "MINIOR_RED", scope = "active", fx = { "shatter", colour = { 0.80, 0.72, 0.60 } }, change = { ability = "SHIELDS_DOWN" } },
+  { base = "MINIOR", form = "MINIOR_ORANGE", scope = "active", fx = { "shatter", colour = { 0.80, 0.72, 0.60 } }, change = { ability = "SHIELDS_DOWN" } },
+  { base = "MINIOR", form = "MINIOR_YELLOW", scope = "active", fx = { "shatter", colour = { 0.80, 0.72, 0.60 } }, change = { ability = "SHIELDS_DOWN" } },
+  { base = "MINIOR", form = "MINIOR_GREEN", scope = "active", fx = { "shatter", colour = { 0.80, 0.72, 0.60 } }, change = { ability = "SHIELDS_DOWN" } },
+  { base = "MINIOR", form = "MINIOR_BLUE", scope = "active", fx = { "shatter", colour = { 0.80, 0.72, 0.60 } }, change = { ability = "SHIELDS_DOWN" } },
+  { base = "MINIOR", form = "MINIOR_INDIGO", scope = "active", fx = { "shatter", colour = { 0.80, 0.72, 0.60 } }, change = { ability = "SHIELDS_DOWN" } },
+  { base = "MINIOR", form = "MINIOR_VIOLET", scope = "active", fx = { "shatter", colour = { 0.80, 0.72, 0.60 } }, change = { ability = "SHIELDS_DOWN" } },
   { base = "DARMANITAN", form = "DARMANITAN_ZEN", scope = "active", fx = { "rage", colour = { 0.50, 0.66, 0.90 } }, change = { ability = "ZEN_MODE" } },
   { base = "DARMANITAN_GALAR_STANDARD", form = "DARMANITAN_GALAR_ZEN", scope = "active", fx = { "rage", colour = { 1.00, 0.50, 0.16 } }, change = { ability = "ZEN_MODE" } },
   { base = "MORPEKO", form = "MORPEKO_HANGRY", scope = "active", fx = { "rage", colour = { 0.44, 0.12, 0.54 } }, change = { ability = "HUNGER_SWITCH" } },
@@ -195,6 +207,44 @@ for _, trim in ipairs(TRIMS) do
     fx = { "spin", colour = { 1.00, 0.96, 0.90 }, turns = 2 },
     change = { item = "grooming-clippers", keep = true, cycle = true }, revert = { days = 5, pc = true },
     text = { change = "%s got the " .. trim[2] .. " Trim!", revert = "%s's fur grew back!" } }
+end
+
+-- Deoxys: the Meteorite steps through its Formes and back to Normal (Omega Ruby / Alpha Sapphire's
+-- way, on every game). Nothing turns it back on its own.
+for _, f in ipairs({ { "ATTACK", "Attack", "Huge Attack and Sp. Atk, very frail." },
+    { "DEFENSE", "Defense", "Huge Defense and Sp. Def." }, { "SPEED", "Speed", "The fastest of the four." } }) do
+  rules[#rules + 1] = { base = "DEOXYS", form = "DEOXYS_" .. f[1], scope = "kept", label = f[2] .. " Forme", note = f[3],
+    fx = { "pulse", colour = { 1.00, 0.46, 0.30 } }, change = { item = "space-meteorite", keep = true, cycle = true } }
+end
+
+-- Pikachu in costume: the Costume Trunk dresses it (Cosplay Pikachu, Omega Ruby / Alpha Sapphire)
+-- and takes the costume off again. Each costume has its move, given up on leaving it; Thunder
+-- Shock if that leaves it with none. A Pikachu in costume does not evolve.
+local COSTUMES = {
+  { "COSPLAY", "Cosplay Pikachu", "A frilly dress, ready for any stage." },
+  { "ROCK_STAR", "Pikachu Rock Star", "Learns Meteor Mash.", 309 },
+  { "BELLE", "Pikachu Belle", "Learns Icicle Crash.", 556 },
+  { "POP_STAR", "Pikachu Pop Star", "Learns Draining Kiss.", 577 },
+  { "PHD", "Pikachu, Ph.D.", "Learns Electric Terrain.", 604 },
+  { "LIBRE", "Pikachu Libre", "Learns Flying Press.", 560 },
+}
+for _, c in ipairs(COSTUMES) do
+  rules[#rules + 1] = { base = "PIKACHU", form = "PIKACHU_" .. c[1], scope = "kept", label = c[2], note = c[3],
+    fx = { "spin", colour = { 1.00, 0.86, 0.40 }, turns = 2 }, change = { item = "costume-trunk", keep = true, cycle = true },
+    learn = c[4], fallback = c[4] and 84 or nil,
+    text = { change = "%s put on a costume!", revert = "%s took off its costume!" } }
+end
+
+-- Pikachu in a cap: the Cap Case puts one of Ash's caps on it, and takes it off again. A
+-- Pikachu in a cap does not evolve.
+for _, c in ipairs({ { "ORIGINAL", "Original Cap", "From the very start of the journey." },
+    { "HOENN", "Hoenn Cap", "Worn across Hoenn." }, { "SINNOH", "Sinnoh Cap", "Worn across Sinnoh." },
+    { "UNOVA", "Unova Cap", "Worn across Unova." }, { "KALOS", "Kalos Cap", "Worn across Kalos." },
+    { "ALOLA", "Alola Cap", "Worn across Alola." }, { "PARTNER", "Partner Cap", "The cap of a promise." },
+    { "WORLD", "World Cap", "For a trip around the world." } }) do
+  rules[#rules + 1] = { base = "PIKACHU", form = "PIKACHU_" .. c[1] .. "_CAP", scope = "kept", label = c[2], note = c[3],
+    fx = { "spin", colour = { 0.96, 0.30, 0.26 }, turns = 1 }, change = { item = "cap-case", keep = true, cycle = true },
+    text = { change = "%s put on the " .. c[2] .. "!", revert = "%s took off its cap!" } }
 end
 
 -- Arceus's Plates and Silvally's Memories: the type of what it holds
@@ -276,6 +326,23 @@ return {
         basePage = { copy = "No stylist, no fuss. The coat every look begins with.", tint = { 0.95, 0.93, 0.88 } },
         folio = 676 },
       gen2Description = "Gives FURFROU its<NEXT>next trim." },
+    -- (every Gen 3 cart has a METEORITE of its own, a story key item: this one is ours)
+    { slug = "space-meteorite", id = "SPACE_METEORITE", name = "METEORITE", index = 986, gen2Index = 956, price = 5000,
+      icon = 16, description = "A rock from space.\nIt changes DEOXYS's\nForme.",
+      choose = { title = "Which Forme?", prompt = "DEOXYS reacts to the METEORITE.", base = "Normal Forme",
+        baseNote = "Balanced Attack and Sp. Atk." },
+      gen2Description = "Changes DEOXYS's<NEXT>Forme." },
+    -- (not an item of the newer games: there a dressing room or an event gives them)
+    { slug = "costume-trunk", id = "COSTUME_TRUNK", name = "COSTUMETRUNK", hint = "TRUNK", index = 987, gen2Index = 957, price = 3000,
+      icon = 17, description = "Stage costumes.\nPIKACHU puts one\non, or takes it off.",
+      choose = { title = "Which costume?", prompt = "PIKACHU looks through the trunk.", base = "No costume",
+        baseNote = "Just PIKACHU. It can evolve." },
+      gen2Description = "Dresses PIKACHU<NEXT>for the stage." },
+    { slug = "cap-case", id = "CAP_CASE", name = "CAP CASE", hint = "CAPS", index = 988, gen2Index = 958, price = 3000,
+      icon = 18, description = "Eight caps from\na long journey.\nPIKACHU wears one.",
+      choose = { title = "Which cap?", prompt = "PIKACHU looks at the caps.", base = "No cap",
+        baseNote = "Just PIKACHU. It can evolve." },
+      gen2Description = "Puts a cap on<NEXT>PIKACHU." },
   },
   rules = rules,
 }

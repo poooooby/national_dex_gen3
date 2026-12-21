@@ -7,6 +7,23 @@ All notable changes to this mod are documented here, in
 
 ### Added
 
+- **110 more forms, 414 in all**, on every game. **Looks a Pokémon is born with**: every Vivillon
+  has its own wing pattern (twenty), Squawkabilly its plumage, Tatsugiri its look, Indeedee is male
+  or female (the female with her own stats), Toxtricity Amped or Low Key by its nature, and rare
+  looks turn up: Spiky-eared Pichu, Original Color Magearna, Dada Zarude and Roaming Gimmighoul (one
+  in fifty to a hundred). A wild one shows its look in battle and keeps it when caught; a hatched
+  one has it from the egg; Pokémon already in a save take theirs on the next load (a female
+  Indeedee becomes the female form). On Red to Crystal the DVs decide it.
+- **Evolutions give the matching look**: Spewpa becomes its own Vivillon, Toxel a Low Key
+  Toxtricity by nature, Tandemaus rarely the Family of Three and Dunsparce rarely the Three-Segment
+  Dudunsparce, and **Alcremie wears the sweet it held**: 63 Alcremie, nine creams by seven sweets.
+- **Deoxys's Formes, Pikachu's costumes and Ash's caps**: the **Meteorite** turns Deoxys into its
+  Attack, Defense or Speed Forme; the **Costume Trunk** dresses Pikachu as Cosplay Pikachu, Rock
+  Star, Belle, Pop Star, Ph.D. or Libre (each learning its move); the **Cap Case** gives it one of
+  Ash's eight caps. Each opens a list to pick from, and is sold with the other form items.
+- **Xerneas battles in Active Mode**, and **Minior's Core is its own colour** (one of seven) when
+  Shields Down breaks its shell.
+
 - **The Ultra Beasts have a category of their own** beside Legendary and Mythical, on every game:
   WoobleDex marks Nihilego, Buzzwole, Pheromosa, Xurkitree, Celesteela, Kartana, Guzzlord,
   Poipole, Naganadel, Stakataka and Blacephalon as Ultra Beasts, and other mods can read it
@@ -20,6 +37,11 @@ All notable changes to this mod are documented here, in
   Type's crystal facets for Terastallization, red clouds for Dynamax. The cards keep their type
   colours, and the button over VS shows the power-up's icon, moving (still with the Gear's motion
   off).
+
+### Changed
+
+- **The Pokédex FORMS page leaves out Alcremie's sweet toppings**, so its nine creams keep
+  pictures big enough to see. The online Pokédex lists every one.
 
 ### Fixed
 

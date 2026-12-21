@@ -2680,6 +2680,66 @@ Battle Text Box moves the move menu into its own bar and Ruby / Sapphire's PP bo
 - Tests: `tests/type_hints_test.lua [game]`, `tests/gen12_type_hints_test.lua`; drivers
   `tests/drivers/type_hints_probe.lua` (singles: the four answers through the real menu; doubles:
   both foes, moves and target prompt), `gen12_type_hints_probe.lua`.
+## More forms and the looks a Pokémon is born with (2026-12-20, branch `more-forms`)
+
+The owner's calls: the caps and Cosplay Pikachu come from items of ours; the event looks (Spiky-eared
+Pichu, Original Color Magearna, Dada Zarude, Roaming Gimmighoul) are rare wild variants; Vivillon is
+random per Pokémon; every wild or hatched Pokémon of several looks gets one "as it appears"; Deoxys
+steps through its Formes with a Meteorite (ORAS's way) on every game.
+
+**Slots.** 110 forms in `tools/form_list.py` `MORE_FORMS`, appended to `LATE_FORMS` at 1415-1524
+(append-only; `LATE_SLOT_CAP` 1600; 414 forms). Only `XERNEAS_ACTIVE` and Minior's six other Cores
+are battle-only (`BATTLE_ONLY` is computed before `MORE_FORMS` is added). Ids follow WoobleSpritePack's
+`dbk_data.lua` where it names one; ours (`XERNEAS_ACTIVE`, `PICHU_SPIKY_EARED`, `VIVILLON_<pattern>`,
+the Alcremie sweet ids from `alcremie_id(cream, sweet)`) need a mapping there before they show their
+own picture (the pack falls back to the base's). PokeAPI has varieties for most; the rest borrow the
+base's data. `FORM_GENDER` / `SPECIES_GENDER` make the base Indeedee male-only (0) and
+`INDEEDEE_FEMALE` female-only (254), in both builders.
+
+**Evolutions** (`CONDITIONAL_EVOLUTIONS`): Milcery 63 rows (cream by time and `pick` bucket x the held
+sweet, Rainbow Swirl at dusk, priority 2); Spewpa `pick = { i + 1, 20 }` per pattern; Toxel a new
+`when.nature` (a list, the Pokémon's own nature: Gen 3 `personality % 25`, Gen 1/2 the DVs' number
+% 25, never a Mint's; `src/conditional_evos.lua`); Tandemaus and Dunsparce `pick = { 99, 100 }` (the
+LAST bucket, so a personality of 0 is the usual one). Dunsparce's is a `CONDITIONAL_CROSSGEN` bridge
+into a form (`targetForm`): `Species.crossGeneration` now hands `formById` to `evolutionStep` (it was
+dropped before on Gen 3); `build_gen12.py` `FORM_DEX` gives REAL_KNOWS its dex.
+
+**The looks** (`data/form_looks.lua`, hand-written; `src/forms/core.lua` `Forms.new(data, host, looks)`):
+`F.lookKey(mon)` (by `gender` at `ratio`, `nature`, or `pick` = `Forms.bucket(personality, n)`, the
+evolutions' bucket), `F.look(mon)` (only from the base: a look is never taken away; a look by gender
+both ways; `battle` looks never outside one), `F.lookAll`; `F.keep` (the PC sweep) looks too. Host
+additions: `personality`, `nature`, `female(mon, ratio)`, `looked(mon, key)` (the Pokédex, only for
+the player's own: `state.ownLook` / `G.ownLook`). Gen 3 (`src/forms/gen3.lua`): the party in
+`G.tickParty`, boxes in `G.sweepBoxes` (save.writing, save.loaded, install), `egg.hatched`
+(`ev.mon` before the hatching scene), wild foes in a `State.new` wrap when `opts.wild` (hub
+`State.__ndxLooks`; the battle's `foeMon` IS the Pokémon a catch stores, so the look sticks; never a
+trainer's, never a link). Gen 1/2 (`src/forms/gen12.lua`): personality = the DVs' number x 65536,
+female = Gold's rule; Gold wraps `Battle.new` (`opts.wild`), Red wraps `BattleState.newWild` and
+rebuilds `made.enemy` with `BattleState.makeBattler` (Red's link battle makes its stand-in through
+newWild too and replaces it). Minior's Core: `miniorCore(b.mon)` in `src/abilities_more.lua`, the
+DVs in `src/gen12/mech/abilities_more.lua` (both keep to the MINIOR look's buckets).
+
+**Rules and items** (`data/form_changes.lua`): `change.enter` (taken as it comes into a battle:
+`F.enterRule`; Xerneas), Minior's seven Core rules, Deoxys `cycle` on `space-meteorite` (986 / Gold
+956: every Gen 3 cart has a story key item `METEORITE`, so ours is `SPACE_METEORITE`, shown as
+METEORITE), Pikachu's costumes on `costume-trunk` (987 / 957; `learn` the costume move, `fallback`
+Thunder Shock) and caps on `cap-case` (988 / 958). All `choose` lists (plain), sold in the evo
+machine's FORMS tab, 0 badges. Icons: cells 16-18 of `assets/items/forms.png` (pokesprite's
+Meteorite; the Costume Trunk and the Cap Case are Wooble's, made with Sprite Fusion in the style
+of the other Wooble icons, `costume-trunk.png` / `cap-case.png` in the icons folder; the trunk came
+back 26 px and was taken to 24 by dropping the two rows and columns most like their neighbours,
+since `fit_cell`'s nearest-neighbour scale cut its outline). Rebuilding the strip changed cells 3
+and 12 (the icons folder's pictures differ from the ones the strip was built from): the shipped
+cells were kept, and only cells 16-18 were pasted in.
+
+**The FORMS page** leaves out Alcremie's 54 sweet toppings (`DexForms.topping`; Gen 1/2
+`Forms.byBase`), or the Gen 3 grid's pictures fall to 8 px.
+
+Tests: `tests/form_looks_test.lua [game]` (FireRed, Emerald, Ruby), `tests/gen12_form_looks_test.lua`
+(red, yellow, gold, crystal); counts moved to 414 in forms_test, regional_test, editor_stock_test,
+gen12_data_test, gen12_api_test, gen12_editor_test, gimmicks_data_test; Milcery's 63 rows in
+lycanroc_test; gen3_fork fixtures re-recorded. Not run in game yet.
+
 ## Battle gimmicks (2026-12-16, branch `battle-gimmicks`)
 
 Mega Evolution, Primal Reversion, Z-Moves, Ultra Burst and Terastallization on every game, from

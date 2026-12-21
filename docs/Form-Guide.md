@@ -1,6 +1,6 @@
 # Alternate forms
 
-WoobleDex adds 304 alternate forms. Each is a Pokémon of its own with its own
+WoobleDex adds 414 alternate forms. Each is a Pokémon of its own with its own
 stats, typing, ability and moves, and shows its base Pokémon's Pokédex number. Seeing or catching a
 form also counts the base Pokémon in your Pokédex.
 
@@ -13,8 +13,11 @@ form also counts the base Pokémon in your Pokédex.
   see each form's *Evolves* line and the [evolution and forms guide](Evolution-Guide.md). Any form
   can also be made with the save editor.
 - Ability, typing and moves follow the same rules as the other Pokémon (see the [index](Pokemon-Guide.md)).
-- Left out: Mega Evolutions, Gigantamax forms, forms that only exist during a battle, cosmetic forms and
-  gender differences (those use the same Pokémon with a different picture).
+- **Looks a Pokémon is born with** (Vivillon's pattern, Squawkabilly's plumage, Tatsugiri's look, the
+  female Indeedee, Low Key Toxtricity, and the rare Spiky-eared Pichu, Original Color Magearna, Dada
+  Zarude and Roaming Gimmighoul): a wild or hatched one takes its look as it appears and keeps it for
+  life, and an evolution gives the matching look.
+- Left out: Gigantamax forms and gender differences (those use the same Pokémon with a different picture).
 
 ### Darumaka (Galar) — #554
 
@@ -525,6 +528,384 @@ form also counts the base Pokémon in your Pokédex.
 - Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
 
 ### Alcremie (Rainbow Swirl) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Berry Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Love Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Star Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Clover Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Flower Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Ribbon Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Ruby Cream Berry Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Ruby Cream Love Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Ruby Cream Star Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Ruby Cream Clover Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Ruby Cream Flower Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Ruby Cream Ribbon Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Matcha Cream Berry Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Matcha Cream Love Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Matcha Cream Star Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Matcha Cream Clover Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Matcha Cream Flower Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Matcha Cream Ribbon Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Mint Cream Berry Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Mint Cream Love Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Mint Cream Star Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Mint Cream Clover Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Mint Cream Flower Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Mint Cream Ribbon Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Lemon Cream Berry Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Lemon Cream Love Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Lemon Cream Star Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Lemon Cream Clover Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Lemon Cream Flower Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Lemon Cream Ribbon Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Salted Cream Berry Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Salted Cream Love Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Salted Cream Star Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Salted Cream Clover Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Salted Cream Flower Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Salted Cream Ribbon Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Ruby Swirl Berry Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Ruby Swirl Love Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Ruby Swirl Star Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Ruby Swirl Clover Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Ruby Swirl Flower Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Ruby Swirl Ribbon Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Caramel Swirl Berry Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Caramel Swirl Love Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Caramel Swirl Star Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Caramel Swirl Clover Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Caramel Swirl Flower Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Caramel Swirl Ribbon Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Rainbow Swirl Berry Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Rainbow Swirl Love Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Rainbow Swirl Star Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Rainbow Swirl Clover Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Rainbow Swirl Flower Sweet) — #869
+
+- Type: Fairy
+- Ability: Sweet Veil
+- Hidden ability: Aroma Veil
+- Learnset: 1 Tackle · 1 Sweet Kiss · 1 Sweet Scent · 1 Aromatic Mist · 1 Decorate · 15 Draining Kiss · 20 Charm · 25 Attract · 30 Acid Armor · 35 Dazzling Gleam · 40 Recover · 45 Misty Terrain · 50 Entrainment
+
+### Alcremie (Rainbow Swirl Ribbon Sweet) — #869
 
 - Type: Fairy
 - Ability: Sweet Veil
@@ -1250,6 +1631,42 @@ form also counts the base Pokémon in your Pokédex.
 - Ability: Shields Down
 - Learnset: 1 Tackle · 3 Defense Curl · 8 Rollout · 10 Confuse Ray · 15 Swift · 17 Ancientpower · 22 Selfdestruct · 24 Stealth Rock · 29 Take Down · 31 Rock Polish · 36 Cosmic Power · 38 Power Gem · 43 Double-Edge · 45 Shell Smash · 50 Explosion
 
+### Minior (Orange) — #774
+
+- Type: Rock / Flying
+- Ability: Shields Down
+- Learnset: 1 Tackle · 3 Defense Curl · 8 Rollout · 10 Confuse Ray · 15 Swift · 17 Ancientpower · 22 Selfdestruct · 24 Stealth Rock · 29 Take Down · 31 Rock Polish · 36 Cosmic Power · 38 Power Gem · 43 Double-Edge · 45 Shell Smash · 50 Explosion
+
+### Minior (Yellow) — #774
+
+- Type: Rock / Flying
+- Ability: Shields Down
+- Learnset: 1 Tackle · 3 Defense Curl · 8 Rollout · 10 Confuse Ray · 15 Swift · 17 Ancientpower · 22 Selfdestruct · 24 Stealth Rock · 29 Take Down · 31 Rock Polish · 36 Cosmic Power · 38 Power Gem · 43 Double-Edge · 45 Shell Smash · 50 Explosion
+
+### Minior (Green) — #774
+
+- Type: Rock / Flying
+- Ability: Shields Down
+- Learnset: 1 Tackle · 3 Defense Curl · 8 Rollout · 10 Confuse Ray · 15 Swift · 17 Ancientpower · 22 Selfdestruct · 24 Stealth Rock · 29 Take Down · 31 Rock Polish · 36 Cosmic Power · 38 Power Gem · 43 Double-Edge · 45 Shell Smash · 50 Explosion
+
+### Minior (Blue) — #774
+
+- Type: Rock / Flying
+- Ability: Shields Down
+- Learnset: 1 Tackle · 3 Defense Curl · 8 Rollout · 10 Confuse Ray · 15 Swift · 17 Ancientpower · 22 Selfdestruct · 24 Stealth Rock · 29 Take Down · 31 Rock Polish · 36 Cosmic Power · 38 Power Gem · 43 Double-Edge · 45 Shell Smash · 50 Explosion
+
+### Minior (Indigo) — #774
+
+- Type: Rock / Flying
+- Ability: Shields Down
+- Learnset: 1 Tackle · 3 Defense Curl · 8 Rollout · 10 Confuse Ray · 15 Swift · 17 Ancientpower · 22 Selfdestruct · 24 Stealth Rock · 29 Take Down · 31 Rock Polish · 36 Cosmic Power · 38 Power Gem · 43 Double-Edge · 45 Shell Smash · 50 Explosion
+
+### Minior (Violet) — #774
+
+- Type: Rock / Flying
+- Ability: Shields Down
+- Learnset: 1 Tackle · 3 Defense Curl · 8 Rollout · 10 Confuse Ray · 15 Swift · 17 Ancientpower · 22 Selfdestruct · 24 Stealth Rock · 29 Take Down · 31 Rock Polish · 36 Cosmic Power · 38 Power Gem · 43 Double-Edge · 45 Shell Smash · 50 Explosion
+
 ### Palafin (Hero) — #964
 
 - Type: Water
@@ -1936,6 +2353,12 @@ form also counts the base Pokémon in your Pokédex.
 - Ability: none
 - Learnset: 1 Helping Hand · 1 Gyro Ball · 6 Defense Curl · 12 Rollout · 18 Iron Defense · 24 Magnetic Flux · 30 Psybeam · 36 Aurora Beam · 42 Lock-On · 48 Shift Gear · 54 Trick · 60 Iron Head · 66 Aura Sphere · 72 Flash Cannon · 78 Pain Split · 84 Zap Cannon · 90 Fleur Cannon
 
+### Magearna (Original) — #801
+
+- Type: Steel / Fairy
+- Ability: Soul-Heart
+- Learnset: 1 Helping Hand · 1 Gyro Ball · 6 Defense Curl · 12 Rollout · 18 Iron Defense · 24 Magnetic Flux · 30 Psybeam · 36 Aurora Beam · 42 Lock-On · 48 Shift Gear · 54 Trick · 60 Iron Head · 66 Aura Sphere · 72 Flash Cannon · 78 Pain Split · 84 Zap Cannon · 90 Fleur Cannon
+
 ### Zeraora (Mega) — #807
 
 - Type: Electric
@@ -1978,6 +2401,20 @@ form also counts the base Pokémon in your Pokédex.
 - Ability: Special Order
 - Learnset: 1 Water Gun · 1 Splash · 6 Harden · 12 Helping Hand · 17 Water Pulse · 23 Soak · 28 Taunt · 34 Memento · 39 Muddy Water · 43 Nasty Plot · 47 Mirror Coat · 52 Dragon Pulse
 
+### Tatsugiri (Droopy) — #978
+
+- Type: Dragon / Water
+- Ability: Commander
+- Hidden ability: Storm Drain
+- Learnset: 1 Water Gun · 1 Splash · 6 Harden · 12 Helping Hand · 17 Water Pulse · 23 Soak · 28 Taunt · 34 Memento · 39 Muddy Water · 43 Nasty Plot · 47 Mirror Coat · 52 Dragon Pulse
+
+### Tatsugiri (Stretchy) — #978
+
+- Type: Dragon / Water
+- Ability: Commander
+- Hidden ability: Storm Drain
+- Learnset: 1 Water Gun · 1 Splash · 6 Harden · 12 Helping Hand · 17 Water Pulse · 23 Soak · 28 Taunt · 34 Memento · 39 Muddy Water · 43 Nasty Plot · 47 Mirror Coat · 52 Dragon Pulse
+
 ### Baxcalibur (Mega) — #998
 
 - Type: Dragon / Ice
@@ -1995,4 +2432,327 @@ form also counts the base Pokémon in your Pokédex.
 - Type: Ground / Fire
 - Ability: Desolate Land
 - Learnset: 1 Ancientpower · 1 Mud Shot · 5 Scary Face · 15 Earth Power · 20 Lava Plume · 30 Rest · 35 Earthquake · 45 Magnitude · 50 Bulk Up · 60 Solarbeam · 65 Fissure · 75 Fire Blast · 80 Hammer Arm · 90 Eruption
+
+### Deoxys (Attack) — #386
+
+- Type: Psychic
+- Ability: Pressure
+- Learnset: 1 Wrap · 1 Leer · 7 Night Shade · 13 Teleport · 19 Taunt · 25 Psyshock · 31 Psychic · 37 Superpower · 43 Skill Swap · 49 Zen Headbutt · 55 Cosmic Power · 61 Zap Cannon · 67 Psycho Boost · 73 Hyper Beam
+
+### Deoxys (Defense) — #386
+
+- Type: Psychic
+- Ability: Pressure
+- Learnset: 1 Wrap · 1 Leer · 7 Night Shade · 13 Teleport · 19 Knock Off · 25 Spikes · 31 Psychic · 37 Protect · 43 Skill Swap · 49 Zen Headbutt · 55 Amnesia · 55 Iron Defense · 61 Recover · 67 Psycho Boost · 73 Counter · 73 Mirror Coat
+
+### Deoxys (Speed) — #386
+
+- Type: Psychic
+- Ability: Pressure
+- Learnset: 1 Wrap · 1 Leer · 7 Night Shade · 13 Double Team · 19 Knock Off · 25 Psyshock · 31 Psychic · 37 Swift · 43 Skill Swap · 49 Zen Headbutt · 55 Agility · 61 Recover · 67 Psycho Boost · 73 Extremespeed
+
+### Xerneas (Active) — #716
+
+- Type: Fairy
+- Ability: Fairy Aura
+- Learnset: 1 Tackle · 1 Gravity · 5 Light Screen · 10 Aurora Beam · 15 Nature Power · 20 Night Slash · 25 Aromatherapy · 30 Psych Up · 35 Horn Leech · 40 Misty Terrain · 45 Ingrain · 50 Take Down · 55 Geomancy · 60 Moonblast · 65 Heal Pulse · 70 Megahorn · 75 Close Combat · 80 Outrage · 85 Giga Impact
+
+### Indeedee (Female) — #876
+
+- Type: Psychic / Normal
+- Ability: Own Tempo / Synchronize
+- Hidden ability: Psychic Surge
+- Learnset: 1 Stored Power · 1 Play Nice · 5 Baton Pass · 10 Disarming Voice · 15 Psybeam · 20 Helping Hand · 25 Follow Me · 30 Healing Wish · 35 Psychic · 40 Calm Mind · 45 Guard Split · 50 Psychic Terrain
+
+### Pikachu (Cosplay) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Thundershock · 5 Growl · 7 Play Nice · 10 Quick Attack · 13 Electro Ball · 18 Thunder Wave · 21 Feint · 23 Double Team · 26 Spark · 29 Nuzzle · 34 Discharge · 37 Slam · 42 Thunderbolt · 45 Agility · 50 Wild Charge · 53 Light Screen · 58 Thunder
+
+### Pikachu (Rock Star) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Thundershock · 5 Growl · 7 Play Nice · 10 Quick Attack · 13 Electro Ball · 18 Thunder Wave · 21 Feint · 23 Double Team · 26 Spark · 29 Nuzzle · 34 Discharge · 37 Slam · 42 Thunderbolt · 45 Agility · 50 Wild Charge · 53 Light Screen · 58 Thunder
+
+### Pikachu (Belle) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Thundershock · 5 Growl · 7 Play Nice · 10 Quick Attack · 13 Electro Ball · 18 Thunder Wave · 21 Feint · 23 Double Team · 26 Spark · 29 Nuzzle · 34 Discharge · 37 Slam · 42 Thunderbolt · 45 Agility · 50 Wild Charge · 53 Light Screen · 58 Thunder
+
+### Pikachu (Pop Star) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Thundershock · 5 Growl · 7 Play Nice · 10 Quick Attack · 13 Electro Ball · 18 Thunder Wave · 21 Feint · 23 Double Team · 26 Spark · 29 Nuzzle · 34 Discharge · 37 Slam · 42 Thunderbolt · 45 Agility · 50 Wild Charge · 53 Light Screen · 58 Thunder
+
+### Pikachu (Phd) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Thundershock · 5 Growl · 7 Play Nice · 10 Quick Attack · 13 Electro Ball · 18 Thunder Wave · 21 Feint · 23 Double Team · 26 Spark · 29 Nuzzle · 34 Discharge · 37 Slam · 42 Thunderbolt · 45 Agility · 50 Wild Charge · 53 Light Screen · 58 Thunder
+
+### Pikachu (Libre) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Thundershock · 5 Growl · 7 Play Nice · 10 Quick Attack · 13 Electro Ball · 18 Thunder Wave · 21 Feint · 23 Double Team · 26 Spark · 29 Nuzzle · 34 Discharge · 37 Slam · 42 Thunderbolt · 45 Agility · 50 Wild Charge · 53 Light Screen · 58 Thunder
+
+### Pikachu (Original Cap) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Growl · 1 Thundershock · 1 Quick Attack · 1 Sweet Kiss · 1 Charm · 1 Nasty Plot · 1 Play Nice · 1 Nuzzle · 4 Thunder Wave · 8 Double Team · 12 Electro Ball · 16 Feint · 20 Spark · 24 Agility · 28 Iron Tail · 32 Discharge · 36 Thunderbolt · 40 Light Screen · 44 Thunder
+
+### Pikachu (Hoenn Cap) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Growl · 1 Thundershock · 1 Quick Attack · 1 Sweet Kiss · 1 Charm · 1 Nasty Plot · 1 Play Nice · 1 Nuzzle · 4 Thunder Wave · 8 Double Team · 12 Electro Ball · 16 Feint · 20 Spark · 24 Agility · 28 Iron Tail · 32 Discharge · 36 Thunderbolt · 40 Light Screen · 44 Thunder
+
+### Pikachu (Sinnoh Cap) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Growl · 1 Thundershock · 1 Quick Attack · 1 Sweet Kiss · 1 Charm · 1 Nasty Plot · 1 Play Nice · 1 Nuzzle · 4 Thunder Wave · 8 Double Team · 12 Electro Ball · 16 Feint · 20 Spark · 24 Agility · 28 Iron Tail · 32 Discharge · 36 Thunderbolt · 40 Light Screen · 44 Thunder
+
+### Pikachu (Unova Cap) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Growl · 1 Thundershock · 1 Quick Attack · 1 Sweet Kiss · 1 Charm · 1 Nasty Plot · 1 Play Nice · 1 Nuzzle · 4 Thunder Wave · 8 Double Team · 12 Electro Ball · 16 Feint · 20 Spark · 24 Agility · 28 Iron Tail · 32 Discharge · 36 Thunderbolt · 40 Light Screen · 44 Thunder
+
+### Pikachu (Kalos Cap) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Growl · 1 Thundershock · 1 Quick Attack · 1 Sweet Kiss · 1 Charm · 1 Nasty Plot · 1 Play Nice · 1 Nuzzle · 4 Thunder Wave · 8 Double Team · 12 Electro Ball · 16 Feint · 20 Spark · 24 Agility · 28 Iron Tail · 32 Discharge · 36 Thunderbolt · 40 Light Screen · 44 Thunder
+
+### Pikachu (Alola Cap) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Growl · 1 Thundershock · 1 Quick Attack · 1 Sweet Kiss · 1 Charm · 1 Nasty Plot · 1 Play Nice · 1 Nuzzle · 4 Thunder Wave · 8 Double Team · 12 Electro Ball · 16 Feint · 20 Spark · 24 Agility · 28 Iron Tail · 32 Discharge · 36 Thunderbolt · 40 Light Screen · 44 Thunder
+
+### Pikachu (Partner Cap) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Growl · 1 Thundershock · 1 Quick Attack · 1 Sweet Kiss · 1 Charm · 1 Nasty Plot · 1 Play Nice · 1 Nuzzle · 4 Thunder Wave · 8 Double Team · 12 Electro Ball · 16 Feint · 20 Spark · 24 Agility · 28 Iron Tail · 32 Discharge · 36 Thunderbolt · 40 Light Screen · 44 Thunder
+
+### Pikachu (World Cap) — #25
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Growl · 1 Thundershock · 1 Quick Attack · 1 Sweet Kiss · 1 Charm · 1 Nasty Plot · 1 Play Nice · 1 Nuzzle · 4 Thunder Wave · 8 Double Team · 12 Electro Ball · 16 Feint · 20 Spark · 24 Agility · 28 Iron Tail · 32 Discharge · 36 Thunderbolt · 40 Light Screen · 44 Thunder
+
+### Pichu (Spiky Eared) — #172
+
+- Type: Electric
+- Ability: Static
+- Hidden ability: Lightningrod
+- Learnset: 1 Tail Whip · 1 Thundershock · 4 Play Nice · 8 Sweet Kiss · 12 Nuzzle · 16 Nasty Plot · 20 Charm
+
+### Vivillon (Icy Snow) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Polar) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Tundra) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Continental) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Garden) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Elegant) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Modern) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Marine) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Archipelago) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (High Plains) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Sandstorm) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (River) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Monsoon) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Savanna) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Sun) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Ocean) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Jungle) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Fancy) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Vivillon (Poke Ball) — #666
+
+- Type: Bug / Flying
+- Ability: Shield Dust / Compoundeyes
+- Hidden ability: Friend Guard
+- Learnset: 1 Gust · 1 Poisonpowder · 1 Stun Spore · 1 Sleep Powder · 1 Struggle Bug · 12 Light Screen · 17 Psybeam · 21 Supersonic · 25 Draining Kiss · 31 Safeguard · 35 Bug Buzz · 45 Quiver Dance · 50 Hurricane
+
+### Squawkabilly (Blue Plumage) — #931
+
+- Type: Normal / Flying
+- Ability: Intimidate / Hustle
+- Hidden ability: Guts
+- Learnset: 1 Growl · 1 Peck · 1 Mimic · 6 Quick Attack · 10 Torment · 13 Aerial Ace · 17 Fury Attack · 20 Taunt · 24 Uproar · 27 Copycat · 30 Fly · 34 Facade · 38 Swagger · 42 Brave Bird · 47 Roost · 52 Reversal
+
+### Squawkabilly (Yellow Plumage) — #931
+
+- Type: Normal / Flying
+- Ability: Intimidate / Hustle
+- Hidden ability: Sheer Force
+- Learnset: 1 Growl · 1 Peck · 1 Mimic · 6 Quick Attack · 10 Torment · 13 Aerial Ace · 17 Fury Attack · 20 Taunt · 24 Uproar · 27 Copycat · 30 Fly · 34 Facade · 38 Swagger · 42 Brave Bird · 47 Roost · 52 Reversal
+
+### Squawkabilly (White Plumage) — #931
+
+- Type: Normal / Flying
+- Ability: Intimidate / Hustle
+- Hidden ability: Sheer Force
+- Learnset: 1 Growl · 1 Peck · 1 Mimic · 6 Quick Attack · 10 Torment · 13 Aerial Ace · 17 Fury Attack · 20 Taunt · 24 Uproar · 27 Copycat · 30 Fly · 34 Facade · 38 Swagger · 42 Brave Bird · 47 Roost · 52 Reversal
+
+### Toxtricity (Low Key) — #849
+
+- Type: Electric / Poison
+- Ability: Punk Rock / Minus
+- Hidden ability: Technician
+- Learnset: 1 Leer · 1 Growl · 1 Acid · 1 Thundershock · 1 Flail · 1 Spark · 1 Acid Spray · 1 Belch · 1 Noble Roar · 1 Nuzzle · 1 Tearful Look · 4 Charge · 8 Shock Wave · 12 Scary Face · 16 Taunt · 24 Screech · 28 Swagger · 32 Toxic · 36 Discharge · 40 Poison Jab · 44 Overdrive · 48 Boomburst · 52 Magnetic Flux
+
+### Dudunsparce (Three Segment) — #982
+
+- Type: Normal
+- Ability: Serene Grace / Run Away
+- Hidden ability: Rattled
+- Learnset: 1 Defense Curl · 1 Flail · 4 Mud-Slap · 8 Rollout · 12 Glare · 16 Screech · 20 Ancientpower · 24 Drill Run · 28 Yawn · 32 Hyper Drill · 36 Roost · 40 Dragon Rush · 44 Coil · 48 Double-Edge · 52 Endeavor · 56 Hurricane · 62 Boomburst
+
+### Maushold (Family Of Three) — #925
+
+- Type: Normal
+- Ability: Friend Guard / Cheek Pouch
+- Hidden ability: Technician
+- Learnset: 1 Pound · 1 Follow Me · 1 Baby-Doll Eyes · 1 Tidy Up · 5 Echoed Voice · 8 Helping Hand · 11 Super Fang · 14 Double Hit · 18 Bullet Seed · 22 Encore · 29 Play Rough · 33 Hyper Voice · 37 Charm · 41 Beat Up · 46 Copycat · 53 Population Bomb
+
+### Gimmighoul (Roaming) — #999
+
+- Type: Ghost
+- Ability: Run Away
+- Learnset: 1 Tackle · 1 Astonish
+
+### Zarude (Dada) — #893
+
+- Type: Dark / Grass
+- Ability: Leaf Guard
+- Learnset: 1 Scratch · 1 Bind · 6 Leer · 12 Vine Whip · 18 Growth · 24 Fury Swipes · 30 Scary Face · 36 Grass Knot · 42 Bite · 48 U-Turn · 54 Swagger · 60 Energy Ball · 66 Synthesis · 72 Hammer Arm · 78 Thrash · 84 Power Whip · 90 Jungle Healing
 

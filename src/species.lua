@@ -194,12 +194,12 @@ end
 --     registry patch is only possible before content freezes.
 -- Returns { { sourceId, sourceSlot, method, level?, item?, species,
 -- targetSlot } }.
-local function crossGeneration(mod, steps, itemId, byDex)
+local function crossGeneration(mod, steps, itemId, byDex, formById)
   local applied, bySource = {}, {}
   for _, step in ipairs(steps or {}) do
     local source = byDex[step.source]
     if source then
-      local ev, targetSlot = evolutionStep(step, byDex)
+      local ev, targetSlot = evolutionStep(step, byDex, formById)   -- a form too (Dudunsparce's)
       if ev then
         applied[#applied + 1] = { sourceId = source.id, sourceSlot = source.slot,
                                   sourceDex = step.source,
@@ -275,7 +275,7 @@ function Species.register(mod, payload, crossgen, forms)
   if failed > 0 then
     mod.log:warn("%d species failed to register; first: %s", failed, firstError)
   end
-  local bridges = crossGeneration(mod, crossgen, itemId, byDex)
+  local bridges = crossGeneration(mod, crossgen, itemId, byDex, formById)
 
   -- The alternate forms, after every base species (a form's evolution
   -- targets are other forms; its base is never a target). Each is its own

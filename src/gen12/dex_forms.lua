@@ -23,7 +23,8 @@ local Forms = {}
 function Forms.byBase(forms, label)
   local out = {}
   for _, e in ipairs(forms or {}) do
-    if e.base and e.id then
+    -- (not Alcremie's 54 sweet toppings: src/dex_forms.lua DexForms.topping)
+    if e.base and e.id and not tostring(e.id):match("^ALCREMIE_.*_SWEET$") then
       out[e.base] = out[e.base] or {}
       table.insert(out[e.base], { id = e.id, label = label(e.data or e) })
     end

@@ -17,6 +17,8 @@
 --   pick        { i, n }: the Pokemon's personality falls in bucket i of n -- a
 --               stable "1 in n" that gives the same answer on every check
 --   gender      "F" or "M": the Pokemon's gender, from its personality
+--   nature      a list of nature numbers (0 Hardy .. 24 Quirky, the games' order): the
+--               Pokemon's own nature (personality % 25; on Gen 1/2 its DVs), never a Mint's
 --   recoil      the recoil damage the Pokemon has taken in battle, in total (src/counters.lua)
 --   crits       critical hits it landed in its current (or last) battle (src/counters.lua)
 --   hpLost      HP it is down (max HP - current HP) when it levels up
@@ -143,6 +145,13 @@ function ConditionalEvos.qualifies(step, facts, itemIndex)
   if when.recoil and facts.recoil < when.recoil then return false end
   if when.crits and (facts.crits or 0) < when.crits then return false end
   if when.hpLost and (facts.hpLost or 0) < when.hpLost then return false end
+  if when.nature then
+    local found = false
+    for _, n in ipairs(when.nature) do
+      if n == facts.nature then found = true break end
+    end
+    if not found then return false end
+  end
   if when.pick then
     local upper = math.floor(facts.personality / 65536) % 65536
     if upper % when.pick[2] ~= when.pick[1] then return false end
@@ -267,6 +276,7 @@ function ConditionalEvos.install(mod, species, itemIndex, opts)
       dusk = isDusk(ctx.session),
       friendship = friendship(mon),
       personality = personality,
+      nature = personality % 25,
     }, itemIndex)
     return chosen == mine
   end)

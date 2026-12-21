@@ -331,6 +331,13 @@ local FORM_USE = {
   ["grooming-clippers"] = "Use it on Furfrou: it gets the next trim (Heart, Star, Diamond, Debutante, Matron, Dandy, "
     .. "La Reine, Kabuki, Pharaoh, then its natural coat). The fur grows back after five days, or in the PC. "
     .. "It is not used up.",
+  ["space-meteorite"] = "Use it on Deoxys: it takes the next Forme (Attack, Defense, Speed, then Normal again), "
+    .. "or pick one from the list. It is not used up. (Not the game's own Meteorite, a story item.)",
+  ["costume-trunk"] = "Use it on Pikachu: it puts on a costume (Cosplay Pikachu, then Rock Star, Belle, Pop Star, "
+    .. "Ph.D. and Libre, each learning its own move: Meteor Mash, Icicle Crash, Draining Kiss, Electric Terrain, "
+    .. "Flying Press), or takes it off again. A Pikachu in costume does not evolve. It is not used up.",
+  ["cap-case"] = "Use it on Pikachu: it puts on one of Ash's eight caps (Original, Hoenn, Sinnoh, Unova, Kalos, "
+    .. "Alola, Partner, World), or takes it off again. A Pikachu in a cap does not evolve. It is not used up.",
 }
 for _, it in ipairs(load("data/form_changes.lua").items) do
   others[#others + 1] = { slug = it.slug, name = it.name, price = it.price, use = FORM_USE[it.slug] }
@@ -757,8 +764,11 @@ local F = {
   "  see each form's *Evolves* line and the [evolution and forms guide](Evolution-Guide.md). Any form",
   "  can also be made with the save editor.",
   "- Ability, typing and moves follow the same rules as the other Pokémon (see the [index](Pokemon-Guide.md)).",
-  "- Left out: Mega Evolutions, Gigantamax forms, forms that only exist during a battle, cosmetic forms and",
-  "  gender differences (those use the same Pokémon with a different picture).",
+  "- **Looks a Pokémon is born with** (Vivillon's pattern, Squawkabilly's plumage, Tatsugiri's look, the",
+  "  female Indeedee, Low Key Toxtricity, and the rare Spiky-eared Pichu, Original Color Magearna, Dada",
+  "  Zarude and Roaming Gimmighoul): a wild or hatched one takes its look as it appears and keeps it for",
+  "  life, and an evolution gives the matching look.",
+  "- Left out: Gigantamax forms and gender differences (those use the same Pokémon with a different picture).",
   "",
 }
 local group = {}

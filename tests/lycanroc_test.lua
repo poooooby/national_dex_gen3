@@ -81,6 +81,9 @@ local night = { creamSlot("ALCREMIE_LEMON_CREAM"), creamSlot("ALCREMIE_SALTED_CR
 local rainbow = creamSlot("ALCREMIE_RAINBOW_SWIRL")
 local sweet = items:get("STRAWBERRY_SWEET").index
 local otherSweet = items:get("RIBBON_SWEET").index
+-- (the sweet it holds is the topping: a Ribbon Sweet's night creams)
+local ribbonNight = { creamSlot("ALCREMIE_LEMON_CREAM_RIBBON_SWEET"), creamSlot("ALCREMIE_SALTED_CREAM_RIBBON_SWEET"),
+                      creamSlot("ALCREMIE_RUBY_SWIRL_RIBBON_SWEET"), creamSlot("ALCREMIE_CARAMEL_SWIRL_RIBBON_SWEET") }
 
 local function milk(held, hours, bucket, friendship, level, device)
   return withClock(hours, device, function()
@@ -89,13 +92,13 @@ local function milk(held, hours, bucket, friendship, level, device)
   end)
 end
 
-T.eq(#(data.gen3Pokemon._evolutions[milcery]), 9, "Milcery has one level row per outcome")
+T.eq(#(data.gen3Pokemon._evolutions[milcery]), 63, "Milcery has one level row per outcome (9 creams x 7 sweets)")
 T.eq(milk(nil, 12, 0), nil, "no sweet, no evolution")
 T.eq(milk(sweet, 12, 0, 70, 24), nil, "and not before level 25")
 for bucket = 0, 3 do
   T.eq(milk(sweet, 12, bucket), day[bucket + 1], "by day, bucket " .. bucket .. " is cream " .. bucket)
   T.eq(milk(sweet, 22, bucket), night[bucket + 1], "at night, bucket " .. bucket)
-  T.eq(milk(otherSweet, 3, bucket), night[bucket + 1], "any sweet works, and 03:00 is still night")
+  T.eq(milk(otherSweet, 3, bucket), ribbonNight[bucket + 1], "another sweet is another topping, and 03:00 is still night")
 end
 T.eq(milk(sweet, nil, 2), day[3], "no cart clock, device at noon: the day creams")
 T.eq(milk(sweet, nil, 2, 70, 25, 22), night[3], "FireRed/LeafGreen use the device clock: a night cream at 22:00")

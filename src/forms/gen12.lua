@@ -123,6 +123,12 @@ function Gen12Forms.new(opts)
     return ({ "spring", "summer", "autumn", "winter" })[(month - 1) % 4 + 1]
   end
 
+  local function dvValue(mon)
+    local dvs = type(mon.dvs) == "table" and mon.dvs or {}
+    return (dvs.attack or 0) * 4096 + (dvs.defense or 0) * 256 + (dvs.speed or 0) * 16
+      + (dvs.special or dvs.specialAttack or 0)
+  end
+
   function G.forms()
     if F then return F end
     local data = dataOf()
@@ -212,7 +218,22 @@ function Gen12Forms.new(opts)
           if type(dex[k]) == "table" then dex[k][rule.formKey] = true end
         end
       end,
-    })
+      -- the looks (data/form_looks.lua): the DVs decide them, as the evolutions read them
+      -- (src/gen12/evolutions.lua: the DVs as one number, its nature that % 25, Gold's gender)
+      personality = function(mon) return dvValue(mon) * 65536 end,
+      nature = function(mon) return dvValue(mon) % 25 end,
+      female = function(mon, ratio)
+        local dvs = type(mon.dvs) == "table" and mon.dvs or {}
+        return ((dvs.attack or 0) * 16 + (dvs.speed or 0)) <= ratio
+      end,
+      looked = function(mon, id)
+        local dex = G.ownLook and saveOf() and saveOf().pokedex
+        if type(dex) ~= "table" then return end
+        for _, k in ipairs({ "seen", "owned", "caught" }) do
+          if type(dex[k]) == "table" then dex[k][id] = true end
+        end
+      end,
+    }, opts.looks)
     return F
   end
 
@@ -489,7 +510,10 @@ function Gen12Forms.new(opts)
   function G.tick()
     local forms, save = G.forms(), saveOf()
     if not (forms and type(save) == "table") then G.watch = false; return 0 end
-    local n = forms.tickAll(save.party)
+    G.ownLook = true
+    local n = forms.lookAll(save.party)
+    G.ownLook = nil
+    n = n + forms.tickAll(save.party)
     n = n + forms.sweep(dayCareMons(save), "daycare")
     G.watch = forms.watching(save.party)
     G.partyN = type(save.party) == "table" and #save.party or 0
@@ -562,9 +586,11 @@ function Gen12Forms.new(opts)
     if not (forms and type(save) == "table") then return 0 end
     local n = forms.sweep(dayCareMons(save), "daycare")
     -- (no form the PC ends, none only a battle makes, and the form each one's held item decides)
+    G.ownLook = true
     for _, box in pairs(type(save.boxes) == "table" and save.boxes or {}) do
       if type(box) == "table" then n = n + forms.keep(box) end
     end
+    G.ownLook = nil
     return n
   end
 
@@ -577,7 +603,56 @@ function Gen12Forms.new(opts)
     return hub
   end
 
+  -- A wild Pokemon takes its look as its battle is made (data/form_looks.lua): the battle, the
+  -- Pokedex and a catch all have it. Red: newWild made it with its DVs (the battler is made again
+  -- as the look; a link battle's stand-in is replaced by the partner's own anyway). Gold: the
+  -- Pokemon handed to Battle.new as `wild` (never a trainer's, nor a link partner's).
+  function G.installWild()
+    local module = gen == 1 and req("src.battle.BattleState") or req("src.battle.gen2.Battle")
+    local name = gen == 1 and "newWild" or "new"
+    if not (module and type(module[name]) == "function") then return false end
+    local hub = rawget(module, "__ndxLooks")
+    if not hub then
+      hub = {}
+      rawset(module, "__ndxLooks", hub)
+      local orig = module[name]
+      if gen == 1 then
+        module[name] = function(g, ...)
+          local made = orig(g, ...)
+          if hub.after then pcall(hub.after, made, g) end
+          return made
+        end
+      else
+        module[name] = function(o, ...)
+          if hub.before and type(o) == "table" and type(o.wild) == "table" then pcall(hub.before, o.wild) end
+          return orig(o, ...)
+        end
+      end
+    end
+    local function seen(id)
+      local save = saveOf()
+      local dex = type(save) == "table" and save.pokedex
+      if type(dex) == "table" and type(dex.seen) == "table" then dex.seen[id] = true end
+    end
+    hub.before = function(mon)
+      local forms = G.forms()
+      if forms and forms.look(mon) then seen(mon.species) end
+    end
+    hub.after = function(made, g)
+      local forms = G.forms()
+      local b = type(made) == "table" and made.enemy
+      local mon = type(b) == "table" and b.mon
+      if not (forms and type(mon) == "table" and forms.look(mon)) then return end
+      local data = type(g) == "table" and g.data or dataOf()
+      local ok, nb = pcall(module.makeBattler, data, mon, false)
+      if ok and type(nb) == "table" then made.enemy = nb end
+      seen(mon.species)
+    end
+    return true
+  end
+
   function G.install()
+    if not G.installWild() and log then log:warn("form looks: a wild Pokemon takes its look once caught") end
     if gen == 1 then
       local Follower = req("src.world.PikachuFollower")
       if Follower and type(Follower.modifyHappiness) == "function" then
@@ -718,6 +793,8 @@ function Gen12Forms.new(opts)
     end)
     mod.events:on("map.entered", settled)
     mod.events:on("save.loaded", settled)
+    -- (a save's PC: the looks it holds, a female Indeedee kept from before she had one)
+    mod.events:on("save.loaded", function() pcall(G.sweepBoxes) end)
     -- Burmy's cloak: the ground of a battle it took part in. These games have no battle ground
     -- of their own, so it is read off the map the battle starts on: a cave gives the Sandy
     -- Cloak, a building the Trash Cloak, anywhere outdoors the Plant Cloak.

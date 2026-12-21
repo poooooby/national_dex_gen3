@@ -36,19 +36,25 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 
 ### Core Mechanics
 
-- 🆕 **Every Pokémon, #1–1025**, plus [304 alternate forms](docs/Form-Guide.md), Megas included
+- 🆕 **Every Pokémon, #1–1025**, plus [414 alternate forms](docs/Form-Guide.md), Megas included
 - 🌱 **[The Generation X starters](docs/pokemon/gen10.md)**: Browt, Pombon and Gecqua, with evolutions of
   WoobleDex's own: Brumpeak and Bushawk (Grass / Ground), Bonshin and Baronguard (Fire / Fairy),
   Tailash and Shengong (Water / Psychic). They evolve at 16 and 36
 - 🔄 **[Every evolution](docs/Evolution-Guide.md)**, including newer ones for the originals
 - 🌸 **[Form changes](docs/Evolution-Guide.md#form-changes)**: Shaymin's Gracidea, the Therian Formes, Rotom's
   appliances, Hoopa Unbound, the Kyurem, Necrozma and Calyrex fusions, Arceus's Plates, Silvally's Memories,
-  Giratina's Origin Forme, and battle forms such as Aegislash's Blade Forme. Terapagos takes its
-  Terastal Form as it enters battle, bursting out of a shell of crystal.
+  Giratina's Origin Forme, Deoxys's Meteorite, Pikachu's costumes and Ash's caps, and battle forms
+  such as Aegislash's Blade Forme, Xerneas's Active Mode and Minior's Core in its own colour.
+  Terapagos takes its Terastal Form as it enters battle, bursting out of a shell of crystal.
   An Ability Patch
   gives a Pokémon its hidden ability. Deerling follows
   the seasons, Burmy wears the ground it battles on and Furfrou gets its trims. Each change has its own
   effect ✨ on every game: Hoopa swells out of a pink glow, Aegislash swaps stance in one quick step
+- 🦋 **[Looks of their own](docs/Evolution-Guide.md#alternate-forms)**: every Vivillon has its own wing
+  pattern, every Squawkabilly its plumage and every Tatsugiri its look; Indeedee come male or female,
+  Toxtricity Amped or Low Key by nature, and Alcremie wears the sweet it held as it evolved. Rare ones
+  turn up too: Spiky-eared Pichu, Original Color Magearna, Dada Zarude, Roaming Gimmighoul, the Family
+  of Three Maushold and Three-Segment Dudunsparce. A Pokémon keeps its look for life
 - ⚔️ **[Every newer move](docs/Move-Guide.md)** works for real, apart from a handful that need something the game can't do (acting out of turn, or swapping places in a double battle), which use the closest move instead
 - 🧬 **[Every newer ability](docs/Ability-Guide.md)** works for real
 - 🧚 **[The Fairy type](docs/Fairy-Guide.md)** and today's type chart
@@ -218,7 +224,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 
 ## 🔗 Works With
 
-- 🎞️ [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3): **the pictures.** Needed, or new Pokémon show blank. Megas, Primals, Ultra Necrozma and the Terastal forms show their own
+- 🎞️ [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3): **the pictures.** Needed, or new Pokémon show blank. Megas, Primals, Ultra Necrozma and the Terastal forms show their own; Vivillon's patterns, Alcremie's sweets, Pikachu's costumes and caps and the other newest looks show their base Pokémon's picture for now
 - 🗺️ [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns): **the wild.** Pokémon from every generation in every area, and with its BOSS POWER-UPS the bosses Mega Evolve, use Z-Moves or Terastallize too
 - 🌿 [Wilds of Hoenn](https://github.com/poooooby/wilds-of-hoenn): Pokémon roaming the overworld
 - 🔍 [WoobleView](https://github.com/poooooby/gen3-hd-sprites): true-to-size battles, with the Stat Hints and Type Hints placed to match and the power-up marks on the HP boxes drawn sharp

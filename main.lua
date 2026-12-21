@@ -248,6 +248,7 @@ return function(mod)
   if FormChanges then
     local okF, nF = pcall(FormChanges.register, { mod = mod, require = require, log = mod.log, core = FormCore,
       data = readOnce("data/form_changes.lua") or {}, slots = slotById, fx = FormFx, hidden = HiddenAbility,
+      looks = readOnce("data/form_looks.lua"),
       -- the ground of the last battle: "plant" | "sandy" | "trash" (src/conditional_evos.lua)
       terrain = function() return ConditionalEvos and ConditionalEvos.terrain and ConditionalEvos.terrain() or nil end,
       itemIndex = function(slug) return Species.itemIndex(mod)(slug) end,

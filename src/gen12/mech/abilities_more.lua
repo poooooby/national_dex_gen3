@@ -950,7 +950,13 @@ return function(core, opts)
       local v = A:vol(b)
       local core2 = A:hp(b) * 2 <= A:maxHp(b)
       if core2 and not v.coreShown then
-        if form(A, b, "MINIOR_RED") then v.coreShown = true; say(A, "Shields Down activated!") end
+        -- (its Core's colour, its own for life: the MINIOR look in data/form_looks.lua, by the
+        -- DVs as one number, bucket n of 7)
+        local d = A:dvs(b) or {}
+        local dv = (d.attack or 0) * 4096 + (d.defense or 0) * 256 + (d.speed or 0) * 16 + (d.special or d.specialAttack or 0)
+        local cores = { [0] = "MINIOR_RED", "MINIOR_ORANGE", "MINIOR_YELLOW", "MINIOR_GREEN", "MINIOR_BLUE",
+          "MINIOR_INDIGO", "MINIOR_VIOLET" }
+        if form(A, b, cores[dv % 7]) then v.coreShown = true; say(A, "Shields Down activated!") end
       elseif not core2 and v.coreShown then
         v.coreShown = nil
         form(A, b, nil, A:text("Shields Down deactivated!"))

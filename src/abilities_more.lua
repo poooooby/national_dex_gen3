@@ -129,6 +129,14 @@ local FORM = {
   NOICE = { atk = 80, def = 70, spa = 65, spd = 50, spe = 130 },       -- Eiscue
   TERASTAL = { atk = 95, def = 110, spa = 105, spd = 110, spe = 85 },  -- Terapagos
 }
+-- Minior's Core: its own colour for life, by its personality (the MINIOR look in
+-- data/form_looks.lua: bucket n of 7, as the evolutions' `pick` counts)
+local MINIOR_CORES = { [0] = "MINIOR_RED", "MINIOR_ORANGE", "MINIOR_YELLOW", "MINIOR_GREEN", "MINIOR_BLUE",
+  "MINIOR_INDIGO", "MINIOR_VIOLET" }
+local function miniorCore(mon)
+  local p = tonumber(type(mon) == "table" and mon.personality) or 0
+  return MINIOR_CORES[(math.floor(p / 65536) % 65536) % 7]
+end
 local INDIRECT_BEFORE = set{ "STRINGID_PKMNBUFFETEDBYSANDSTORM", "STRINGID_PKMNPELTEDBYHAIL",
   "STRINGID_PKMNHURTBYPOISON", "STRINGID_PKMNHURTBYBURN", "STRINGID_PKMNLOCKEDINNIGHTMARE",
   "STRINGID_PKMNAFFLICTEDBYCURSE", "STRINGID_PKMNHURTBY", "STRINGID_PKMNCRASHED" }
@@ -2316,7 +2324,7 @@ function More.formCheck(C, ad, b)
     local core = ad:hp(b) * 2 <= ad:maxHp(b)
     if core and not b.__ndxAbCore then
       b.__ndxAbCore = true
-      C.form(ad, b, "MINIOR_RED", FORM.CORE, "Shields Down activated!")
+      C.form(ad, b, miniorCore(b.mon), FORM.CORE, "Shields Down activated!")
       return true
     elseif not core and b.__ndxAbCore then
       b.__ndxAbCore = nil

@@ -37,6 +37,8 @@ ships are fan-made, and the credits below belong to their authors.
 - **Masterpiece Teacup:** Wooble
 - **Ash's Cap:** Wooble
 - **Grooming Clippers:** Wooble
+- **Costume Trunk:** Wooble
+- **Cap Case:** Wooble
 - **Galarica Cuff:** Wooble
 - **Galarica Wreath:** Wooble
 - **Linking Cord:** Wooble

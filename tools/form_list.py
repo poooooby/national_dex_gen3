@@ -562,8 +562,133 @@ FORM_ABILITIES = {fid: ["embody-aspect"] for fid in ("OGERPON_TERA", "OGERPON_WE
                                                      "OGERPON_HEARTHFLAME_MASK_TERA",
                                                      "OGERPON_CORNERSTONE_MASK_TERA")}
 BATTLE_ONLY |= {f[0] for f in LATE_FORMS}
-
 assert len(LATE_FORMS) == 97 + 2 + 1 + 5, len(LATE_FORMS)
+
+# The forms the sprite pack already had art for (2026-12-20, branch more-forms, owner: items for the
+# caps and Cosplay Pikachu, the other event looks rare in the wild, Vivillon random per Pokemon,
+# wild looks picked as the Pokemon appears, Deoxys by a Meteorite). Slots 1415+, after the
+# battle-gimmick forms; NOT battle-only unless listed below. Ids follow the sprite pack's map
+# (dbk_data.lua) where it names one; Pichu's, Xerneas's, Vivillon's and Alcremie's are ours.
+VIVILLON_PATTERNS = ["ICY_SNOW", "POLAR", "TUNDRA", "CONTINENTAL", "GARDEN", "ELEGANT", "MODERN",
+                     "MARINE", "ARCHIPELAGO", "HIGH_PLAINS", "SANDSTORM", "RIVER", "MONSOON",
+                     "SAVANNA", "SUN", "OCEAN", "JUNGLE", "FANCY", "POKE_BALL"]   # (the base is Meadow)
+# Alcremie: the cream (the base and the eight cream forms above) times the sweet it held as Milcery
+# evolved. The forms above are the Strawberry Sweet; these are the six other sweets.
+ALCREMIE_CREAMS = ["VANILLA_CREAM", "RUBY_CREAM", "MATCHA_CREAM", "MINT_CREAM", "LEMON_CREAM",
+                   "SALTED_CREAM", "RUBY_SWIRL", "CARAMEL_SWIRL", "RAINBOW_SWIRL"]
+ALCREMIE_SWEETS = ["BERRY_SWEET", "LOVE_SWEET", "STAR_SWEET", "CLOVER_SWEET", "FLOWER_SWEET",
+                   "RIBBON_SWEET"]
+
+
+def alcremie_id(cream: str, sweet: str) -> str:
+    """The form id of Alcremie in this cream with this sweet ("STRAWBERRY_SWEET" is the plain
+    cream form, or ALCREMIE itself for Vanilla Cream)."""
+    if sweet == "STRAWBERRY_SWEET":
+        return "ALCREMIE" if cream == "VANILLA_CREAM" else f"ALCREMIE_{cream}"
+    return f"ALCREMIE_{sweet}" if cream == "VANILLA_CREAM" else f"ALCREMIE_{cream}_{sweet}"
+
+
+MORE_FORMS = [
+    # Deoxys's Formes (the Meteorite steps through them)
+    ("DEOXYS_ATTACK", "DEOXYS", "ATTACK", "deoxys-attack"),
+    ("DEOXYS_DEFENSE", "DEOXYS", "DEFENSE", "deoxys-defense"),
+    ("DEOXYS_SPEED", "DEOXYS", "SPEED", "deoxys-speed"),
+    # Xerneas's Active Mode: in battle (PokeAPI keeps it as a form: the base's data)
+    ("XERNEAS_ACTIVE", "XERNEAS", "ACTIVE", "xerneas"),
+    # the female Indeedee: her own stats and moves
+    ("INDEEDEE_FEMALE", "INDEEDEE", "FEMALE", "indeedee-female"),
+    # Cosplay Pikachu and its costumes (the Costume Trunk)
+    ("PIKACHU_COSPLAY", "PIKACHU", "COSPLAY", "pikachu-cosplay"),
+    ("PIKACHU_ROCK_STAR", "PIKACHU", "ROCK_STAR", "pikachu-rock-star"),
+    ("PIKACHU_BELLE", "PIKACHU", "BELLE", "pikachu-belle"),
+    ("PIKACHU_POP_STAR", "PIKACHU", "POP_STAR", "pikachu-pop-star"),
+    ("PIKACHU_PHD", "PIKACHU", "PHD", "pikachu-phd"),
+    ("PIKACHU_LIBRE", "PIKACHU", "LIBRE", "pikachu-libre"),
+] + [
+    # Ash's caps (the Cap Case)
+    (f"PIKACHU_{c}_CAP", "PIKACHU", f"{c}_CAP", f"pikachu-{c.lower()}-cap")
+    for c in ("ORIGINAL", "HOENN", "SINNOH", "UNOVA", "KALOS", "ALOLA", "PARTNER", "WORLD")
+] + [
+    # Spiky-eared Pichu: a rare wild look (a form, not a variety: the base's data)
+    ("PICHU_SPIKY_EARED", "PICHU", "SPIKY_EARED", "pichu"),
+] + [
+    # Minior's other six Cores (MINIOR_RED is above): the personality picks one, in battle
+    (f"MINIOR_{c}", "MINIOR", c, f"minior-{c.lower()}")
+    for c in ("ORANGE", "YELLOW", "GREEN", "BLUE", "INDIGO", "VIOLET")
+] + [
+    (f"VIVILLON_{p}", "VIVILLON", p, "vivillon") for p in VIVILLON_PATTERNS
+] + [
+    (alcremie_id(c, s), "ALCREMIE", alcremie_id(c, s)[len("ALCREMIE_"):], "alcremie")
+    for c in ALCREMIE_CREAMS for s in ALCREMIE_SWEETS
+] + [
+    # wild looks of one species, picked as it appears
+    ("SQUAWKABILLY_BLUE_PLUMAGE", "SQUAWKABILLY", "BLUE_PLUMAGE", "squawkabilly-blue-plumage"),
+    ("SQUAWKABILLY_YELLOW_PLUMAGE", "SQUAWKABILLY", "YELLOW_PLUMAGE", "squawkabilly-yellow-plumage"),
+    ("SQUAWKABILLY_WHITE_PLUMAGE", "SQUAWKABILLY", "WHITE_PLUMAGE", "squawkabilly-white-plumage"),
+    ("TATSUGIRI_DROOPY", "TATSUGIRI", "DROOPY", "tatsugiri-droopy"),
+    ("TATSUGIRI_STRETCHY", "TATSUGIRI", "STRETCHY", "tatsugiri-stretchy"),
+    # evolution decides: the nature (Toxtricity), 1 in 100 (Dudunsparce, Maushold)
+    ("TOXTRICITY_LOW_KEY", "TOXTRICITY", "LOW_KEY", "toxtricity-low-key"),
+    ("DUDUNSPARCE_THREE_SEGMENT", "DUDUNSPARCE", "THREE_SEGMENT", "dudunsparce-three-segment"),
+    ("MAUSHOLD_FAMILY_OF_THREE", "MAUSHOLD", "FAMILY_OF_THREE", "maushold-family-of-three"),
+    # event looks, rare in the wild
+    ("GIMMIGHOUL_ROAMING", "GIMMIGHOUL", "ROAMING", "gimmighoul-roaming"),
+    ("MAGEARNA_ORIGINAL", "MAGEARNA", "ORIGINAL", "magearna-original"),
+    ("ZARUDE_DADA", "ZARUDE", "DADA", "zarude-dada"),
+]
+LATE_FORMS += MORE_FORMS
+BATTLE_ONLY |= {"XERNEAS_ACTIVE"} | {f"MINIOR_{c}" for c in ("ORANGE", "YELLOW", "GREEN", "BLUE",
+                                                               "INDIGO", "VIOLET")}
+# A form's gender ratio when it is not its base's (Gen 3's scale: 254 = always female).
+FORM_GENDER = {"INDEEDEE_FEMALE": 254}
+# A base species' gender ratio when a form takes one gender (the female Indeedee is her own form,
+# so the base is always male). src/forms/looks.lua moves a saved Indeedee that was female across.
+SPECIES_GENDER = {"INDEEDEE": 0}
+
+# Milcery -> Alcremie: the cream as before (day / night, the personality; Rainbow Swirl at dusk),
+# and now the sweet it holds decides the sweet on top.
+_CREAM_TIMES = [("VANILLA_CREAM", "day", 0), ("RUBY_CREAM", "day", 1), ("MATCHA_CREAM", "day", 2),
+                ("MINT_CREAM", "day", 3), ("LEMON_CREAM", "night", 0), ("SALTED_CREAM", "night", 1),
+                ("RUBY_SWIRL", "night", 2), ("CARAMEL_SWIRL", "night", 3)]
+
+
+def _alcremie_step(cream: str, sweet: str, when: dict) -> dict:
+    fid = alcremie_id(cream, sweet)
+    step: dict = {"method": "EVO_LEVEL", "level": 25}
+    if fid == "ALCREMIE":
+        step["target"] = 869
+    else:
+        step["targetForm"] = fid
+    step["when"] = when
+    return step
+
+
+CONDITIONAL_EVOLUTIONS[868] = [
+    _alcremie_step(cream, sweet, {"hold": sweet.lower().replace("_", "-"), "time": time,
+                                  "pick": [bucket, 4], "priority": 1})
+    for sweet in ["STRAWBERRY_SWEET"] + ALCREMIE_SWEETS for cream, time, bucket in _CREAM_TIMES
+] + [
+    _alcremie_step("RAINBOW_SWIRL", sweet, {"hold": sweet.lower().replace("_", "-"), "time": "dusk",
+                                            "priority": 2})
+    for sweet in ["STRAWBERRY_SWEET"] + ALCREMIE_SWEETS
+]
+# Spewpa -> Vivillon: one of the 20 patterns, by the personality (the owner: random per Pokemon)
+CONDITIONAL_EVOLUTIONS[665] = [_plain(12, 666)] + [
+    _when(12, f"VIVILLON_{p}", pick=[i + 1, 20], priority=1) for i, p in enumerate(VIVILLON_PATTERNS)
+]
+# Toxel -> Toxtricity: Low Key by nature (Lonely, Bold, Relaxed, Timid, Serious, Modest, Mild, Quiet,
+# Bashful, Calm, Gentle, Careful), Amped by every other
+LOW_KEY_NATURES = [1, 5, 7, 10, 12, 15, 16, 17, 18, 20, 21, 23]
+CONDITIONAL_EVOLUTIONS[848] = [_plain(30, 849),
+                               _when(30, "TOXTRICITY_LOW_KEY", nature=LOW_KEY_NATURES, priority=1)]
+# Tandemaus -> Maushold, Dunsparce -> Dudunsparce: the rarer look 1 in 100 (the LAST bucket, so a
+# personality of 0 -- most test and scripted Pokemon -- gets the usual look)
+CONDITIONAL_EVOLUTIONS[924] = [_plain(25, 925),
+                               _when(25, "MAUSHOLD_FAMILY_OF_THREE", pick=[99, 100], priority=1)]
+CONDITIONAL_CROSSGEN.append(dict(_when(32, "DUDUNSPARCE_THREE_SEGMENT", knows=[36], pick=[99, 100],
+                                       priority=1), source=206))
+
+assert len(MORE_FORMS) == 3 + 1 + 1 + 6 + 8 + 1 + 6 + 19 + 54 + 3 + 2 + 1 + 1 + 1 + 3, len(MORE_FORMS)
 assert FIRST_LATE_SLOT + len(LATE_FORMS) - 1 < LATE_SLOT_CAP
 # Every form, in slot order, and each one's slot: what the builders walk.
 ALL_FORMS = FORMS + LATE_FORMS

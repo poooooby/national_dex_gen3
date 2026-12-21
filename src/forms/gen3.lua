@@ -205,8 +205,20 @@ function G.forms()
       pcall(Dex.setSeen, s.dex, rule.formKey)
       pcall(Dex.setCaught, s.dex, rule.formKey)
     end,
+    -- the looks (data/form_looks.lua): its own personality decides them
+    personality = function(mon) return tonumber(mon.personality) or 0 end,
+    female = function(mon, ratio) return (tonumber(mon.personality) or 0) % 256 < ratio end,
+    -- (a look one of the player's own takes is caught; a wild one's is seen as it comes in)
+    looked = function(mon, slot)
+      if not state.ownLook then return end
+      local s = session(require)
+      local Dex = req(require, "src.core.game3.dex")
+      if not (s and type(s.dex) == "table" and Dex) then return end
+      pcall(Dex.setSeen, s.dex, slot)
+      pcall(Dex.setCaught, s.dex, slot)
+    end,
   }
-  state.F = opts.core.new(opts.data, host)
+  state.F = opts.core.new(opts.data, host, opts.looks)
   return state.F
 end
 
@@ -613,6 +625,9 @@ function G.tickParty()
   local F = G.forms()
   local s = F and session(state.opts.require)
   if not (s and type(s.party) == "table") then state.watch = false; return 0 end
+  state.ownLook = true
+  local looked = F.lookAll(s.party)
+  state.ownLook = nil
   local n = F.tickAll(s.party)
   -- a battle form with its own HP (Zygarde Complete) ends with the battle: the Pokemon's own max
   local Pokemon = req(state.opts.require, "src.core.game3.pokemon")
@@ -624,7 +639,7 @@ function G.tickParty()
     end
   end
   state.watch = F.watching(s.party)
-  if n > 0 then refreshParty(state.opts.require) end
+  if n + looked > 0 then refreshParty(state.opts.require) end
   return n
 end
 
@@ -636,10 +651,40 @@ function G.sweepBoxes()
   local boxes = s and type(s.storage) == "table" and s.storage.boxes
   if type(boxes) ~= "table" then return 0 end
   local n = 0
+  state.ownLook = true
   for _, box in pairs(boxes) do
     if type(box) == "table" then n = n + F.keep(box.mons) end
   end
+  state.ownLook = nil
   return n
+end
+
+-- A wild Pokemon takes its look as the battle is made (data/form_looks.lua): the battle, the
+-- Pokedex's seen mark and a catch all have it. Wild battles only (never a link partner's
+-- Pokemon, nor a trainer's); the Pokemon the battle is handed is the one a catch keeps.
+local function installWild(require)
+  local State = req(require, "src.core.game3.battle.state")
+  if not (State and type(State.new) == "function") then return false end
+  local hub = rawget(State, "__ndxLooks")
+  if not hub then
+    hub = {}
+    rawset(State, "__ndxLooks", hub)
+    local orig = State.new
+    State.new = function(o, ...)
+      if type(o) == "table" and o.wild and hub.look then pcall(hub.look, o) end
+      return orig(o, ...)
+    end
+  end
+  hub.look = function(o)
+    local F = G.forms()
+    if not F then return end
+    local done = {}
+    for _, mon in pairs(type(o.foeParty) == "table" and o.foeParty or {}) do
+      if type(mon) == "table" and not done[mon] then done[mon] = true; F.look(mon) end
+    end
+    if type(o.foeMon) == "table" and not done[o.foeMon] then F.look(o.foeMon) end
+  end
+  return true
 end
 
 -- A form that changed with nobody showing it (night fell, three days passed, it went into the PC
@@ -770,6 +815,7 @@ function G.install(opts)
   installReminder(require)
   pcall(installAble, require)
   pcall(installFused, require)
+  if not installWild(require) and log then log:warn("form looks: a wild Pokemon takes its look once caught") end
   if not installHeld(require) and log then log:warn("form changes: a held item changes a form only on the next check") end
   if not state.listening then
     state.listening = true
@@ -794,9 +840,21 @@ function G.install(opts)
       if steps >= STEP_EVERY then steps = 0; tick() end
     end)
     mod.events:on("save.writing", function() pcall(G.sweepBoxes) end)
+    -- (the look an egg's Pokemon is born with, before the hatching shows it)
+    mod.events:on("egg.hatched", function(ev)
+      local F = G.forms()
+      if F and type(ev) == "table" and type(ev.mon) == "table" then
+        state.ownLook = true
+        pcall(F.look, ev.mon)
+        state.ownLook = nil
+      end
+    end)
+    -- (a save's PC: the looks it holds, a female Indeedee kept from before she had one)
+    mod.events:on("save.loaded", function() pcall(G.sweepBoxes) end)
   end
   pcall(G.settleParty)
   pcall(G.tickParty)
+  pcall(G.sweepBoxes)
   return true
 end
 

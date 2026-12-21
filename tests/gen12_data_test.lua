@@ -44,7 +44,7 @@ for i, r in ipairs(species) do
   byDex[r.dex], byId[r.id] = r, r
 end
 T.check(okOrder, "in dex order, each at its Gen 3 slot")
-T.eq(#forms, 304, "the 304 forms (199, then the 105 battle-only Megas, Primals and Terastal forms)")
+T.eq(#forms, 414, "the 414 forms (199, the 105 battle-only Megas, Primals and Terastal forms, then 110 looks and event forms)")
 local formById = {}
 for i, f in ipairs(forms) do formById[f.id] = f end
 
@@ -142,7 +142,8 @@ for _, f in ipairs(forms) do
 end
 for _, step in ipairs(crossgen) do
   if not (step.source >= 1 and step.source <= 251) then fail("crossgen from #1-251", step) end
-  if not (step.target and step.target >= 152) then fail("crossgen into a newer species", step) end
+  -- (or into a form: Dunsparce's rare Three-Segment Dudunsparce)
+  if not ((step.target and step.target >= 152) or formById[step.targetForm or false]) then fail("crossgen into a newer species", step) end
 end
 local none = next(bad) == nil
 for what, who in pairs(bad) do print("FAIL " .. what .. " (" .. tostring(who) .. ")") end
