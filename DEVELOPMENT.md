@@ -2691,8 +2691,9 @@ steps through its Formes with a Meteorite (ORAS's way) on every game.
 (append-only; `LATE_SLOT_CAP` 1600; 414 forms). Only `XERNEAS_ACTIVE` and Minior's six other Cores
 are battle-only (`BATTLE_ONLY` is computed before `MORE_FORMS` is added). Ids follow WoobleSpritePack's
 `dbk_data.lua` where it names one; ours (`XERNEAS_ACTIVE`, `PICHU_SPIKY_EARED`, `VIVILLON_<pattern>`,
-the Alcremie sweet ids from `alcremie_id(cream, sweet)`) need a mapping there before they show their
-own picture (the pack falls back to the base's). PokeAPI has varieties for most; the rest borrow the
+the Alcremie sweet ids from `alcremie_id(cream, sweet)`) are mapped in WoobleSpritePack 1.13.0's
+`STEM_OVERRIDES` / `DEX_FRONT_DIRS` / `DEX_FRONT_RECOLOURS` (a form the pack can't place falls back
+to the base's picture). PokeAPI has varieties for most; the rest borrow the
 base's data. `FORM_GENDER` / `SPECIES_GENDER` make the base Indeedee male-only (0) and
 `INDEEDEE_FEMALE` female-only (254), in both builders.
 

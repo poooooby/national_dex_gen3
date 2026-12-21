@@ -224,7 +224,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 
 ## 🔗 Works With
 
-- 🎞️ [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3): **the pictures.** Needed, or new Pokémon show blank. Megas, Primals, Ultra Necrozma and the Terastal forms show their own; Vivillon's patterns, Alcremie's sweets, Pikachu's costumes and caps and the other newest looks show their base Pokémon's picture for now
+- 🎞️ [WoobleSpritePack](https://github.com/poooooby/g9-battle-sprites-gen3): **the pictures.** Needed, or new Pokémon show blank. every form shows its own, Megas, Vivillon's patterns, Alcremie's sweets and Pikachu's costumes and caps included (1.13.0 or newer)
 - 🗺️ [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns): **the wild.** Pokémon from every generation in every area, and with its BOSS POWER-UPS the bosses Mega Evolve, use Z-Moves or Terastallize too
 - 🌿 [Wilds of Hoenn](https://github.com/poooooby/wilds-of-hoenn): Pokémon roaming the overworld
 - 🔍 [WoobleView](https://github.com/poooooby/gen3-hd-sprites): true-to-size battles, with the Stat Hints and Type Hints placed to match and the power-up marks on the HP boxes drawn sharp
