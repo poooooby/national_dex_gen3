@@ -900,6 +900,24 @@ return function(mod, loadSibling)
     if not okV then mod.log:warn("the vending machines are off: %s", tostring(err)) end
   end
 
+  -- the Mega Stones, Z-Crystals and Tera Shards in the Marts, each town by its Gym
+  -- (src/gimmick_marts.lua, data/gimmick_marts.lua); only where the battle gimmicks registered
+  if mod.exports._gimmicks12 then
+    local okM, errM = pcall(function()
+      local GimmickMarts = loadSibling(mod, "src/gimmick_marts.lua")
+      local data = GimmickMarts and readData("data/gimmick_marts.lua")
+      if not data then return end
+      -- (Red, Blue and Yellow share their stores, as Gold, Silver and Crystal do)
+      local all, gates = GimmickMarts.fromMachine(readData("data/vending.lua"))
+      local plan = GimmickMarts.plan(data, generation == 1 and "red" or "gold", all)
+      if plan then
+        GimmickMarts.installGen12({ require = require, generation = generation, plan = plan,
+          where = data.where[plan.platform], gates = gates, idOf = itemId, game = theGame, log = mod.log })
+      end
+    end)
+    if not okM then mod.log:warn("Mega Stones, Z-Crystals and Tera Shards are not in the Marts: %s", tostring(errM)) end
+  end
+
   -- Type Badges (src/gen12/type_badges.lua, the Gen 3 badges' colours and symbols)
   local Badges = loadSibling(mod, "src/gen12/type_badges.lua")
   local Glyphs = Badges and loadSibling(mod, "src/type_badges.lua")

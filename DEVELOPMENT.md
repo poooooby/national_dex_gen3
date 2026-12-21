@@ -2888,6 +2888,35 @@ a Z-Move, Red's `lastMove` and Gold's `volatile.lastMove` / `usedMoves` name the
 
 Tests: `tests/abilities_more_test.lua [game]`, `tests/gen12_mech_test.lua`.
 
+### The Marts (`src/gimmick_marts.lua`, `data/gimmick_marts.lua`, 2026-12-21)
+
+Owner: the stones, crystals and shards also in the Marts, themed by the town and its Gym, the
+League's Mart taking what fits no town; a town's items appear once its Gym is beaten. POWER
+EXPRESS keeps selling everything.
+
+- **Data** (hand-written): `regions.<kanto|johto|hoenn>.stores` = `{ key, badge, items }`. `badge`
+  is the Gym badge's number in that region's own order (Kanto Boulder 1 .. Earth 8, Johto Zephyr 1
+  .. Rising 8 with Mineral 5 = Olivine and Storm 6 = Cianwood, Hoenn Stone 1 .. Rain 8); none =
+  only the item's own gate. `extra` (Four Island) does not take its items off the League.
+  `platforms[game]` = platform + regions; Gold, Silver and Crystal sell Johto's and Kanto's, and
+  their League is Johto's complement (so Psychic is at the Indigo Plateau and at Saffron).
+- **The gate**: a store's badge, then each item's POWER EXPRESS badge count (`M.fromMachine` reads
+  the `power` machine's tabs and `badges` from data/vending.lua, so the two never disagree).
+- **Finding a store**: Gen 3 by its exact original stock (`where.gen3`; Rustboro and Petalburg
+  have two lists each), Red by the clerk's map label (+ `has` for Celadon 5F's two clerks), Gold by
+  the start of its stock (long enough to be one list: Blackthorn and Saffron need six items).
+- **The shelf is decided at every opening**, so a badge won shows at the next visit. Gen 3 wraps
+  `Marts.itemsFor` and restocks the list IN PLACE (shop_menu finds a store by the table): every
+  gimmick id off, today's back on, the store's own and other mods' items kept. Red wraps
+  `ShopMenu.new` and Gold `MartMenu.inventory`, both handed a copy. One wrap a process on a hub
+  (`__ndxGimmickMarts` on each module), which asks the last install's state.
+- Wired at the end of `installItemsAndForms` (Gen 3) and after the vending machines in
+  src/gen12/main.lua (only when the battle gimmicks registered: `mod.exports._gimmicks12`).
+- Test `tests/gimmick_marts_test.lua`: the data whole (every machine item has a store in every
+  game; no item in two town stores of a region), every store found once in all 11 carts, the
+  gates, the three wraps on stand-ins, and the real mod on Red and Gold. `tests/vending_test.lua
+  [game]` opens the Electric town's Mart on a real Gen 3 cart with the game's badge flags.
+
 ### For other mods: `exports.gimmicks` (`src/gimmicks/api.lua`)
 
 On every game, version 2 (2: the trainer calls). Every call is guarded (a bad argument or a game

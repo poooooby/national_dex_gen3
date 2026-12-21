@@ -5,6 +5,17 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Added
+
+- **Themed Marts for Mega Stones, Z-Crystals and Tera Shards**, on every game. Beat a town's Gym
+  and its Mart stocks that type's stones, crystals and shards (Water at Cerulean, Electric at
+  Mauville, Dragon at Blackthorn...), plus a local favourite or two: Gyaradosite at Mahogany Town
+  by the Lake of Rage, the Red and Blue Orbs at Sootopolis, Mewtwonite at Cerulean, Steven's
+  Metagrossite at Mossdeep. Towns without a Gym have their own theme (Ghosts at Lavender, Grass at
+  Lavaridge's Herb Shop, Fairies at Verdanturf, Dragons at Fallarbor, Ice at Four Island), and the
+  Pokémon League's Mart sells whatever fits no town. Each item still waits for the badges POWER
+  EXPRESS asks for it, and POWER EXPRESS keeps selling all of them.
+
 ## [1.27.0] - 2026-12-21 (beta)
 
 ### Added

@@ -845,6 +845,24 @@ return function(mod)
     DexSync.install(function() return opt("register_owned", true) ~= false end, mod.log)
     CryArt.install(mod, read, cryAliases)
     Shops.install(read("data/shops.lua") or {}, Species.itemIndex(mod), currentGame, mod.log)
+    -- the Mega Stones, Z-Crystals and Tera Shards in the Marts, each town by its Gym
+    -- (src/gimmick_marts.lua, data/gimmick_marts.lua); an item nothing registered is not sold
+    local okM, errM = pcall(function()
+      local GimmickMarts = loadSibling(mod, "src/gimmick_marts.lua")
+      local data = GimmickMarts and readOnce("data/gimmick_marts.lua")
+      if not data then return end
+      local game, name = tostring(currentGame() or ""), nil
+      for _, g in ipairs({ "firered", "leafgreen", "ruby", "sapphire", "emerald" }) do
+        if game:find(g, 1, true) then name = g end
+      end
+      local all, gates = GimmickMarts.fromMachine(read("data/vending.lua"))
+      local plan = name and GimmickMarts.plan(data, name, all)
+      if plan then
+        GimmickMarts.installGen3({ require = require, plan = plan, where = data.where.gen3, gates = gates,
+          idOf = Species.itemIndex(mod), log = mod.log })
+      end
+    end)
+    if not okM then mod.log:warn("Mega Stones, Z-Crystals and Tera Shards are not in the Marts: %s", tostring(errM)) end
   end
   -- game.ready, step 5: the Summary's Dynamax marks, type badges, Stat Hints and OmniUI
   -- Mega Evolution, Primal Reversion, Z-Moves and Terastallization in battle (src/gimmicks/): the

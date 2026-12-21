@@ -127,6 +127,12 @@ Pokémon changes only once (Ultra Necrozma can still use its Z-Move).
 - 🏪 **POWER EXPRESS**, a vending machine for Mega Stones, the orbs, Z-Crystals and Tera Shards:
   the Lilycove Dept. Store 4F, the Celadon Dept. Store rooftop and the Goldenrod Dept. Store 6F.
   More of them unlock as you earn badges, the legendaries' last
+- 🏙️ **Themed Marts**: each town's Mart stocks the stones, crystals and shards of its Gym's type
+  once you beat that Gym, like Water at Cerulean, Electric at Mauville and Dragon at Blackthorn.
+  Some towns stock a local favourite too: Gyaradosite at the Lake of Rage's Mahogany Town, the Red
+  and Blue Orbs at Sootopolis, Mewtwonite at Cerulean. Towns without a Gym have a theme of their
+  own (Ghosts at Lavender, Grass at Lavaridge's Herb Shop, Dragons at Fallarbor), and the Pokémon
+  League's Mart sells whatever fits no town
 
 ### Quality of Life
 

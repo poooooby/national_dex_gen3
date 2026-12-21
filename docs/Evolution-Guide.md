@@ -548,6 +548,16 @@ Celadon Dept. Store rooftop, Goldenrod Dept. Store 6F). Its stock grows with you
 legendary Pokémon's stones and the orbs need all eight. Rayquaza holding a Z-Crystal does not
 Mega Evolve.
 
+The Marts sell them too. Beat a town's Gym and its Mart stocks the stones, crystals and shards of
+that Gym's type (each one still waits for the badges POWER EXPRESS asks for it); towns without a
+Gym have a theme of their own, and the Pokémon League's Mart sells whatever fits no town.
+
+| Region | Mart: what it sells |
+|---|---|
+| Kanto (FireRed, LeafGreen; Red to Crystal) | Pewter: Rock, Steelixite · Cerulean: Water, Mewtwonite X and Y · Vermilion: Electric · Celadon (Dept. Store 5F): Grass, Eevium Z, Snorlium Z · Fuchsia: Poison, Bug, Kangaskhanite · Saffron: Psychic, Fighting, Magearnite · Cinnabar: Fire, Mewnium Z · Viridian: Ground · Lavender: Ghost · Four Island (FireRed, LeafGreen): Ice · Indigo Plateau: the rest |
+| Johto (Gold, Silver, Crystal) | Violet: Flying, Rock · Azalea: Bug, Grass, Slowbronite · Goldenrod (Dept. Store 3F): Normal, Electric · Ecruteak: Ghost, Fire · Olivine: Steel, Ampharosite · Cianwood: Fighting, Water · Mahogany: Ice, Gyaradosite · Blackthorn: Dragon · Indigo Plateau: the rest |
+| Hoenn (Ruby, Sapphire, Emerald) | Rustboro: Rock, Bug, Magearnite · Slateport: Fighting · Mauville: Electric · Lavaridge: Fire, Ground · Lavaridge Herb Shop: Grass · Petalburg: Normal · Fortree: Flying · Mossdeep: Psychic, Metagrossite, Lunalium / Solganium / Ultranecrozium Z · Sootopolis: Water, the Red and Blue Orbs · Verdanturf: Fairy, Gardevoirite, Galladite · Fallarbor: Dragon · Ever Grande City: the rest |
+
 ## Alternate forms
 
 A form is a Pokémon of its own with its own stats, typing and moves, but it counts as its

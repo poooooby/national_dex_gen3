@@ -488,4 +488,49 @@ do
   S2.close()
 end
 
+-- ------- the Marts (src/gimmick_marts.lua): the Electric town's Mart sells its Mega Stones,
+-- Z-Crystals and Tera Shards once its Gym badge is won, on the running game's own badge flags
+do
+  local Marts = require("src.core.game3.marts")
+  local hub = Marts.__ndxGimmickMarts
+  T.check(hub and hub.state, "the Marts' Mega Stones, Z-Crystals and Tera Shards are installed")
+  local Space = require("src.core.game3.scripting.space")
+  local Flags = require("src.core.game3.scripting.flags")
+  local saved = Space.store
+  Space.store = Flags.newStore()
+  Marts.ensure()
+  local marts = dofile(root .. "/data/gimmick_marts.lua")
+  local key = (GAME == "firered" or GAME == "leafgreen") and "vermilion" or "mauville"
+  local want = marts.where.gen3[key][1]
+  local function same(a, b)
+    if #a ~= #b then return false end
+    for i = 1, #a do if tonumber(a[i]) ~= b[i] then return false end end
+    return true
+  end
+  local ptr
+  for k, e in pairs(Marts._byKey or {}) do
+    if type(k) == "number" and same(e.items, want) then ptr = k end
+  end
+  T.check(ptr ~= nil, key .. "'s Mart is in the cart")
+  if ptr then
+    local gimmickItems = dofile(root .. "/data/gimmicks.lua").items
+    local manectite, electrium
+    for _, r in ipairs(gimmickItems) do
+      if r.slug == "manectite" then manectite = r.index elseif r.slug == "electrium-z" then electrium = r.index end
+    end
+    local function has(list, id) for _, v in ipairs(list) do if tonumber(v) == id then return true end end return false end
+    local list = Marts.itemsFor(ptr)
+    T.eq(#list, #want, key .. ": its own stock before the badge")
+    Flags.setBadgesMask(Space.store, 7) -- the first three: the Electric Gym's is the third
+    list = Marts.itemsFor(ptr)
+    T.check(has(list, manectite) and not has(list, electrium), key .. " with 3 badges: Manectite, not yet Electrium Z")
+    Flags.setBadgesMask(Space.store, 0xFF)
+    list = Marts.itemsFor(ptr)
+    T.check(has(list, electrium) and has(list, want[1]), key .. " with 8: Electrium Z too, its own stock kept")
+    local n = #list
+    T.eq(#Marts.itemsFor(ptr), n, key .. ": asking again adds nothing twice")
+  end
+  Space.store = saved
+end
+
 T.finish()

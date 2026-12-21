@@ -15,6 +15,7 @@ tests/fixtures/item_mod/main.lua
 tests/fixtures/item_mod/manifest.json
 tests/dex_entries_test.lua
 tests/shops_test.lua
+tests/gimmick_marts_test.lua
 tools/fetch_item_prices.py
 tools/item_prices.json
 tools/build_docs.lua
