@@ -5,6 +5,8 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [1.27.1] - 2026-12-21
+
 ### Added
 
 - **Themed Marts for Mega Stones, Z-Crystals and Tera Shards**, on every game. Beat a town's Gym
