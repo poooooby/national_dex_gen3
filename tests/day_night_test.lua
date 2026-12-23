@@ -1,9 +1,10 @@
 -- Standalone: luajit mods/national_dex_gen3/tests/day_night_test.lua (from the gen1recomp root;
 -- needs Pokemon FireRed imported under firered/).
 --
--- The Day & Night look (src/day_night.lua, src/clock.lua, the day_night option): which time of
--- day an hour is, which maps are graded, that the grade is decided on entering an area (eased on
--- a walking route change, at once on a warp), and the draw seam -- the world blit goes through a
+-- The Day & Night look (src/day_night.lua, src/clock.lua, the day_night option): the look at each
+-- hour (SuperVoxel69's dial, blended), which maps are graded, that outdoors is decided on entering
+-- an area (eased on a walking route change, at once on a warp) and the hour read every TICK, and
+-- the draw seam -- the world blit goes through a
 -- scratch canvas and the shader, the UI blit is untouched, the wrap stays outermost when another
 -- mod wraps blitCanvas later, and battles (no world pass) are never graded. love.graphics and
 -- the Renderer are stubs: this runs without a window.
@@ -38,6 +39,36 @@ end
 for h = 0, 23 do
   if (Clock.phaseOf(h) == "night") ~= (h >= 20 or h < 4) then T.check(false, "night matches isNight at " .. h) end
 end
+-- the dial: each look at its own hour, blends between, nothing made per call
+local DN = dofile("mods/national_dex_gen3/src/day_night.lua")
+local out = { gain = { 0, 0, 0 }, lift = { 0, 0, 0 }, sat = 0 }
+local function near(a, b) return math.abs(a - b) < 1e-9 end
+local function same(g, look)
+  return near(g.sat, look.sat) and near(g.gain[1], look.gain[1]) and near(g.gain[2], look.gain[2])
+    and near(g.gain[3], look.gain[3]) and near(g.lift[3], look.lift[3])
+end
+local marks = { { 6, "dawn" }, { 7.5, "day" }, { 12, "day" }, { 15, "day" }, { 16.5, "golden" }, { 18, "dusk" },
+  { 18.75, "violet" }, { 19.5, "night" }, { 22, "night" }, { 0, "night" }, { 4.5, "night" }, { 5.25, "violet" } }
+for _, m in ipairs(marks) do
+  local _, name = DN.lookAt(m[1], out)
+  T.check(same(out, DN.LOOKS[m[2]]), string.format("%05.2f h is the %s look", m[1], m[2]))
+  T.eq(name, m[2], string.format("%05.2f h is named %s", m[1], m[2]))
+end
+DN.lookAt(17.25, out)
+T.check(out.gain[3] < DN.LOOKS.golden.gain[3] and out.gain[3] > DN.LOOKS.dusk.gain[3], "17:15 is between golden and dusk")
+DN.lookAt(6.75, out)
+T.check(near(out.gain[2], (DN.LOOKS.dawn.gain[2] + DN.LOOKS.day.gain[2]) / 2), "6:45 is half dawn, half day")
+DN.lookAt(24 + 3, out)
+T.check(same(out, DN.LOOKS.night), "27 h wraps to 3:00, night")
+do
+  jit.off() -- (the compiler's traces are collectable memory too: measure the code alone)
+  local before = collectgarbage("count")
+  for i = 1, 2000 do DN.lookAt(i % 24 + 0.37, out) end
+  local made = collectgarbage("count") - before
+  jit.on()
+  T.check(made < 1, "a look is worked out without making tables")
+end
+
 local Rtc = require("src.core.game3.rtc")
 do
   local enabled, calc, host = Rtc.enabled, Rtc.calcLocalTime, Rtc.hostInfo
@@ -48,6 +79,12 @@ do
   T.eq(Clock.phase({}, "device"), "afternoon", "the device at 13:00, Clock Source Device: afternoon")
   Rtc.enabled = function() return false end
   T.eq(Clock.phase({}, "game"), "afternoon", "no cart clock (FireRed): the device, whatever the source")
+  Rtc.enabled = function() return true end
+  Rtc.calcLocalTime = function() return { hours = 21, minutes = 45 } end
+  Rtc.hostInfo = function() return { hour = 13, minute = 30 } end
+  T.eq(Clock.exactHours({}, "game"), 21.75, "exactHours: the cart clock with its minutes")
+  T.eq(Clock.exactHours({}, "device"), 13.5, "exactHours: the device with its minutes")
+  T.eq(Clock.hours({}, "game"), 21, "the evolutions' whole hours are unchanged")
   Rtc.enabled, Rtc.calcLocalTime, Rtc.hostInfo = enabled, calc, host
 end
 
@@ -92,7 +129,7 @@ function Renderer:endFrame()
 end
 function Renderer:frameRects() return { vux = 0, vuy = 0, vuw = screenW, vuh = screenH } end
 
-local mapType, enabled, phase = 3, true, "night"
+local mapType, enabled, hours = 3, true, 22
 local stubs = {
   ["src.render.Renderer"] = Renderer,
   ["src.core.game3.map"] = { currentDef = function() return { mapType = mapType } end },
@@ -107,7 +144,7 @@ local function frame()
 end
 
 T.check(DayNight.install({ require = function(n) return stubs[n] or require(n) end,
-  enabled = function() return enabled end, phase = function() return phase end }), "installs on the Renderer")
+  enabled = function() return enabled end, hours = function() return hours end }), "installs on the Renderer")
 T.eq(DayNight.current, "night", "a route at night: the night grade")
 
 -- ------- the draw seam
@@ -117,8 +154,8 @@ T.check(f:find("setCanvas scratch", 1, true) and f:find("draw world plain scratc
   "the world blit is drawn into the scratch canvas")
 T.check(f:find("draw scratch shaded screen", 1, true), "and the scratch onto the screen through the shader")
 T.check(f:find("draw ui plain screen", 1, true), "the UI (menus, text) is drawn plain on top")
-T.eq(sent.sat, DayNight.PHASES.night.sat, "the night saturation reaches the shader")
-T.eq(sent.gain and sent.gain[3], DayNight.PHASES.night.gain[3], "and its gain")
+T.eq(sent.sat, DayNight.LOOKS.night.sat, "the night saturation reaches the shader")
+T.eq(sent.gain and sent.gain[3], DayNight.LOOKS.night.gain[3], "and its gain")
 T.check(not frame():find("newCanvas", 1, true), "the scratch canvas is made once, not every frame")
 
 Renderer.worldActive = false
@@ -156,38 +193,61 @@ T.eq(shadedCount, 1, "and the world is graded once, not twice")
 
 mapType = 8
 DayNight.refresh({ map = { mapType = 8 }, via = "warp" })
-T.eq(DayNight.current, "afternoon", "indoors: the game's own look")
+T.eq(DayNight.current, "day", "indoors: the game's own look")
 T.check(not frame():find("scratch", 1, true), "and nothing is graded")
 for _, t in ipairs({ 4, 7, 9 }) do
-  T.eq(DayNight.phaseFor(t, true, "night"), "afternoon", "map type " .. t .. " (cave / unknown / secret base) is never graded")
+  DayNight.refresh({ map = { mapType = t }, via = "warp" })
+  T.eq(DayNight.current, "day", "map type " .. t .. " (cave / unknown / secret base) is never graded")
 end
 for _, t in ipairs({ 1, 2, 3, 5, 6 }) do
-  T.eq(DayNight.phaseFor(t, true, "evening"), "evening", "map type " .. t .. " (outdoors) is graded")
+  DayNight.refresh({ map = { mapType = t }, via = "warp" })
+  T.eq(DayNight.current, "night", "map type " .. t .. " (outdoors) is graded")
 end
 
-phase = "evening"
-DayNight.refresh({ map = { mapType = 3 }, via = "warp" })
-T.eq(DayNight.grade().gain[3], DayNight.PHASES.evening.gain[3], "a warp switches at once")
-
-phase = "night"
+-- walking out of a building's map by a connection eases in; a warp switches at once
+DayNight.refresh({ map = { mapType = 8 }, via = "warp" })
+T.check(same(DayNight.grade(), DayNight.LOOKS.day), "indoors: no grade")
 DayNight.refresh({ map = { mapType = 3 }, via = "connection" })
-local g0 = DayNight.grade().gain[3]
-T.eq(g0, DayNight.PHASES.evening.gain[3], "walking across a route border starts from the old grade")
+T.check(same(DayNight.grade(), DayNight.LOOKS.day), "walking onto a route starts from the old grade")
 timeNow = timeNow + DayNight.EASE / 2
 DayNight.step()
-local half = DayNight.grade().gain[3]
-T.check(half > DayNight.PHASES.evening.gain[3] and half < DayNight.PHASES.night.gain[3], "eases halfway after half the time")
+local half = DayNight.grade().gain[1]
+T.check(half < 1 and half > DayNight.LOOKS.night.gain[1], "eases halfway after half the time")
 timeNow = timeNow + DayNight.EASE
 DayNight.step()
-T.eq(DayNight.grade().gain[3], DayNight.PHASES.night.gain[3], "and arrives")
-
-phase = "afternoon"
+T.check(same(DayNight.grade(), DayNight.LOOKS.night), "and arrives")
+DayNight.refresh({ map = { mapType = 8 }, via = "warp" })
+T.check(same(DayNight.grade(), DayNight.LOOKS.day), "a warp indoors switches at once")
 DayNight.refresh({ map = { mapType = 3 }, via = "warp" })
-T.check(not frame():find("scratch", 1, true), "afternoon is the game's own look: nothing extra is drawn")
+T.check(same(DayNight.grade(), DayNight.LOOKS.night), "and a warp outdoors too")
 
-mapType, phase, enabled = 3, "night", false
+-- the hour moves on while the player stands still: read every TICK seconds, blended
+hours = 17.25
+timeNow = timeNow + DayNight.TICK / 2
+DayNight.step()
+T.check(same(DayNight.grade(), DayNight.LOOKS.night), "not read again before TICK")
+timeNow = timeNow + DayNight.TICK
+DayNight.step()
+local g = DayNight.grade()
+T.check(g.gain[3] < DayNight.LOOKS.golden.gain[3] and g.gain[3] > DayNight.LOOKS.dusk.gain[3],
+  "after TICK: 17:15, between golden and dusk")
+T.eq(DayNight.current, "dusk", "the look that weighs most is named")
+do
+  jit.off()
+  local before = collectgarbage("count")
+  for _ = 1, 500 do timeNow = timeNow + DayNight.TICK; DayNight.step() end
+  local made = collectgarbage("count") - before
+  jit.on()
+  T.check(made < 1, "the hour is followed without making tables")
+end
+
+hours = 12
+DayNight.refresh({ map = { mapType = 3 }, via = "warp" })
+T.check(not frame():find("scratch", 1, true), "by day it is the game's own look: nothing extra is drawn")
+
+mapType, hours, enabled = 3, 22, false
 DayNight.refresh(nil)
-T.eq(DayNight.current, "afternoon", "option off: the game's own look")
+T.eq(DayNight.current, "day", "option off: the game's own look")
 enabled = true
 DayNight.refresh(nil)
 T.eq(DayNight.current, "night", "option on again: back to the time of day")
@@ -205,16 +265,16 @@ local outdoorRed = true
 local DayNightRed = dofile("mods/national_dex_gen3/src/day_night.lua")
 T.check(DayNightRed.install({ require = function(n) return stubs[n] or require(n) end,
   generations = { [1] = true }, outdoor = function() return outdoorRed end,
-  enabled = function() return true end, phase = function() return "evening" end }), "a Red copy installs")
+  enabled = function() return true end, hours = function() return 18 end }), "a Red copy installs")
 T.eq(Renderer.endFrame, endFrameBefore, "no second end-of-frame wrap: the hub's one stays")
 GameVersion.set("red")
 DayNightRed.refresh(nil)
-T.eq(DayNightRed.current, "evening", "Red outdoors in the evening: the evening grade")
+T.eq(DayNightRed.current, "dusk", "Red outdoors at 18:00: the dusk grade")
 f = frame()
 T.check(f:find("draw scratch shaded screen", 1, true), "Red's overworld is graded by its own copy")
 outdoorRed = false
 DayNightRed.refresh(nil)
-T.eq(DayNightRed.current, "afternoon", "indoors (Red's own outdoor test says no): the game's look")
+T.eq(DayNightRed.current, "day", "indoors (Red's own outdoor test says no): the game's look")
 outdoorRed = true
 DayNightRed.refresh(nil)
 GameVersion.set("emerald")
@@ -231,7 +291,7 @@ do
   do
     local Dropped = dofile("mods/national_dex_gen3/src/day_night.lua")
     Dropped.install({ require = function(n) return stubs[n] or require(n) end, generations = { [2] = true },
-      enabled = function() return true end, phase = function() return "night" end })
+      enabled = function() return true end, hours = function() return 22 end })
     held.module = Dropped
   end
   T.check(hub.ref and hub.ref.impl ~= nil, "the copy installed last answers")
@@ -246,7 +306,7 @@ do
   -- the next game's copy (a game switch) installs and answers
   T.check(DayNightRed.install({ require = function(n) return stubs[n] or require(n) end,
     generations = { [1] = true }, outdoor = function() return true end,
-    enabled = function() return true end, phase = function() return "evening" end }), "the next game's copy installs")
+    enabled = function() return true end, hours = function() return 18 end }), "the next game's copy installs")
   f = frame()
   T.check(f:find("draw scratch shaded screen", 1, true), "and grades its game again")
 end

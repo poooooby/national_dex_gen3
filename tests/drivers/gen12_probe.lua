@@ -46,8 +46,8 @@ local function body(game, log, dir)
       and game.mods.exports.national_dex_gen3._dayNight
     if dn then
       local ow = game.overworld
-      log(("day & night: current %s, outdoor %s, phase %s, map %s"):format(tostring(dn.module.current),
-        tostring(dn.outdoor(nil)), tostring(dn.phase()), tostring(ow and ow.map and (ow.map.id or ow.map.mapId))))
+      log(("day & night: current %s, outdoor %s, hours %s, map %s"):format(tostring(dn.module.current),
+        tostring(dn.outdoor(nil)), tostring(dn.hours()), tostring(ow and ow.map and (ow.map.id or ow.map.mapId))))
       dn.refresh(nil)
       log("after refresh: " .. tostring(dn.module.current))
     else

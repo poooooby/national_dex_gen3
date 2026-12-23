@@ -3,7 +3,26 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
-## [Unreleased]
+## [1.27.2] - 2026-12-22
+
+### Changed
+
+- Day & Night follows SuperVoxel69's hours: dawn around 6:00, the game's own look from 7:30, a
+  golden afternoon, sunset at 18:00, a violet twilight and night from 19:30 to 4:30. The tint blends
+  slowly through the day instead of changing as you enter an area, and the night is a cooler blue.
+- The Mega / Z-Move / Tera button, the Z-Moves, type badges, Stat Hints, Type Hints and the themed move
+  screen come to Kanto Gear itself from 4.8.0, whose battle screens now carry the hooks they need.
+  Gear Link, the Kanto Gear build they were first made with, is no longer needed or looked for.
+
+### Added
+
+- Papermon's 3D field follows Day & Night: the same hours, the same clock (Clock Source), and the
+  windows light up at sunset. Needs Papermon 1.10.7 or newer.
+
+### Fixed
+
+- Fairy moves (Moonblast, Play Rough, the Fairy-type Charm...) show as FAIRY, in Fairy pink, on Kanto
+  Gear's battle screens before 4.8.0 instead of a grey STATUS (4.8.0 gets it right on its own).
 
 ## [1.27.1] - 2026-12-21
 

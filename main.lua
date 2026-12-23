@@ -94,7 +94,7 @@ return function(mod)
   local OmniBridge = loadSibling(mod, "src/omni.lua")
   -- optional: the button, Z-Moves, badges, chips and type hints in Kanto Gear's battle view
   local GearBridge = loadSibling(mod, "src/gear.lua")
-  -- (its themed move screen for Gear Link: kept on the bridge, no upvalue of its own)
+  -- (its themed move screen for Kanto Gear: kept on the bridge, no upvalue of its own)
   if GearBridge then GearBridge.Screen = loadSibling(mod, "src/gear_screen.lua") end
   -- optional: without it every new move plays the cart animation named in data/moves.lua
   local MoveAnims = loadSibling(mod, "src/anims.lua")
@@ -1101,7 +1101,7 @@ return function(mod)
       end)
       if not okO then mod.log:warn("OmniUI hookup failed: %s", tostring(err)) end
     end
-    -- Kanto Gear (optional; its battleUi API, api 1): its GEAR / FULL GEAR battle view draws move
+    -- Kanto Gear (optional; its battleUi API, api 1, from 4.8.0): its GEAR / FULL GEAR battle view draws move
     -- cards and HP cards of its own, so the button, Z-Moves, badges, chips and type hints go through
     -- that API (src/gear.lua); a Gear without the API is left alone
     if GearBridge then
@@ -1220,19 +1220,20 @@ return function(mod)
     if not okV then mod.log:warn("the vending machines are off: %s", tostring(vErr)) end
   end
 
-  -- the overworld by time of day (src/day_night.lua, the "Day & Night" option): decided on
-  -- entering an area, from the same clock as the evolutions; not in the save editor
+  -- the overworld by time of day (src/day_night.lua, the "Day & Night" option): SuperVoxel69's
+  -- hours, blended through the day, from the same clock as the evolutions (as an hour with its
+  -- minutes); outdoors decided on entering an area; not in the save editor
   if DayNight and not inEditor then
     local function dayNightOn() return opt("day_night", true) ~= false end
-    local function phaseNow()
+    local function hoursNow()
       local okR, Runtime = pcall(require, "src.core.game3.runtime")
       local session = okR and Runtime.getSession and Runtime.getSession() or nil
-      return Clock.phase(session, clockSource())
+      return Clock.exactHours(session, clockSource())
     end
     local installed = false
     mod.events:on("game.ready", function()
       local okD, errD = pcall(function()
-        installed = DayNight.install({ require = require, log = mod.log, enabled = dayNightOn, phase = phaseNow })
+        installed = DayNight.install({ require = require, log = mod.log, enabled = dayNightOn, hours = hoursNow })
       end)
       if not okD then mod.log:warn("day & night is off: %s", tostring(errD)) end
     end, -100)
@@ -1244,6 +1245,23 @@ return function(mod)
       if type(ev) == "table" and ev.mod == mod.id and (ev.key == "day_night" or ev.key == "clock_source") then
         refresh(nil)
       end
+    end)
+    -- Papermon draws the whole field itself (Day & Night leaves such a world alone) and takes the
+    -- hour from any mod through its exports.timeOfDay (api 1): ours, while Day & Night is on. It
+    -- grades its field on the same hours. Asked once every mod has run, since it may load after us
+    mod.events:on("mods.loaded", function()
+      local okP, err = pcall(function()
+        local found = type(mod.find) == "function" and mod.find("papermon") or nil
+        local api = type(found) == "table" and type(found.exports) == "table" and found.exports.timeOfDay or nil
+        if type(api) == "table" and api.api == 1 and type(api.register) == "function" then
+          api.register(mod.id, function()
+            if not dayNightOn() then return nil end
+            return hoursNow()
+          end)
+          mod.log:info("Papermon: its field follows Day & Night's clock")
+        end
+      end)
+      if not okP then mod.log:warn("Papermon hookup failed: %s", tostring(err)) end
     end)
   end
   Api(mod, { species = registered, forms = registeredForms, bridges = bridges, art = art, dexPatch = DexPatch,

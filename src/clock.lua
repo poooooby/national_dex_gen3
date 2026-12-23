@@ -10,8 +10,9 @@
 --             Emerald have one (Rtc.enabled); on FireRed and LeafGreen a "game"
 --             request falls back to the device clock, so those games always use it.
 -- Night is 20:00-04:00 and day is every other hour; dusk is the hour 19:00-20:00
--- (part of the day, the last hour before night). The overworld tint (src/day_night.lua)
--- splits the day HeartGold/SoulSilver's way: morning 04-10, afternoon 10-17, evening 17-20.
+-- (part of the day, the last hour before night). These are the evolutions' hours. The
+-- overworld tint (src/day_night.lua) reads Clock.exactHours and has hours of its own,
+-- SuperVoxel69's, shared with Papermon.
 
 local Clock = {}
 
@@ -31,6 +32,32 @@ function Clock.deviceHour()
     if ok and type(info) == "table" and tonumber(info.hour) then return tonumber(info.hour) end
   end
   return tonumber(os.date("*t").hour)
+end
+
+-- the device's hour with its minutes as a fraction, 0 <= h < 24
+function Clock.deviceTime()
+  local Rtc = rtc()
+  if Rtc and type(Rtc.hostInfo) == "function" then
+    local ok, info = pcall(Rtc.hostInfo, nil)
+    if ok and type(info) == "table" and tonumber(info.hour) then
+      return tonumber(info.hour) + (tonumber(info.minute) or 0) / 60
+    end
+  end
+  local t = os.date("*t")
+  return t.hour + t.min / 60
+end
+
+-- the hour with its minutes as a fraction, 0 <= h < 24; the same clock as Clock.hours
+function Clock.exactHours(session, source)
+  if source ~= "device" then
+    local Rtc = rtc()
+    if Rtc and Rtc.enabled(session) then
+      local t = Rtc.calcLocalTime(session)
+      local hours = tonumber(t.hours)
+      if hours then return (hours + (tonumber(t.minutes) or 0) / 60) % 24 end
+    end
+  end
+  return Clock.deviceTime() % 24
 end
 
 -- 0-23. source: "game" (also nil) or "device".

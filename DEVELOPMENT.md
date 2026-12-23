@@ -180,12 +180,26 @@ five carts).
 
 ## Day & Night (option)
 
-`src/day_night.lua`, option `day_night` (default on), hours from `Clock.phase` (src/clock.lua:
-morning 4-10, afternoon 10-17, evening 17-20, night 20-4; night = `Clock.isNight`). The grade
-(per-phase gain, saturation, lift in `DayNight.PHASES`; afternoon is identity and draws nothing
-extra) is decided on `map.entered` (eased over `EASE` seconds when `via == "connection"`),
-`map.reloaded`, `save.loaded`, `game.ready` and `mod.options_changed` (day_night, clock_source),
-never per frame. Only map types 1, 2, 3, 5, 6 (`DayNight.OUTDOOR`).
+`src/day_night.lua`, option `day_night` (default on), on SuperVoxel69's hours (2026-12-22, owner:
+match its cycle, blend, the same hours as Papermon): `DayNight.DIAL` in hours from 6:00 = dawn 6:00,
+day 7:30-15:00, golden 16:30, dusk 18:00, violet 18:45, night 19:30-4:30, violet 5:15, each look
+blending straight into the next (`DayNight.lookAt(hours, out)`, no tables made). `DayNight.LOOKS`:
+gain = SuperVoxel69's `TINTS` / 255; sat / lift fitted so a 2D frame measures as its 3D world does
+(night 0.48 / 0.54 / 0.76 of noon). The hour comes from `opts.hours()` = `Clock.exactHours`
+(minutes as a fraction; Clock Source), read every `TICK` (1 s, real time) from the endFrame step.
+Outdoors (map types 1, 2, 3, 5, 6, `DayNight.OUTDOOR`) is decided on `map.entered` (eased over
+`EASE` seconds when `via == "connection"`), `map.reloaded`, `save.loaded`, `game.ready` and
+`mod.options_changed` (day_night, clock_source). By day the grade is identity and draws nothing.
+The evolutions keep their own hours (`Clock.isNight`, 20:00-04:00).
+
+A world another mod draws whole (`Renderer.worldOverride`) is never graded. Papermon (Nexhas28/papermon,
+FireRed) grades its own 3D field: main.lua registers our clock with its `exports.timeOfDay` (api 1,
+`register(id, fn, priority)`, fn -> hour or nil) on `mods.loaded`, answering nil while Day & Night is
+off. Its `timeofday.lua` (our PR, 2026-12-22) uses the same dial, drives its `dusk` light and grades
+the field outdoors; its looks are fitted to measure as ours within 0.02 of noon at every hour
+(scratchpad probe: Pallet Town at each dial hour, Papermon on / off, `Rtc.setFixed`, waiting in REAL
+time: with vsync off the 2D game runs hundreds of frames a second, so a frame count is shorter than
+`TICK`).
 
 Seam: Gen 3's world (tiles, people, weather, Flash) is the Renderer's world canvas, the menus its
 UI canvas. The wrap of `Renderer.blitCanvas` redirects the world blit into a window-size scratch
@@ -681,17 +695,18 @@ registration, Gen 1 draws nothing, the tab). In game: `stat_hints_probe.lua` wit
 and doubles on Emerald with OmniUI 0.5.2, 2026-12-09, plus a scratch driver for the labels (Fire
 Punch, Moonblast, Growl through `MoveDatabase.getCategory`) and the PC mark (`BoxStorageUI.show`).
 
-## Kanto Gear / Gear Link (`src/gear.lua`, `src/gear_screen.lua`, Gen 3)
+## Kanto Gear (`src/gear.lua`, `src/gear_screen.lua`, Gen 3)
 
 Kanto Gear's GEAR and FULL GEAR battle views hide the game's move menu and HP boxes and draw cards
-of their own. A Gear with the `battleUi` API (api 1: the Gear Link fork, `../gear-link`) is told
-what we add to those (`src/gear.lua`, installed on `game.ready` after OmniUI's hookup): a battler's
+of their own. A Gear with the `battleUi` API (api 1, Kanto Gear 4.8.0 on; our PR
+AverageConsumer/kanto-gear#59, first in 4.8.0 Preview 2; `main.lua` asks `mod.find("kanto_gear")`)
+is told what we add to those (`src/gear.lua`, installed on `game.ready` after OmniUI's hookup): a battler's
 types and mark, the Stat Hints' chips, the Z-Move cards, the type hint, the move class, and the
 power-up button (its state and press). `Ui.__ndxGearHost` (the Gear's `hosting()`, `U.gearHosted`)
 says when the Gear has the move menu; the game's own button still shows then (owner, 2026-12-20),
 on the game screen's bottom edge since the Gear hides the bar (`U.watchBar` / `U.buttonY`).
 
-The themed move screen (`src/gear_screen.lua`, 2026-12-20; Gear Link's `registerMoveScreen`, feature
+The themed move screen (`src/gear_screen.lua`, 2026-12-20; the Gear's `registerMoveScreen`, feature
 detected): while a power-up is picked (`U.card()` picked: Mega, Ultra Burst, Z-Power, Terastallize,
 or Max Raids' Dynamax) `active()` answers a key (`mega`, `ultra`, `z`, `tera:<TYPE>`, `dynamax`)
 and the Gear calls `draw(screen)` in place of its own move screen, on its 240 x 216 canvas. The draw
@@ -706,11 +721,12 @@ does nothing with the Gear's UI motion off: then it is a still picture. The Gear
 tables or closures of ours (the Gear's own helpers allocate); `tests/gear_test.lua` measures it
 with the JIT off (a trace being compiled counts as memory too).
 
-The `Gear Link` engine side lives in its repo (`runtime/battle_extensions.lua` `registerMoveScreen`
+The Gear's side lives in its repo (`runtime/battle_extensions.lua` `registerMoveScreen`
 / `drawMoveScreen`, `runtime/battle_views.lua`'s `moveScreen` table). In game:
-`tests/drivers/gear_screen_probe.lua` (Gear Link on, display combined and stacked; OmniUI, WoobleOS,
+`tests/drivers/gear_screen_probe.lua` (Kanto Gear 4.8.0+ on, display combined and stacked; OmniUI, WoobleOS,
 Max Raids off): every theme Mega / Z / Tera in both skins, Light and Dark, GEAR and FULL GEAR, and
-a Gear without the API (the button on the bottom edge). 0 failures on Emerald, 2026-12-20. With
+a Gear without the API (the button on the bottom edge). 0 failures on Emerald, 2026-12-20 (Gear
+Link, the fork the API was built on) and 2026-12-22 (Kanto Gear 4.8.0 Preview 2). With
 OmniUI on, the Gear did not take the panel in that run (OmniUI's deck stays, our button on it).
 
 ## Art

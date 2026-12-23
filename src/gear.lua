@@ -1,4 +1,4 @@
--- Kanto Gear (optional; its Gear Link build's battleUi API, api 1): the Gear's GEAR and FULL GEAR
+-- Kanto Gear (optional; its battleUi API, api 1, from 4.8.0): the Gear's GEAR and FULL GEAR
 -- battle views hide the game's move menu and HP boxes and draw cards of their own, so the Mega
 -- Evolution / Ultra Burst / Z-Move / Terastallization button, the Z-Move cards, the type badges, the
 -- Stat Hints and the type hint would not show. Through its API instead:
@@ -11,7 +11,7 @@
 --     (src/effect_hint.lua), so Hidden Power, Weather Ball, Tera Blast and the rest are right
 --   registerMoveCategoryProvider: PHYSICAL / SPECIAL by the Move Split option, else by type
 --   registerActionButton: the move menu's button (U.shown / U.toggle, as R and a tap)
---   registerMoveScreen (Gear Link's, when it has it): the move screen in the picked change's theme
+--   registerMoveScreen (when the Gear has it): the move screen in the picked change's theme
 --     (src/gear_screen.lua)
 -- While the Gear has the move menu (its hosting()) the game's own button still shows: the ask is left
 -- on the battle UI module (Ui.__ndxGearHost) for src/gimmicks/gen3_ui.lua. The Gear asks only while
@@ -190,7 +190,7 @@ function Gear.install(api, opts)
     and okAll
   -- (asked by src/gimmicks/gen3_ui.lua; the game's own button shows beside the Gear's)
   rawset(Ui, "__ndxGearHost", function() return api.hosting() == true end)
-  -- (a Gear Link with registerMoveScreen: its move screen themed while a change is picked)
+  -- (a Gear with registerMoveScreen: its move screen themed while a change is picked)
   local screen = opts.screen or Gear.Screen
   if screen then pcall(screen.install, api, Ui, Gear.ID) end
   return okAll and true or false

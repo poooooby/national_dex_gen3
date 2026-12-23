@@ -1,11 +1,13 @@
--- The overworld by time of day (the "Day & Night" option): morning, afternoon (the game's own
--- look), evening and night, on outdoor maps of every Gen 3 game.
+-- The overworld by time of day (the "Day & Night" option) on outdoor maps: dawn, the game's own
+-- look by day, a golden afternoon, sunset, a violet twilight and night, each blending straight
+-- into the next on SuperVoxel69's hours (DayNight.DIAL), which Papermon's 3D field uses too.
 --
--- When: the time of day and whether the map is outdoors are decided when the player enters an
--- area (map.entered), on game start / load and when the option or the clock source changes,
--- never per frame. A warp switches at once (the screen is black); walking across a route
--- border eases over EASE seconds. The clock is src/clock.lua's (Clock Source; FireRed and
--- LeafGreen always the device).
+-- When: whether the map is outdoors is decided when the player enters an area (map.entered), on
+-- game start / load and when the option or the clock source changes; the hour is read every TICK
+-- seconds from the end of the frame, so the light moves on through the day. A warp switches at
+-- once (the screen is black); walking across a route border into or out of the outdoors eases
+-- over EASE seconds. The clock is src/clock.lua's (Clock Source; FireRed and LeafGreen always the
+-- device), as an hour with its minutes (opts.hours).
 --
 -- Where: Gen 3 draws the world (tiles, people, weather, cave darkness) into the Renderer's world
 -- canvas and the menus, text and HUD into its UI canvas; Renderer:endFrame blits the world with
@@ -14,6 +16,8 @@
 -- HD overworld sprites inside the same blit (its own blitCanvas wrap), so they are graded with
 -- the world: this wrap must be the OUTERMOST, which endFrame re-checks every frame. Battles,
 -- the Bag, the Pokedex and other full-screen menus have no world pass, so they are never graded.
+-- A world another mod draws whole (Renderer.worldOverride: Papermon, SuperVoxel69) is left to
+-- that mod; Papermon follows this clock through its exports.timeOfDay (main.lua).
 -- Tilt mode draws the world without blitCanvas: there (and if the shader cannot compile) the
 -- grade is a multiply + add overlay on the view, painted just before the UI blit.
 -- The wraps live on the Renderer for the whole run (it is never reloaded, and the player can
@@ -26,17 +30,25 @@
 -- tilesets, src/gen12/main.lua).
 local DayNight = {}
 
--- gain: per channel; sat: 1 = unchanged; lift: the shadow floor (black becomes this colour)
-DayNight.PHASES = {
-  morning = { gain = { 1.00, 0.96, 0.92 }, sat = 0.95, lift = { 0.02, 0.02, 0.03 } },
-  afternoon = { gain = { 1, 1, 1 }, sat = 1, lift = { 0, 0, 0 } },
-  evening = { gain = { 1.00, 0.86, 0.72 }, sat = 1.05, lift = { 0.03, 0.01, 0.02 } },
-  night = { gain = { 0.52, 0.60, 0.80 }, sat = 0.65, lift = { 0.04, 0.05, 0.09 } },
+-- gain: per channel (SuperVoxel69's TINTS); sat: 1 = unchanged; lift: the shadow floor (black
+-- becomes this colour). Violet and night are fitted so a 2D frame measures as its 3D world does.
+DayNight.LOOKS = {
+  day = { gain = { 1, 1, 1 }, sat = 1, lift = { 0, 0, 0 } },
+  dawn = { gain = { 1.00, 0.85, 0.75 }, sat = 0.95, lift = { 0.02, 0.02, 0.03 } },
+  golden = { gain = { 1.00, 0.91, 0.82 }, sat = 1.02, lift = { 0.01, 0.01, 0.01 } },
+  dusk = { gain = { 1.00, 0.75, 0.66 }, sat = 1.05, lift = { 0.03, 0.01, 0.02 } },
+  violet = { gain = { 0.72, 0.63, 0.78 }, sat = 0.95, lift = { 0.02, 0.02, 0.04 } },
+  night = { gain = { 0.47, 0.53, 0.75 }, sat = 1.00, lift = { 0.01, 0.01, 0.02 } },
 }
+-- SuperVoxel69's dial in hours from 6:00, past midnight counted on (28.5 is 4:30): dawn 6:00,
+-- day 7:30-15:00, golden 16:30, dusk 18:00, violet 18:45, night 19:30-4:30, violet 5:15
+DayNight.DIAL = { { 6, "dawn" }, { 7.5, "day" }, { 15, "day" }, { 16.5, "golden" }, { 18, "dusk" },
+  { 18.75, "violet" }, { 19.5, "night" }, { 28.5, "night" }, { 29.25, "violet" }, { 30, "dawn" } }
 -- map types that are outdoors: TOWN, CITY, ROUTE, UNDERWATER, OCEAN_ROUTE (field_moves.lua
 -- MAP_TYPES); caves, indoors, secret bases and UNKNOWN keep the game's look
 DayNight.OUTDOOR = { [1] = true, [2] = true, [3] = true, [5] = true, [6] = true }
 DayNight.EASE = 1.0
+DayNight.TICK = 1.0
 
 local SHADER = [[
 extern vec3 gain;
@@ -54,18 +66,46 @@ vec4 effect(vec4 color, Image tex, vec2 uv, vec2 sc) {
 }
 ]]
 
--- the grade now, where an ease started from, where it goes
-local cur = { gain = { 1, 1, 1 }, lift = { 0, 0, 0 }, sat = 1 }
-local from = { gain = { 1, 1, 1 }, lift = { 0, 0, 0 }, sat = 1 }
-local to = DayNight.PHASES.afternoon
+local function blend(out, a, b, u)
+  local v = 1 - u
+  out.sat = a.sat * v + b.sat * u
+  for i = 1, 3 do
+    out.gain[i] = a.gain[i] * v + b.gain[i] * u
+    out.lift[i] = a.lift[i] * v + b.lift[i] * u
+  end
+  return out
+end
+
+-- the look at an hour (0-24) written into out (nothing is made), and the name of the look that
+-- weighs most there
+function DayNight.lookAt(hours, out)
+  local h = (tonumber(hours) or 12) % 24
+  if h < 6 then h = h + 24 end
+  local dial, looks = DayNight.DIAL, DayNight.LOOKS
+  for i = 1, #dial - 1 do
+    local a, b = dial[i], dial[i + 1]
+    if h < b[1] then
+      local u = (h - a[1]) / (b[1] - a[1])
+      return blend(out, looks[a[2]], looks[b[2]], u), u < 0.5 and a[2] or b[2]
+    end
+  end
+  return blend(out, looks.dawn, looks.dawn, 0), "dawn"
+end
+
+local function fresh() return { gain = { 1, 1, 1 }, lift = { 0, 0, 0 }, sat = 1 } end
+local cur = fresh()                          -- the grade now
+local look = fresh()                         -- the look at the hour (outdoors)
+local day = DayNight.LOOKS.day
+local level, levelFrom, levelTo = 0, 0, 0    -- how much of the look shows: 1 outdoors, 0 not
 local easeStart, easing = 0, false
+local lastTick = -math.huge
 local dirty = true
 
 local opts = {}
 local shader, shaderFailed = nil, false
 local scratch, scratchW, scratchH, scratchDpi = nil, 0, 0, 0
 local disabled = false
-local graded = false                         -- the world blit was graded this frame
+local drawn = false                          -- the world blit was graded this frame
 local GameVersion                            -- src.core.GameVersion, found at install
 local generations = { [3] = true }           -- the games this copy grades
 local impl                                   -- this copy's part of the Renderer hub (held here, weakly there)
@@ -83,21 +123,9 @@ local function now()
   return t and t() or os.clock()
 end
 
-local function copy(dst, src)
-  dst.gain[1], dst.gain[2], dst.gain[3] = src.gain[1], src.gain[2], src.gain[3]
-  dst.lift[1], dst.lift[2], dst.lift[3] = src.lift[1], src.lift[2], src.lift[3]
-  dst.sat = src.sat
-end
-
 local function identity(g)
   return g.gain[1] == 1 and g.gain[2] == 1 and g.gain[3] == 1 and g.sat == 1
     and g.lift[1] == 0 and g.lift[2] == 0 and g.lift[3] == 0
-end
-
--- the phase name for a map: the clock's, outdoors with the option on; else "afternoon"
-function DayNight.phaseFor(mapType, enabled, phase)
-  if not enabled or not DayNight.OUTDOOR[tonumber(mapType) or -1] then return "afternoon" end
-  return DayNight.PHASES[phase] and phase or "afternoon"
 end
 
 local function currentMapType()
@@ -117,43 +145,61 @@ local function outdoors(ev)
   return DayNight.OUTDOOR[tonumber(mapType) or -1] == true
 end
 
--- re-decide the grade. ev: a map.entered payload ({ map = def, mapId, via }) or nil (the current
--- map, switched at once)
-function DayNight.refresh(ev)
-  local okE, on = pcall(opts.enabled or function() return false end)
-  local okP, phase = pcall(opts.phase or function() return "afternoon" end)
-  local name = "afternoon"
-  if okE and on and outdoors(ev) and okP and DayNight.PHASES[phase] then name = phase end
-  DayNight.current = name
-  local target = DayNight.PHASES[name]
-  if target == to and not easing then return name end
-  to = target
-  if ev and ev.via == "connection" and DayNight.EASE > 0 then
-    copy(from, cur)
-    easeStart, easing = now(), true
-  else
-    copy(cur, to)
-    easing = false
+-- the look at the hour, from opts.hours (the day's look when it has no answer)
+local function readLook()
+  local ok, hours = pcall(opts.hours or function() return nil end)
+  if ok and type(hours) == "number" and hours == hours then
+    local _, name = DayNight.lookAt(hours, look)
+    return name
   end
-  dirty = true
-  return name
+  blend(look, day, day, 0)
+  return "day"
 end
 
--- advance an ease (once per frame, from endFrame)
-function DayNight.step(t)
-  if not easing then return end
-  local k = ((t or now()) - easeStart) / DayNight.EASE
-  if k >= 1 then
-    copy(cur, to)
-    easing = false
-  else
-    for i = 1, 3 do
-      cur.gain[i] = from.gain[i] + (to.gain[i] - from.gain[i]) * k
-      cur.lift[i] = from.lift[i] + (to.lift[i] - from.lift[i]) * k
-    end
-    cur.sat = from.sat + (to.sat - from.sat) * k
-  end
+local function compose()
+  blend(cur, day, look, level)
   dirty = true
+end
+
+-- re-decide the grade. ev: a map.entered payload ({ map = def, mapId, via }) or nil (the current
+-- map, switched at once). DayNight.current: the look shown ("day" when none is)
+function DayNight.refresh(ev)
+  local okE, on = pcall(opts.enabled or function() return false end)
+  local target = (okE and on and outdoors(ev)) and 1 or 0
+  local name = readLook()
+  lastTick = now()
+  DayNight.current = target == 1 and name or "day"
+  if target ~= levelTo or easing then
+    levelTo = target
+    if ev and ev.via == "connection" and DayNight.EASE > 0 then
+      levelFrom, easeStart, easing = level, now(), true
+    else
+      level, easing = target, false
+    end
+  end
+  compose()
+  return DayNight.current
+end
+
+-- once a frame, from endFrame: the hour every TICK seconds, an ease every frame
+function DayNight.step(t)
+  t = t or now()
+  local changed = false
+  if t - lastTick >= DayNight.TICK then
+    lastTick = t
+    if levelTo == 1 or easing then
+      local name = readLook()
+      if levelTo == 1 then DayNight.current = name end
+      changed = true
+    end
+  end
+  if easing then
+    local k = (t - easeStart) / DayNight.EASE
+    if k >= 1 then level, easing = levelTo, false
+    else level = levelFrom + (levelTo - levelFrom) * k end
+    changed = true
+  end
+  if changed then compose() end
 end
 
 function DayNight.grade() return cur end
@@ -253,14 +299,14 @@ local function blit(orig, self, canvas, ...)
   end
   if canvas == self.worldCanvas and self.worldActive and not self.worldOverride then
     local ok, done = pcall(gradeBlit, orig, self, canvas, ...)
-    if ok and done then graded = true return end
+    if ok and done then drawn = true return end
     if not ok then fail(done) end
     return orig(self, canvas, ...)
   end
-  if canvas == self.canvas and self.worldActive and not self.worldOverride and not graded then
+  if canvas == self.canvas and self.worldActive and not self.worldOverride and not drawn then
     local ok, err = pcall(overlay, self)
     if not ok then fail(err) end
-    graded = true
+    drawn = true
   end
   return orig(self, canvas, ...)
 end
@@ -288,16 +334,17 @@ local function ensureOutermost(Renderer)
   wrapBlit(Renderer, hub)
 end
 
--- this copy's end of frame: a new frame is ungraded; ease toward the target
+-- this copy's end of frame: a new frame is ungraded; the hour and any ease move on
 local function endFrame(Renderer)
-  graded = false
+  drawn = false
   if not disabled and allowed() then
     ensureOutermost(Renderer)
     DayNight.step()
   end
 end
 
--- opts: { require, log, enabled = fn() -> bool, phase = fn() -> phase name }
+-- opts: { require, log, enabled = fn() -> bool, hours = fn() -> hour 0-24 with minutes, outdoor,
+--   generations }
 function DayNight.install(o)
   opts = o or {}
   generations = opts.generations or { [3] = true }

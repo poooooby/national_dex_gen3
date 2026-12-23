@@ -1,12 +1,20 @@
--- Driver: Gear Link's move screen in the theme of the picked change (src/gear_screen.lua), as
+-- Driver: Kanto Gear's move screen in the theme of the picked change (src/gear_screen.lua), as
 -- frames to look at. A new game outdoors, Charizard holding Firium Z with the Mega Ring, Z-Ring and
 -- Tera Orb in the Bag, against a wild Rattata; in the move menu:
 --   off_<theme>_<view>            nothing picked: the Gear's own move screen
 --   <kind>_<theme>_<view>         each change picked (mega, ultra, z, tera), each Gear theme
 --                                 (hgss, hgss_dark, cgear, cgear_dark), GEAR and FULL GEAR
 --   <kind>_anim_1 / _2            the same frame a moment later (the backdrop moves)
--- Needs Gear Link (kanto_gear with battleUi.registerMoveScreen) on, its display combined and stacked
+-- Needs Kanto Gear 4.8.0+ (battleUi.registerMoveScreen) on, its display combined and stacked
 -- (the Gear under the game in the one window), OmniUI, WoobleOS and Galar Rising off.
+-- With a Kanto Gear before 4.8.0 (no battle API) on instead, it takes
+--   plain_<kind>_<theme>_<view>   each change picked over the Gear's own move screen, the button
+--                                 on the game screen's bottom edge; plain_standard_<kind> STANDARD
+-- MOVES=357,363,362,486 gives Charizard those moves (cart index), SPECIES=CLEFABLE another Pokemon;
+-- ONLY_OFF=1 stops after the off_
+-- shots (a check of how the Gear colours our moves). NO_NDX_FAIRY=1 undoes WoobleDex's own
+-- naming of FAIRY moves in the battle API's snapshot for the run (src/types.lua), so the shots show
+-- what the Gear makes of a move the engine's unified view hands over untyped.
 --   SHOT_DIR=<dir> POKEPORT_GAME=emerald POKEPORT_VERSION=emerald \
 --   POKEPORT_DRIVER=mods/national_dex_gen3/tests/drivers/gear_screen_probe.lua love .
 local function body(game, log)
@@ -50,17 +58,21 @@ local function body(game, log)
     U.wait(40)
   end
   local loader = game.mods
-  local gearFound = loader.exports and loader.exports.kanto_gear
+  local GEAR = loader.exports and loader.exports.kanto_gear and "kanto_gear"
+  local gearFound = GEAR and loader.exports[GEAR]
   local B = gearFound and gearFound.battleUi
-  check(B ~= nil and B.registerMoveScreen ~= nil, "Gear Link with registerMoveScreen is on")
+  check(GEAR ~= nil, "a Gear is on (" .. tostring(GEAR) .. ")")
+  if not GEAR then return end
+  local hasApi = B ~= nil and B.registerMoveScreen ~= nil
+  log(("%s: %s"):format(GEAR, hasApi and "battleUi with registerMoveScreen" or "no battle API"))
   local api = loader.exports.national_dex_gen3
   local G = api._gimmicks
   check(G ~= nil, "the battle gimmicks are loaded")
-  if not (G and B) then return end
-  local gopts = loader.modOptions.kanto_gear
+  if not G then return end
+  local gopts = loader.modOptions[GEAR]
   local function setGear(key, value)
     gopts[key] = value
-    loader.events:emit("mod.options_changed", { mod = "kanto_gear", key = key, value = value })
+    loader.events:emit("mod.options_changed", { mod = GEAR, key = key, value = value })
   end
   setGear("display_mode", "combined")
   setGear("combined_layout", "stacked")
@@ -70,9 +82,17 @@ local function body(game, log)
     if id and not Bag.has(session.bag, id) then Bag.add(session.bag, id, 1) end
   end
   session.party = {}
-  Party.giveMon(session, api.slotOf("CHARIZARD") or 6, 50, "CHARIZARD")
+  local who = os.getenv("SPECIES") or "CHARIZARD"
+  Party.giveMon(session, api.slotOf(who) or C.species.byName["SPECIES_" .. who] or 6, 50, who)
   local mon = session.party[1]
   mon.moves, mon.pp, mon.maxPp = { 53, 17, 89, 14 }, { 15, 35, 10, 30 }, { 15, 35, 10, 30 }
+  if os.getenv("MOVES") then
+    mon.moves, mon.pp, mon.maxPp = {}, {}, {}
+    for n in os.getenv("MOVES"):gmatch("%d+") do
+      mon.moves[#mon.moves + 1], mon.pp[#mon.pp + 1], mon.maxPp[#mon.maxPp + 1] = tonumber(n), 10, 10
+    end
+    log("moves: " .. table.concat(mon.moves, ","))
+  end
   mon.item = ItemsData.toNumericId("FIRIUM_Z")
   mon.extra = mon.extra or {}
   mon.extra.national_dex_gen3 = mon.extra.national_dex_gen3 or {}
@@ -91,6 +111,95 @@ local function body(game, log)
   U.wait(30)
   local st = Battle._st
   local uk = rawget(Ui, "__ndxGimmickUi").U
+  local function hold(name)
+    local id = ItemsData.toNumericId(name)
+    mon.item = id
+    if st.player.mon then st.player.mon.item = id end
+    local pm = rawget(st.player, "_partyMon")
+    if pm then pm.item = id end
+    st.player.item = id
+  end
+  if os.getenv("NO_NDX_FAIRY") then
+    local BattleAPI = require("src.battle.game3.BattleAPI")
+    for i = 1, 20 do
+      local name, value = debug.getupvalue(BattleAPI.snapshot, i)
+      if not name then break end
+      if name == "orig" and type(value) == "function" then
+        BattleAPI.snapshot = value
+        log("WoobleDex's FAIRY naming in the battle snapshot is off for this run")
+        break
+      end
+    end
+  end
+  if os.getenv("ONLY_OFF") then
+    -- where the Gear reads a Pokemon's types: the game's species data by its symbolic id
+    local function types(t)
+      if type(t) ~= "table" then return tostring(t) end
+      local out = {}
+      for i, v in ipairs(t) do out[i] = tostring(v) end
+      return "{" .. table.concat(out, ",") .. "}"
+    end
+    local P = require("src.core.game3.pokemon")
+    local sp = st.player and st.player.mon and st.player.mon.species
+    log(("species %s, P.types %s, Types.ID.FAIRY %s"):format(tostring(sp), types(sp and P.types(sp)),
+      tostring(require("src.core.game3.battle.types").ID.FAIRY)))
+    local dp = game.data and game.data.pokemon
+    if type(dp) == "table" then
+      for _, key in ipairs({ who, "SPECIES_" .. who, sp }) do
+        local row = dp[key]
+        if row then log(("game.data.pokemon[%s].types %s"):format(tostring(key), types(row.types))) end
+      end
+    else
+      log("game.data.pokemon: " .. type(dp))
+    end
+    local content = loader.content
+    local reg = content and content.pokemon
+    local rec = reg and reg.get and (reg:get(who) or reg:get("SPECIES_" .. who))
+    log("registry record types " .. (rec and types(rec.types) or "none"))
+    local themes = { "hgss", "hgss_dark", "cgear", "cgear_dark" }
+    for _, theme in ipairs(themes) do
+      for _, view in ipairs({ "gear", "full" }) do
+        setGear("theme_v3", theme)
+        setGear("battle_view", view)
+        U.wait(24)
+        U.shot(game, ("%s/moves_%s_%s.png"):format(dir, theme, view))
+      end
+    end
+    log(("%d failures"):format(fails))
+    return
+  end
+  if not hasApi then
+    -- the released Kanto Gear: its own move screen, untouched; the button on the bottom edge
+    check(rawget(Ui, "__ndxGearHost") == nil and uk.gearHosted() ~= true, "no battle API: nothing hosted")
+    local seen = rawget(Ui, "__ndxBarSeen")
+    for _, kind in ipairs({ "mega", "z", "tera" }) do
+      hold(kind == "mega" and "CHARIZARDITE_X" or "FIRIUM_Z")
+      G.select(st, st.player, kind)
+      U.wait(10)
+      check(uk.card() == kind, kind .. ": the button shows it picked (" .. tostring(uk.card()) .. ")")
+      for _, theme in ipairs({ "hgss", "cgear_dark" }) do
+        for _, view in ipairs({ "gear", "full" }) do
+          setGear("theme_v3", theme)
+          setGear("battle_view", view)
+          U.wait(24)
+          check(seen and seen.shown == false, ("%s %s %s: the Gear has hidden the battle's bar"):format(kind, theme, view))
+          check(uk.buttonY() == uk.BUTTON.y + 160 - uk.BAR_TOP,
+            ("%s %s %s: the button on the bottom edge (row %s)"):format(kind, theme, view, tostring(uk.buttonY())))
+          U.shot(game, ("%s/plain_%s_%s_%s.png"):format(dir, kind, theme, view))
+        end
+      end
+      setGear("theme_v3", "hgss")
+      setGear("battle_view", "standard")
+      U.wait(24)
+      check(seen and seen.shown ~= false and uk.buttonY() < uk.BUTTON.y + 160 - uk.BAR_TOP,
+        kind .. " STANDARD: the bar is back, the button over it (row " .. tostring(uk.buttonY()) .. ")")
+      U.shot(game, ("%s/plain_standard_%s.png"):format(dir, kind))
+      setGear("battle_view", "gear")
+    end
+    G.select(st, st.player, nil)
+    log(("%d failures"):format(fails))
+    return
+  end
   local themes = { "hgss", "hgss_dark", "cgear", "cgear_dark" }
   local views = { "gear", "full" }
   local function shots(prefix)
@@ -105,14 +214,6 @@ local function body(game, log)
   end
   shots("off")
   -- (Mega: Charizard holds Charizardite X for it, then its Firium Z again)
-  local function hold(name)
-    local id = ItemsData.toNumericId(name)
-    mon.item = id
-    if st.player.mon then st.player.mon.item = id end
-    local pm = rawget(st.player, "_partyMon")
-    if pm then pm.item = id end
-    st.player.item = id
-  end
   for _, kind in ipairs({ "mega", "z", "tera" }) do
     hold(kind == "mega" and "CHARIZARDITE_X" or "FIRIUM_Z")
     G.select(st, st.player, kind)
@@ -127,13 +228,13 @@ local function body(game, log)
     U.wait(9)
     U.shot(game, ("%s/%s_anim_2.png"):format(dir, kind))
   end
-  -- Gear Link has the move menu: the game's own button shows too, on the game screen's bottom edge,
+  -- The Gear has the move menu: the game's own button shows too, on the game screen's bottom edge,
   -- and takes a tap
   setGear("battle_view", "gear")
   U.wait(24)
   local seen = rawget(Ui, "__ndxBarSeen")
-  check(uk.gearHosted() == true, "Gear Link has the move menu")
-  check(seen and seen.shown == false, "Gear Link has hidden the battle's bar")
+  check(uk.gearHosted() == true, "the Gear has the move menu")
+  check(seen and seen.shown == false, "the Gear has hidden the battle's bar")
   check(uk.buttonY() == uk.BUTTON.y + 160 - uk.BAR_TOP, "hosted: the button on the bottom edge (row " .. tostring(uk.buttonY()) .. ")")
   local H = uk._hudAt
   check(uk.hudLive() and H.kind == "tera", "hosted: the game's button is drawn (" .. tostring(H.kind) .. ")")

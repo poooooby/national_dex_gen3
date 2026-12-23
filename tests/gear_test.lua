@@ -6,7 +6,7 @@
 -- cards while Z-Power is picked (a move with none refused), the type hint from the engine's own
 -- damage sum, a move's class, and the move menu's button (its state and a press, as R); a second
 -- install leaves one of each; while the Gear has the move menu, the game's own button still takes a tap.
--- Gear Link's move screen (src/gear_screen.lua): asked for the picked change, and drawn for every
+-- The Gear's move screen (src/gear_screen.lua): asked for the picked change, and drawn for every
 -- theme in both skins, Light and Dark, GEAR and FULL GEAR (a stand-in skin and graphics), with the
 -- Gear's own strip, cards and button pieces called and nothing left on the graphics stack.
 package.path = "./?.lua;./?/init.lua;" .. package.path
@@ -214,7 +214,7 @@ do
   U._state.barSeen = saved
 end
 
--- ------- Gear Link's move screen: themed while a change is picked
+-- ------- The Gear's move screen: themed while a change is picked
 local screen = screens[ID]
 T.eq(screen.active(ctx), nil, "no move screen while nothing is picked")
 button.press(ctx)

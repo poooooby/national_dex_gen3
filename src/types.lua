@@ -176,6 +176,27 @@ function FairyTypes.install(opts)
     end
   end
 
+  -- mods that read the battle through the engine's battle API (Kanto Gear before 4.8.0): its unified
+  -- view names a move's type from the cart's 18 (0-17), so a FAIRY move reached them with no type
+  -- and was drawn as STATUS; a name is passed through as it is
+  local okB, BattleAPI = pcall(require, "src.battle.game3.BattleAPI")
+  if okB and type(BattleAPI) == "table" and type(BattleAPI.snapshot) == "function"
+      and not BattleAPI.__nationalDexFairy then
+    BattleAPI.__nationalDexFairy = true
+    local orig = BattleAPI.snapshot
+    BattleAPI.snapshot = function(self, ...)
+      local snap, reason = orig(self, ...)
+      local moves = type(snap) == "table" and snap.moves or nil
+      if type(moves) == "table" then
+        for i = 1, #moves do
+          local row = moves[i]
+          if type(row) == "table" and row.type == FAIRY then row.type = "FAIRY" end
+        end
+      end
+      return snap, reason
+    end
+  end
+
   if log then log:info("Fairy type: chart %s", T.name and tostring(T.name(FAIRY)) or "?") end
   return true
 end

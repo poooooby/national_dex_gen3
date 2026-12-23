@@ -531,13 +531,13 @@ return function(mod, loadSibling)
       local okD, errD = pcall(function()
         installed = DayNight.install({ require = require, log = mod.log, generations = { [1] = true },
           enabled = function() return shown("day_night") end, outdoor = outdoor,
-          phase = function() return Clock.phase(nil, "device") end })
+          hours = function() return Clock.exactHours(nil, "device") end })
       end)
       if not okD then mod.log:warn("day & night is off: %s", tostring(errD)) end
     end, -100)
     local function refresh(ev) if installed then pcall(DayNight.refresh, ev) end end
     mod.exports._dayNight = { module = DayNight, outdoor = outdoor, refresh = refresh,
-      phase = function() return Clock.phase(nil, "device") end }
+      hours = function() return Clock.exactHours(nil, "device") end }
     mod.events:on("map.entered", refresh)
     mod.events:on("save.loaded", function() refresh(nil) end)
     mod.events:on("mod.options_changed", function(ev)

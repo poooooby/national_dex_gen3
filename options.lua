@@ -18,7 +18,7 @@ return {
     label = "Day & Night",
     type = "toggle",
     default = true,
-    description = "Tints the outdoors by time of day: morning (4-10), afternoon (the game's own look, 10-17), evening (17-20) and night (20-4). It changes when you enter an area. Follows Clock Source. Indoors, caves, battles and menus are never tinted.",
+    description = "Tints the outdoors by time of day, blending slowly from one look to the next: dawn around 6:00, the game's own look 7:30-15:00, a golden afternoon, sunset at 18:00, a violet twilight and night 19:30-4:30. Follows Clock Source. Indoors, caves, battles and menus are never tinted.",
   },
   {
     key = "unlock_national",

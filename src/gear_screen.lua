@@ -1,4 +1,4 @@
--- Kanto Gear's move screen, themed while a battle gimmick is picked (its Gear Link build's
+-- Kanto Gear's move screen, themed while a battle gimmick is picked (Kanto Gear 4.8.0+'s
 -- battleUi.registerMoveScreen; a Gear without it keeps its own screen). With Mega Evolution, Ultra
 -- Burst, Z-Power or Terastallization picked (or Galar Rising's Dynamax), the Gear's GEAR and FULL
 -- GEAR move screens hand their drawing to this one, which draws the Gear's own pieces (its team strip
@@ -97,7 +97,7 @@ local function parse(key)
   st.ramp = nil
 end
 
--- what the move screen shows now (Gear Link's active(ctx)): the picked change, or nil
+-- what the move screen shows now (the Gear's active(ctx)): the picked change, or nil
 function S.active()
   local U = gimmickUi()
   if not (U and U.card) then return nil end
@@ -455,7 +455,7 @@ end
 
 -- ------------------------------------------------------------------ the screen
 
--- Gear Link's draw(screen): the backdrop, the Gear's strip or status cards, its four cards trimmed,
+-- The Gear's draw(screen): the backdrop, the Gear's strip or status cards, its four cards trimmed,
 -- the lit button. screen = { key, H, full, mon, playerTeam, enemyTeam, cards, actionRect, focus,
 -- drawStatus, drawCard, drawActionButton, stab } (runtime/battle_views.lua's moveScreen).
 function S.draw(screen)

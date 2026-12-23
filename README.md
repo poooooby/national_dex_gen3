@@ -138,7 +138,7 @@ Pokémon changes only once (Ultra Necrozma can still use its Z-Move).
 
 - 📦 **Bigger PC**: 40 boxes
 - 🎒 **Bigger Bag**: 300 kinds of items in the Bag and in the PC
-- 🌅 **Day and night** tint the outdoors by time of day
+- 🌅 **Day and night** tint the outdoors by time of day, blending slowly from dawn to a golden afternoon, sunset, twilight and night
 - 🆙 **Modern Moves**: the original Pokémon learn their moves at today's levels
 - 📋 **Register Owned**: your party and PC count toward the Pokédex
 - 🏆 **34 achievements** with Recomp Achievements, one of them a secret 🤫
@@ -204,7 +204,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 |---|---|---|---|
 | **Clock Source** | In-game / Device | In-game | Games with a clock (Ruby, Sapphire, Emerald, Gold, Silver and Crystal): which clock time-of-day evolutions and night-time forms use, and Day & Night on Ruby to Emerald (FireRed, LeafGreen, Red, Blue and Yellow always use the device) |
 | **National Dex** | On / Off | Off | FireRed to Emerald only: unlocks the National Pokédex from the start (Red to Crystal list every Pokémon already) |
-| **Day & Night** | On / Off | On | Tints the outdoors for morning, evening and night (not in Gold, Silver and Crystal, which have their own) |
+| **Day & Night** | On / Off | On | Tints the outdoors through the day, blending slowly from dawn to a golden afternoon, sunset, a violet twilight and night, on SuperVoxel69's hours (not in Gold, Silver and Crystal, which have their own) |
 | **Modern Moves** | On / Off | On | The original Pokémon learn moves as they do today; nothing they know is lost when off |
 | **Bigger PC** | On / Off | On | 40 PC boxes; turning it off hides the extra boxes without losing them |
 | **Bigger Bag** | On / Off | On | Room for 300 kinds of items; turning it off loses nothing |
@@ -235,10 +235,11 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 - 🌿 [Wilds of Hoenn](https://github.com/poooooby/wilds-of-hoenn): Pokémon roaming the overworld
 - 🔍 [WoobleView](https://github.com/poooooby/gen3-hd-sprites): true-to-size battles, with the Stat Hints and Type Hints placed to match and the power-up marks on the HP boxes drawn sharp
 - 💎 [Facets](https://github.com/ElvieBlooms/facets): type badges and Stat Hints follow its battle boxes
-- 📟 [Gear Link](https://github.com/poooooby/gear-link) (a Kanto Gear build): its GEAR and FULL GEAR battle screens show the Mega / Z-Move / Tera button, the Z-Moves, type badges, Stat Hints and Type Hints, and once you pick a power-up the move screen takes on its look: a rainbow swirl for Mega Evolution, prism light for Ultra Burst, gold for Z-Moves, your Tera Type's crystal facets, red clouds for Max Raids' Dynamax. With any Kanto Gear hiding the game's battle bar, the power-up button stands at the bottom of the game screen
+- 📟 [Kanto Gear](https://github.com/AverageConsumer/kanto-gear) 4.8.0 or newer: its GEAR and FULL GEAR battle screens show the Mega / Z-Move / Tera button, the Z-Moves, type badges, Stat Hints and Type Hints, and once you pick a power-up the move screen takes on its look: a rainbow swirl for Mega Evolution, prism light for Ultra Burst, gold for Z-Moves, your Tera Type's crystal facets, red clouds for Max Raids' Dynamax. With any Kanto Gear hiding the game's battle bar, the power-up button stands at the bottom of the game screen
 - 🖥️ [OmniUI](https://github.com/1Jamie/omni_ui) (0.5.2 or later is best): type badges, Stat Hints and Type Hints sit on its battle cards (all four in doubles), each move card shows what it will do to the foe, and its move labels follow Move Split, on every game; on FireRed to Emerald its Summary also gets a **Dynamax** tab, its PC shows the G-MAX mark, the Mega / Z-Move / Tera button sits over its battle deck, its move cards show the Z-Moves and a Mega Evolved, Primal, Ultra Burst or Terastallized Pokémon's card wears its mark on the corner
 - ⚔️ **Max Raids**: where its Dynamax can be used, its button comes first
 - 🏆 **Recomp Achievements**: shows WoobleDex's achievements
+- 🧱 [Papermon](https://github.com/Nexhas28/papermon) 1.10.7 or newer: its 3D field follows Day & Night, on the same hours and the same clock, with the windows lit at sunset
 - 🎁 [Event Distributions](https://github.com/CapnJames95/gen1recomp-event-distributions): event gifts arrive as usual
 
 ## 📌 Good to Know
