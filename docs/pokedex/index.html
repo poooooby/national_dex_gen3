@@ -199,10 +199,11 @@ main { min-width: 0; }
 .backlist { display: none; }
 
 /* ---------- tabs ---------- */
-.tabs { display: flex; gap: 0; margin: 20px 0 0; border-bottom: 2px solid var(--line2); overflow-x: auto; }
+.tabs { display: flex; gap: 0; margin: 20px 0 0; box-shadow: inset 0 -2px 0 var(--line2); overflow-x: auto; overflow-y: hidden; scrollbar-width: none; }
+.tabs::-webkit-scrollbar { display: none; }
 .tabs button {
   background: none; border: 2px solid transparent; border-bottom: 0; padding: 10px 16px 8px; cursor: pointer; white-space: nowrap;
-  font: 600 14px var(--pixel); letter-spacing: .12em; text-transform: uppercase; color: var(--muted); margin-bottom: -2px;
+  font: 600 14px var(--pixel); letter-spacing: .12em; text-transform: uppercase; color: var(--muted);
 }
 .tabs button:hover { color: var(--ink); }
 .tabs button[aria-selected="true"] { color: var(--ink); background: var(--panel); border-color: var(--line2); border-bottom: 2px solid var(--panel); box-shadow: inset 0 3px 0 var(--pink); }
@@ -377,7 +378,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
   .fhead .pic img { image-rendering: auto; }
   th.hide-s, td.hide-s { display: none; }
   th, td { padding: 6px 5px; }
-  .tabs button { padding: 9px 11px 7px; font-size: 13px; }
+  .tabs button { padding: 9px 6px 7px; font-size: 12px; letter-spacing: .05em; flex: 1 0 auto; }
   .tree ul { margin-left: 12px; padding-left: 12px; }
   .tree .step::before { left: -12px; width: 8px; }
 }
