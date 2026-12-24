@@ -19,6 +19,9 @@ export const VANILLA = { old: true, rock: true }; // the game's own: WoobleSpawn
 export const MOD_URL = "https://github.com/poooooby/g1r_modern_spawns";
 
 export const el = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
+// A name a browser's translation must leave alone (Pokémon, places: the games show them in English).
+export const keep = (e) => { e.setAttribute("translate", "no"); e.classList.add("notranslate"); return e; };
+export const named = (tag, cls, text) => keep(el(tag, cls, text));
 export const title = (s) => String(s).toLowerCase().replace(/(^|[\s\-.(])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
 export const placeName = (s) => title(s).replace(/\bRoute(\d)/g, "Route $1").replace(/\b(b?\d+[fr])\b/gi, (m) => m.toUpperCase());
 export const pct = (c) => c >= 10 ? c.toFixed(0) + "%" : c >= 1 ? c.toFixed(1).replace(/\.0$/, "") + "%" : c.toFixed(2) + "%";
@@ -384,7 +387,7 @@ export function placesView(G, rawPlaces, { onRow } = {}) {
     const how = el("td"); how.appendChild(methodTag(p.method, p.time));
     const chance = chanceCell(p.chance);
     if (p.byTime) chance.appendChild(el("div", "by-time", p.byTime));
-    tr.append(pin, el("td", null, placeName(p.name)), how, chance, el("td", "num", levels(p.minLevel, p.maxLevel)));
+    tr.append(pin, named("td", null, placeName(p.name)), how, chance, el("td", "num", levels(p.minLevel, p.maxLevel)));
     if (onRow) tr.addEventListener("click", () => onRow(p));
     if (n) {
       tr.addEventListener("mouseenter", () => highlight(tr.closest(".ws"), n, true));

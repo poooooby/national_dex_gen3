@@ -68,8 +68,8 @@ export function mapTab(mon) {
       const base = W.speciesFor(G, null, mon.dex, false);
       if (base) {
         lead = mon.wild
-          ? "Wild " + W.monName(G, base) + " can be this one: it turns up wherever " + W.monName(G, base) + " does."
-          : "This form isn't found in the wild: catch " + W.monName(G, base) + " and see FORMS for how it changes.";
+          ? ["Wild ", W.named("span", null, W.monName(G, base)), " can be this one: it turns up wherever ", W.named("span", null, W.monName(G, base)), " does."]
+          : ["This form isn't found in the wild: catch ", W.named("span", null, W.monName(G, base)), " and see FORMS for how it changes."];
         id = base;
       }
     }
@@ -80,11 +80,12 @@ export function mapTab(mon) {
     const places = where[id] || [];
     const head = el("div", "ws-head"); const h = el("div");
     const n = new Set(places.map((p) => p.map)).size;
-    h.append(el("h3", null, W.monName(G, id) + " in " + gameName),
+    const h3 = el("h3"); h3.append(W.named("span", null, W.monName(G, id)), " in " + gameName);
+    h.append(h3,
              el("div", "sub", (n ? n + (n === 1 ? " place" : " places") : "Not in the wild with these settings") + when +
                               " · seed " + s.seed));
     head.appendChild(h); out.appendChild(head);
-    if (lead) out.appendChild(el("div", "evolve", lead));
+    if (lead) { const box = el("div", "evolve"); box.append(...lead); out.appendChild(box); }
     if (places.length) {
       out.appendChild(W.placesView(G, places, { onRow: (p) => { location.href = finderLink({ area: p.map }); } }));
     } else {
@@ -100,7 +101,8 @@ export function mapTab(mon) {
   function explainMissing(G, where, id) {
     const gen = W.generationOfDex(G.info.dex[id]);
     const gens = W.generationsOf(s);
-    const say = (text) => out.appendChild(el("div", "evolve", text));
+    // (parts: text, or a name kept from translation)
+    const say = (...parts) => { const box = el("div", "evolve"); box.append(...parts); out.appendChild(box); };
     if (G.info.special[id]) {
       say("Legendary and mythical Pokémon and the Ultra Beasts never fill a wild slot. With LEGENDARIES on, each one can turn up very rarely in its home areas once you've entered the Hall of Fame.");
       return;
@@ -109,7 +111,7 @@ export function mapTab(mon) {
     if (gen && gen <= 9 && !gens.includes(gen)) { say("Gen " + gen + " is left out by your GENERATIONS option (" + W.genLabel(s) + ")."); return; }
     const up = W.wildAncestor(G, where, id);
     if (up) {
-      say("Catch " + W.monName(G, up.id) + " and evolve it. " + W.monName(G, up.id) + "'s places:");
+      say("Catch ", W.named("span", null, W.monName(G, up.id)), " and evolve it. ", W.named("span", null, W.monName(G, up.id)), "'s places:");
       out.appendChild(W.placesView(G, up.places, { onRow: (p) => { location.href = finderLink({ area: p.map }); } }));
       return;
     }

@@ -391,7 +391,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     <a class="brand" href="./" aria-label="WoobleDex Pokédex home">
       <span class="lens" aria-hidden="true"></span>
       <span class="leds" aria-hidden="true"><i></i><i></i><i></i></span>
-      <h1>WOOBLEDEX<small>NATIONAL POKÉDEX · #1–1034</small></h1>
+      <h1><span translate="no">WOOBLEDEX</span><small>NATIONAL POKÉDEX · #1–1034</small></h1>
     </a>
     <div class="search">
       <svg viewBox="0 0 16 16" aria-hidden="true" shape-rendering="crispEdges"><path fill="#94a0cf" d="M5 1h5v1h2v2h1v5h-1v2h-2v1H5v-1H3V9H2V4h1V2h2zm0 2v1H4v5h1v1h5V9h1V4h-1V3zM12 11h1v1h1v1h1v2h-2v-1h-1v-1h-1z"/></svg>
@@ -424,7 +424,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
 </div>
 
 <footer>
-  <p><strong>WoobleDex</strong> adds every Pokémon from #387 to #1025, the Generation X starters and their forms to FireRed, LeafGreen, Ruby, Sapphire and Emerald, and #152 to #1034 to Red to Crystal, in gen1recomp. The moves shown are those of FireRed to Emerald; Red to Crystal use the same modern level-up lists, but their TMs, tutors and the original Pokémon's own moves are those games' own.</p>
+  <p><strong translate="no">WoobleDex</strong> adds every Pokémon from #387 to #1025, the Generation X starters and their forms to FireRed, LeafGreen, Ruby, Sapphire and Emerald, and #152 to #1034 to Red to Crystal, in gen1recomp. The moves shown are those of FireRed to Emerald; Red to Crystal use the same modern level-up lists, but their TMs, tutors and the original Pokémon's own moves are those games' own.</p>
   <p><strong>Night</strong> is 8 pm to 4 am and <strong>dusk</strong> 7 to 8 pm. FireRed, LeafGreen, Red, Blue and Yellow read your device's clock; Ruby, Sapphire and Emerald their own (or the device's, with the Clock Source option); Gold, Silver and Crystal their own clock for night. A held item a level-up asks for is kept on FireRed to Emerald and used up on Red to Crystal.</p>
   <p><a href="https://github.com/poooooby/g1r_modern_spawns">WoobleSpawns</a> puts every Pokémon in the wild on every game, and on FireRed to Emerald their wild forms too (regional forms and looks such as Flabébé's colours). Each Pokémon's MAP tab and the <a href="../spawns/">spawn finder</a> show where, for your save's seed. Pictures in the game come from a sprite mod such as WoobleSpritePack.</p>
   <p>Pictures on this page: <a href="https://github.com/PokeAPI/sprites">PokeAPI/sprites</a>. Fonts: <a href="https://fonts.google.com/specimen/Pixelify+Sans">Pixelify Sans</a> and <a href="https://fonts.google.com/specimen/Inter">Inter</a> (SIL Open Font License). Pokémon and its names are trademarks of Nintendo, Creatures and Game Freak; WoobleDex is a fan project.</p>
@@ -467,9 +467,12 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     if (text != null) e.textContent = text;
     return e;
   }
+  // a name a browser's translation must leave alone (Pokémon, moves, abilities, items, types: the
+  // games WoobleDex runs on show them in English)
+  function keep(e) { e.setAttribute("translate", "no"); e.classList.add("notranslate"); return e; }
   // a Pokémon's name, its ♀ / ♂ drawn as a text symbol (an iPhone would draw a clipped emoji)
   function nameEl(tag, cls, name) {
-    var e = el(tag, cls);
+    var e = keep(el(tag, cls));
     String(name).split(/([♀♂])/).forEach(function (part) {
       if (part === "♀" || part === "♂") e.appendChild(el("span", "sx " + (part === "♀" ? "f" : "m"), part + "\uFE0E"));
       else if (part) e.appendChild(document.createTextNode(part));
@@ -541,7 +544,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     box.appendChild(img);
     return box;
   }
-  function typeChip(t) { var s = el("span", "type", t); s.style.background = TYPE_COLORS[t] || "#777"; return s; }
+  function typeChip(t) { var s = keep(el("span", "type", t)); s.style.background = TYPE_COLORS[t] || "#777"; return s; }
   function kindLabel(m) {
     if (!m.f) return null;
     if (m.fm && m.fm.r) return (REGION_ADJ[m.fm.r] || m.fm.r) + " form";
@@ -593,7 +596,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
 
   // ---- the list (built once; a search or filter only hides rows)
   var filter = "all", typeFilter = "", rowOf = {}, shown = [], current = null, queryWords = [];
-  TYPES.forEach(function (t) { var o = el("option", null, t.toUpperCase()); o.value = t; typef.appendChild(o); });
+  TYPES.forEach(function (t) { var o = keep(el("option", null, t.toUpperCase())); o.value = t; typef.appendChild(o); });
   (function buildRows() {
     var frag = document.createDocumentFragment();
     mons.forEach(function (m) {
@@ -680,7 +683,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     items.forEach(function (x) {
       var li = el("li");
       if (typeof x === "string") li.textContent = x;
-      else { li.appendChild(document.createTextNode(x.text)); if (x.src) { li.appendChild(document.createTextNode(" ")); li.appendChild(el("span", "src", x.src)); } }
+      else { if (x.pre) add(li, x.pre, nameEl("span", null, x.name)); li.appendChild(document.createTextNode(x.text)); if (x.src) { li.appendChild(document.createTextNode(" ")); li.appendChild(el("span", "src", x.src)); } }
       ul.appendChild(li);
     });
     return ul;
@@ -689,7 +692,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
   function waysTo(m) {
     var out = [];
     if (m.fm) (m.fm.h || []).forEach(function (h) { out.push(h); });
-    (graph(game).inn[m.e] || []).forEach(function (st) { out.push({ text: "Evolve " + byE(st.from).n + ": " + st.text.charAt(0).toLowerCase() + st.text.slice(1), src: "(" + GAMES[game] + ")" }); });
+    (graph(game).inn[m.e] || []).forEach(function (st) { out.push({ pre: "Evolve ", name: byE(st.from).n, text: ": " + st.text.charAt(0).toLowerCase() + st.text.slice(1), src: "(" + GAMES[game] + ")" }); });
     if (m.fm && m.fm.w) out.push("Caught in the wild on FireRed to Emerald, with WoobleSpawns");
     if (!m.f) {
       var bw = F.bases[m.k];
@@ -713,7 +716,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     var body = el("div");
     body.style.minWidth = "0";
     var top = el("div", "top");
-    top.appendChild(el("b", null, it.n));
+    top.appendChild(keep(el("b", null, it.n)));
     if (it.p) top.appendChild(el("span", "price", price(it.p)));
     body.appendChild(top);
     if (it.u) body.appendChild(el("div", "use", it.u));
@@ -737,7 +740,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     img.alt = ""; img.loading = "lazy"; img.src = SPR + "items/" + slug + ".png";
     img.onerror = function () { img.remove(); c.style.paddingLeft = "8px"; };
     c.appendChild(img);
-    c.appendChild(document.createTextNode(it ? it.n : slug));
+    c.appendChild(keep(el("span", null, it ? it.n : slug)));
     return c;
   }
   function card(title, note) {
@@ -785,8 +788,8 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     if (from.length || into.length) {
       var ce = card("Evolution", "in " + GAMES[game]);
       var ul = el("ul", "how");
-      from.forEach(function (s) { ul.appendChild(el("li", null, "From " + byE(s.from).n + ": " + s.text)); });
-      into.forEach(function (s) { ul.appendChild(el("li", null, "Into " + byE(s.to).n + ": " + s.text)); });
+      from.forEach(function (s) { ul.appendChild(add(el("li"), "From ", nameEl("span", null, byE(s.from).n), ": " + s.text)); });
+      into.forEach(function (s) { ul.appendChild(add(el("li"), "Into ", nameEl("span", null, byE(s.to).n), ": " + s.text)); });
       ce.appendChild(ul);
       frag.appendChild(ce);
     }
@@ -844,7 +847,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     pick.addEventListener("change", function () { setGame(pick.value); });
     c.firstChild.appendChild(pick);
     var f = family(m), texts = [];
-    if (f.members.length === 1) c.appendChild(el("p", "empty", m.n + " doesn't evolve, and nothing evolves into it, in " + GAMES[game] + "."));
+    if (f.members.length === 1) c.appendChild(add(el("p", "empty"), nameEl("span", null, m.n), " doesn't evolve, and nothing evolves into it, in " + GAMES[game] + "."));
     else f.roots.forEach(function (r) { var t = tree(r, m); texts = texts.concat(t.texts); c.appendChild(t.el); });
     frag.appendChild(c);
     var its = itemsOfFamily(texts);
@@ -906,7 +909,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
       fc.appendChild(head);
       var body = el("div", "fbody");
       var ways = waysTo(x);
-      if (!x.f && !ways.length) ways = ["Its usual form: caught, hatched or evolved as " + x.n];
+      if (!x.f && !ways.length) ways = [{ pre: "Its usual form: caught, hatched or evolved as ", name: x.n, text: "" }];
       var l1 = el("div"); l1.appendChild(el("div", "lbl", "How to get")); l1.appendChild(howList(ways)); body.appendChild(l1);
       if (x.fm && x.fm.b && x.fm.b.length) { var l2 = el("div"); l2.appendChild(el("div", "lbl", "Changes back")); l2.appendChild(howList(x.fm.b, true)); body.appendChild(l2); }
       var its = (x.fm && x.fm.i) || (!x.f && bw && bw.items) || [];
@@ -941,7 +944,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
       if (!mv) return;
       var tr = el("tr", "mv"); tr.tabIndex = 0;
       if (leadLabel) tr.appendChild(el("td", "lead", r.lead));
-      var nc = el("td", null, mv[0]);
+      var nc = el("td"); nc.appendChild(keep(el("span", null, mv[0])));
       if (r.where) { nc.appendChild(el("br")); nc.appendChild(el("span", "where", r.where)); }
       tr.appendChild(nc);
       var tt = el("td"); tt.appendChild(typeChip(mv[1])); tr.appendChild(tt);
@@ -1060,10 +1063,10 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     var ty = el("div", "types"); m.t.forEach(function (t) { ty.appendChild(typeChip(t)); }); info.appendChild(ty);
     var dl = el("dl", "facts");
     dl.appendChild(el("dt", null, "Ability"));
-    dl.appendChild(el("dd", null, m.a || "—"));
+    dl.appendChild(keep(el("dd", null, m.a || "—")));
     if (m.h) {
       dl.appendChild(el("dt", null, "Hidden"));
-      var hd = el("dd", null, m.h + " ");
+      var hd = el("dd"); hd.appendChild(keep(el("span", null, m.h))); hd.appendChild(document.createTextNode(" "));
       hd.appendChild(el("span", "hint", "with an Ability Patch"));
       dl.appendChild(hd);
     }

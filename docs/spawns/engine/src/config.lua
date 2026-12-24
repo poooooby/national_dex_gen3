@@ -199,6 +199,11 @@ Config.TrainerConfig = {
   -- Courtney, Matt, Shelly, Rocket Admins and Executives): admin_chance, and only a Mega
   -- Evolution or Terastallization.
   power = { boss_chance = 0.75, admin_chance = 0.5 },
+  -- TRAINER LEVELS (src/trainer_runtime.lua levelsFor): a story trainer's team is raised (never
+  -- lowered) so its average level meets the player's party average, plus, under TOUGH, `boss`
+  -- for a Gym Leader, the rival, a villain leader or another story boss and `elite` for the
+  -- Elite Four, the Champion and the rival's last battle. No level goes past `max_level`.
+  levels = { tough = { boss = 2, elite = 4 }, max_level = 100 },
 }
 
 -- TRAINER TEAMS (default OFF): trainers, gym leaders, the Elite Four, the
@@ -208,6 +213,13 @@ Config.TrainerConfig = {
 --   "items"  the same, plus fitting held items (Gen 2 and 3)
 Config.TRAINER_TEAM_MODES = { off = true, on = true, items = true }
 Config.DEFAULT_TRAINER_TEAMS = "off"
+
+-- TRAINER LEVELS (default OFF), independent of MODERN TRAINERS:
+--   "off"    the game's own levels
+--   "match"  each story trainer's team averages the player's party (raised only)
+--   "tough"  the same, bosses a little above (TrainerConfig.levels.tough)
+Config.TRAINER_LEVEL_MODES = { off = true, match = true, tough = true }
+Config.DEFAULT_TRAINER_LEVELS = "off"
 
 -- ------------------------------------------------------------- option reads
 
@@ -304,10 +316,38 @@ function Config.trainerTeams(mod)
   return Config.DEFAULT_TRAINER_TEAMS
 end
 
+-- TRAINER LEVELS: "off" | "match" | "tough" (Config.TRAINER_LEVEL_MODES above).
+function Config.trainerLevels(mod)
+  local value = get(mod, "trainer_levels", Config.DEFAULT_TRAINER_LEVELS)
+  if Config.TRAINER_LEVEL_MODES[value] then return value end
+  return Config.DEFAULT_TRAINER_LEVELS
+end
+
 -- BOSS POWER-UPS: on by default (needs TRAINER TEAMS and WoobleDex).
 function Config.bossPowerUps(mod)
   local value = get(mod, "boss_power", "on")
   return value == "on" or value == true
+end
+
+-- STARTER CHOICE (src/starter_choice/): on by default. Each starter ball cycles its type's
+-- starter from every region GENERATIONS (and GENERATION X) allows.
+function Config.starterChoice(mod)
+  local value = get(mod, "starter_choice", "on")
+  return value == "on" or value == true
+end
+
+-- RIVAL STARTER: where the rival's starter line comes from.
+--   "same"      the region of the player's STARTER CHOICE pick (none: the game's own)
+--   "original"  the game's own region, whatever the player picked
+--   "random"    one region per save, drawn from its seed among the generations allowed
+--   "1".."10"   that region (Kanto .. Paldea, Generation X), where its starters exist
+Config.RIVAL_STARTER_MODES = { same = true, original = true, random = true }
+for g = 1, 10 do Config.RIVAL_STARTER_MODES[tostring(g)] = true end
+Config.DEFAULT_RIVAL_STARTER = "same"
+function Config.rivalStarter(mod)
+  local value = tostring(get(mod, "starter_rival", Config.DEFAULT_RIVAL_STARTER))
+  if Config.RIVAL_STARTER_MODES[value] then return value end
+  return Config.DEFAULT_RIVAL_STARTER
 end
 
 -- SHINY CHAINS (src/chain.lua): on by default.
