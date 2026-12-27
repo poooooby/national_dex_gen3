@@ -135,7 +135,7 @@ footer a { color: var(--teal); }
 
 <script type="module">
 import * as W from "./spawns.js";
-const { el, named, title, placeName, monName, PATHS, GAME_NAME } = W;
+const { el, named, title, placeName, monName, PATHS, GAME_NAME, query, matches } = W;
 
 const $ = (id) => document.getElementById(id);
 const s = W.loadSettings();
@@ -239,7 +239,8 @@ function renderList() {
   if (!where) return;
   const f = view.filter;
   if (view.tab === "mon") {
-    const rows = speciesRows().filter((r) => !f || r.name.toLowerCase().includes(f) || String(r.dex) === f);
+    const words = query(f);
+    const rows = speciesRows().filter((r) => matches(words, r.name, r.dex));
     // found ones first, then the rest (greyed: not in the wild with these settings)
     rows.sort((a, b) => (b.places.length > 0) - (a.places.length > 0) || a.dex - b.dex);
     for (const r of rows.slice(0, 400)) {
@@ -255,7 +256,7 @@ function renderList() {
   } else {
     for (const id of G.info.maps) {
       const name = placeName(G.info.mapNames[id] || id);
-      if (f && !name.toLowerCase().includes(f)) continue;
+      if (!matches(query(f), name)) continue;
       const b = el("button"); b.type = "button";
       if (view.sel === id) b.setAttribute("aria-current", "true");
       b.append(named("span", null, name));

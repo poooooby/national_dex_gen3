@@ -22,6 +22,17 @@ export const el = (tag, cls, text) => { const e = document.createElement(tag); i
 // A name a browser's translation must leave alone (Pokémon, places: the games show them in English).
 export const keep = (e) => { e.setAttribute("translate", "no"); e.classList.add("notranslate"); return e; };
 export const named = (tag, cls, text) => keep(el(tag, cls, text));
+// Search: every word typed must start a word of the name, in any order, accents and case
+// ignored ("alola vulpix", "vulpix alolan", "flabebe", "mr mime"); a number matches the Pokédex
+// number. `query` turns the typed text into words once, `matches` checks one name.
+const fold = (s) => String(s).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
+  .replace(/♀/g, " f").replace(/♂/g, " m");
+export const query = (text) => fold(text).split(/[^a-z0-9]+/).filter(Boolean);
+export const matches = (words, name, dex) => {
+  if (!words.length) return true;
+  const have = fold(name).split(/[^a-z0-9]+/).filter(Boolean);
+  return words.every((w) => (dex != null && /^\d+$/.test(w) && Number(w) === dex) || have.some((h) => h.startsWith(w)));
+};
 export const title = (s) => String(s).toLowerCase().replace(/(^|[\s\-.(])([a-zà-ÿ])/g, (m, a, b) => a + b.toUpperCase());
 export const placeName = (s) => title(s).replace(/\bRoute(\d)/g, "Route $1").replace(/\b(b?\d+[fr])\b/gi, (m) => m.toUpperCase());
 export const pct = (c) => c >= 10 ? c.toFixed(0) + "%" : c >= 1 ? c.toFixed(1).replace(/\.0$/, "") + "%" : c.toFixed(2) + "%";
