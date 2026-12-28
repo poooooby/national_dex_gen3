@@ -1522,12 +1522,46 @@ function G.install(opts)
   end
   state.ctx = { option = opts.option, hasKey = hasKey }
   state.byId, state.byIndex, state.band, state.keys = {}, nil, nil, {}
+  state.stableIds = nil
   state.teraTypes = {}
   for _, t in ipairs(tera.types or {}) do state.teraTypes[t] = true end
   for _, it in ipairs((opts.data or {}).items or {}) do state.byId[it.id] = it end
   local Pokemon = E.Pokemon
   local formIds, formBase = opts.formIds or {}, opts.formBase or {}
   local keyNames = {}
+  -- The species ids the rules name (CHARIZARD, KYOGRE, PIKACHU...) by slot, looked up by id. Never
+  -- from the shown name alone: a translation mod renames CHARIZARD to DRACAUFEU, and
+  -- Pokemon.keyName follows the shown name, so no Mega Stone matched (a player's report).
+  local function stableIds()
+    local data, ids = opts.data or {}, {}
+    local function add(id)
+      if type(id) ~= "string" then return end
+      local ok, s = pcall(Pokemon.speciesFromName, id)
+      s = ok and tonumber(s) or nil
+      if s and not formIds[s] and ids[s] == nil then ids[s] = id end
+    end
+    for _, m in ipairs(data.megas or {}) do add(m.base) end
+    for _, p in ipairs(data.primals or {}) do add(p.base) end
+    for _, it in ipairs(data.items or {}) do
+      for _, u in ipairs(it.users or {}) do add(u) end
+    end
+    local tera = data.tera or {}
+    for id in pairs(tera.forced or {}) do add(id) end
+    for id in pairs(tera.forms or {}) do add(id) end
+    return ids
+  end
+  state.speciesId = function(s)
+    s = tonumber(s)
+    if not s then return nil end
+    local id = formIds[s] or keyNames[s]
+    if id == nil then
+      -- (made once each: the move menu asks every frame)
+      if not state.stableIds then state.stableIds = stableIds() end
+      id = state.stableIds[s] or Pokemon.keyName(s) or false
+      keyNames[s] = id
+    end
+    return id or nil
+  end
   local function heldId(b)
     local item = tonumber(b.mon and (b.mon.item or b.mon.heldItem)) or 0
     if item <= 0 then return nil end
@@ -1541,16 +1575,7 @@ function G.install(opts)
     return state.byIndex[item]
   end
   state.core = opts.Core.new(opts.data, {
-    formId = function(b)
-      local s = b.species
-      local id = formIds[s] or keyNames[s]
-      if id == nil then
-        -- (the game's own species' name, made once each: the move menu asks every frame)
-        id = Pokemon.keyName(s) or false
-        if s then keyNames[s] = id end
-      end
-      return id or nil
-    end,
+    formId = function(b) return state.speciesId(b.species) end,
     baseId = function(id) return formBase[id] or id end,
     heldId = heldId,
     knows = function(b, n)
@@ -1825,7 +1850,7 @@ function G.reminderMoves(mon, moves)
   local Pokemon, keyName = E.Pokemon, nil
   for _, m in ipairs((state.data or {}).megas or {}) do
     if m.move then
-      keyName = keyName or (Pokemon and Pokemon.keyName(mon.species)) or false
+      keyName = keyName or (state.speciesId and state.speciesId(mon.species)) or false
       local id = keyName == m.base and state.moveIndex and state.moveIndex(m.move)
       if id and not Pokemon.knowsMove(mon, id) then
         local have = false

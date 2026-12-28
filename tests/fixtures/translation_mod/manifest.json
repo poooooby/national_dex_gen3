@@ -1,0 +1,11 @@
+{
+  "id": "translation_mod",
+  "name": "Translation Mod (test stub)",
+  "version": "1.0.0",
+  "api": 2,
+  "entry": "main.lua",
+  "profile": "content",
+  "games": ["gen3"],
+  "priority": 100,
+  "description": "Test stub: renames species, moves and items the way thibautbus' gen1recomp translation mods do (registry patches of `name`), after national_dex_gen3 (priority 100, as theirs)."
+}

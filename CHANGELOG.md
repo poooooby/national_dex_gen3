@@ -3,6 +3,15 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [1.27.3] - 2026-12-27
+
+### Fixed
+
+- Mega Evolution, Primal Reversion and the Pokémon-only Z-Crystals (Pikanium Z and the like) work
+  with a translation mod that renames the Pokémon, such as the French, German, Spanish or Japanese
+  ones: a translated Charizard holding Charizardite X is offered its Mega again. Only the original
+  386 Pokémon were affected, and only on FireRed to Emerald.
+
 ## [1.27.2] - 2026-12-22
 
 ### Changed

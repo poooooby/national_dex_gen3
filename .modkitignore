@@ -236,6 +236,9 @@ tools/build_gimmick_fx.py
 tests/gimmicks_data_test.lua
 tests/gimmicks_core_test.lua
 tests/gimmicks_test.lua
+tests/gimmicks_translation_test.lua
+tests/fixtures/translation_mod/main.lua
+tests/fixtures/translation_mod/manifest.json
 tests/drivers/gimmicks_probe.lua
 tests/gear_test.lua
 tests/drivers/gear_screen_probe.lua
