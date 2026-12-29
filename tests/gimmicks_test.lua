@@ -1193,4 +1193,81 @@ do
   end
 end
 
+-- ------------------------------------------------------------------ the player's, in a double battle
+-- (a player's report: nothing changed in doubles) the pick goes through the doubles menu's own call,
+-- the turn is planned for four, and each row runs as the doubles stepper runs it
+do
+  local function doubleTurn(party, kinds)
+    Battle._st = nil
+    local ds = State.new({ wild = false, double = true, playerParty = party,
+      foeParty = { mon("CHANSEY", { level = 100 }), mon("CHANSEY", { level = 100 }) } })
+    ds.turn, ds.playerName = 1, "RED"
+    local dad = Adapter.new(ds, function() end)
+    Battle._adapter, Battle._st = dad, ds
+    if hub.reset then hub.reset() end
+    local chosen = {}
+    for _, id in ipairs({ 0, 2 }) do
+      if kinds[id] then G.select(ds, ds.battlers[id], kinds[id]) end
+      chosen[id] = Commands.playerAction(ds, 1, 1, id, 1)
+    end
+    chosen[1] = { kind = "move", move = 33, slot = 1, target = 0, battler = 1 }
+    chosen[3] = { kind = "move", move = 33, slot = 1, target = 2, battler = 3 }
+    local acts = Engine.planTurnActions(ds, dad, chosen)
+    Battle._actions, Battle._actionI = acts, 1
+    local rows = {}
+    while true do
+      local act = acts[Battle._actionI]
+      if not act then break end
+      Battle._actionI = Battle._actionI + 1
+      if act.kind == "move" and Engine.actionRunnable(ds, act) then
+        rows[#rows + 1] = act
+        Engine.resolveMove(act.battler, act.target, act.move, act.slot, dad, ds, {})
+      end
+      if ds.over then break end
+    end
+    return ds, rows
+  end
+  local function changes(rows, kind)
+    local n = 0
+    for _, r in ipairs(rows) do if r.ndxGimmick == kind and r.move ~= 33 and r.move ~= 52 then n = n + 1 end end
+    return n
+  end
+  G.testKeys({ MEGA_RING = true, TERA_ORB = true })
+  local ds, rows = doubleTurn({ mon("VENUSAUR", { item = itemOf.VENUSAURITE }), mon("PIDGEY") }, { [0] = "mega" })
+  T.eq(ds.battlers[0].species, MEGA_VENUSAUR, "doubles: the left Pokemon Mega Evolves")
+  T.eq(changes(rows, "mega"), 1, "(one change row, before the moves)")
+  local at, own = nil, nil
+  for i, r in ipairs(rows) do
+    if r.ndxChange and r.battler == 0 then at = at or i end
+    if not r.ndxChange and r.battler == 0 then own = own or i end
+  end
+  T.check(at and own and at < own, ("(it changes before its own move: rows %s, %s)"):format(tostring(at), tostring(own)))
+  -- the move menu's button, for the Pokemon choosing (the right one here)
+  do
+    local BUi = require("src.core.game3.battle.ui")
+    local U = rawget(BUi, "__ndxGimmickUi") and rawget(BUi, "__ndxGimmickUi").U
+    Battle._st = nil
+    local ds2 = State.new({ wild = false, double = true, playerParty = { mon("PIDGEY"), mon("VENUSAUR", { item = itemOf.VENUSAURITE }) },
+      foeParty = { mon("PIDGEY"), mon("PIDGEY") } })
+    Battle._adapter, Battle._st = Adapter.new(ds2, function() end), ds2
+    if hub.reset then hub.reset() end
+    local oldSt, oldMode, oldActive = BUi._st, BUi._mode, BUi._active
+    BUi._st, BUi._mode = ds2, "moves"
+    BUi._active = 0
+    T.eq(U and U.shown(), "tera", "doubles: the Pidgey's button is Tera, not Mega")
+    BUi._active = 2
+    T.eq(U and U.shown(), "mega", "doubles: the button for the Venusaur")
+    BUi._st, BUi._mode, BUi._active = oldSt, oldMode, oldActive
+  end
+  ds, rows = doubleTurn({ mon("PIDGEY"), mon("VENUSAUR", { item = itemOf.VENUSAURITE }) }, { [2] = "mega" })
+  T.eq(ds.battlers[2].species, MEGA_VENUSAUR, "doubles: the right Pokemon Mega Evolves")
+  ds = doubleTurn({ mon("VENUSAUR", { item = itemOf.VENUSAURITE }), mon("CHARIZARD", { item = itemOf.CHARIZARDITE_X }) },
+    { [0] = "mega", [2] = "mega" })
+  T.eq(ds.battlers[0].species, MEGA_VENUSAUR, "doubles: both picked, the first Mega Evolves")
+  T.eq(ds.battlers[2].species, Pokemon.speciesFromName("CHARIZARD"), "(the second doesn't: one a side)")
+  ds = doubleTurn({ mon("PIDGEY"), mon("CHARMANDER", { moves = { 52 }, pp = { 25 }, maxPp = { 25 } }) }, { [2] = "tera" })
+  T.check(ds.battlers[2].__ndxTera ~= nil, "doubles: the right Pokemon Terastallizes (" .. tostring(ds.battlers[2].__ndxTera) .. ")")
+  G.testKeys({ MEGA_RING = true })
+end
+
 T.finish("national_dex_gen3 battle gimmicks (" .. GAME .. ")")

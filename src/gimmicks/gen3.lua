@@ -1083,9 +1083,11 @@ end
 
 local function insertAction(actions, b, id, kind)
   if type(actions) ~= "table" then return end
-  local row = { kind = "move", user = b, target = b, battler = id, move = MARK, slot = nil, ndxGimmick = kind }
+  local row = { kind = "move", user = b, target = b, battler = id, move = MARK, slot = nil, ndxGimmick = kind,
+    ndxChange = true }
   for i, a in ipairs(actions) do
-    if a.kind == "move" and not a.ndxGimmick and not a.mrDynamax then table.insert(actions, i, row) return end
+    -- (before the first move: a picked Pokemon's own move row carries its pick, and still counts)
+    if a.kind == "move" and not a.ndxChange and not a.mrDynamax then table.insert(actions, i, row) return end
   end
   actions[#actions + 1] = row
 end
@@ -1632,7 +1634,7 @@ function G.install(opts)
       if moveId == MARK and hub.action and not opts2 then
         -- (the row running now: both the single and the double battle's step count past it first)
         local row = Battle._actions and Battle._actions[(tonumber(Battle._actionI) or 1) - 1]
-        if type(row) == "table" and row.move == MARK and row.ndxGimmick then
+        if type(row) == "table" and row.move == MARK and row.ndxChange and row.ndxGimmick then
           return hub.action(user, ad, st, out, row.ndxGimmick)
         end
       end
@@ -1780,10 +1782,11 @@ function G.install(opts)
           end
         end
       elseif b and G.can(st, b, kind) then
-        -- (one a side a battle: the first picked)
+        -- (one a side a battle: the first picked. Only the change rows count: each picked Pokemon's
+        -- own move row carries its pick too, which counted as taken, and nothing changed in doubles)
         local taken = false
         for _, a in ipairs(actions) do
-          if a.ndxGimmick == kind and a.user and a.user.side == b.side then taken = true end
+          if a.ndxChange and a.ndxGimmick == kind and a.user and a.user.side == b.side then taken = true end
         end
         if not taken then insertAction(actions, b, id, kind) end
       end

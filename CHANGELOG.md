@@ -3,6 +3,14 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [1.27.4] - 2026-12-28
+
+### Fixed
+
+- Mega Evolution, Ultra Burst and Terastallization work in double battles: picking one for either of
+  your Pokémon did nothing. The change also comes before that Pokémon's own move when it is the
+  fastest. Z-Moves and the foe's power-ups were not affected.
+
 ## [1.27.3] - 2026-12-27
 
 ### Fixed
