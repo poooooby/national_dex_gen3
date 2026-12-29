@@ -3,6 +3,13 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [1.27.6] - 2026-12-29
+
+### Fixed
+
+- FireRed and LeafGreen: the vending machines show in Papermon's 3D world. They were there and
+  could be used, but not seen.
+
 ## [1.27.5] - 2026-12-29
 
 ### Fixed

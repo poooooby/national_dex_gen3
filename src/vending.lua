@@ -342,6 +342,45 @@ return function(mod, deps)
     return false
   end
 
+  local function spriteDef(m)
+    return { image = mod.path .. "/" .. m.sprite, frames = 1, frameWidth = 16, frameHeight = 32,
+      anchorX = V.ANCHOR.x, anchorY = V.ANCHOR.y }
+  end
+
+  -- A machine draws itself: a 3D world (Papermon) draws a person by the cart's own graphics, or a
+  -- mod's actor by its `foreign` + `draw`, and never by a registered sprite's name alone. The
+  -- engine's own field takes the same `draw`. One draw per machine, made once.
+  local draws = {}
+  V.FOREIGN = {}   -- (a table, not true: the link name tags look inside it)
+  local function drawOf(m)
+    local draw = draws[m.id]
+    if draw ~= nil then return draw end
+    draws[m.id] = false
+    local SR = engine("src.render.SpriteRenderer")
+    if not (SR and SR.new) then return false end
+    local def = spriteDef(m)
+    def.gbaArt = true   -- (its own colours, as the field asks for a Gen 3 sprite)
+    local ok, sr = pcall(SR.new, def, spriteId(m))
+    if not ok then
+      if log then log:warn("vending machine %s has no draw of its own: %s", tostring(m.id), tostring(sr)) end
+      return false
+    end
+    draws[m.id] = function(a, camX, camY) sr:draw(a.x, a.y, camX, camY, "down", 0, false) end
+    return draws[m.id]
+  end
+
+  -- given to the live object; the engine makes a new one each time the map is entered
+  local function dress(m, id)
+    local Objects = engine("src.core.game3.objects")
+    for _, eo in pairs(Objects and Objects._byId or {}) do
+      if eo.runtime and eo.id == id then
+        local draw = drawOf(m)
+        if draw then eo.foreign, eo.draw = V.FOREIGN, draw end
+        return
+      end
+    end
+  end
+
   function V.byObject(id)
     if not id then return nil end
     for _, ids in pairs(spawned) do
@@ -381,6 +420,7 @@ return function(mod, deps)
             log:warn("vending machine %s not placed: %s", tostring(m.id), tostring(why))
           end
         end
+        if spawned[mapId][m.id] then dress(m, spawned[mapId][m.id]) end
       end
     end
     if retry then return nil end
@@ -391,8 +431,7 @@ return function(mod, deps)
     local reg = mod.content and mod.content.sprites
     if not reg then return false end
     for _, m in ipairs(V.machines) do
-      local ok, err = pcall(reg.register, reg, spriteId(m), { image = mod.path .. "/" .. m.sprite, frames = 1,
-        frameWidth = 16, frameHeight = 32, anchorX = V.ANCHOR.x, anchorY = V.ANCHOR.y })
+      local ok, err = pcall(reg.register, reg, spriteId(m), spriteDef(m))
       if not ok and log then log:warn("vending machine sprite %s not registered: %s", tostring(m.id), tostring(err)) end
     end
     return true

@@ -109,6 +109,60 @@ for _, rule in ipairs(shops) do
   end
 end
 
+-- ------- the machines draw themselves (Papermon's 3D field draws a mod's actor only by foreign + draw)
+
+do
+  local Objects = require("src.core.game3.objects")
+  local Map = require("src.core.game3.map")
+  local place = V.placeIn(byId.evo)
+  local mapId = PREFIX[GAME] .. place.map
+  if not data.maps[mapId] then mapId = "FR_" .. place.map end
+  local was = Map.current
+  Map.current = mapId
+  Objects.loadMap({ data = data }, mapId, data.maps[mapId])
+  -- (no mod.world headless: placed the way its spawnNpc does it)
+  V.spawned[mapId] = {}
+  for _, m in ipairs(V.machines) do
+    local p = V.placeIn(m)
+    if p.map == place.map then
+      V.spawned[mapId][m.id] = Objects.addRuntimeObject(mapId, { x = p.x, y = p.y, sprite = V.spriteId(m),
+        movement = "MOVEMENT_TYPE_FACE_DOWN", facing = "down" }, "national_dex_gen3")
+    end
+  end
+  local function isEvo(eo)
+    local m = eo.runtime and V.byObject(eo.id)
+    return m and m.id == "evo"
+  end
+  local function machine()
+    for _, eo in pairs(Objects._byId) do if isEvo(eo) then return eo end end
+  end
+  T.eq(V.ensure(), true, "the floor's machines are placed")
+  local eo = machine()
+  T.check(eo and type(eo.foreign) == "table" and type(eo.draw) == "function", "the live machine draws itself")
+  local SR = require("src.render.SpriteRenderer")
+  local real, at = SR.draw, nil
+  SR.draw = function(sr, x, y, camX, camY) at = { sr.def.image, x, y, camX, camY } end
+  if eo and eo.draw then eo.draw({ x = 144, y = 80 }, 8, 16) end
+  SR.draw = real
+  T.check(at and at[1]:find(byId.evo.sprite, 1, true) and at[2] == 144 and at[3] == 80 and at[4] == 8 and at[5] == 16,
+    "its own picture, where the actor stands")
+  -- away and back: the engine makes a new object, which draws itself again; still one machine
+  Objects.loadMap({ data = data }, "NDX_ELSEWHERE", { objects = {} })
+  Objects.loadMap({ data = data }, mapId, data.maps[mapId])
+  local again = machine()
+  T.check(again and again ~= eo and again.draw == nil, "back on the floor the object is a new one")
+  V.ensure()
+  T.check(again and again.draw == eo.draw and again.foreign ~= nil, "and gets the same draw")
+  local n = 0
+  for _, o in pairs(Objects._byId) do if isEvo(o) then n = n + 1 end end
+  T.eq(n, 1, "one machine, not two")
+  -- the link rooms' name tags look inside `foreign`
+  local Avatars = require("src.online.union.Avatars")
+  T.check(pcall(Avatars.resolve, V.FOREIGN, V.FOREIGN.host), "the link name tags can read it")
+  Map.current = was
+  V.spawned[mapId] = nil
+end
+
 -- ------- the stock, resolved in this game
 
 local evoTabs, tmTabs = V.stock(byId.evo), V.stock(byId.tm)

@@ -39,7 +39,9 @@ TMs are sold by the vending machines, below.
 **Vending machines** (`data/vending.lua`, `src/vending.lua`, `src/vending_screen.lua`): stationary
 NPCs placed with `mod.world:spawnNpc` on entering their map (runtime objects: never saved), with
 16 x 32 sprites registered in `content.sprites` (anchor row 28: the bottom half stands on the
-tile). A on one (the `world.talk` hook) pushes a layer on the Gen 3 UI stack (it takes the
+tile). Each live object also gets `foreign` + `draw` (`dress` in `V.ensure`, again on every map
+entry, since the engine makes a new object then): Papermon's 3D field draws a mod's actor only that
+way, never by its sprite's name (2026-12-29). A on one (the `world.talk` hook) pushes a layer on the Gen 3 UI stack (it takes the
 buttons and holds the field) and opens a touch screen drawn from `render.hud` over the whole
 window (its safe area), laid out for its shape by `S.layout`: landscape is a page 160 units tall
 and up to 380 wide (more grid columns beside the card), portrait 180 wide (the card under the
