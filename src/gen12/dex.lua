@@ -6,7 +6,9 @@
 -- of 20000 and up (src/gen12/project.lua), so they stay off the list.
 -- Gold/Silver/Crystal: its own code adds every registered species with a dex number to
 -- data.gen2Pokedex (src/core/gen2/PokedexText.lua, once, before game.ready), forms included; on
--- game.ready they are taken back out of its entries and of the New and A-Z orders.
+-- game.ready they are taken back out of its entries and of the New and A-Z orders. A form's entry
+-- still answers when asked for by its id (Dex.removeForms): a first catch opens it, and the
+-- battle stops the game when there is none.
 -- Both: a form seen or caught counts its base as seen or caught (save.pokedex seen and owned on
 -- Red, seen and caught on Gold), and the form's own mark moves to WoobleDex's save data,
 -- save.modData.national_dex_gen3.formDex = { seen = { [id] = true }, caught = { ... } } (by the
@@ -31,18 +33,38 @@ function Dex.register(mod, gen)
   return ok and pcall(constants.override, constants, "dexDigits", Dex.DIGITS)
 end
 
--- Gold: forms out of the Pokedex. Returns how many were taken out.
+-- Gold: forms out of the Pokedex. Returns how many were taken out. The lists walk the entries
+-- (pairs) and the orders, so a form is in neither; its entry -- its base's number, words and
+-- size, a form having none of its own (the Gen 3 games' Pokedex shows the same) -- is read through
+-- the entries' metatable by whoever asks for that one: the battle (openDexEntry errors on a
+-- species with no entry; the Heavy Ball's weight) and the new entry's page (src/gen12/dex_forms.lua).
 function Dex.removeForms(data, forms)
   local dex = data and data.gen2Pokedex
   if not (dex and dex.entries) then return 0 end
+  local entries = dex.entries
+  local mt = getmetatable(entries) or {}
+  local hidden = type(mt.__index) == "table" and mt.__index or {}
   local isForm, n = {}, 0
   for _, entry in ipairs(forms) do
     isForm[entry.id] = true
-    if dex.entries[entry.id] then
-      dex.entries[entry.id] = nil
+    local e = rawget(entries, entry.id)
+    if e then
+      local base = entry.base and rawget(entries, entry.base)
+      if base then
+        e.dex = base.dex or e.dex
+        if (e.text or "") == "" then e.text, e.text2 = base.text, base.text2 end
+        if (e.kind or "") == "" then e.kind = base.kind end
+        for _, k in ipairs({ "height", "weight", "heightM", "weightKg" }) do
+          if (e[k] or 0) == 0 then e[k] = base[k] end
+        end
+      end
+      hidden[entry.id] = e
+      entries[entry.id] = nil
       n = n + 1
     end
   end
+  mt.__index = hidden
+  setmetatable(entries, mt)
   for _, key in ipairs({ "newOrder", "alphabeticalOrder" }) do
     local list = dex[key]
     if type(list) == "table" then

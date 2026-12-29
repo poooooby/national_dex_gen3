@@ -38,7 +38,8 @@ return function(mod, opts)
       form = r.form, baseDex = r.baseDex, evolutions = steps(entry.id) }
   end
 
-  Api(mod, { species = list, forms = forms, bridges = evo and evo.bridges or {}, art = opts.art })
+  Api(mod, { species = list, forms = forms, bridges = evo and evo.bridges or {}, art = opts.art,
+    formLabel = opts.formLabel })
 
   local exports = mod.exports
   exports.setDexPeek, exports.moveExtra, exports.moveRule, exports.dynamax = nil, nil, nil, nil

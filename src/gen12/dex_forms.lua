@@ -9,11 +9,15 @@
 --         B goes back to the entry, whose next A or B closes it. Our own screen pushed over the
 --         entry (DexEntryMenu.update is wrapped for that one A), coloured like the entry: the
 --         form's picture in its own palette (sgbPalettes).
+--         A form's own entry (its first catch) shows its base's number, words and size
+--         (DexEntryMenu.new is wrapped).
 --   Gold  a third page of the entry: PAGE goes 1 -> 2 -> FORMS -> 1 on a species with forms
 --         (PokedexMenu.update is wrapped for that one A; the cart's arrow, AREA, CRY and PRNT are
 --         untouched). The page is the entry with the form's picture, the height and weight
 --         cleared, and the form, its types and "FORM 1/2" where the text goes
 --         (PokedexMenu.drawEntryBody is wrapped). Not after a catch (that entry has no actions).
+--         A form's own first catch opens the form's entry (PokedexMenu.new is wrapped: a form is in
+--         none of the lists it looks for the species in, src/gen12/dex.lua).
 -- The wraps are made once per process and ask the last install's forms (games switch
 -- in-process); a game without this mod's forms shows none.
 
@@ -159,6 +163,22 @@ local function installGen1(require, hub)
   if Entry.__ndxForms then Entry.__ndxForms.hub = hub; return true end
   local own = { hub = hub }
   Entry.__ndxForms = own
+
+  -- a form has no entry of its own, and its dex number is only a place past the list (20001 on): the
+  -- screen gets a view of its record with the base's number, over an entry that is the base's
+  local new = Entry.new
+  Entry.new = function(game, what, ...)
+    local h = own.hub
+    local id = type(what) == "table" and what.species or what
+    local mons = game and game.data and game.data.pokemon
+    local def = h and h.isForm[id] and game.data == h.data and mons and mons[id]
+    local base = def and mons[def.baseSpecies]
+    if base and not def.dexEntry then def.dexEntry = base.dexEntry end   -- (before: new() counts its pages)
+    local self = new(game, what, ...)
+    if base and self and self.def == def then self.def = setmetatable({ dex = base.dex }, { __index = def }) end
+    return self
+  end
+
   local update = Entry.update
   Entry.update = function(self, dt, ...)
     local h = own.hub
@@ -198,6 +218,23 @@ local function installGen2(require, hub)
     local h = own.hub
     if not (h and row) or self.newEntry or (self.game and self.game.data ~= h.data) then return nil end
     return h.byBase[row.species]
+  end
+
+  -- a first catch of a form: its row, for this one screen
+  local new = Menu.new
+  Menu.new = function(game, opts, ...)
+    local self = new(game, opts, ...)
+    local h, id = own.hub, type(opts) == "table" and opts.entrySpecies or nil
+    if not (id and h and h.isForm[id] and self.view ~= "entry" and game and game.data == h.data) then return self end
+    local entry = self.dex and self.dex.entries and self.dex.entries[id]
+    if not entry then return self end
+    self.rows = { { species = id, dex = entry.dex, seen = true, caught = true } }
+    self.index, self.scroll, self.page, self.view = 1, 0, 1, "entry"
+    if opts.newEntry then
+      self.newEntry = true
+      if self.playCry then pcall(self.playCry, self, id) end
+    end
+    return self
   end
 
   local update = Menu.update
@@ -280,7 +317,9 @@ end
 -- opts: { require, generation, forms (src/gen12/species.lua state.forms), label (fn(form) ->
 -- words: src/dex_forms.lua DexForms.label), data (the game's data, at game.ready) }
 function Forms.install(opts)
-  local hub = { byBase = Forms.byBase(opts.forms, opts.label), data = opts.data, hints = opts.hints, art = opts.art }
+  local hub = { byBase = Forms.byBase(opts.forms, opts.label), data = opts.data, hints = opts.hints, art = opts.art,
+    isForm = {} }
+  for _, e in ipairs(opts.forms or {}) do if e.id then hub.isForm[e.id] = true end end
   if opts.generation == 1 then return installGen1(opts.require, hub) end
   return installGen2(opts.require, hub)
 end

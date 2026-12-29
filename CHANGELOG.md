@@ -3,6 +3,15 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [1.27.5] - 2026-12-29
+
+### Fixed
+
+- Gold, Silver and Crystal: catching a regional form (or any other form) for the first time no
+  longer crashes the game. Its Pokédex page opens, with its base's number and words.
+- Red, Blue and Yellow: a form's Pokédex page after catching it shows its base's number, words and
+  size, not a number past 20000 and question marks.
+
 ## [1.27.4] - 2026-12-28
 
 ### Fixed

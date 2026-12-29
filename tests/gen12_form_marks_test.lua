@@ -29,6 +29,8 @@ local function run(version)
   p.seen.PIKACHU, p[own].PIKACHU = true, true
   p[own].MEW = false
   local game = { data = r.data, save = save }
+  -- (the game's own step between the mods' load and game.ready)
+  if gen == 2 then require("src.core.gen2.PokedexText").apply(r.data) end
   r.loader.game = game
   r.loader.events:emit("game.ready", { game = game })
   r.loader.events:emit("save.loaded", { save = save })
@@ -41,6 +43,43 @@ local function run(version)
   T.eq(count(p.seen), 2, version .. ": and two seen")
   if gen == 2 then
     T.eq(require("src.core.gen2.Save").summary(save).caught, 2, version .. ": Gold's continue screen counts 2")
+  end
+
+  if gen == 1 then
+    local Entry = require("src.ui.DexEntryMenu")
+    local okN, e = pcall(Entry.new, game, "VULPIX_ALOLA", function() end)
+    local okB, b = pcall(Entry.new, game, "VULPIX", function() end)
+    T.check(okN and okB, version .. ": a form's entry page opens (" .. tostring(not okN and e or not okB and b) .. ")")
+    T.check(okN and e.def.dex == 37 and e.def.id == "VULPIX_ALOLA", version .. ": under its base's number, the form's own record")
+    T.check(okN and okB and e.def.dexEntry == b.def.dexEntry and e.def.dexEntry ~= nil, version .. ": with its base's words and size")
+    T.check(r.data.pokemon.VULPIX_ALOLA.dex > 20000 and b.def == r.data.pokemon.VULPIX, version .. ": the records' numbers left alone")
+  end
+  if gen == 2 then
+    -- the form's entry: in no list, but there when a first catch asks for it (the battle stops the
+    -- game without one), under its base's number, and its page opens on the form
+    local dex = r.data.gen2Pokedex
+    local listed = false
+    for id in pairs(dex.entries) do if id == "VULPIX_ALOLA" then listed = true end end
+    for _, key in ipairs({ "newOrder", "alphabeticalOrder" }) do
+      for _, id in ipairs(dex[key] or {}) do if id == "VULPIX_ALOLA" then listed = true end end
+    end
+    T.check(not listed, version .. ": a form is in none of the Pokedex's lists")
+    local entry = dex.entries.VULPIX_ALOLA
+    T.check(entry and entry.dex == dex.entries.VULPIX.dex and entry.text ~= "", version .. ": its entry answers by id (" .. tostring(entry and entry.dex) .. ", " .. tostring(dex.entries.VULPIX.dex) .. ", " .. tostring(entry and entry.text) .. ")")
+    T.eq(dex.entries.NOT_A_POKEMON, nil, version .. ": and nothing for an unknown one")
+    local Dex2 = H.module("src/gen12/dex.lua")
+    T.eq(Dex2.removeForms(r.data, { { id = "VULPIX_ALOLA", base = "VULPIX" } }), 0, version .. ": taken out once")
+    T.check(dex.entries.VULPIX_ALOLA == entry, version .. ": and still there after")
+    local Menu = require("src.ui.gen2.PokedexMenu")
+    local ok, menu = pcall(Menu.new, game, { save = save, entrySpecies = "VULPIX_ALOLA", newEntry = true })
+    T.check(ok and menu.view == "entry" and menu.newEntry and menu:current().species == "VULPIX_ALOLA",
+      version .. ": a first catch's page opens on the form (" .. tostring(ok and menu.view or menu) .. ")")
+    local ok2, base = pcall(Menu.new, game, { save = save, entrySpecies = "VULPIX", newEntry = true })
+    T.check(ok2 and base.view == "entry" and base:current().species == "VULPIX" and #base.rows > 200,
+      version .. ": and any other species' as before")
+    T.eq(r.loader.exports and r.loader.exports.national_dex_gen3
+      and r.loader.exports.national_dex_gen3.formLabel(r.data.pokemon.VULPIX_ALOLA.slot), "ALOLAN",
+      version .. ": formLabel names the form")
   end
 
   -- a battle: the marks are back while it runs (the battle asks if this form was caught before)

@@ -1067,7 +1067,7 @@ return function(mod, loadSibling)
   local GenApi = loadSibling(mod, "src/gen12/api.lua")
   if Api and GenApi and speciesState then
     GenApi(mod, { api = Api, species = speciesState, evolutions = evoState, generation = generation,
-      art = pictures, clockSource = clockSource })
+      art = pictures, clockSource = clockSource, formLabel = Labels and Labels.label or nil })
     -- the read API a battle or stats mod expects of a National Dex (apiVersion 9: moveById,
     -- moveFlags, abilityById, statsBySpecies, ...), over the exports above
     local DexApi = loadSibling(mod, "src/gen12/dex_api.lua")
