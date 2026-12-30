@@ -170,6 +170,7 @@ function Species.install(opts)
 
   -- a cartridge Pokemon keeps its National number as its slot
   function reg.slotOf(dex)
+    if not dex then return nil end -- an evolution into a form, which this game has none of
     if dex <= Species.CART_LAST then return dex end
     return reg.byDex[dex] and reg.byDex[dex].slot
   end

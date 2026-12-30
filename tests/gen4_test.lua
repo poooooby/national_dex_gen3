@@ -190,6 +190,40 @@ local tepig = Roster.mon(cart, { species = 562, level = 50, pid = 2, moves = { 5
 local okHit, hitErr = pcall(Rules.attack, tepig, foe, tepig.moves[1], function() return 1 end, nil)
 T.check(okHit and foe.hp < before, "Tepig's Flamethrower hits Chikorita (" .. tostring(hitErr) .. ")")
 
+-- ------- the engine's registry: what another mod on API 3 sees
+do
+  local pokemon = game.mods.content.pokemon
+  local listed, seen, unread = 0, {}, nil
+  for id in pokemon:each() do
+    listed = listed + 1
+    if seen[id] then unread = "twice " .. id end
+    seen[id] = true
+    local okR, row = pcall(pokemon.get, pokemon, id)
+    if not (okR and row and row.id == id and row.baseStats and #row.learnset + #row.level1Moves > 0) then
+      unread = unread or id .. " " .. tostring(row)
+    end
+  end
+  T.eq(listed, 493 + COUNT, "the registry lists the cartridge's species and ours")
+  T.eq(unread, nil, "each once, and each can be read")
+  local victini2 = pokemon:get("VICTINI")
+  T.eq(victini2.dex .. "/" .. victini2.index .. "/" .. table.concat(victini2.types, "+"), "494/558/PSYCHIC+FIRE", "VICTINI by its id")
+  T.eq(pokemon:get("SNIVY").evolutions[1].species, "SERVINE", "an evolution names ours")
+  T.eq(pokemon:get("PIKACHU").dex, 25, "the cartridge's own as before")
+
+  local DSHooks = require("src.mods.DSHooks")
+  local off = game.mods.hooks:wrap("encounter.roll", function() return { species = "SNIVY", level = 7 } end)
+  local species, level = DSHooks.encounter(game, "ROUTE_29", "grass", function() return 16, 3 end)
+  T.eq(tostring(species) .. "@" .. tostring(level), "559@7", "a spawn mod puts Snivy in the grass by its id")
+  if type(off) == "function" then off() end
+
+  local api = game.mods.exports.national_dex_gen3 or {}
+  T.eq(api.listSpecies and #api.listSpecies(), COUNT, "listSpecies has them all")
+  local evo = api.evolutionsOf and api.evolutionsOf("SERVINE") or {}
+  T.eq(evo.evolvesFrom and evo.evolvesFrom.id .. ">" .. evo.evolvesInto[1].id, "SNIVY>SERPERIOR", "evolutionsOf links a family")
+  T.eq(api.idOfSlot and api.idOfSlot(558), "VICTINI", "idOfSlot")
+  T.eq(api.setArtProvider, nil, "nothing published that does nothing here")
+end
+
 -- ------- saves
 local function mon(c, species, level, extra)
   local built = Roster.mon(c, { species = species, level = level, pid = species * 7 })
@@ -322,6 +356,8 @@ close(game)
 -- the wraps are silent once the session is over
 local after = session(false)
 T.eq(after.cart:member("a/0/3/3", 7), after.cart:archive("a/0/3/3").member(7), "and the cartridge's own learnsets")
+T.eq(#require("src.mods.gen4.Content").pokemon.ids({ game = after, id = function(_, _, n) return n end }), 493,
+  "and the registry lists 493 again")
 T.eq(require("src.core.game4.battle.Widgets").__ndxBattle.on, nil, "and no badges")
 local stray = player(after.cart, { mon(after.cart, 25, 20) })
 stray.party[1].species = 559

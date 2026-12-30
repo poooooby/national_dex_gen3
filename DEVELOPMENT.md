@@ -3021,6 +3021,12 @@ Red to Emerald may not. Needs engine 0.4.22 (the first that knows `gen4`).
   LAST is #494-935: the game packs species + 1000 x form in one number, so slots stay under 1000.
   Missing: machines, egg moves, evolutions other than by level, Fairy (Normal for now), moves past
   #467 (left out of learnsets).
+- `src/gen4/registry.lua`: our species in the engine's own list, so any API 3 mod lists, reads and
+  patches them (`mod.content.pokemon`), names them in `encounter.roll` / `pokemon.receive` and reads
+  their ids in events. It adds them to `Ids.of(cart)` and wraps the species codec's `ids` / `read`.
+  `dex` is the National number, `index` and `native.slot` the slot. Everything in the entry runs at
+  load, so a mod loading after this one sees them. Exports: the species part of src/api.lua (`KEEP`
+  in src/gen4/main.lua). Checked with WoobleSpawns, which needs nothing special for them.
 - `src/gen4/saves.lua`: HeartGold refuses a save holding a species past #493, so the file never
   holds one: ours move to `modData.national_dex_gen3.gen4` for the write, by id, and return in
   `Profile.open`. `DayCare.prepare` is wrapped too: on every Continue it drops a species past #493.
