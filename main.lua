@@ -889,6 +889,8 @@ local function main(mod)
     -- (the keys' caps on the button and the scenes' SKIP, as bound now: src/gimmicks/keycaps.lua)
     local Keycaps = loadSibling(mod, "src/gimmicks/keycaps.lua")
     if Keycaps then Keycaps.setRequire(require) end
+    -- (the Terastal look, on the field and in the scenes: src/gimmicks/pattern.lua)
+    local GPattern = loadSibling(mod, "src/gimmicks/pattern.lua")
     local GScene = HookSlot and loadSibling(mod, "src/gimmicks/scene.lua") or nil
     local GScenes = GScene and loadSibling(mod, "src/gimmicks/scenes.lua") or nil
     local GTimeline = GScenes and loadSibling(mod, "src/gimmicks/timeline.lua") or nil
@@ -905,7 +907,7 @@ local function main(mod)
         return Chrome, Bg
       end
       scene = GScene.new({
-        fx = fx, items = itemIcons, image = image, keys = Keycaps,
+        fx = fx, items = itemIcons, image = image, keys = Keycaps, pattern = GPattern,
         backdrop = function()
           local C2, B2 = chrome()
           C2.drawCleanBg(B2.sheetKey())
@@ -982,7 +984,7 @@ local function main(mod)
       end
       local okU, doneU, whyU = pcall(GimmickUi.install, { require = require, gimmicks = Gimmicks, fx = fx, image = image,
         view = view, mod = mod, Slot = HookSlot, log = mod.log, option = gimmickOption, summary = DynamaxSummary,
-        keys = Keycaps })
+        keys = Keycaps, pattern = GPattern })
       if not (okU and doneU) then mod.log:warn("the Mega Evolution button is off: %s", tostring(okU and whyU or doneU)) end
     end
   end

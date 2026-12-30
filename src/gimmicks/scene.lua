@@ -13,6 +13,7 @@
 --   sound(id)              play a scene sound (the id is the sounds table's: "Anim/Sword2@80")
 --   cry(slot)              play a species' cry
 --   keys                   src/gimmicks/keycaps.lua (optional): the SKIP button's key, as bound now
+--   pattern                src/gimmicks/pattern.lua (optional): the Tera Type's pattern over the new look
 --
 --   local S = Scene.new(host, Scenes, Timeline)
 --   S.install(mod, Slot)          (src/hook_slot.lua: render.hud held only while a scene plays)
@@ -165,8 +166,12 @@ function Scene.new(host, Scenes, Timeline)
     local img = res.pages[c.page]
     local sc = c.scale
     if p.spec.fill then
-      -- (the burst: over the whole 512 x 384)
+      -- (the burst: over the whole window, whatever its shape, its middle on the stage's)
+      local s0, x0, y0 = P.S, P.X0, P.Y0
+      local s = math.max(P.vw / 512, P.vh / 384)
+      P.S, P.X0, P.Y0 = s, (P.vw - 512 * s) / 2, (P.vh - 384 * s) / 2
       P.put(img, q, (512 / c.fw) / sc, 0, 0, v, false)
+      P.S, P.X0, P.Y0 = s0, x0, y0
       return
     end
     local fw, fh = c.fw, c.fh
@@ -223,7 +228,20 @@ function Scene.new(host, Scenes, Timeline)
     local k = 192 / math.max(w, h)
     local ox, oy = originOf(p.spec.origin, w, h)
     P.put(img, nil, k, ox, oy, v, p.spec.mirror)
+    -- a Terastallized one wears its type's pattern, as on the field (192 of the stage's pixels are
+    -- the 64 of a picture there)
+    local pat = p.spec.pattern and P.pat
+    local c = pat and pat:cellOf(cells, p.spec.pattern)
+    local page = c and res.pages[c.page]
+    if not page then return end
+    local s = P.S * k
+    local sx = s * v.zx / 100
+    if p.spec.mirror then sx = -sx end
+    pat:tick(now())
+    love.graphics.setColor(1, 1, 1, v.op / 255)
+    pat:over(love.graphics.draw, img, P.X0 + v.x * P.S, P.Y0 + v.y * P.S, sx, s * v.zy / 100, ox, oy, c, page, 3 * P.S)
   end
+  P.pat = host.pattern and host.pattern.new(host.log) or nil
 
   function P.item(p, v)
     local id = p.spec.item
@@ -374,8 +392,14 @@ function Scene.new(host, Scenes, Timeline)
       local v = p.v
       if v.vis and v.op > 0 then
         local fn = P.kinds[p.spec.kind]
-        if fn then fn(p, v, sc) end
-        if p.spec.cell == "skip_button" then P.skipKey(p, v) end
+        if p.spec.cell == "skip_button" then
+          -- (on the window's bottom left corner, not the stage's: its way out is off the window)
+          local x0, y0 = P.X0, P.Y0
+          P.X0, P.Y0 = 0, h - 384 * S
+          fn(p, v, sc)
+          P.skipKey(p, v)
+          P.X0, P.Y0 = x0, y0
+        elseif fn then fn(p, v, sc) end
       end
     end
     G.pop()

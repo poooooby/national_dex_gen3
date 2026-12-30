@@ -2857,10 +2857,16 @@ personality / DVs (nothing written until a shard changes it). Tests `tests/gimmi
   its Dynamax is allowed (`G.allowed`), so the two never compete.
 - The cut-in's SKIP button: the plugin's ACTION key is painted over with the button's own column
   (`P.SKIP_KEY`, `src/gimmicks/scene.lua`) and the cap for A drawn there (`host.keys`).
+- What of a scene goes by the window, not the 512 x 384 stage: the backdrop, the fades, the burst
+  (`spec.fill`, scaled to cover, unstretched) and SKIP (the window's bottom left corner). Test
+  `tests/gimmicks_scene_test.lua` (a stand-in `love.graphics`).
+- The Terastal pattern and glints are `src/gimmicks/pattern.lua` (shader, `PATTERN`, `GLINT`), one
+  instance for the field (`U._pat`) and one for the scene (`spec.pattern` on the new look's middle
+  picture, Red to Crystal too).
 - The look (option `gimmick_look`): `cutin` = the DBK scenes, written out close to line for line on
   a PictureEx-like timeline and drawn from `render.hud` at window resolution through `hook_slot`;
   `inplace` = the animation pack's Commons. The Terastal pattern is a second pass of the battler's
-  picture (`U.catch` in `Ui.draw`), with glints of its own in the same shader (`U.GLINT`: a square
+  picture (`U.catch` in `Ui.draw`), with glints of its own in the same shader (`GLINT`: a square
   `CELL` pixels wide has a star with chance `CHANCE`, lit `LIT` of each `PERIOD` seconds; each pixel
   looks at its own square and the eight round it, so an arm is never cut at a square's edge). The
   HP box gets DBK's databox mark (`Healthbox.__ndxBoxMark` in `src/type_badges.lua`): with
