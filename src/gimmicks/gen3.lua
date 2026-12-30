@@ -888,6 +888,12 @@ local function heldOf(b)
   return p and p.shown or nil
 end
 G.heldOf = heldOf
+-- a battler whose Z-Power shows: from its Z-Power's look to the next choice of commands
+function G.zShownOn(b)
+  if state.zShown == nil then return false end
+  if E.Battle and E.Battle._phase == "command" then state.zShown = nil end
+  return type(b) == "table" and state.zShown ~= nil and state.zShown == b.id
+end
 
 -- hold a battler's look (types and all) until its Tera line
 local function holdTera(b)
@@ -1241,7 +1247,7 @@ local function zBegin(M, p)
   local spec = sceneSpec(st, b, "zmove", nil, b.species)
   spec.item, spec.type = z.crystal, z.type
   spec.zmove = not z.status and z.id or nil
-  playLook(ad, b, { inplace = inplace, common = "Z_POWER", spec = spec })
+  playLook(ad, b, { inplace = inplace, common = "Z_POWER", spec = spec, battler = b.id })
   if z.status then pcall(zStatusEffect, ad, st, b, z, who) end
   ad:say(wrap(("%s unleashed its full force Z-Move!"):format(who)))
   state.Core.use(usesOf(st), "z", ctxOf(st, b))
@@ -1711,7 +1717,7 @@ function G.install(opts)
   hub.reset = function()
     for k in pairs(state.sel) do state.sel[k] = nil end
     if state.keys then for k in pairs(state.keys) do state.keys[k] = nil end end
-    state.queue, state.scripts = {}, {}
+    state.queue, state.scripts, state.zShown = {}, {}, nil
     for k in pairs(moveFacts) do moveFacts[k] = nil end
   end
   hub.mark = function(st, act, battlerId)
@@ -1834,6 +1840,7 @@ function G.install(opts)
     local n = tonumber(which:match(":(%d+)$"))
     local entry = n and state.queue[n]
     if entry then entry.name = which end
+    if entry and entry.common == "Z_POWER" then state.zShown = entry.battler end
     s = script(entry)
     -- (an in-place look is done with its entry; the cut-in's task takes its own)
     if entry and entry.inplace then state.queue[n] = nil end

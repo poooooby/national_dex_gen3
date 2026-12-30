@@ -29,28 +29,22 @@ Gear.MARKS = { mega = "MEGA", ultra = "ULTRA", primal = "PRIMAL", tera = "TERA" 
 Gear.NO_Z = "NO Z-MOVE"
 Gear.MYSTERY = 9
 
--- api: the Gear's exports.battleUi; opts: { require, log, chips = src/stat_hints.lua,
--- hint = src/effect_hint.lua's state, screen = src/gear_screen.lua (else Gear.Screen, which main.lua
--- sets) }. -> whether it is in.
-function Gear.install(api, opts)
-  if type(api) ~= "table" or api.api ~= 1 or type(api.registerActionButton) ~= "function" then return false end
+-- What a battler's HP box says, for a mod with a battle display of its own (the Gear's, below;
+-- exports.battleHud, main.lua). opts: { require, chips = src/stat_hints.lua }. -> { types(b), mark(b),
+-- chips(b), both(b) } or nil without the engine's battle; each answers nil for nothing to show, in a
+-- table of its own used again at the next call.
+function Gear.reader(opts)
   local require = opts.require
   local function need(name)
     local ok, m = pcall(require, name)
     return ok and type(m) == "table" and m or nil
   end
   local Healthbox, Ui = need("src.core.game3.battle.healthbox"), need("src.core.game3.battle.ui")
-  if not (Healthbox and Ui) then return false end
-  local Types, Pokemon = need("src.core.game3.battle.types"), need("src.core.game3.pokemon")
-  local SH, hint = opts.chips, opts.hint
-
-  -- the move menu's button and the gimmicks (src/gimmicks/gen3_ui.lua, installed after this)
-  local function gimmickUi()
-    local hub = rawget(Ui, "__ndxGimmickUi")
-    return type(hub) == "table" and hub.U or nil
-  end
+  if not (Healthbox and Ui) then return nil end
+  local Types, SH = need("src.core.game3.battle.types"), opts.chips
   local function gimmicks()
-    local U = gimmickUi()
+    local hub = rawget(Ui, "__ndxGimmickUi")
+    local U = type(hub) == "table" and hub.U or nil
     return U and U._state and U._state.G or nil
   end
   local function on(hub)
@@ -122,6 +116,31 @@ function Gear.install(api, opts)
     end
     return list and #list > 0 and list or nil
   end
+  return { types = types, mark = mark, chips = chips, both = typesAndMark }
+end
+
+-- api: the Gear's exports.battleUi; opts: { require, log, chips = src/stat_hints.lua,
+-- hint = src/effect_hint.lua's state, screen = src/gear_screen.lua (else Gear.Screen, which main.lua
+-- sets) }. -> whether it is in.
+function Gear.install(api, opts)
+  if type(api) ~= "table" or api.api ~= 1 or type(api.registerActionButton) ~= "function" then return false end
+  local require = opts.require
+  local function need(name)
+    local ok, m = pcall(require, name)
+    return ok and type(m) == "table" and m or nil
+  end
+  local Healthbox, Ui = need("src.core.game3.battle.healthbox"), need("src.core.game3.battle.ui")
+  if not (Healthbox and Ui) then return false end
+  local Types, Pokemon = need("src.core.game3.battle.types"), need("src.core.game3.pokemon")
+  local hint = opts.hint
+
+  -- the move menu's button and the gimmicks (src/gimmicks/gen3_ui.lua, installed after this)
+  local function gimmickUi()
+    local hub = rawget(Ui, "__ndxGimmickUi")
+    return type(hub) == "table" and hub.U or nil
+  end
+  local read = Gear.reader(opts)
+  if not read then return false end
 
   -- ------- move cards: the Z-Moves, Tera Blast's type
   local noZ = {}
@@ -181,8 +200,8 @@ function Gear.install(api, opts)
 
   -- (a new game binds again: what this mod had is taken back first, so the Gear keeps one of each)
   api.unregister(Gear.ID)
-  local okAll = api.registerBattlerTypesProvider(Gear.ID, typesAndMark)
-  okAll = api.registerBattlerChipsProvider(Gear.ID, chips) and okAll
+  local okAll = api.registerBattlerTypesProvider(Gear.ID, read.both)
+  okAll = api.registerBattlerChipsProvider(Gear.ID, read.chips) and okAll
   okAll = api.registerMoveCardProvider(Gear.ID, card) and okAll
   okAll = api.registerEffectivenessProvider(Gear.ID, effectiveness) and okAll
   okAll = api.registerMoveCategoryProvider(Gear.ID, category) and okAll

@@ -321,6 +321,25 @@ do
   _G.love = oldLove
 end
 
+-- ------- the same, asked by a mod that draws the HP boxes itself (exports.battleHud)
+do
+  local hud = exports.battleHud
+  T.check(hud ~= nil and hud.api == 1, "exports.battleHud is there")
+  local b = { id = 0, side = "player", type1 = 10, type2 = 10, stages = { attack = 2, defense = -1 }, mon = {} }
+  local ty = hud.types(b)
+  T.check(ty and #ty == 1 and ty[1] == 10, "a battler's one type, once")
+  local c = hud.chips(b)
+  T.check(c and #c == 2 and c[1].text == "ATK 2x" and c[1].up == true and c[2].up == false, "its stat changes")
+  T.eq(hud.mark(b), nil, "no gimmick, no mark")
+  T.check(not hud.zPower(b), "no Z-Power")
+  G._state.zShown = 0
+  T.check(hud.zPower(b) == true, "its Z-Power shown")
+  Battle._phase, G._state.was = "command", Battle._phase
+  T.check(not hud.zPower(b), "gone at the next choice of commands")
+  Battle._phase, G._state.was = G._state.was, nil
+  T.check(hud.types(nil) == nil and hud.chips(nil) == nil, "nothing for nobody")
+end
+
 BUi._st, BUi._mode = oldSt, oldMode
 Battle._st, Battle._adapter = nil, nil
 G.testKeys(nil)

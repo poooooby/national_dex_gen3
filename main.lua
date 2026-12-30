@@ -1101,6 +1101,22 @@ return function(mod)
       end)
       if not okO then mod.log:warn("OmniUI hookup failed: %s", tostring(err)) end
     end
+    -- what an HP box says, for a mod that draws the battle's boxes itself (WoobOS's Battle UI, which
+    -- never calls the game's: the badges, chips and marks here aren't drawn then). Each nil for nothing
+    -- to show, its option off too; a returned table is used again: read it, never keep it
+    if GearBridge and GearBridge.reader then
+      local okR, read = pcall(GearBridge.reader, { require = require, chips = StatHints })
+      if okR and read then
+        local function safe(fn)
+          return function(b)
+            local ok, v = pcall(fn, b)
+            return ok and v or nil
+          end
+        end
+        mod.exports.battleHud = { api = 1, types = safe(read.types), mark = safe(read.mark), chips = safe(read.chips),
+          zPower = safe(function(b) return Gimmicks ~= nil and Gimmicks.zShownOn(b) end) }
+      end
+    end
     -- Kanto Gear (optional; its battleUi API, api 1, from 4.8.0): its GEAR / FULL GEAR battle view draws move
     -- cards and HP cards of its own, so the button, Z-Moves, badges, chips and type hints go through
     -- that API (src/gear.lua); a Gear without the API is left alone
