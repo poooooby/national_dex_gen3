@@ -275,3 +275,4 @@ docs/spawns/vendor/glue.wasm
 docs/spawns/vendor/wasmoon-LICENSE.txt
 docs/spawns/vendor/wasmoon.js
 # end docs/spawns/
+tests/gen4_test.lua

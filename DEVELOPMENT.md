@@ -2984,3 +2984,22 @@ last battle counts.
 - Where Max Raids allows Dynamax (band in the Bag), `G.allowed` is false for both sides: Dynamax
   comes first.
 - Tests: the foe sections of `gimmicks_test [game]` and `gen12_gimmicks_test [game]`.
+
+## HeartGold and SoulSilver (beta)
+
+Branch `gen4-beta`. One mod for every game: the engine runs only API 3 mods on the DS games, so the
+manifest is API 3, and `src/api_level.lua` gives Gen 1-3 the engine's API 2 services back (their code
+is written for those). It reaches the loader through `mod.game` and calls the loader's own `_api`:
+private engine functions, so if an engine update renames them the mod stops on Gen 1-3 with an error
+that says so. Needs engine 0.4.22 (the first that knows `gen4`).
+
+- `src/gen4/main.lua`: the entry, on API 3. Nothing else of the mod runs on a DS game.
+- `src/gen4/species.lua`: the mod API refuses new DS species, so they answer through the cartridge
+  object (`cart.edits`, `cart.words`), built on demand. Slots are dex + 64, for the session only.
+  Pictures, heights and icons are a stand-in's (`proxy` in data/gen12/species). FIRST / LAST is the
+  batch: #494-503 for now. Missing: machines, egg moves, evolutions other than by level, Fairy.
+- `src/gen4/saves.lua`: HeartGold refuses a save holding a species past #493, so the file never
+  holds one: ours move to `modData.national_dex_gen3.gen4` for the write, by id, and return in
+  `Profile.open`. Wraps are process-wide and pass through once the session ends.
+- Test: `tests/gen4_test.lua` (real loader, save code and cartridge; files in memory).
+- When running tests side by side give each worker its own engine folder: they share files.

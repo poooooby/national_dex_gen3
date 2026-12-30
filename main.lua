@@ -33,7 +33,7 @@ local function loadSibling(mod, name)
   return result
 end
 
-return function(mod)
+local function main(mod)
   -- Red/Blue/Yellow and Gold/Silver/Crystal take their own path (src/gen12/main.lua) before anything
   -- below loads: none of it runs on those games. Only an explicit 1 or 2 forks; a host that names no
   -- generation stays on the Gen 3 path, as it always has.
@@ -1367,4 +1367,20 @@ return function(mod)
   -- the CLOCK SOURCE option, "game" | "device", for a mod whose days follow the same clock (Galar
   -- Rising's dens): another mod's options are not readable through the mod API
   mod.exports.clockSource = clockSource
+end
+
+return function(mod)
+  -- HeartGold and SoulSilver (beta): their own path (src/gen4/main.lua), on mod API 3
+  if mod.generation == 4 then
+    local Gen4 = loadSibling(mod, "src/gen4/main.lua")
+    if Gen4 then return Gen4(mod, loadSibling) end
+    return
+  end
+  -- every older game keeps the API 2 services this mod is written for (src/api_level.lua)
+  local ApiLevel = loadSibling(mod, "src/api_level.lua")
+  if not ApiLevel then return end
+  local legacy, why = ApiLevel.legacy(mod, require)
+  if not legacy then error("WoobleDex cannot run on this engine version: " .. tostring(why), 0) end
+  main(legacy)
+  mod.exports = legacy.exports
 end
