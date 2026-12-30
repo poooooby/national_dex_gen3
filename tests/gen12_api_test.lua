@@ -88,7 +88,7 @@ for _, version in ipairs(H.versions()) do
     T.eq(#both.errors, 0, version .. ": modern_spawns loads beside it (" .. tostring(both.errors[1]) .. ")")
     both.loader.modSave.modern_spawns = { seed = 777 }
     both.loader.modOptions.modern_spawns = { enabled = "on", max_generation = "9" }
-    both.loader.game = { mods = both.loader, save = { options = {} }, writeOptions = function() end }
+    both.loader.game = { mods = both.loader, data = data, save = { options = {} }, writeOptions = function() end }
     local spawns = both.loader.exports.modern_spawns
     local ours = {}
     for _, s in ipairs(list) do ours[s.id] = true end
@@ -105,9 +105,14 @@ for _, version in ipairs(H.versions()) do
     T.check(c1 and c2 and c1.family == c2.family, version .. ": " .. newer .. " is in " .. cart .. "'s family")
     if gen == 1 then
       local route = data.encounters.ROUTE_1
+      -- (API 3 writes a hook's answer into the game's own table, so compare with a copy of it)
+      local own = {}
+      for i, slot in ipairs(route.grass.slots) do own[i] = slot.species end
       local rolled = Runtime.call("encounter.roll", function(def) return def end, route,
         { mapId = "ROUTE_1", terrain = "grass", rng = function() return 0 end })
-      local okSlots = rolled ~= route and #rolled.grass.slots == #route.grass.slots
+      local okSlots, changed = #rolled.grass.slots == #own, false
+      for i, slot in ipairs(rolled.grass.slots) do changed = changed or slot.species ~= own[i] end
+      okSlots = okSlots and changed
       for _, slot in ipairs(rolled.grass.slots or {}) do
         if not data.pokemon[slot.species] then okSlots = false end
       end

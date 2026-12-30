@@ -1376,11 +1376,10 @@ return function(mod)
     if Gen4 then return Gen4(mod, loadSibling) end
     return
   end
-  -- every older game keeps the API 2 services this mod is written for (src/api_level.lua)
-  local ApiLevel = loadSibling(mod, "src/api_level.lua")
-  if not ApiLevel then return end
-  local legacy, why = ApiLevel.legacy(mod, require)
-  if not legacy then error("WoobleDex cannot run on this engine version: " .. tostring(why), 0) end
-  main(legacy)
-  mod.exports = legacy.exports
+  -- Red to Emerald: API 3, with the few services it can't carry named in src/api3.lua
+  local Api3 = loadSibling(mod, "src/api3.lua")
+  if not Api3 then return end
+  local wooble, why = Api3.new(mod, require)
+  if not wooble then error("WoobleDex cannot run on this engine version: " .. tostring(why), 0) end
+  main(wooble)
 end

@@ -1,5 +1,5 @@
--- Standalone: luajit mods/national_dex_gen3/tests/gen4_test.lua
--- (from the gen1recomp root; needs Pokemon HeartGold imported under heartgold/).
+-- Standalone: luajit mods/national_dex_gen3/tests/gen4_test.lua [heartgold|soulsilver]
+-- (from the gen1recomp root; needs that game imported under its own folder).
 --
 -- The Gen 4 beta on the engine's real loader, cartridge object and save code; save files live in
 -- memory. New species build and fight, and a save holding them opens with AND without the mod.
@@ -7,6 +7,7 @@ package.path = "./?.lua;./?/init.lua;" .. package.path
 love = love or require("tests.love_stub")
 local T = require("tests.modkit")
 
+local GAME = arg and arg[1] or "heartgold"
 local MOD = "mods/national_dex_gen3"
 local function disk(path)
   local f = io.open(path, "rb")
@@ -33,7 +34,7 @@ local fs = {
 fs.load = function(path) return load(assert(fs.read(path)), "@" .. path) end
 love.filesystem = fs
 
-require("src.core.GameVersion").set("heartgold")
+require("src.core.GameVersion").set(GAME)
 local SaveData = require("src.core.SaveData")
 SaveData.portableFs = function() return fs end
 SaveData.persistenceFs = function() return fs end
@@ -48,16 +49,16 @@ local Rules = require("src.core.game4.battle.Rules")
 local Portrait = require("src.core.game4.battle.Portrait")
 
 local function newCart()
-  return Cart.new(function(path) return assert(disk("heartgold/" .. Cart.fileFor(path)), path) end, "heartgold")
+  return Cart.new(function(path) return assert(disk(GAME .. "/" .. Cart.fileFor(path)), path) end, GAME)
 end
 local world = { canStand = function() return true end, setPlayer = function() end,
   resetObjects = function() end, restore = function() end }
 
 -- a session, with the mod or without it
 local function session(modded)
-  local game = { version = "heartgold", cart = newCart(), world = world, player = nil }
+  local game = { version = GAME, cart = newCart(), world = world, player = nil }
   world.cart = game.cart
-  if modded then DSHost.start(game, "heartgold") end
+  if modded then DSHost.start(game, GAME) end
   return game
 end
 local function close(game)
@@ -199,16 +200,16 @@ local function mon(c, species, level, extra)
   return r
 end
 local function player(c, party, box)
-  local p = Profile.new(0, "Test", "heartgold")
+  local p = Profile.new(0, "Test", GAME)
   Profile.prepare(p)
   p.modData, p.party, p.box = {}, party, box or {}
   p.map, p.x, p.z = 64, 6, 6
   SaveCheck.prepare(c, p)
   return p
 end
-local slot = SaveData.createSlot("heartgold")
-SaveData.setActiveSlot("heartgold", slot)
-local main = SaveData.saveFilename("heartgold")
+local slot = SaveData.createSlot(GAME)
+SaveData.setActiveSlot(GAME, slot)
+local main = SaveData.saveFilename(GAME)
 local function onDisk() return Serializer.decode(files[main]) end
 local function foreign(p)
   local n = 0
@@ -259,7 +260,7 @@ local same, at = deep(snapshot, p, "p")
 T.check(same and p.party[2] == second, "the game in progress is untouched by it (" .. tostring(at) .. ")")
 T.eq(foreign(onDisk()), 0, "the file holds nothing past #493")
 
-local opened = Profile.open(world, function() end, "heartgold")
+local opened = Profile.open(world, function() end, GAME)
 T.check(opened ~= nil, "Continue opens it")
 T.eq(opened and #opened.party, 3, "three in the party again")
 T.eq(opened and opened.party[2].species, 559, "Snivy back in second place")
@@ -271,7 +272,7 @@ close(game)
 
 -- without the mod: the save opens, is played and saved
 local plain = session(false)
-local bare, refused = Profile.open(world, function(s) SaveCheck.prepare(plain.cart, s) end, "heartgold")
+local bare, refused = Profile.open(world, function(s) SaveCheck.prepare(plain.cart, s) end, GAME)
 T.check(bare ~= nil, "the save opens WITHOUT the mod (" .. tostring(refused) .. ")")
 T.eq(bare and #bare.party .. "/" .. #bare.box, "2/1", "with the cartridge's own Pokemon only")
 if bare then
@@ -284,7 +285,7 @@ T.eq(#onDisk().party, 6, "with a full party")
 
 -- and with it again: nothing lost
 game = session(true)
-local again = Profile.open(world, function() end, "heartgold")
+local again = Profile.open(world, function() end, GAME)
 local found, cells, clash = {}, {}, nil
 for _, list in ipairs({ again.party, again.box }) do for _, r in ipairs(list) do found[r.species] = (found[r.species] or 0) + 1 end end
 for _, r in ipairs(again.box) do
@@ -312,7 +313,7 @@ T.eq(still, 2, "a failed write loses nobody")
 local alone = player(game.cart, { mon(game.cart, 562, 10) })
 alone.modData.national_dex_gen3 = { gen4 = { mons = { { list = "party", index = 1, id = "FUTUREMON", record = { level = 5, moves = { 33 } } } } } }
 T.eq(SaveData.save(alone), true, "a party of ours alone saves")
-local back = Profile.open(world, function() end, "heartgold")
+local back = Profile.open(world, function() end, GAME)
 T.eq(back and #back.party == 1 and back.party[1].species, 562, "and comes back")
 local kept = back and back.modData.national_dex_gen3.gen4.mons
 T.eq(kept and kept[1].id, "FUTUREMON", "one from a later version waits in the save")

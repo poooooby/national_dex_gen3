@@ -9,6 +9,7 @@ Sapphire and Emerald.*
 
 A mod for [Gen1Recomp](https://github.com/bryanthaboi/gen1recomp) that adds every Pokémon each game
 is missing, up to Pecharunt, with today's moves, abilities, items and types to go with them.
+**HeartGold and SoulSilver** run as an early [preview](#-heartgold-and-soulsilver-preview).
 
 ## 📖 The WoobleDex Pokédex
 
@@ -153,6 +154,21 @@ All of the above, plus:
 - 📈 **Separate Sp. Atk and Sp. Def** in Red, Blue and Yellow
 - ♂️ **Gender, shinies, held items and breeding** in Red, Blue and Yellow
 
+## 🧪 HeartGold and SoulSilver (Preview)
+
+**This is a preview, so expect things to break.** HeartGold and SoulSilver are still taking shape in
+Gen1Recomp, and WoobleDex is updated to keep up. Keep a copy of a save you care about.
+
+What works there:
+- **Pokémon #494–935** with their own stats, types, cries and Pokédex entries, kept safely in your
+  save, the PC and the Day Care. They borrow a similar Pokémon's picture
+- **Modern Moves**: #1–493 learn today's level-up moves, out of those HeartGold has
+- **Type Badges and Stat Hints** by the HP boxes, in single and double battles
+
+Not there yet: a way to find these Pokémon in the wild, Pokémon from #936 on, forms, the Fairy type,
+newer moves, items, TMs, evolutions other than by level, and every other feature on this page. Only
+Modern Moves, Type Badges and Stat Hints have a setting there, and you change it in the launcher.
+
 ## 📚 Player Guides
 
 📖 **[The Pokédex](https://poooooby.github.io/national_dex_gen3/pokedex/)**: every Pokémon's moves, evolutions and
@@ -223,7 +239,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 
 ## 💾 Installation
 
-1. Use [Gen1Recomp](https://github.com/bryanthaboi/gen1recomp) **0.3.95 or newer** with your own game imported.
+1. Use [Gen1Recomp](https://github.com/bryanthaboi/gen1recomp) **0.4.22 or newer** with your own game imported.
 2. Download the latest zip from [Releases](https://github.com/poooooby/national_dex_gen3/releases/latest).
 3. In the game, go to **MODS → Import mod .zip** and choose the file.
 4. Add the companion mods below.

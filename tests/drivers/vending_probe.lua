@@ -208,8 +208,12 @@ local function body(game, log)
   shot("v1b_tm_store")
 
   -- the TM machine, by the mouse alone
-  U.tap(game, "a")
-  check(waitFor(function() return S.isOpen() end, 120), "A on the TM machine opens its screen")
+  -- (the badges hand over a key item with a message first: A reads it to its end)
+  for _ = 1, 20 do
+    U.tap(game, "a")
+    if waitFor(function() return S.isOpen() end, 40) then break end
+  end
+  check(S.isOpen(), "A on the TM machine opens its screen")
   -- (a tap skips the boot)
   U.wait(10)
   local skip

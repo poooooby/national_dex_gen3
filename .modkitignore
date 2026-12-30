@@ -276,5 +276,6 @@ docs/spawns/vendor/wasmoon-LICENSE.txt
 docs/spawns/vendor/wasmoon.js
 # end docs/spawns/
 tests/gen4_test.lua
+tests/api3_test.lua
 tests/drivers/gen4_probe.lua
 tests/drivers/gen4_boxes_probe.lua

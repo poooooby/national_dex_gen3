@@ -1706,8 +1706,7 @@ The owner asked for the Gen 3 extras on Gen 1/2 (2026-11-12). Phase A is the fou
   weight and text blanked, the form, types and count written); not in `newEntry` mode.
 - **Vending** (`src/gen12/vending.lua`): `data/vending.lua`'s machines and `src/vending_screen.lua`
   as they are, with Gen 1/2 places (`Vending.PLACES`: Red CELADON_MART_4F / _2F (19,2), Gold
-  GOLDENROD_DEPT_STORE_4F (10,1) / _5F (4,1)). api 2's `mod.world` is the generation's own
-  WorldAPI; a spawned object stays in its map for the run, so `input.step` asks
+  GOLDENROD_DEPT_STORE_4F (10,1) / _5F (4,1)). `spawnNpc` is the game's own (`src/api3.lua` `WORLD`); a spawned object stays in its map for the run, so `input.step` asks
   `mod.world:npc(map, name)` before `spawnNpc` (and retries while the map loads). Talk: Red's
   `world.talk` hook, Gold's `world.interacted` event (no talk hook there). The screen's deps: a
   session proxy (Red `save.money`, Gold `save.player.money`), `Bag.add` (a refusal tried on a copy
@@ -2985,13 +2984,35 @@ last battle counts.
   comes first.
 - Tests: the foe sections of `gimmicks_test [game]` and `gen12_gimmicks_test [game]`.
 
+## Mod API 3 on Red to Emerald
+
+`src/api3.lua` wraps the engine's own API 3 object (`Api3.new(mod, require)`, called once in main.lua).
+The portable services are the default. Four short lists name what goes to the engine's own buses and
+registries instead, because the portable layer hands out copies or refuses fields we need:
+
+- `LIVE`: events and hooks whose Pokemon, battlers or moves we change or match by identity.
+- `EVERY_FRAME`: `input.step`, `render.hud` and the like, where a copied payload would be garbage
+  every frame.
+- `RECORDS`: registries with fields the portable schema has no word for (`gen3Species`, `forms`, a
+  move's target, `holdEffect`, an item effect's `action`, a sprite's `anchorX`, ruleset switches).
+  A registry the portable layer marks `available == false` (Gold's cries) goes there too.
+- `WORLD`: `spawnNpc`. The portable one waits until the player stands still, so a machine would pop
+  into view after the door's fade, or never arrive when asked from `input.step` on Gold.
+
+Everything else is portable: a new event, hook or registry starts there, and goes on a list only with
+a reason. A portable write the game can't take returns `nil, reason` without a word, so every refusal
+is logged: `[national_dex_gen3] <registry> <verb> ...`. None is expected on any game. The engine's own
+registries are reached through `loader:_contentApi`, private engine code: if an update renames it the
+mod stops with an error that says so. The `RECORDS` fields are gaps an engine PR could close.
+
+Test: `tests/api3_test.lua` (each list against the engine's real names; a payload on `LIVE` is live).
+Count refusals over a whole suite run too.
+
 ## HeartGold and SoulSilver (beta)
 
 Branch `gen4-beta`. One mod for every game: the engine runs only API 3 mods on the DS games, so the
-manifest is API 3, and `src/api_level.lua` gives Gen 1-3 the engine's API 2 services back (their code
-is written for those). It reaches the loader through `mod.game` and calls the loader's own `_api`:
-private engine functions, so if an engine update renames them the mod stops on Gen 1-3 with an error
-that says so. Needs engine 0.4.22 (the first that knows `gen4`).
+manifest is API 3 and the whole mod runs on it (previous section). A preview: it may break along the way,
+Red to Emerald may not. Needs engine 0.4.22 (the first that knows `gen4`).
 
 - `src/gen4/main.lua`: the entry, on API 3. Nothing else of the mod runs on a DS game.
 - `src/gen4/species.lua`: the mod API refuses new DS species, so they answer through the cartridge
@@ -3017,6 +3038,6 @@ that says so. Needs engine 0.4.22 (the first that knows `gen4`).
 - Every wrap is process-wide and passes through once the session ends.
 - Places still stopping at #493: the Battle Frontier, Pokeathlon, Wi-Fi, Radio, Trainer Card and
   Oak's counts, `Recording`, Mail icons.
-- Test: `tests/gen4_test.lua` (real loader, save code and cartridge; files in memory). Window:
+- Test: `tests/gen4_test.lua [heartgold|soulsilver]` (real loader, save code and cartridge; files in memory). Window:
   `tests/drivers/gen4_probe.lua`, `tests/drivers/gen4_boxes_probe.lua` (HP boxes, singles and doubles).
 - When running tests side by side give each worker its own engine folder: they share files.

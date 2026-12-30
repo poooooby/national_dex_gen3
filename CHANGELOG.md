@@ -3,6 +3,25 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [Unreleased]
+
+### Added
+
+- **HeartGold and SoulSilver (preview).** Expect breakage while the games themselves take shape in
+  gen1recomp; updates follow. Pokémon #494-935 with their own stats, types, cries and Pokédex
+  entries, and a similar Pokémon's picture; today's level-up moves for #1-493; Type Badges and Stat
+  Hints. The new Pokémon can't be met in the wild yet, and forms, newer moves, the Fairy type,
+  items and TMs are not there.
+
+### Changed
+
+- **Needs gen1recomp 0.4.22 or later** (the first with HeartGold) and mod API 3. Red to Emerald play
+  as before.
+
+### Fixed
+
+- A Charm earned by hatching an Egg is handed over right away, not at the next map.
+
 ## [1.27.7] - 2026-12-30
 
 ### Added

@@ -210,7 +210,7 @@ function Charms.new(opts)
   function C.watch()
     if not mod.events then return end
     for _, name in ipairs({ "save.loaded", "pokemon.caught", "pokemon.evolved", "pokemon.received",
-        "trade.completed", "breeding.egg_hatched", "map.entered", "battle.ended", "mod.options_changed" }) do
+        "trade.completed", "egg.hatched", "map.entered", "battle.ended", "mod.options_changed" }) do
       mod.events:on(name, function() dirty = true end)
     end
     mod.events:on("world.stepped", function() if dirty then pcall(C.tell) end end)
@@ -234,7 +234,7 @@ function Charms.new(opts)
     end
     if mod.events then
       for _, name in ipairs({ "save.loaded", "pokemon.caught", "pokemon.evolved", "pokemon.received",
-          "trade.completed", "breeding.egg_hatched", "map.entered" }) do
+          "trade.completed", "egg.hatched", "map.entered" }) do
         mod.events:on(name, function() dirty = true end)
       end
       mod.events:on("world.stepped", function() if dirty then pcall(C.tell) end end)
