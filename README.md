@@ -256,7 +256,7 @@ Pick **WOOBLEDEX** in the game's **OPTIONS** menu. Each setting applies to every
 - **A move's type decides physical or special,** as in the original games, unless you turn on **Move Split** ([which moves change](docs/Move-Guide.md#physical-and-special)). Link battles on FireRed to Emerald always use the game's own rule, so both players' games agree.
 - **Keep the mod installed** on any save that uses its Pokémon or moves.
 - **Exporting to a cartridge .sav** can't hold the new Pokémon, moves, items or extra boxes. Your mod save always keeps them.
-- **Link play** works with players who also use WoobleDex.
+- **Online play** (the Union Room, trades and battles) needs WoobleDex turned off: the game keeps gameplay mods out. Use a save that has none of WoobleDex's Pokémon or moves for it. On Red, Blue and Yellow, the Cable Club still links two players with the same mods when the launcher's **Union Room** setting is off.
 - **The included save editor** knows everything WoobleDex adds.
 
 ## 🪪 Credits
