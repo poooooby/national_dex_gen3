@@ -90,7 +90,7 @@ T.eq(game.mods and #game.mods.errors or -1, 0, "with no errors (" .. tostring(ga
 if not (record and record.state == "loaded") then T.finish("national_dex_gen3 Gen 4 beta") return end
 
 -- ------- species
-local FIRST, COUNT = 558, 10
+local FIRST, COUNT = 558, 442
 local cart = game.cart
 local bad
 for slot = FIRST, FIRST + COUNT - 1 do
@@ -101,7 +101,7 @@ for slot = FIRST, FIRST + COUNT - 1 do
     end
   end
 end
-T.eq(bad, nil, "all ten build at levels 1, 5, 50 and 100")
+T.eq(bad, nil, "all 442 build at levels 1, 5, 50 and 100")
 local victini = Roster.mon(cart, { species = 558, level = 50, pid = 1 })
 T.eq(victini.name, "VICTINI", "slot 558 is Victini")
 T.eq(victini.primary .. "/" .. victini.secondary, "14/10", "Psychic and Fire")
@@ -160,10 +160,32 @@ local function foreign(p)
   return n
 end
 
+-- the Day Care, whose tidying on Continue would drop ours
+local care = player(cart, { mon(cart, 25, 20) })
+care.daycare = { mons = { mon(cart, 559, 16), mon(cart, 16, 9) } }
+SaveCheck.prepare(cart, care)
+T.eq(#care.daycare.mons .. "/" .. care.daycare.mons[1].species, "2/559", "Snivy stays in the Day Care")
+local good, reason
+local okCare, whyCare = SaveCheck.check(cart, care, world)
+T.check(okCare, "and it saves there (" .. tostring(whyCare) .. ")")
+
+-- the Pokedex, the follower
+local Dex = require("src.core.game4.dex.Data").new(cart, { caught = { ["558"] = true }, seen = {} })
+T.eq(#Dex:order(11), 493 + COUNT, "the National list goes on past #493")
+T.eq(#Dex:order(11), 493 + COUNT, "and is only extended once")
+T.eq(#Dex:order(12), 256, "Johto's stays as it is")
+T.eq(Dex:number(true, 558) .. "/" .. #Dex:areas(558, 0, 0), "494/0", "Victini is #494, found nowhere")
+T.eq(Rules.message(cart, 816, 559) .. "/" .. Rules.message(cart, 813, 559), "Grasssnake Pokémon/\226\128\137\226\128\13717.9 lbs.", "its category and weight, written as the cartridge does")
+T.eq(require("src.core.game4.boxes.Info").number({ player = { nationalDex = true }, cart = cart }, 559), 495, "the Boxes say No. 495")
+T.eq(require("src.core.game4.Summary").johto({ cart = cart }, 559), 0, "no Johto number, and no crash without the National Dex")
+T.eq(require("src.core.game4.Summary").johto({ cart = cart }, 25), 22, "Pikachu keeps its own")
+local Actors = require("src.core.game4.Actors")
+T.eq(Actors.follower(558), Actors.follower(251), "Celebi's sprite walks behind for Victini")
+
 local p = player(cart, { mon(cart, 25, 20), mon(cart, 559, 16, { nickname = "Leaf" }), mon(cart, 16, 9) },
   { mon(cart, 558, 50, { pcSlot = 40 }), mon(cart, 19, 4, { pcSlot = 41 }) })
 p.seen["559"], p.caught["559"], p.seen["25"] = true, true, true
-local good, reason = SaveCheck.check(cart, p, world)
+good, reason = SaveCheck.check(cart, p, world)
 T.check(good, "a party and Box with ours passes the save check (" .. tostring(reason) .. ")")
 local spoiled = copy(p)
 spoiled.party[2].hp = 9999

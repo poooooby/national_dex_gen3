@@ -73,6 +73,7 @@ local function loadPack(mod, load)
   return { sound = sound, has = function(slot) return index[slot] ~= nil end,
     held = function() return pak ~= nil end }
 end
+CryArt.pack = loadPack -- for the DS games (src/gen4/looks.lua)
 
 -- Installs over Audio.playCry. Safe to repeat. Returns true when wrapped.
 -- aliases: { [form slot] = base slot } for forms with no cry of their own: a form of the cart's own

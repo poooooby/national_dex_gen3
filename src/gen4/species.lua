@@ -7,14 +7,14 @@
 -- its id (src/gen4/saves.lua), so this numbering can change.
 local Species = {}
 
--- the first batch; the rest follow once saves have proved safe
-Species.FIRST, Species.LAST = 494, 503
+-- the game packs species + 1000 x form in one number, so a slot stays under 1000
+Species.FIRST, Species.LAST = 494, 935
 Species.CART_LAST, Species.MOVE_LAST = 493, 467
 
 local PERSONAL, LEARNSETS, EVOLUTIONS = "a/0/0/2", "a/0/3/3", "a/0/3/4"
-local PICTURES, HEIGHTS, ICONS = "a/0/0/4", "a/0/0/5", "a/0/2/0"
-local NAMES, WEIGHTS = 237, 812
-local ICON_OFFSET = 7
+local PICTURES, HEIGHTS, ICONS, FOOTPRINTS = "a/0/0/4", "a/0/0/5", "a/0/2/0", "a/0/6/9"
+local NAMES = 237
+local ICON_OFFSET, FOOTPRINT_OFFSET = 7, 3
 
 local TYPES = { NORMAL = 0, FIGHTING = 1, FLYING = 2, POISON = 3, GROUND = 4, ROCK = 5, BUG = 6,
   GHOST = 7, STEEL = 8, FIRE = 10, WATER = 11, GRASS = 12, ELECTRIC = 13, PSYCHIC = 14, ICE = 15,
@@ -44,7 +44,7 @@ function Species.personal(row, abilities)
     .. u16(evYield(row.evYield)) .. u16(0) .. u16(0)
     .. string.char(row.genderRatio, row.eggCycles, row.friendship, GROWTH[row.growthRate] or 0,
       EGGS[eggs[1]] or 15, EGGS[eggs[2] or eggs[1]] or 15, abilities[1] or 0, abilities[2] or 0,
-      0, 0, 0, 0)
+      0, row.color or 0, 0, 0)
     .. string.rep("\0", 16)
 end
 
@@ -102,7 +102,7 @@ end
 --   bySlot[slot], byId[id], byDex[dex] = row (id, name, dex, slot, ...)
 function Species.install(opts)
   local cart, message = opts.cart, opts.message
-  local reg = { bySlot = {}, byId = {}, byDex = {}, count = 0 }
+  local reg = { bySlot = {}, byId = {}, byDex = {}, sorted = {}, count = 0 }
 
   local cartNames, abilityNames = {}, {}
   for n = 1, Species.CART_LAST do cartNames[(message(NAMES, n) or ""):upper()] = n end
@@ -116,6 +116,7 @@ function Species.install(opts)
       or cartNames[row.proxy and row.proxy.gen1 or ""] or 132
     reg.bySlot[entry.slot], reg.byId[entry.id], reg.byDex[entry.dex] = entry, entry, entry
     reg.count = reg.count + 1
+    reg.sorted[reg.count] = entry
   end)
   eachRow(opts.read, "data/gen12/api/species", function(row)
     local entry = reg.byDex[row.dex]
@@ -126,6 +127,9 @@ function Species.install(opts)
       if id then entry.abilityIds[#entry.abilityIds + 1] = id end
     end
   end)
+
+  for _, row in ipairs(reg.sorted) do row.color = cart:member(PERSONAL, row.standIn):byte(26) end
+  table.sort(reg.sorted, function(a, b) return a.dex < b.dex end)
 
   -- a cartridge Pokemon keeps its National number as its slot
   function reg.slotOf(dex)
@@ -153,12 +157,12 @@ function Species.install(opts)
   lazy(cart, PICTURES, borrowed(PICTURES, 6, 0))
   lazy(cart, HEIGHTS, borrowed(HEIGHTS, 4, 0))
   lazy(cart, ICONS, borrowed(ICONS, 1, ICON_OFFSET))
+  lazy(cart, FOOTPRINTS, borrowed(FOOTPRINTS, 1, FOOTPRINT_OFFSET))
 
   cart.words = cart.words or {}
-  cart.words[NAMES], cart.words[WEIGHTS] = cart.words[NAMES] or {}, cart.words[WEIGHTS] or {}
+  cart.words[NAMES] = cart.words[NAMES] or {}
   for slot, row in pairs(reg.bySlot) do
     cart.words[NAMES][slot] = row.name
-    cart.words[WEIGHTS][slot] = ("%.1f lbs."):format((row.dexEntry and row.dexEntry.weight or 0) / 4.5359237)
   end
   return reg
 end

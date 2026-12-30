@@ -2996,10 +2996,18 @@ that says so. Needs engine 0.4.22 (the first that knows `gen4`).
 - `src/gen4/main.lua`: the entry, on API 3. Nothing else of the mod runs on a DS game.
 - `src/gen4/species.lua`: the mod API refuses new DS species, so they answer through the cartridge
   object (`cart.edits`, `cart.words`), built on demand. Slots are dex + 64, for the session only.
-  Pictures, heights and icons are a stand-in's (`proxy` in data/gen12/species). FIRST / LAST is the
-  batch: #494-503 for now. Missing: machines, egg moves, evolutions other than by level, Fairy.
+  Pictures, heights, icons and footprints are a stand-in's (`proxy` in data/gen12/species). FIRST /
+  LAST is #494-935: the game packs species + 1000 x form in one number, so slots stay under 1000.
+  Missing: machines, egg moves, evolutions other than by level, Fairy (Normal for now), moves past
+  #467 (left out of learnsets).
 - `src/gen4/saves.lua`: HeartGold refuses a save holding a species past #493, so the file never
   holds one: ours move to `modData.national_dex_gen3.gen4` for the write, by id, and return in
-  `Profile.open`. Wraps are process-wide and pass through once the session ends.
-- Test: `tests/gen4_test.lua` (real loader, save code and cartridge; files in memory).
+  `Profile.open`. `DayCare.prepare` is wrapped too: on every Continue it drops a species past #493.
+- `src/gen4/looks.lua`: the follower (the stand-in's), cries (ours, src/cry_art.lua's pack), party
+  icons, the Pokedex's National lists and entries, the Dex number in the Summary and Boxes.
+- Every wrap is process-wide and passes through once the session ends.
+- Places still stopping at #493: the Battle Frontier, Pokeathlon, Wi-Fi, Radio, Trainer Card and
+  Oak's counts, `Recording`, Mail icons.
+- Test: `tests/gen4_test.lua` (real loader, save code and cartridge; files in memory). Window:
+  `tests/drivers/gen4_probe.lua`.
 - When running tests side by side give each worker its own engine folder: they share files.

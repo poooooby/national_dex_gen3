@@ -219,6 +219,30 @@ function Saves.install(saves, require)
       end
       return without(p, check, cart, p, world)
     end
+    -- the Day Care's tidying on every Continue drops a species past #493: ours wait outside it
+    local DayCare = require("src.core.game4.field.DayCare")
+    local Identity = require("src.core.game4.Identity")
+    local prepare = DayCare.prepare
+    DayCare.prepare = function(cart, p)
+      local S, care = hub.saves, type(p.daycare) == "table" and p.daycare
+      local mons = care and type(care.mons) == "table" and care.mons or {}
+      local waiting, others = {}, {}
+      for i, mon in ipairs(mons) do
+        if S and S.owns(mon) then waiting[#waiting + 1] = { i, mon } else others[#others + 1] = mon end
+      end
+      if #waiting == 0 then return prepare(cart, p) end
+      local egg = care.egg
+      care.mons = others
+      prepare(cart, p)
+      for _, entry in ipairs(waiting) do
+        local mon = entry[2]
+        mon.boarded = type(mon.boarded) == "number" and mon.boarded or 0
+        mon.pp = type(mon.pp) == "table" and mon.pp or {}
+        Identity.prepare(cart, mon)
+        table.insert(p.daycare.mons, math.min(entry[1], #p.daycare.mons + 1), mon)
+      end
+      if egg and #p.daycare.mons == 2 and DayCare.compatibility(cart, p) > 0 then p.daycare.egg = egg end
+    end
     SaveCheck.record = function(cart, mon)
       if hub.saves and hub.saves.owns(mon) then return hub.saves.check(cart, mon, Roster) end
       return record(cart, mon)

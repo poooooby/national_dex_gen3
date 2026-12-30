@@ -3,8 +3,10 @@
 return function(mod, loadSibling)
   local Species = loadSibling(mod, "src/gen4/species.lua")
   local Saves = loadSibling(mod, "src/gen4/saves.lua")
+  local Looks = loadSibling(mod, "src/gen4/looks.lua")
+  local CryArt = loadSibling(mod, "src/cry_art.lua")
   local game = mod.game
-  if not (Species and Saves and game and game.cart) then
+  if not (Species and Saves and Looks and game and game.cart) then
     mod.log:error("the Gen 4 beta could not start")
     return
   end
@@ -26,6 +28,9 @@ return function(mod, loadSibling)
         message = function(bank, line) return Rules.message(game.cart, bank, line) end })
       local close = Saves.install(Saves.new(registry), require)
       mod.events:on("session.ending", close)
+      Looks.words(game.cart, registry)
+      local pack = CryArt and CryArt.pack(mod, function(path) return loadSibling(mod, path) end)
+      mod.events:on("session.ending", Looks.install(registry, pack, require, mod.log))
     end)
     if not ok then
       mod.log:error("the Gen 4 beta could not add its species: %s", tostring(err))
