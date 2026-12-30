@@ -3,6 +3,13 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [1.27.7] - 2026-12-30
+
+### Added
+
+- FireRed to Emerald: works with WoobOS's Battle UI (from its 1.6.0 betas). With it on, WoobOS's HP
+  boxes show the types, stat changes, Mega Evolution, Terastallization and Z-Power.
+
 ## [1.27.6] - 2026-12-29
 
 ### Fixed

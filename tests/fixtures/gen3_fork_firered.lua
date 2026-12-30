@@ -20,7 +20,7 @@ return {
     eggMoves = "810c4edc",
     evolutions = "0df65b2c",
     evolutionsOf = "f7d20458",
-    exports = "c2116d4a",
+    exports = "ada8dec6",
     forms = "e96872a8",
     learnsets = "1c0cc18b",
     meta = "60fb2c9b",
