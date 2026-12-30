@@ -21,6 +21,7 @@ All notable changes to this mod are documented here, in
 ### Fixed
 
 - A Charm earned by hatching an Egg is handed over right away, not at the next map.
+- Shorter freezes at the start of a battle, most of all on phones, while the move sounds load.
 
 ## [1.27.7] - 2026-12-30
 

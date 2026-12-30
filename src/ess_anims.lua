@@ -56,7 +56,7 @@ end
 function EssAnims.prewarm(state, ids, priority)
   local ok, Warm = pcall(state and state.require or require, "src.core.game3.warm")
   if not (ok and type(Warm) == "table" and Warm.add) then return 0 end
-  return EssAnims.Core.prewarm(state, ids, priority, Warm.add)
+  return EssAnims.Core.prewarm(state, ids, priority, Warm.add, Warm.yield)
 end
 
 -- battle.started: every move in both parties, and the common animations' sounds

@@ -465,8 +465,35 @@ local function soundBytes(state)
   return state.soundBytes or nil
 end
 
+-- A sound decoded a piece at a time, `pause()` called between them, and widened to stereo by the
+-- string library: a loop over every sample costs a phone (no JIT) a tenth of a second a sound.
+local function le(n, bytes)
+  local t = {}
+  for k = 1, bytes do t[k] = string.char(n % 256) n = math.floor(n / 256) end
+  return table.concat(t)
+end
+function Core.stereoSource(fd, id, pause)
+  local dec = love.sound.newDecoder(fd, 16384)
+  local mono, rate, bits = dec:getChannelCount() == 1, dec:getSampleRate(), dec:getBitDepth()
+  local parts, size = { "" }, 0
+  while true do
+    local piece = dec:decode()
+    if not piece or piece:getSampleCount() == 0 then break end
+    local s = piece:getString()
+    if mono then s = s:gsub(bits == 16 and ".." or ".", "%0%0") end
+    parts[#parts + 1], size = s, size + #s
+    if pause then pause() end
+  end
+  local frame = 2 * bits / 8
+  parts[1] = "RIFF" .. le(36 + size, 4) .. "WAVEfmt " .. le(16, 4) .. le(1, 2) .. le(2, 2) .. le(rate, 4)
+    .. le(rate * frame, 4) .. le(frame, 2) .. le(bits, 2) .. "data" .. le(size, 4)
+  local wav = love.filesystem.newFileData(table.concat(parts), id .. ".wav")
+  if pause then pause() end
+  return love.audio.newSource(wav, "static")
+end
+
 -- the sound's Source, decoded now if it isn't yet; nil without audio or when it can't be
-function Core.soundSource(state, id)
+function Core.soundSource(state, id, pause)
   local src = state.sources[id]
   if src ~= nil then return src or nil end
   src = false
@@ -477,6 +504,7 @@ function Core.soundSource(state, id)
     if bytes then
       local ok, made = pcall(function()
         local fd = love.filesystem.newFileData(bytes:sub(at[1] + 1, at[1] + at[2]), id .. ".ogg")
+        if love.sound.newDecoder then return Core.stereoSource(fd, id, pause) end
         local sd = love.sound.newSoundData(fd)
         if sd:getChannelCount() == 1 then
           local n = sd:getSampleCount()
@@ -497,17 +525,18 @@ function Core.soundSource(state, id)
       end
     end
   end
-  state.sources[id] = src
-  return src or nil
+  -- played while its warm job was paused part-way: keep the one that may be sounding
+  if state.sources[id] == nil then state.sources[id] = src end
+  return state.sources[id] or nil
 end
 
 -- decode these sounds ahead of time: schedule(key, fn, priority) queues each (lower runs sooner)
-function Core.prewarm(state, ids, priority, schedule)
+function Core.prewarm(state, ids, priority, schedule, pause)
   if not (state and type(ids) == "table" and state.data and state.data.sounds and schedule) then return 0 end
   local n = 0
   for _, id in ipairs(ids) do
     if state.sources[id] == nil and state.data.sounds[id] then
-      schedule("ndxess:" .. id, function() Core.soundSource(state, id) end, priority)
+      schedule("ndxess:" .. id, function() Core.soundSource(state, id, pause) end, priority)
       n = n + 1
     end
   end
