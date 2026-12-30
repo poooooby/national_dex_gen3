@@ -89,6 +89,67 @@ T.check(record and record.state == "loaded", "the mod loads on HeartGold (" .. t
 T.eq(game.mods and #game.mods.errors or -1, 0, "with no errors (" .. tostring(game.mods and game.mods.errors[1]) .. ")")
 if not (record and record.state == "loaded") then T.finish("national_dex_gen3 Gen 4 beta") return end
 
+-- ------- the battle's HP boxes: badges and chips
+do
+  local Widgets = require("src.core.game4.battle.Widgets")
+  local Battle = require("src.core.game4.battle.Battle")
+  local hub = Widgets.__ndxBattle
+  T.check(hub and hub.on, "the badges and Stat Hints are installed")
+  local seen = {}
+  hub.drawBadge = function(id, x, y) seen[#seen + 1] = id .. "@" .. x .. "," .. y end
+  hub.drawChip = function(text) seen[#seen + 1] = text end
+  local gfx = love.graphics
+  love.graphics = setmetatable({ draw = function() end, setColor = function() end }, { __index = gfx })
+  local function box(where, x, y)
+    seen = {}
+    Widgets.level({ levels = { [2] = {}, [0] = {}, [1] = {} }, number = function() end }, { level = 5, ratio = 255 }, x, y, where)
+    return table.concat(seen, " ")
+  end
+  local mine = { primary = 14, secondary = 10, stages = {} }
+  local battle = setmetatable({ phase = "choose", ally = mine, foe = { primary = 11, secondary = 11, stages = { defense = -1 } },
+    allies = {}, foes = {}, mons = function(self) return { self.ally, self.foe } end, actions = {} }, { __index = Battle })
+  hub.battle = battle
+  T.eq(box("battle.player", 216, 104), "14@126,94 10@118,102", "yours: Psychic and Fire, left of the box")
+  T.eq(box("battle.enemy", 66, 28), "11@113,19 DEF 0.67x", "the foe's: one Water badge, and its Defense down")
+  battle.phase = "turn"
+  mine.stages.attack = 2
+  T.eq(box("battle.player", 216, 104), "14@126,94 10@118,102", "Swords Dance shows nothing while it plays")
+  battle._casualties = function() return true end
+  battle:_advance()
+  T.eq(box("battle.player", 216, 104), "14@126,94 10@118,102 ATK 2x", "and ATK 2x once it has")
+  mine.stages = {}
+  T.eq(box("battle.player", 216, 104), "14@126,94 10@118,102", "gone with a switch")
+  T.eq(box("party", 216, 104), "", "nothing outside a battle")
+  hub.battle, love.graphics = nil, gfx
+end
+
+-- ------- Modern Moves
+do
+  local function level(slot, move)
+    local bytes = game.cart:member("a/0/3/3", slot)
+    for i = 1, #bytes - 1, 2 do
+      local entry = bytes:byte(i) + 256 * bytes:byte(i + 1)
+      if entry == 65535 then return nil end
+      if entry % 512 == move then return math.floor(entry / 512) end
+    end
+  end
+  T.eq(level(7, 55), 3, "Squirtle learns Water Gun at 3, as today")
+  local wrong
+  for slot = 1, 493 do
+    local own, merged = game.cart:archive("a/0/3/3").member(slot), game.cart:member("a/0/3/3", slot)
+    local last, count = 0, 0
+    for i = 1, #merged - 1, 2 do
+      local entry = merged:byte(i) + 256 * merged:byte(i + 1)
+      if entry == 65535 then count = -count break end
+      if math.floor(entry / 512) < last or entry % 512 > 467 or entry % 512 == 0 then wrong = wrong or slot end
+      last, count = math.floor(entry / 512), count + 1
+    end
+    if count >= 0 or #merged < #own - 2 then wrong = wrong or slot end
+    if not pcall(Roster.mon, game.cart, { species = slot, level = 60, pid = slot }) then wrong = wrong or slot end
+  end
+  T.eq(wrong, nil, "all 493 have an ordered list the game can read")
+end
+
 -- ------- species
 local FIRST, COUNT = 558, 442
 local cart = game.cart
@@ -259,6 +320,8 @@ close(game)
 
 -- the wraps are silent once the session is over
 local after = session(false)
+T.eq(after.cart:member("a/0/3/3", 7), after.cart:archive("a/0/3/3").member(7), "and the cartridge's own learnsets")
+T.eq(require("src.core.game4.battle.Widgets").__ndxBattle.on, nil, "and no badges")
 local stray = player(after.cart, { mon(after.cart, 25, 20) })
 stray.party[1].species = 559
 T.check(not SaveCheck.check(after.cart, stray, world), "without the mod the engine's own check is back")

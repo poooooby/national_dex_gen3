@@ -63,6 +63,36 @@ function Species.learnset(row)
   return table.concat(out)
 end
 
+-- Modern Moves: a cartridge Pokemon's own list with today's moves added, those the cartridge has. A
+-- move in both comes at the earlier level; its own rows stay first at a level.
+function Species.modernLearnset(bytes, extra)
+  local rows, at = {}, {}
+  for i = 1, #bytes - 1, 2 do
+    local entry = bytes:byte(i) + 256 * bytes:byte(i + 1)
+    if entry == 65535 then break end
+    local row = { level = floor(entry / 512), move = entry % 512, order = #rows }
+    rows[#rows + 1] = row
+    at[row.move] = at[row.move] or row
+  end
+  for _, step in ipairs(extra) do
+    local level, move = math.max(1, step[1]), step[2]
+    if at[move] then at[move].level = math.min(at[move].level, level)
+    elseif move <= Species.MOVE_LAST then
+      at[move] = { level = level, move = move, order = #rows }
+      rows[#rows + 1] = at[move]
+    end
+  end
+  table.sort(rows, function(a, b)
+    if a.level ~= b.level then return a.level < b.level end
+    return a.order < b.order
+  end)
+  local out = {}
+  for i, row in ipairs(rows) do out[i] = u16(row.level * 512 + row.move) end
+  out[#out + 1] = u16(65535)
+  if #out % 2 == 1 then out[#out + 1] = u16(0) end
+  return table.concat(out)
+end
+
 -- seven rows of method, value and target. Level-ups only for now.
 function Species.evolutions(row, slotOf)
   local out = {}
@@ -88,17 +118,17 @@ local function lazy(cart, path, build)
   end })
 end
 
-local function eachRow(read, folder, visit)
+local function eachRow(read, folder, from, visit)
   local index = read(folder .. "/index.lua")
   -- a list of names, or of { file =, first =, last = } by National number
   for _, shard in ipairs(index and (index.shards or index) or {}) do
     local file = type(shard) == "table" and shard.file or shard
-    local wanted = type(shard) ~= "table" or shard.last >= Species.FIRST and shard.first <= Species.LAST
+    local wanted = type(shard) ~= "table" or shard.last >= from and shard.first <= Species.LAST
     for _, row in ipairs(wanted and read(folder .. "/" .. file) or {}) do visit(row) end
   end
 end
 
--- opts: cart, read(path) -> table, message(bank, line) -> text. Returns the registry:
+-- opts: cart, read(path) -> table, message(bank, line) -> text, modern (Modern Moves on). Returns the registry:
 --   bySlot[slot], byId[id], byDex[dex] = row (id, name, dex, slot, ...)
 function Species.install(opts)
   local cart, message = opts.cart, opts.message
@@ -108,7 +138,14 @@ function Species.install(opts)
   for n = 1, Species.CART_LAST do cartNames[(message(NAMES, n) or ""):upper()] = n end
   for n = 1, 123 do abilityNames[(message(720, n) or ""):lower()] = n end
 
-  eachRow(opts.read, "data/gen12/species", function(row)
+  local modern = {}
+  if opts.modern then
+    for _, row in ipairs(opts.read("data/gen12/modern.lua") or {}) do modern[row.dex] = row.learnset end
+  end
+  eachRow(opts.read, "data/gen12/species", opts.modern and 1 or Species.FIRST, function(row)
+    if opts.modern and row.dex <= Species.CART_LAST and not row.baseSpecies then
+      modern[row.dex] = modern[row.dex] or row.learnset
+    end
     if row.dex < Species.FIRST or row.dex > Species.LAST or row.baseSpecies then return end
     local entry = {}
     for key, value in pairs(row) do entry[key] = value end
@@ -118,7 +155,7 @@ function Species.install(opts)
     reg.count = reg.count + 1
     reg.sorted[reg.count] = entry
   end)
-  eachRow(opts.read, "data/gen12/api/species", function(row)
+  eachRow(opts.read, "data/gen12/api/species", Species.FIRST, function(row)
     local entry = reg.byDex[row.dex]
     if not entry then return end
     entry.evYield, entry.abilityIds = row.evYield, {}
@@ -152,7 +189,11 @@ function Species.install(opts)
     end
   end
   lazy(cart, PERSONAL, own(function(row) return Species.personal(row, row.abilityIds or {}) end))
-  lazy(cart, LEARNSETS, own(Species.learnset))
+  local newer = own(Species.learnset)
+  lazy(cart, LEARNSETS, function(slot)
+    if modern[slot] then return Species.modernLearnset(cart:archive(LEARNSETS).member(slot), modern[slot]) end
+    return newer(slot)
+  end)
   lazy(cart, EVOLUTIONS, own(function(row) return Species.evolutions(row, reg.slotOf) end))
   lazy(cart, PICTURES, borrowed(PICTURES, 6, 0))
   lazy(cart, HEIGHTS, borrowed(HEIGHTS, 4, 0))

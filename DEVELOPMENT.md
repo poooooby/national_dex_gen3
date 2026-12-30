@@ -3005,9 +3005,18 @@ that says so. Needs engine 0.4.22 (the first that knows `gen4`).
   `Profile.open`. `DayCare.prepare` is wrapped too: on every Continue it drops a species past #493.
 - `src/gen4/looks.lua`: the follower (the stand-in's), cries (ours, src/cry_art.lua's pack), party
   icons, the Pokedex's National lists and entries, the Dex number in the Summary and Boxes.
+- `src/gen4/battle_ui.lua`: type badges and Stat Hints. The HP box is a local function of the
+  engine's View; `Widgets:level(mon, x, y, "battle.player" / "battle.enemy")` is called inside it, so
+  that call gives the box's place (`SPOTS`, `PAD`). While a turn plays the chips read a copy of the
+  stages taken as `Battle:_advance` starts a new step, keyed by the `stages` table (a switch makes
+  another, Baton Pass keeps it). Pixel chips only.
+- Modern Moves (`Species.modernLearnset`): #1-493 get today's level-up moves the cartridge has, from
+  data/gen12/modern.lua (#1-251) and the species shards (#252-493).
+- Only the options that work are defined there (`WORKING` in src/gen4/main.lua); they are read once a
+  session, since the DS games set options in the launcher.
 - Every wrap is process-wide and passes through once the session ends.
 - Places still stopping at #493: the Battle Frontier, Pokeathlon, Wi-Fi, Radio, Trainer Card and
   Oak's counts, `Recording`, Mail icons.
 - Test: `tests/gen4_test.lua` (real loader, save code and cartridge; files in memory). Window:
-  `tests/drivers/gen4_probe.lua`.
+  `tests/drivers/gen4_probe.lua`, `tests/drivers/gen4_boxes_probe.lua` (HP boxes, singles and doubles).
 - When running tests side by side give each worker its own engine folder: they share files.
