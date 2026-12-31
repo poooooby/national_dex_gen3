@@ -531,9 +531,11 @@ function StatHints.install(opts)
     end
   end
   state.queued = function() return queued end         -- (tests: this frame's queue)
-  -- render.hud (main.lua's hook): this frame's queued chips, then the queue and notes cleared
+  -- render.hud (main.lua's hook): this frame's queued chips, then the queue and notes cleared. Not
+  -- while FireRed's / LeafGreen's Help screen is up: the game draws it over the battle, before this
+  local okHelp, Help = pcall(require, "src.ui.game3.help_system")
   state.hud = function()
-    if queued > 0 then
+    if queued > 0 and not (okHelp and type(Help) == "table" and Help.open) then
       local ex = state.view()
       local okM, map = false, nil
       if ex then okM, map = pcall(ex.uiMap) end

@@ -63,6 +63,8 @@ All notable changes to this mod are documented here, in
 
 - **Power-up scenes.** The burst of light fills the whole window, a Terastallized Pokémon wears its
   type's pattern as it comes out of the crystal, and SKIP leaves the screen in an upright window.
+- FireRed and LeafGreen: Stat Hints, Type Hints and the power-up button no longer show over the Help
+  screen when it is opened in a battle.
 - A Charm earned by hatching an Egg is handed over right away, not at the next map.
 - Shorter freezes at the start of a battle, most of all on phones, while the move sounds load.
 

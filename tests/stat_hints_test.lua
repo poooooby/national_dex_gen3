@@ -265,6 +265,24 @@ T.check(nq == 1 and #prints == 1 and pb.t == "ATK 2x" and state.queued() == 0,
   "no WoobleView: one chip queued, drawn from render.hud, the queue cleared")
 T.check(pb and pb.x >= 40 + ex * 3 and pb.x < 40 + (ex + 4) * 3 and pb.y > 20 + (ey + SH.FRAME.enemy.bottom) * 3,
   "at the Renderer's own blit of the UI, scaled")
+-- FireRed's Help screen lies over the battle: the chips stay under it
+do
+  local Help = require("src.ui.game3.help_system")
+  local before, was = #prints, Help.open
+  love.graphics = stubG
+  Help.open = true
+  Healthbox.draw("enemy", { stages = { attack = 2 } })
+  Renderer.blitCanvas(fakeR, fakeR.canvas, 3, 3, nil, 3, 3, 40, 20, 40, 20, 720, 480)
+  state.hud()
+  T.check(#prints == before and state.queued() == 0, "none over the Help screen, and none kept")
+  Help.open = false
+  Healthbox.draw("enemy", { stages = { attack = 2 } })
+  Renderer.blitCanvas(fakeR, fakeR.canvas, 3, 3, nil, 3, 3, 40, 20, 40, 20, 720, 480)
+  state.hud()
+  T.check(#prints == before + 1, "back once it closes")
+  Help.open = was
+  love.graphics = Gsaved
+end
 -- a screen presented some other way (no blit, no map): three frames, then the game's pixels
 love.graphics = stubG
 for _ = 1, 3 do Healthbox.draw("enemy", { stages = { attack = 2 } }); state.hud() end

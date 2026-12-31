@@ -443,9 +443,11 @@ local hudAt = { frame = -9, kind = nil, on = false, t = nil, n = 0, x = 0, y = 0
 local function hudLive() return (state.frame or 0) - hudAt.frame <= 2 end
 U.hudLive = hudLive
 U._hudAt = hudAt
+-- FireRed's / LeafGreen's Help screen covers the battle: what is drawn after the game's UI leaves it alone
+local function helpUp() return type(state.Help) == "table" and state.Help.open == true end
 function U.hudDraw(viewport)
   local kind = hudAt.kind
-  if not kind or hudAt.want ~= state.frame then return end
+  if not kind or helpUp() or hudAt.want ~= state.frame then return end
   local x0, y0, sx, sy
   local okV, view = pcall(state.view)
   if okV and type(view) == "table" and type(view.uiMap) == "function" then
@@ -656,7 +658,7 @@ function U.markHud(nxt, game, ...)
     local view = viewPlaces()
     local okM, map = false, nil
     if view then okM, map = pcall(view.uiMap) end
-    if okM and type(map) == "table" and (tonumber(map.sx) or 0) > 0 then
+    if okM and type(map) == "table" and (tonumber(map.sx) or 0) > 0 and not helpUp() then
       local Gr = love.graphics
       Gr.push("all")
       Gr.origin()
@@ -914,6 +916,7 @@ function U.install(opts)
   -- (the HP box marks at the window's resolution with WoobleView: held while one waits)
   if state.markHud then state.markHud:off() end
   marks.n = 0
+  state.Help = req(require, "src.ui.game3.help_system")
   state.markHud = (opts.Slot and opts.mod) and opts.Slot.new(opts.mod, "render.hud",
     function(nxt, game, ...) return U.markHud(nxt, game, ...) end) or nil
   local Ui = state.Ui
