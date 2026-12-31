@@ -16,8 +16,9 @@ local BANKS = { [53] = true, [54] = true, [279] = true, [280] = true }
 -- our pictures are files of the archive of item pictures, past its own: tiles, then palette, per item
 local PICTURE = 0x2000
 -- Shops.offer's counters with the evolution items, Driftveil Market's incenses and Shopping Mall Nine's vitamins,
--- with the held items, that Mall's X Attack and the like, and with the TMs, Nimbasa City's and that Mall's
-Items.COUNTERS = { [15] = "sold", [19] = "sold", [13] = "soldHeld", [4] = "soldTms", [17] = "soldTms" }
+-- with the held items, that Mall's X Attack and the like, with the TMs, Nimbasa City's and that Mall's, and
+-- with the Mega Stones, the Market's herbs and that Mall's medicine
+Items.COUNTERS = { [15] = "sold", [19] = "sold", [13] = "soldHeld", [14] = "soldPower", [16] = "soldPower", [4] = "soldTms", [17] = "soldTms" }
 -- the Bag's order of its pockets
 local POCKETS = { [0] = 2, 1, 3, 4, 5 }
 
@@ -184,7 +185,7 @@ local function install(require, hub)
     DSContent.expect(not hub.added[base], "base must be an item of the cartridge")
     local info = Inventory.info(ctx.game.cart, base)
     -- (src/gen5/tms.lua makes its own machines)
-    DSContent.expect(info.pocket ~= 4 and (not info.machine or hub.machines[number]), "base can't be a machine or a Key Item")
+    DSContent.expect(not info.machine or hub.machines[number], "base can't be a machine")
     DSContent.expect(not hub.added[number], "index " .. number .. " belongs to " .. tostring(hub.names[number]))
     hub.added[number], hub.names[number], hub.numbers[id] = base, id, number
     local out = Merge.deepCopy(value)
@@ -375,7 +376,7 @@ local function install(require, hub)
 end
 
 -- Before anything is registered. opts: owner (this mod's id), game, events, require.
--- Returns the hub (its `sold`, `soldHeld`, `soldTms` and `paint` are to be filled) and a function that ends it, or nil where the engine takes new items by itself.
+-- Returns the hub (its `sold`, `soldHeld`, `soldPower`, `soldTms` and `paint` are to be filled) and a function that ends it, or nil where the engine takes new items by itself.
 function Items.open(opts)
   local require = opts.require
   local codec = require("src.mods.gen5.Content").items
@@ -396,7 +397,7 @@ function Items.open(opts)
     if Items.hub ~= hub or hub.owner ~= opts.owner then return end
     codec.add, codec.drop, codec.ids = nil, nil, nil
     hub.added, hub.names, hub.numbers, hub.machines, hub.owner = {}, {}, {}, {}, nil
-    hub.sold, hub.soldHeld, hub.soldTms, hub.paint = nil, nil, nil, nil
+    hub.sold, hub.soldHeld, hub.soldPower, hub.soldTms, hub.paint = nil, nil, nil, nil, nil
   end
 end
 

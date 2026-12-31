@@ -19,7 +19,7 @@ return function(mod, loadSibling)
   local CryArt = loadSibling(mod, "src/cry_art.lua")
   local game = mod.game
   -- the options that do something here; the DS games show them in the launcher and under OPTIONS > MODS
-  local WORKING = { modern_moves = true, type_badges = true, stat_hints = true }
+  local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true, gimmick_look = true }
   local rows = {}
   for _, row in ipairs(loadSibling(mod, "options.lua") or {}) do
     if WORKING[row.key] then rows[#rows + 1] = row end
@@ -78,6 +78,15 @@ return function(mod, loadSibling)
     for _, item in ipairs(Kept.items({ data = changes, effects = mod.content.item_effects, path = mod.path,
       use = function(slug, ctx) return forms.use(slug, ctx) end })) do more[#more + 1] = item end
   end)
+  -- the Mega Stones and what goes with them
+  local Gimmicks, power, powers = read("src/gen4/gimmicks.lua"), read("data/gimmicks.lua"), nil
+  local function speciesNumber(id) return registry.byId[id] and registry.byId[id].slot or ids:id("species", id) end
+  if okForms then
+    local badgesOf = {}
+    for _, machine in ipairs(read("data/vending.lua")) do if machine.id == "power" then badgesOf = machine.badges end end
+    for _, item in ipairs(Gimmicks.items({ data = power, path = mod.path, badges = badgesOf,
+      name = function(id) return id:gsub("_.*", "") end })) do more[#more + 1] = item end
+  end
   if not okMore then mod.log:error("the Gen 4 beta could not start its Dynamax marks and Exp. Candies: %s", tostring(moreErr)) end
   local okItems, itemsErr = pcall(function()
     items = Items.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
@@ -157,12 +166,24 @@ return function(mod, loadSibling)
   end
   if ok and items and okForms then
     okForms, formsErr = pcall(function()
-      local close
-      forms, close = Kept.install({ Forms = read("src/forms/core.lua"), data = changes, mod = mod, game = game,
-        name = monName, items = items, events = mod.events, require = require, log = mod.log,
-        keyOf = function(id) return registry.byId[id] and registry.byId[id].slot or ids:id("species", id) end })
+      local close, hub, battle = nil, nil, {}
+      for _, row in ipairs(registry.battle) do battle[row.slot] = speciesNumber(row.baseSpecies) end
+      forms, close, hub = Kept.install({ Forms = read("src/forms/core.lua"), data = changes, mod = mod, game = game,
+        name = monName, items = items, events = mod.events, require = require, log = mod.log, battle = battle,
+        keyOf = speciesNumber })
       mod.events:on("session.ending", close)
       mod.log:info("Gen 4 beta: %d form changes", #forms.F.rules)
+      local okPower, powerErr = pcall(function()
+        powers, close = read("src/gen4/power_ups.lua").start({ Gimmicks = Gimmicks, data = power, hub = hub, game = game,
+          mod = mod, read = read, option = on, look = function() return mod.options:get("gimmick_look") end,
+          idOf = function(n) return registry.bySlot[n] and registry.bySlot[n].id or ids:name("species", n) end,
+          baseOf = function(id) return registry.byId[id] and registry.byId[id].baseSpecies or id end,
+          numberOf = speciesNumber,
+          name = function(id) return Rules.message(game.cart, 237, speciesNumber(id)) or id end })
+        mod.events:on("session.ending", close)
+        mod.log:info("Gen 4 beta: %d Mega Evolutions", #power.megas)
+      end)
+      if not okPower then mod.log:error("the Gen 4 beta could not start Mega Evolution: %s", tostring(powerErr)) end
     end)
   end
   if not okForms then mod.log:error("the Gen 4 beta could not add its form changes: %s", tostring(formsErr)) end
@@ -207,7 +228,8 @@ return function(mod, loadSibling)
   -- on its own: a battle screen that changed must not take the species with it
   local okUi, uiErr = pcall(function()
     mod.events:on("session.ending", BattleUi.install({ Badges = Badges, Hints = Hints, require = require,
-      badges = function() return badges end, hints = function() return hints end }))
+      badges = function() return badges end, hints = function() return hints end,
+      mark = powers and powers.mark }))
   end)
   if not okUi then mod.log:warn("Gen 4 beta: no type badges or Stat Hints: %s", tostring(uiErr)) end
   if not ok then

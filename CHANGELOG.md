@@ -19,6 +19,8 @@ All notable changes to this mod are documented here, in
   sold at the TM counters of the same stores. The items that change a form work: Reveal Glass, DNA Splicers
   and the other fusions, nectars, trims, costumes, Memories, Drives, the Rusted Sword and Shield. Zygarde
   takes its Complete Forme at half HP. The new Pokémon have their own Abilities, which work in battle.
+  All 97 Mega Evolutions and Primal Reversion work, with the button, the cut-in scenes and the Mega Ring of
+  the other games; the stones and orbs are sold in the same stores.
 - **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
   Hidden Abilities, cries and Pokédex entries; 243 moves from later games with their effects; today's
   level-up moves for #1-649; Type Badges and Stat Hints; the Fairy type; and 28 evolution items (Ice
@@ -28,7 +30,8 @@ All notable changes to this mod are documented here, in
   Dynamax Levels, the G-Max Factor, the items that change them, the Exp. Candies, the items that change
   a form and Zygarde's Complete Forme work as on HeartGold. The new Pokémon have their own Abilities, and
   the older ones gen1recomp lacks there (Intimidate, Speed Boost, Drizzle, Static...) work for everyone. The
-  Pokédex search knows the Fairy type.
+  Pokédex search knows the Fairy type. Mega Evolution and Primal Reversion work as on HeartGold, with the
+  stones at Driftveil Market and Shopping Mall Nine.
   Needs gen1recomp 0.4.31.
 
 ### Changed

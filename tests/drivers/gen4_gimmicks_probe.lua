@@ -1,0 +1,73 @@
+-- Driver: Mega Evolution in a real HeartGold / SoulSilver window: the button in the moves menu (by R and by a
+-- tap), the cut-in, the form afterwards, and Primal Reversion on a wild Kyogre's side. Shots in SHOT_DIR.
+return function(game)
+  local dir = os.getenv("SHOT_DIR") or "."
+  local fails = 0
+  local function log(...) print("[gen4d]", ...); io.stdout:flush() end
+  local function check(ok, what) if not ok then fails = fails + 1 end; log((ok and "ok   " or "FAIL ") .. what) end
+  local function wait(n) for _ = 1, n do coroutine.yield() end end
+  local function shot(name)
+    love.graphics.captureScreenshot(function(data)
+      local f = io.open(dir .. "/" .. name .. ".png", "wb")
+      if f then f:write(data:encode("png"):getString()); f:close() end
+    end)
+    wait(2)
+  end
+  local function key(k, n)
+    game:keypressed(k, false, k); wait(2)
+    if game.keyreleased then pcall(game.keyreleased, game, k) end
+    if love.keyreleased then pcall(love.keyreleased, k) end
+    wait(n or 12)
+  end
+  for _ = 1, 600 do if game.title then break end wait(1) end
+  wait(20)
+  local Roster = require("src.core.game4.battle.Roster")
+  local Identity = require("src.core.game4.Identity")
+  local ids = require("src.mods.gen4.Ids").of(game.cart)
+  local G = require("src.core.game4.battle.Battle").__ndxPower.on.G
+  local function mon(id, level, item)
+    local r = { species = ids:id("species", id), level = level, pid = 5, item = item and G.byId[item].index }
+    local built = Roster.mon(game.cart, r)
+    r.moves, r.pp, r.hp, r.maxHp, r.experience = {}, {}, built.maxHp, built.maxHp, built.experience
+    for i, move in ipairs(built.moves) do r.moves[i], r.pp[move.key] = move.id, move.maxPP end
+    pcall(Identity.prepare, game.cart, r)
+    return r
+  end
+  game.title = nil
+  game:newGame(0, "GOLD")
+  wait(60)
+  local p = game.player
+  p.dex, p.bag, p.nationalDex, p.badges, p.money = true, true, true, 8, 500000
+  p.party = { mon("CHARIZARD", 60, "CHARIZARDITE_X"), mon("GROUDON", 60, "RED_ORB") }
+  check((G.hand() or {}).id == "MEGA_RING", "the ring")
+  local function choose()
+    for _ = 1, 150 do
+      local b = game.battle
+      if b and b.phase == "choose" and b.chooseStart and not b.transition and not b.anim and not b.panel then break end
+      key("z", 10)
+    end
+    local b = game.battle
+    for _ = 1, 6 do if b.menu == "moves" then break end key("z", 20) end
+    return b
+  end
+  check(pcall(function() game:startBattle(382, 40, function() end) end), "a battle")
+  local b = choose()
+  check(b.menu == "moves", "the moves menu")
+  wait(10) shot("01_button")
+  key("e", 20)
+  check(select(2, G.shown(b, b.ally)) == true, "R picks it")
+  shot("02_picked")
+  key("e", 20)
+  check(select(2, G.shown(b, b.ally)) == false, "and puts it back")
+  b:mousepressed(60, 340, 1) wait(10)
+  check(select(2, G.shown(b, b.ally)) == true, "a tap too")
+  key("z", 1)
+  for i = 1, 40 do wait(8) shot(("10_scene_%02d"):format(i)) if b.phase == "choose" then break end end
+  for i = 1, 4 do key("z", 40) shot("20_after_" .. i) end
+  check(b.ally.species == ids:id("species", "CHARIZARD_MEGA_X"), "Mega Charizard X")
+  b = choose()
+  shot("30_mega_menu")
+  log(fails .. " failures")
+  love.event.quit(0)
+  wait(5)
+end

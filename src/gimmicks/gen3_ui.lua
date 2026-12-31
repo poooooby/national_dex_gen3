@@ -265,8 +265,9 @@ local function outlined(G, text, tx, ty, o)
 end
 
 -- the button at (x, y), h window units tall, with its key and word (and CYCLE's chip when `cycle`);
--- where its card and chip went into `at` (window units; at.cw 0: no chip) -> the card's width
-local function paintButton(G, kind, on, teraType, x, y, h, at, cycle)
+-- where its card and chip went into `at` (window units; at.cw 0: no chip) -> the card's width. The chip
+-- stands beside it, or ends at cycleX.
+local function paintButton(G, kind, on, teraType, x, y, h, at, cycle, cycleX)
   local page, q, w, half = buttonArt(kind, on, teraType)
   if not page then return 0 end
   local k = h / half
@@ -362,7 +363,7 @@ local function paintButton(G, kind, on, teraType, x, y, h, at, cycle)
     local lw = lCap and K.width(G, "l", capH) or 0
     local chipH = capH + 2 * p
     local chipW = (lCap and (lw + 2.5 * p) or 2 * p) + tw + 2 * p
-    local cx = x + cardW + KY.gap * k
+    local cx = cycleX and cycleX - chipW or x + cardW + KY.gap * k
     local cy = y + U.MID * k - chipH / 2
     local rr = lCap and math.min(chipH / 2, p + K.radius("l", capH)) or chipH / 2
     G.setColor(0.05, 0.05, 0.08, 0.78)
@@ -680,6 +681,7 @@ end
 -- corner, half over its edge, where Galar Rising (max_raids) puts its Dynamax icon; x, y, w: the
 -- card's top left and width in OmniUI's units (window pixels)
 U.OMNI_MARK = 18
+U.drawMark = drawMark
 function U.omniMark(b, x, y, w)
   local s = U.OMNI_MARK
   return drawMark(b, x + w - s * 0.6, y - s * 0.4, s)

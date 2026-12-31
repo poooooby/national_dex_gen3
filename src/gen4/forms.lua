@@ -3,10 +3,10 @@
 -- forms (Shaymin, Rotom, Deoxys, Giratina...) stay with the engine.
 --
 -- Zacian and Zamazenta are in their Crowned forms for as long as they hold the sword or shield, not only in
--- a battle. Zygarde Complete is the one form a battle makes: at half HP or less when a turn ends, with
--- the HP that Forme has, until the battle is over (no Ability asked for, as on the other games). The Pokémon
--- of the party has its species number for that long, so the bench, medicine and a new level all go by it;
--- `settle` puts it back.
+-- a battle. The forms a battle makes last until it is over: Zygarde Complete, at half HP or less when a turn
+-- ends and with the HP that Forme has (no Ability asked for, as on the other games), and those of
+-- src/gen4/gimmicks.lua. The Pokémon of the party has the form's species number for that long, so the bench,
+-- medicine and a new level all go by it; `settle` puts it back.
 --
 -- What a form needs to remember (the day it began, the Pokémon it is fused with) is kept in this mod's part
 -- of the save by the Pokémon's personality, as src/gen4/dynamax.lua's marks are. A partner whose fused
@@ -67,7 +67,7 @@ end
 -- opts: Forms (src/forms/core.lua), data, mod, mixedCase, keyOf(id) -> species number, speciesOf(mon),
 -- setSpecies(mon, number), changed(mon), name(mon), held(mon) -> slug, moves = { knows, forget, learn,
 -- replace, moveCount }, turn(mon, number) for a species and its highest HP and nothing else, sweep(p, visit)
--- (every list of Pokémon in the Boxes), player(), each(p, visit) (every Pokémon of a save), receive(p, mon) -> it had room.
+-- (every list of Pokémon in the Boxes), battle (the number of a form only a battle makes -> its base's), player(), each(p, visit) (every Pokémon of a save), receive(p, mon) -> it had room.
 -- Returns the core's rules and calls, with:
 --   use(slug, ctx)    for the item effects        tick()       the party, now and then
 --   boxed(list)       Pokémon in a Box            leave(mon)   the partner of one that is released
@@ -114,25 +114,33 @@ function Kept.new(opts)
   local kept = {}
   for _, rule in ipairs(F.rules) do if rule.change.item and rule.change.keep then kept[rule.change.item] = true end end
 
-  -- Zygarde Complete. homes: what each one was
+  -- The forms a battle makes. homes: what each one was before the first of them
   local BASE, TEN, WHOLE = opts.keyOf("ZYGARDE"), opts.keyOf("ZYGARDE_10"), opts.keyOf("ZYGARDE_COMPLETE")
-  local homes, turned = setmetatable({}, { __mode = "k" }), {}
+  local homes, turned, battle = setmetatable({}, { __mode = "k" }), {}, {}
+  for form, base in pairs(opts.battle or {}) do battle[form] = base end
+  if WHOLE then battle[WHOLE] = BASE end
   -- the number a species takes, if it is one that completes itself
   function out.completes(species)
     return species ~= nil and (species == BASE or species == TEN) and WHOLE or nil
   end
-  -- mon: the one of the party or a team; nil for a foe that is gone with the battle, unless it was caught
-  function out.turns(mon, was)
+  -- mon: the one of the party or a team; nil for a foe that is gone with the battle, unless it was caught.
+  -- keeps: it keeps its Ability (else a number of its own must not hide the form's)
+  function out.turns(mon, was, keeps)
     if mon then
-      homes[mon] = was
+      homes[mon] = homes[mon] or { species = was, ability = mon.ability }
+      if not keeps then mon.ability = nil end
       turned[#turned + 1] = mon
     end
     out.dirty = true
   end
   local function settle(mon)
-    if not WHOLE or opts.speciesOf(mon) ~= WHOLE then return end
+    local base = battle[opts.speciesOf(mon)]
+    if not base then return end
     local hp = tonumber(mon.hp)
-    opts.turn(mon, homes[mon] or BASE)
+    local home = homes[mon]
+    if home then mon.ability = home.ability end
+    opts.turn(mon, home and home.species or base)
+    homes[mon] = nil
     if hp and mon.maxHp then mon.hp = math.min(hp, mon.maxHp) end
   end
   -- once a battle is over, the one that was caught in it too
@@ -229,8 +237,9 @@ local function wrap(module, name, build)
   module[name] = build(original)
 end
 
--- HeartGold / SoulSilver. opts: Forms, data, mod, game, keyOf, name, items (src/gen4/items.lua's), events,
--- require, log. Returns Kept.new's table and a function that ends it.
+-- HeartGold / SoulSilver. opts: Forms, data, mod, game, keyOf, battle, name, items (src/gen4/items.lua's), events,
+-- require, log. Returns Kept.new's table, a function that ends it, and the hub: `asks`, what may change someone
+-- before the battle goes on, and `become`.
 function Kept.install(opts)
   local require, game = opts.require, opts.game
   local cart = game.cart
@@ -242,7 +251,7 @@ function Kept.install(opts)
   local Identity = require("src.core.game4.Identity")
   local hub = Forms.__ndxForms
   if not hub then
-    hub = {}
+    hub = { asks = {} }
     -- called wherever a Pokémon gets another item or loses it
     wrap(Forms, "held", function(original)
       return function(cart, record)
@@ -297,24 +306,20 @@ function Kept.install(opts)
       end
     end)
     wrap(Entry, "steps", function(original)
+      -- An ask puts what it wants done in a list, as functions that do it and return the event to show (or
+      -- nothing). The list may be thrown away unread, so asking changes nothing.
       return function(b)
-        local steps, waiting = original(b), {}
-        for _, mon in ipairs(hub.on and b:mons() or {}) do
-          if mon.volatile.ndxWhole and mon.hp > 0 then waiting[#waiting + 1] = mon end
-        end
-        if not waiting[1] then return steps end
-        local told = false
+        local waiting, steps = {}, nil
+        if hub.on then for _, ask in ipairs(hub.asks) do ask(b, waiting) end end
+        if not waiting[1] then return original(b) end
         return function()
-          local mon = waiting[1]
-          if not mon or not hub.on then return steps() end
-          if not told then
-            told = true
-            return { mon = mon, message = { text = "You sense the presence of many!" } }
+          while waiting[1] do
+            local event = table.remove(waiting, 1)()
+            if event then return event end
           end
-          told = false
-          table.remove(waiting, 1)
-          return { mon = mon, value = hub.complete(b, mon), message = { id = 721, text = (b:isAlly(mon) and "" or
-            b.trainer and "The foe’s " or "The wild ") .. mon.name .. " transformed into its Complete Forme!" } }
+          -- the Ability of what somebody has become counts
+          steps = steps or original(b)
+          return steps()
         end
       end
     end)
@@ -327,18 +332,27 @@ function Kept.install(opts)
     Forms.__ndxForms = hub
   end
   hub.sync = Roster.sync
+  function hub.who(b, mon)
+    return (b:isAlly(mon) and "" or b.trainer and "The foe’s " or "The wild ") .. mon.name
+  end
+  -- mon: one in a battle, which becomes `species` for the rest of it. keeps: it keeps its types and Ability.
   -- -> what it looked like until now
-  function hub.complete(b, mon)
+  function hub.become(b, mon, species, keeps)
     local was, look = mon.species, Forms.look(mon.species, Forms.of(mon))
     local side, slot = b:position(mon)
     local record = side == 1 and b:controls(1, slot) == "player" and b:recordAt(1, slot)
-    mon.species, mon.volatile.ndxWhole = mon.volatile.ndxWhole, nil
-    mon.weight = Data.mon(cart, mon.species, 1, nil, {}, 0).weight
+    local fresh = Data.mon(cart, species, 1, nil, {}, 0)
+    mon.species, mon.form, mon.weight = species, nil, fresh.weight
+    if not keeps then
+      mon.primary, mon.secondary = fresh.primary, fresh.secondary
+      mon.ability, mon.secondAbility = fresh.ability, fresh.secondAbility
+      mon.volatile.known, mon.volatile.ndxEntered = nil, nil
+    end
     local hp, max = mon.hp, mon.maxHp
     Stats.count(cart, mon, mon.ivs or mon.iv, mon.evs, Identity.nature(mon))
     if mon.tricked then mon.attack, mon.defense = mon.defense, mon.attack end -- Power Trick
     mon.hp = hp + mon.maxHp - max
-    hub.on.turns(record or nil, was)
+    hub.on.turns(record or nil, was, keeps)
     return look
   end
   local function forget(record, i)
@@ -353,7 +367,7 @@ function Kept.install(opts)
     record.moves[i], record.pp = n, record.pp or {}
     record.pp[tostring(n)] = cart:member("a/0/1/1", n):byte(7)
   end
-  local forms = Kept.new({ Forms = opts.Forms, data = opts.data, mod = opts.mod, name = opts.name, keyOf = opts.keyOf,
+  local forms = Kept.new({ Forms = opts.Forms, data = opts.data, mod = opts.mod, name = opts.name, keyOf = opts.keyOf, battle = opts.battle,
     player = function() return game.player end,
     speciesOf = function(record) return record.species end,
     setSpecies = function(record, species)
@@ -423,9 +437,22 @@ function Kept.install(opts)
     end
     treat.party:refresh()
   end
+  hub.asks = { function(b, waiting)
+    for _, mon in ipairs(b:mons()) do
+      if mon.volatile.ndxWhole and mon.hp > 0 then
+        waiting[#waiting + 1] = function() return { mon = mon, message = { text = "You sense the presence of many!" } } end
+        waiting[#waiting + 1] = function()
+          local species = mon.volatile.ndxWhole
+          mon.volatile.ndxWhole = nil
+          return { mon = mon, value = hub.become(b, mon, species, true),
+            message = { id = 721, text = hub.who(b, mon) .. " transformed into its Complete Forme!" } }
+        end
+      end
+    end
+  end }
   hub.on = forms
   Kept.watch(forms, opts.events, opts.log)
-  return forms, function() if hub.on == forms then hub.on, hub.treat = nil, nil end end
+  return forms, function() if hub.on == forms then hub.on, hub.treat, hub.asks = nil, nil, {} end end, hub
 end
 
 return Kept

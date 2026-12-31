@@ -166,11 +166,12 @@ end
 -- opts: cartridge (above), cart, ids (the engine's table of names), machines (the moves its machines teach), pokemon (the
 -- registry), fairy (the type is there), itemNames (normalized name -> id, this mod's included),
 -- read(path) -> table, wrap(text, width) -> lines, fits(name) (the HP box has room for it), message(bank, line) -> text, modern (Modern Moves on), log.
--- Returns bySlot[slot], byId[id], byDex[dex] = row, and `sorted` / `forms`, the lists of them.
+-- Returns bySlot[slot], byId[id], byDex[dex] = row, and the lists `sorted`, `forms` and `battle` (the forms that
+-- only last for a battle, such as the Megas).
 function Species.install(opts)
   local cart, ids, message, read, own = opts.cart, opts.ids, opts.message, opts.read, opts.cartridge
   local LAST = own.last
-  local reg = { bySlot = {}, byId = {}, byDex = {}, sorted = {}, forms = {} }
+  local reg = { bySlot = {}, byId = {}, byDex = {}, sorted = {}, forms = {}, battle = {} }
 
   local cartNames, abilityNames, machines = {}, {}, {}
   for n = 1, LAST do cartNames[(message(own.names, n) or ""):upper()] = n end
@@ -195,10 +196,11 @@ function Species.install(opts)
   end)
   for _, row in ipairs(read("data/gen12/modern.lua") or {}) do modern[row.dex] = row.learnset end
   for _, row in ipairs(read("data/gen12/forms.lua") or {}) do
-    if not row.battleOnly and not own.ownForms[row.baseDex] then take(row, reg.forms) end
+    if not own.ownForms[row.baseDex] then take(row, row.battleOnly and reg.battle or reg.forms) end
   end
   table.sort(reg.sorted, function(a, b) return a.dex < b.dex end)
   table.sort(reg.forms, function(a, b) return a.slot < b.slot end)
+  table.sort(reg.battle, function(a, b) return a.slot < b.slot end)
 
   local extra = {}
   eachRow(read, "data/gen12/api/species", function(row) extra[row.dex] = row end)
@@ -316,7 +318,7 @@ function Species.install(opts)
     refused = refused + 1
     if refused <= 5 then opts.log:warn("DS preview: %s: %s", row.id, tostring(why)) end
   end
-  for _, list in ipairs({ reg.sorted, reg.forms }) do
+  for _, list in ipairs({ reg.sorted, reg.forms, reg.battle }) do
     for i = #list, 1, -1 do
       local row = list[i]
       local ok, done, why = pcall(register, row)

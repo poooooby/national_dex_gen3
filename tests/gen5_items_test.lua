@@ -106,7 +106,14 @@ do
   T.check(four > 0 and four < eight, four .. " of ours with 4 Badges, " .. eight .. " with all")
   T.eq(eight, 42, "which is every one, and the 14 that change a form")
   T.eq((sold(19, 8)), 42, "at Shopping Mall Nine too")
-  T.eq((sold(14, 8)) + (sold(255, 8)) + (sold(3, 8)), 0, "and nowhere else")
+  T.eq((sold(255, 8)) + (sold(3, 8)) + (sold(18, 8)), 0, "and nowhere else")
+  -- the Mega Stones (gen5_gimmicks_test.lua): the Market's herbs and that Mall's medicine
+  local evolves, stray = {}, nil
+  for _, row in ipairs(rows) do evolves[row.index] = true end
+  local stones, herbs = sold(14, 8)
+  for _, id in ipairs(herbs) do if evolves[id] then stray = id end end
+  T.eq(stray, nil, "no evolution item among the Market's herbs")
+  T.eq((sold(16, 8)), stones, "which have the same Mega Stones as the Mall's medicine")
   p.badges = {}
 end
 

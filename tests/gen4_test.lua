@@ -220,7 +220,7 @@ do
       unread = unread or id .. " " .. tostring(row)
     end
   end
-  T.eq(listed, 493 + SPECIES + FORMS, "the registry lists the cartridge's species and ours")
+  T.eq(listed, 493 + SPECIES + FORMS + 127, "the registry lists the cartridge's species and ours")
   T.eq(unread, nil, "each once, and each can be read")
   local victini2 = pokemon:get("VICTINI")
   T.eq(victini2.dex .. "/" .. victini2.index .. "/" .. table.concat(victini2.types, "+"), "494/558/PSYCHIC+FIRE", "VICTINI by its id")

@@ -9,8 +9,10 @@ local Items = {}
 local floor = math.floor
 
 local STONE, HELD = "SUN_STONE", "PROTECTOR"
--- Mart.stock's counters, Goldenrod's and Celadon's: the battle items', the vitamins' for held items, the TMs'
-Items.COUNTERS = { [5] = "sold", [22] = "sold", [6] = "soldHeld", [23] = "soldHeld", [7] = "soldTms", [20] = "soldTms" }
+-- Mart.stock's counters, Goldenrod's and Celadon's: the battle items', the vitamins' for held items, the TMs', the Balls' for
+-- Mega Stones
+Items.COUNTERS = { [5] = "sold", [22] = "sold", [6] = "soldHeld", [23] = "soldHeld", [7] = "soldTms", [20] = "soldTms",
+  [4] = "soldPower", [19] = "soldPower" }
 -- the longest name this game's lists hold is 72 dots wide ("DeepSeaScale")
 local NAMES = { ["leaders-crest"] = "Leader Crest", ["whipped-dream"] = "WhippedDream",
   ["auspicious-armor"] = "Auspic. Armor", ["malicious-armor"] = "Malic. Armor", ["black-augurite"] = "Blk. Augurite",
@@ -22,6 +24,9 @@ local NAMES = { ["leaders-crest"] = "Leader Crest", ["whipped-dream"] = "Whipped
   ["maranga-berry"] = "MarangaBerry", ["protective-pads"] = "Prot. Pads", ["terrain-extender"] = "Terr. Extend",
   ["adrenaline-orb"] = "Adrenal. Orb", ["booster-energy"] = "Boost Energy", ["heavy-duty-boots"] = "H-Duty Boots", ["utility-umbrella"] = "Umbrella",
   ["blunder-policy"] = "Blund. Policy", ["punching-glove"] = "Punch Glove", ["fairy-feather"] = "FairyFeather",
+  ["charizardite-x"] = "Charizrdte X", ["charizardite-y"] = "Charizrdte Y", ["kangaskhanite"] = "Kangaskhnite",
+  ["aerodactylite"] = "Aerodactlite", ["garchompite-z"] = "Garchompte Z", ["eelektrossite"] = "Eelektrosite",
+  ["chesnaughtite"] = "Chesnaughtte",
   ["adamant-crystal"] = "AdamntCrystl", ["lustrous-globe"] = "Lustr. Globe", ["griseous-core"] = "GriseousCore",
   ["wellspring-mask"] = "Wells. Mask", ["hearthflame-mask"] = "Hearth. Mask", ["cornerstone-mask"] = "Corner. Mask",
   ["purple-nectar"] = "PurpleNectar", ["dna-splicers"] = "DNA Splicers", ["n-solarizer"] = "N-Solarizer",
@@ -41,9 +46,10 @@ end
 -- opts: items (the registry), names (normalized name -> id, the cartridge's; ours are added), rows
 -- (data/items.lua), held (data/held_items.lua), vending (data/vending.lua), wrap(text, width) -> lines, log,
 -- more (items with a base, name, description, effect and image of their own; `sold` ones go on the counter
--- of the vitamins, as on the Gen 3 games, and ones with a `slug` where the vending machine has them), idle (more
+-- of the vitamins, as on the Gen 3 games, and ones with a `slug` where the vending machines have them; `badges`:
+-- how many it takes), idle (more
 -- kinds of held items to leave out), plain(text) (how the game writes the older games' capitals).
--- Returns { list, held, more, bySlug, byNumber, sold, soldHeld }.
+-- Returns { list, held, more, bySlug, byNumber, sold, soldHeld, soldPower }.
 function Items.register(opts)
   local out, machines = { list = {}, held = {}, more = {}, bySlug = {}, byNumber = {} }, {}
   for _, machine in ipairs(opts.vending or {}) do machines[machine.id] = machine end
@@ -87,7 +93,7 @@ function Items.register(opts)
       if ok and done then
         opts.names[key] = row.id
         local badges = row.slug and machines.evo and machines.evo.badges[row.slug]
-        local item = { id = row.id, slug = row.slug, index = row.index, badges = badges or 0, image = row.image }
+        local item = { id = row.id, slug = row.slug, index = row.index, badges = row.badges or badges or 0, image = row.image }
         if row.slug then out.bySlug[row.slug] = item end
         out.more[#out.more + 1], out.byNumber[row.index] = item, item
         if row.sold then out.soldHeld[#out.soldHeld + 1] = item end
@@ -95,6 +101,7 @@ function Items.register(opts)
     end
   end
   out.sold = sold("evo")
+  out.soldPower = sold("power")
   for _, item in ipairs(sold("held")) do out.soldHeld[#out.soldHeld + 1] = item end
   return out
 end

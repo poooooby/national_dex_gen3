@@ -895,7 +895,13 @@ function A.build(hub, require, wrap)
     s.ndxMimics = kind
   end
   local function between(b)
-    for _, mon in ipairs(bySpeed(b)) do if mon.hp > 0 and b.stages[mon] then enters(b, mon) end end
+    for _, mon in ipairs(bySpeed(b)) do
+      if mon.hp > 0 and b.stages[mon] then
+        -- (Groudon and Kyogre change before their Ability shows)
+        if hub.on.arrives and here(b, mon) then hub.on.arrives(b, mon) end
+        enters(b, mon)
+      end
+    end
     local strong = b.ndxField.strong
     if strong and not anyone(b, strong.key) then
       b.ndxField.strong = nil

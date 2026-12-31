@@ -3228,3 +3228,27 @@ new species there and nothing else: no moves, items or types. Those are our own 
   `gen5_held_test.lua`, `gen5_dynamax_test.lua`, `gen5_tms_test.lua`, `gen5_forms_test.lua [black|white]` (harness `tests/_gen5.lua`; `H.duel` / `H.turn` play a real battle); windows `tests/drivers/gen5_probe.lua`,
   `gen5_items_probe.lua`, `gen5_fairy_probe.lua`, `gen5_moves_probe.lua`, `gen5_held_probe.lua`, `gen5_dynamax_probe.lua`,
   `gen5_tms_probe.lua`, `gen5_forms_probe.lua`.
+
+### Mega Evolution on the DS games (`src/gen4/gimmicks.lua`, `power_look.lua`, `power_ups.lua`; `src/gen5/power_ups.lua`)
+
+The rules, data and pictures are the other games' (`src/gimmicks/`, `data/gimmicks.lua`), on both DS engines:
+
+- `src/gen4/gimmicks.lua` (both games, engine-free): the items, the Mega Ring by Badges, and `Gimmicks.new(host)`: who can
+  change now (`can`, `primal`), what the player picked (`shown`, `toggle`, `cycle`, `commit`, `recall`, `reset`), a trainer
+  mod's plan (`setPlanner`), what is `due` before the next move, the words. Its state is `b.ndxPower`, never saved. The
+  cartridges have key items called Red Orb and Blue Orb, so ours are `PRIMAL_RED_ORB` / `PRIMAL_BLUE_ORB`.
+- `src/gen4/power_look.lua` (both): the button (`gen3_ui.lua`'s `paintButton`), the mark on the HP box (`drawMark`) and the
+  cut-ins (`scene.lua` over `render.hud`). `play` runs `after` once the scene is over; `busy` holds the battle until then.
+- `src/gen4/power_ups.lua`: HeartGold. The change is an event before the first action of a turn, through the `asks` of
+  forms.lua's `Entry.steps` wrap (at the first of a turn `b.phase` still says "choose"). An ask may be thrown away
+  unread: it must change nothing until its functions run. Link battles, lessons, the Safari Zone, contests and the
+  recorded Battle Frontier battles are left out.
+- `src/gen5/power_ups.lua`: Black. The battle is one coroutine, so the change just runs inside `Events.turnStarted`; a
+  cut-in waits in the engine's own "wait" mode (`b.ndxCutIn`). The engine asks who is faster after that in single
+  battles; elsewhere the queue is sorted once more. Primal Reversion comes from abilities.lua's `between`, before the
+  Ability shows (`hub.on.arrives`). `Items.open` takes a Key Item as a base now.
+- The form itself is `hub.become(b, mon, species, keeps)` of each forms.lua: the 127 battle-only forms are species of the
+  registry (`reg.battle`, not in `exports.listForms`), and `turns` / `settleAll` put the home species and Ability back
+  after the battle, also for one that was caught.
+- Tests: `tests/gen4_gimmicks_test.lua [heartgold|soulsilver]`, `tests/gen5_gimmicks_test.lua [black|white]`; windows
+  `tests/drivers/gen4_gimmicks_probe.lua`, `gen5_gimmicks_probe.lua` (the scene goes by the clock: wait in seconds).

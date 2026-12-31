@@ -9,8 +9,9 @@ local function wrap(module, name, build)
 end
 
 -- opts: Kept (src/gen4/forms.lua), Forms (src/forms/core.lua), data, mod, game, keyOf, items
--- (src/gen4/items.lua's), eachMon (src/gen5/items.lua's), events, require, log.
--- Returns Kept.new's table and a function that ends it.
+-- (src/gen4/items.lua's), eachMon (src/gen5/items.lua's), battle (a battle's own form -> its base), events,
+-- require, log.
+-- Returns Kept.new's table, a function that ends it, and the hub (`become`).
 function Forms.install(opts)
   local require, game = opts.require, opts.game
   local data = game.battle.data
@@ -50,6 +51,15 @@ function Forms.install(opts)
         return mon
       end
     end)
+    -- mon: one in a battle, which becomes `species` for the rest of it. keeps: it keeps its Ability
+    function hub.become(b, mon, species, keeps)
+      local was, max, s = mon.id, mon.maxHp, b.stages[mon]
+      hub.on.turns(mon, was, keeps)
+      mon.id = species
+      mon.maxHp = b.data:stat(mon, 1)
+      mon.hp = mon.hp + mon.maxHp - max
+      if not keeps and s then s.ndxAbility, s.ndxEntered = nil, nil end
+    end
     -- Zygarde completes itself as a turn ends, while there is still somebody to fight
     local function complete(b, mon)
       local id, s = hub.on.completes(mon.id), b.stages[mon]
@@ -57,11 +67,7 @@ function Forms.install(opts)
       local moves = Rules.__ndxMoves and Rules.__ndxMoves.on
       local name = moves and moves.K.called(b, mon) or b:label(mon)
       b:say("You sense the presence of many!")
-      local was, max = mon.id, mon.maxHp
-      mon.id = id
-      mon.maxHp = b.data:stat(mon, 1)
-      mon.hp = mon.hp + mon.maxHp - max
-      hub.on.turns(mon, was)
+      hub.become(b, mon, id, true)
       if b.audio then b.audio:cry(id) end
       b:say(name .. " transformed into its Complete Forme!", { kind = "status", target = mon, up = true, changed = true })
     end
@@ -88,7 +94,7 @@ function Forms.install(opts)
     for i, move in ipairs(mon.moves or {}) do if move.id == n then return i end end
   end
   local function fresh(n) return { id = n, pp = data:move(n).pp } end
-  local forms = opts.Kept.new({ Forms = opts.Forms, data = opts.data, mod = opts.mod, mixedCase = true,
+  local forms = opts.Kept.new({ Forms = opts.Forms, data = opts.data, mod = opts.mod, mixedCase = true, battle = opts.battle,
     keyOf = opts.keyOf, name = function(mon) return game.battle:label(mon) end,
     player = function() return game.player end,
     speciesOf = function(mon) return mon.id end,
@@ -128,7 +134,7 @@ function Forms.install(opts)
     each = opts.eachMon, receive = function(p, mon) return (Storage.receive(p, mon)) end })
   hub.on = forms
   opts.Kept.watch(forms, opts.events, opts.log)
-  return forms, function() if hub.on == forms then hub.on = nil end end
+  return forms, function() if hub.on == forms then hub.on = nil end end, hub
 end
 
 return Forms

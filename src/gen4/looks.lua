@@ -28,7 +28,7 @@ function Looks.words(cart, reg)
       cart.words[bank][slot] = text
     end
   end
-  for _, list in ipairs({ reg.sorted, reg.forms }) do
+  for _, list in ipairs({ reg.sorted, reg.forms, reg.battle }) do
     for _, row in ipairs(list) do
       local entry = row.dexEntry or row
       put(HEIGHT_TEXTS, row.slot, Looks.height(entry.height or 0))

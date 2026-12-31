@@ -15,7 +15,8 @@ BattleUi.SPOTS = {
 local STAGE = { attack = 2, defense = 3, speed = 4, spAtk = 5, spDef = 6, accuracy = 7, evasion = 8 }
 local floor = math.floor
 
--- opts: Badges, Hints (the shared modules), badges() / hints() -> bool, require. Returns a function that
+-- opts: Badges, Hints (the shared modules), badges() / hints() -> bool, mark(b, mon, x, y) (draws what it has
+-- become, 12 pixels wide and high), require. Returns a function that
 -- ends it.
 function BattleUi.install(opts)
   local require, Badges, Hints = opts.require, opts.Badges, opts.Hints
@@ -69,6 +70,9 @@ function BattleUi.install(opts)
           hub.drawBadge(badge(kinds.secondary), x + spot.bx + spot.step, y + spot.by + spot.down)
         end
       end
+      -- in the empty place left of the HP bar, right of a status
+      if hub.mark then hub.mark(b, mon, x + (back and -28 or -36), y + 1) end
+      love.graphics.setColor(1, 1, 1)
       local stages = b.stages and b.stages[mon]
       if hub.hints() and stages then
         -- cause, then effect: a stage changes before its line is on the screen
@@ -83,8 +87,8 @@ function BattleUi.install(opts)
     end
     Gauge.__ndxBattle = hub
   end
-  hub.on, hub.badges, hub.hints = opts, opts.badges, opts.hints
-  return function() if hub.on == opts then hub.on = nil end end
+  hub.on, hub.badges, hub.hints, hub.mark = opts, opts.badges, opts.hints, opts.mark
+  return function() if hub.on == opts then hub.on, hub.mark = nil, nil end end
 end
 
 return BattleUi

@@ -24,7 +24,8 @@ local function wrap(module, name, build)
   module[name] = build(original)
 end
 
--- opts: Badges, Hints (the shared modules), badges() / hints() -> bool, require, log.
+-- opts: Badges, Hints (the shared modules), badges() / hints() -> bool, mark(battle, mon, x, y) (draws what it
+-- has become, 12 pixels wide and high), require, log.
 -- Returns a function that ends it.
 function BattleUi.install(opts)
   local require, Badges, Hints = opts.require, opts.Badges, opts.Hints
@@ -88,6 +89,9 @@ function BattleUi.install(opts)
           if first then hub.drawBadge(first, x + spot.bx, y + spot.by) end
           if second then hub.drawBadge(second, x + spot.bx + spot.step, y + spot.by + 8) end
         end
+        -- in the empty place beside the HP bar, right of a status
+        if hub.mark then hub.mark(battle, mon, x + PAD[side] + (side == "player" and 20 or 25), y + 29) end
+        love.graphics.setColor(1, 1, 1)
         if hub.hints() and mon.stages then
           local live = battle.phase == "choose"
           if live then hub.hold.take(mon.stages, stageOf, mon.stages) end
@@ -102,8 +106,8 @@ function BattleUi.install(opts)
     end)
     Widgets.__ndxBattle = hub
   end
-  hub.on, hub.badges, hub.hints = opts, opts.badges, opts.hints
-  return function() if hub.on == opts then hub.on, hub.battle = nil, nil end end
+  hub.on, hub.badges, hub.hints, hub.mark = opts, opts.badges, opts.hints, opts.mark
+  return function() if hub.on == opts then hub.on, hub.battle, hub.mark = nil, nil, nil end end
 end
 
 return BattleUi

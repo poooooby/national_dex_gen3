@@ -8,7 +8,8 @@ return function(mod, loadSibling)
   local Species, Cartridge = read("src/gen4/species.lua"), read("src/gen5/cartridge.lua")
   local game = mod.game
   -- the options that do something here
-  local WORKING = { modern_moves = true, type_badges = true, stat_hints = true }
+  local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true,
+    gimmick_look = true }
   local rows = {}
   for _, row in ipairs(read("options.lua") or {}) do if WORKING[row.key] then rows[#rows + 1] = row end end
   pcall(function() mod.options:define(rows) end)
@@ -72,6 +73,14 @@ return function(mod, loadSibling)
       use = function(slug, ctx) return forms.use(slug, ctx) end })
     for _, item in ipairs(list) do more[#more + 1] = item end
   end)
+  -- the Mega Stones and what goes with them
+  local Gimmicks, power, powers = read("src/gen4/gimmicks.lua"), read("data/gimmicks.lua"), nil
+  part("Mega Stones", function()
+    local badgesOf = {}
+    for _, machine in ipairs(read("data/vending.lua")) do if machine.id == "power" then badgesOf = machine.badges end end
+    for _, item in ipairs(Gimmicks.items({ data = power, path = mod.path, badges = badgesOf,
+      name = function(id) return Gimmicks.title((id:gsub("_.*", ""))) end })) do more[#more + 1] = item end
+  end)
   local Held = read("src/gen5/held.lua")
   part("newer items", function()
     local List = read("src/gen4/items.lua")
@@ -83,7 +92,7 @@ return function(mod, loadSibling)
     items = List.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
       held = read("data/held_items.lua"), more = more, plain = Kept.plain,
       vending = read("data/vending.lua"), wrap = function(text, width) return font:wrap(text, width) end, log = mod.log })
-    hub.sold, hub.soldHeld, itemsHub = items.sold, items.soldHeld, hub
+    hub.sold, hub.soldHeld, hub.soldPower, itemsHub = items.sold, items.soldHeld, items.soldPower, hub
     hub.paint = List.painter({ items = items, cells = read("data/item_icons.lua"), path = mod.path, log = mod.log })
     mod.log:info("Black and White preview: %d evolution items, %d held items", #items.list, #items.held)
   end)
@@ -161,13 +170,26 @@ return function(mod, loadSibling)
   end)
   part("form changes", function()
     if not items then return end
-    local close
-    forms, close = read("src/gen5/forms.lua").install({ Kept = Kept, Forms = read("src/forms/core.lua"), data = changes,
+    local close, hub
+    local function speciesNumber(id) return registry.byId[id] and registry.byId[id].slot or ids:id("species", id) end
+    local own = {}
+    for _, row in ipairs(registry.battle) do own[row.slot] = speciesNumber(row.baseSpecies) end
+    forms, close, hub = read("src/gen5/forms.lua").install({ Kept = Kept, Forms = read("src/forms/core.lua"), data = changes,
       mod = mod, game = game, items = items, eachMon = read("src/gen5/items.lua").eachMon, events = mod.events,
-      require = require, log = mod.log,
-      keyOf = function(id) return registry.byId[id] and registry.byId[id].slot or ids:id("species", id) end })
+      require = require, log = mod.log, battle = own, keyOf = speciesNumber })
     mod.events:on("session.ending", close)
     mod.log:info("Black and White preview: %d form changes", #forms.F.rules)
+    if not battle then return end
+    part("Mega Evolution", function()
+      powers, close = read("src/gen5/power_ups.lua").start({ Gimmicks = Gimmicks, data = power, become = hub.become,
+        rules = battle.on, game = game, mod = mod, read = read, require = require, option = on,
+        look = function() return mod.options:get("gimmick_look") end,
+        idOf = function(n) return registry.bySlot[n] and registry.bySlot[n].id or ids:name("species", n) end,
+        baseOf = function(id) return registry.byId[id] and registry.byId[id].baseSpecies or id end,
+        numberOf = speciesNumber, name = function(id) return game.battle:name(speciesNumber(id)) end })
+      mod.events:on("session.ending", close)
+      mod.log:info("Black and White preview: %d Mega Evolutions", #power.megas)
+    end)
   end)
   part("TMs", function()
     if not itemsHub then return end
@@ -226,7 +248,8 @@ return function(mod, loadSibling)
   part("type badges or Stat Hints", function()
     mod.events:on("session.ending", read("src/gen5/battle_ui.lua").install({ require = require,
       Badges = read("src/type_badges.lua"), Hints = read("src/stat_hints.lua"),
-      badges = function() return badges end, hints = function() return hints end }))
+      badges = function() return badges end, hints = function() return hints end,
+      mark = powers and powers.mark }))
   end)
   part("API", function()
     read("src/api.lua")(mod, { species = Species.records(registry, registry.sorted),
