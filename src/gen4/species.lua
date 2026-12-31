@@ -230,6 +230,16 @@ function Species.install(opts)
     end
     return #out > 0 and out or nil
   end
+  -- What each of ours really has: slot -> { first, second, hidden }, by National number. A record can't say it
+  -- (one byte, and only the cartridge's own there); abilities.lua gives it in battle. R: ability_rules.lua
+  function reg.abilities(R)
+    local out = {}
+    for slot, row in pairs(reg.bySlot) do
+      local one, two, hidden = R.own(more(row).abilities)
+      if one or hidden then out[slot] = { one or hidden, two, hidden } end
+    end
+    return out
+  end
   local function known(list, allowed)
     local out, seen = {}, {}
     for _, n in ipairs(list) do

@@ -3052,6 +3052,14 @@ that takes new species).
   `src/gen4/paradox.lua` (both DS games) goes by the species (National number -> Protosynthesis / Quark Drive);
   the boosted stat is `mon.volatile.ndxBooster`, and neither sun nor Electric Terrain does anything alone. Test `tests/gen4_held_test.lua [heartgold|soulsilver]` (each kind, and every
   item in single and double battles), window `tests/drivers/gen4_held_probe.lua`.
+- Abilities: `src/gen4/ability_rules.lua` is the rules both DS games share, with no engine in it (`R.key`, `R.name`,
+  tables such as `GUARD`, `ENTRY`), `src/gen4/abilities.lua` plays them on HeartGold (hub wraps of the attack's questions,
+  `Entry.steps`, `Residual`...), `src/gen5/abilities.lua` on Black. An ability has its PokeAPI number (124-314), a
+  battle keeps it on its own Pokemon, and a record holds only the slot. Names and words are lines of the text banks
+  720 / 722 (182 / 183 on Black, 148 px wide there). `Data.mon` (`Data.personal`'s `abilities` on Black) says
+  what a species of ours has. `R.native` is what the cartridge's engine does by itself. Not there yet: the ones that need a form in battle
+  (Stance Change, Disguise, Schooling...), Illusion, Commander and Ball Fetch.
+  Test `tests/gen4_abilities_test.lua [heartgold|soulsilver]`, window `tests/drivers/gen4_abilities_probe.lua`.
 - `src/gen4/dynamax.lua`: src/dynamax.lua's rules, items (955-958) and words. This engine's records have no
   mod bag, so the marks are in `mod.save` under `dynamaxMarks`, by personality: a record and a battle's copy
   (`pid`) and a raid's (`personality`) share them. `exports.dynamax` is the same API as on Gen 3. The Summary's
@@ -3182,8 +3190,13 @@ new species there and nothing else: no moves, items or types. Those are our own 
   stat number). `Held.build` wraps the engine's questions before battle_rules.lua does, on the same hub;
   `Held.new` (`K.held`, `hub.on.held`) is what battle_rules.lua asks at its moments. An item used up while damage
   is worked out (the Gem, the Roseli Berry) is told after the hit. A forced switch is `b.switching = { mon = mon }`.
-- Intimidate: the engine has no abilities that work on coming out, so battle_rules.lua's `Rules.enter` wrap does
-  it, for everybody. Whoever comes out (`ndxStares`) waits until the other side stands there too (`ndxHere`):
+- Abilities: `src/gen5/abilities.lua` (rules shared with HeartGold, above). Black's engine plays only the ones in
+  `A.NATIVE`; the rest of the cartridge's own (Static, Drizzle, Speed Boost, Shadow Tag...) are ours too, for every
+  Pokémon. **An engine that gets one of its own needs it added to `A.NATIVE`**, or it counts twice. A line can't be said in
+  the middle of a calculation: `later(b, fn)` says it after the blow, and `between(b)` runs what happens on coming
+  out. No Imposter: the engine has no Transform. Test `tests/gen5_abilities_test.lua [black|white]`, window
+  `tests/drivers/gen5_abilities_probe.lua`.
+- Intimidate: battle_rules.lua's `Rules.enter` wrap does it, for everybody. Whoever comes out (`ndxStares`) waits until the other side stands there too (`ndxHere`):
   at the start one side enters first. The Adrenaline Orb and the Clear Amulet answer it. An engine that gets
   an Intimidate of its own needs ours taken out (`gen5_held_test.lua` would see Attack fall twice).
 - Dynamax marks: `src/gen4/dynamax.lua`'s `Marks.new` / `items` (by personality, in `mod.save`; `speciesOf` reads

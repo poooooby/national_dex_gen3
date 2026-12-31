@@ -41,7 +41,7 @@ function Held.new(opts)
   function H.name(b, id) return b.data.text:get(ITEM_NAMES, id) end
   function H.spend(b, mon)
     local id = mon.item
-    if H.berry(id) then b.ndxAte[mon] = (b.ndxAte[mon] or 0) + 1 end
+    if H.berry(id) then b.ndxAte[mon], b.ndxAteLast[mon] = (b.ndxAte[mon] or 0) + 1, id end
     mon.item = nil
     return id
   end

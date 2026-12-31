@@ -166,6 +166,8 @@ What works there:
 - **330 moves from later games** with their own power, type and effects. They play the animation of a
   similar move
 - **The Fairy type**, on every Pokémon and move that has it today
+- **Their own Abilities**: Good as Gold, Multiscale, Magic Bounce, Regenerator, Protosynthesis and the other
+  newer ones work in battle and are shown in the Summary
 - **Their evolutions**: by level, friendship, time of day, held item, known move and the rest, and new
   ones for older Pokémon (Sylveon, Kleavor, Ursaluna, Annihilape...). A Linking Cord stands in for a trade
 - **28 evolution items** at the Department Stores in Goldenrod and Celadon, more with each Badge
@@ -207,7 +209,10 @@ What works there:
 - **Type Badges and Stat Hints** by the HP boxes, in single and double battles
 - **The Fairy type**, with today's matchups, its own icon and move buttons: Clefable, Gardevoir and the rest
   are Fairy, and Dragon moves do nothing to them. The Pokédex search can look for it
-- **Intimidate** lowers the foes' Attack, for you and for them, and the Adrenaline Orb answers it
+- **Their own Abilities**: Good as Gold, Fairy Aura, Intrepid Sword, Protosynthesis and the other newer ones
+  work in battle and are shown in the Summary
+- **Abilities for every Pokémon** that Gen1Recomp doesn't have in Black and White: Intimidate, Speed Boost,
+  Drizzle, Static, Regenerator, Defiant and more, for you and for your foes
 - **28 evolution items** from later games (Ice Stone, the Sweets, Linking Cord...), sold with the incenses at
   Driftveil Market and with the vitamins at Shopping Mall Nine as you earn Badges. The Linking Cord evolves
   Pokémon that need a trade

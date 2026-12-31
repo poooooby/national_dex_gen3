@@ -8,6 +8,7 @@ return function(mod, loadSibling)
   local Species = loadSibling(mod, "src/gen4/species.lua")
   local Saves = loadSibling(mod, "src/gen4/saves.lua")
   local Moves, MoveEffects = loadSibling(mod, "src/gen4/moves.lua"), loadSibling(mod, "src/gen4/move_effects.lua")
+  local Abilities = loadSibling(mod, "src/gen4/abilities.lua")
   local BattleRules, Held = loadSibling(mod, "src/gen4/battle_rules.lua"), loadSibling(mod, "src/gen4/held.lua")
   local Looks = loadSibling(mod, "src/gen4/looks.lua")
   local Fairy, Items = loadSibling(mod, "src/gen4/fairy.lua"), loadSibling(mod, "src/gen4/items.lua")
@@ -88,19 +89,22 @@ return function(mod, loadSibling)
   end)
   if not okItems then mod.log:error("the Gen 4 beta could not add its items: %s", tostring(itemsErr)) end
   -- the moves before the species, whose learnsets name them
+  local engine
   local okMoves, movesErr = pcall(function()
     local types = {}
     for n, name in pairs(TYPES) do types[name] = n end
     types.FAIRY = fairy
-    local engine = BattleRules.engine(require, function(id) return registry and registry.byId[id] and registry.byId[id].slot end,
+    engine = BattleRules.engine(require, function(id) return registry and registry.byId[id] and registry.byId[id].slot end,
       types.FAIRY or types.NORMAL)
     engine.facts = read("src/gen4/move_facts.lua")
     local moves = Moves.install({ cart = game.cart, ids = ids, moves = mod.content.moves, read = read,
       log = mod.log, wrap = wrap, types = types, engine = engine, Effects = MoveEffects })
     mod.events:on("session.ending", BattleRules.install(engine, moves.on))
+    engine.types, engine.effects, engine.berries = types, moves.on.effects, {}
     mod.log:info("Gen 4 beta: %d moves", #moves.list)
     if not items then return end
     local on, rows, evolving = moves.on, Held.rows(read("data/held_items.lua"), items), {}
+    for id, row in pairs(rows) do engine.berries[id] = row.berry or nil end
     local okHeld, heldErr = pcall(Held.install, engine, { byNumber = rows, types = types, effects = on.effects,
       ours = moves.byNumber, punch = on.punch, powder = on.powder, fixed = on.fixed, paradox = read("src/gen4/paradox.lua"),
       sound = function(n) return on.sound[n] or on.cartSound[n] end,
@@ -134,6 +138,23 @@ return function(mod, loadSibling)
     local pack = CryArt and CryArt.pack(mod, function(path) return loadSibling(mod, path) end)
     mod.events:on("session.ending", Looks.install(registry, pack, require, mod.log))
   end)
+  if ok and okMoves then
+    local okAbilities, abilitiesErr = pcall(function()
+      local rows, facts = read("data/gen12/api/moves.lua"), read("data/abilities.lua")
+      local R = read("src/gen4/ability_rules.lua")({ api = read("data/gen12/api/abilities.lua"), defs = facts.defs,
+        moves = rows, flags = read("data/move_flags.lua"), native = {} })
+      for n, key in pairs(R.key) do if n <= Species.HEARTGOLD.abilities then R.native[key] = true end end
+      Abilities.words(game.cart, R, { 720, 722 }, Species.HEARTGOLD.abilities, wrap, 240)
+      local own = registry.abilities(R)
+      local names = {}
+      for name, n in pairs(engine.types) do if n ~= engine.types.NORMAL or name == "NORMAL" then names[n] = name end end
+      mod.events:on("session.ending", Abilities.install(engine, { R = R, own = function(slot) return own[slot] end,
+        types = engine.types, typeNames = names, effects = engine.effects, added = Abilities.added(rows),
+        reflects = Abilities.flagged(rows, "reflectable"),
+        berry = function(id) return engine.berries[id] == true end }, require("src.core.game4.battle.Battle")))
+    end)
+    if not okAbilities then mod.log:error("the Gen 4 beta could not start the newer abilities: %s", tostring(abilitiesErr)) end
+  end
   if ok and items and okForms then
     okForms, formsErr = pcall(function()
       local close

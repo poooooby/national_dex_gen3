@@ -95,6 +95,7 @@ return function(mod, loadSibling)
     fairy = read("src/gen4/fairy.lua").install({ content = mod.content, ids = ids, data = read("data/types.lua"),
       last = Cartridge.last, path = mod.path, known = true, log = mod.log })
   end)
+  local battle -- what the newer abilities need of the moves
   -- the moves before the species, whose learnsets name them
   part("newer moves", function()
     local Moves, BattleRules = read("src/gen5/moves.lua"), read("src/gen5/battle_rules.lua")
@@ -125,7 +126,10 @@ return function(mod, loadSibling)
         end })
       moves.on.held = K.held
     end
-    mod.events:on("session.ending", BattleRules.install(require, moves.on, Held.build))
+    local Abilities = read("src/gen5/abilities.lua")
+    mod.events:on("session.ending", BattleRules.install(require, moves.on, Held.build, Abilities.build))
+    K.floats = require("src.core.game5.battle.Rules").__ndxMoves.floats
+    battle = { Abilities = Abilities, on = moves.on, types = types }
     mod.log:info("Black and White preview: %d moves", #moves.list)
   end)
   local ok = part("species", function()
@@ -141,6 +145,20 @@ return function(mod, loadSibling)
       message = function(bank, line) return game.text:get(bank, line) end })
   end)
   if not ok then return end
+  part("newer abilities", function()
+    if not battle then return end
+    local Shared, Abilities = read("src/gen4/abilities.lua"), battle.Abilities
+    local rows, font = read("data/gen12/api/moves.lua"), require("src.core.game5.Font").new(game.cart)
+    local R = Abilities.trim(read("src/gen4/ability_rules.lua")({ api = read("data/gen12/api/abilities.lua"),
+      defs = read("data/abilities.lua").defs, moves = rows, flags = read("data/move_flags.lua"), native = Abilities.NATIVE }))
+    Shared.words(game.cart, R, { 182, 183 }, Cartridge.abilities, function(text, width) return font:wrap(text, width) end, 148)
+    local own, names = registry.abilities(R), {}
+    for name, n in pairs(battle.types) do if name ~= "FAIRY" or n ~= battle.types.NORMAL then names[n] = name end end
+    battle.on.abilities = { R = R, own = function(id) return own[id] end, types = battle.types, typeNames = names,
+      added = Shared.added(rows), reflects = Shared.flagged(rows, "reflectable") }
+    for id in pairs(game.battle.data.species) do game.battle.data.species[id] = nil end
+    mod.events:on("battle.ended", function() Abilities.over(game.battle) end)
+  end)
   part("form changes", function()
     if not items then return end
     local close

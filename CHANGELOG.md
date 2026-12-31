@@ -18,7 +18,7 @@ All notable changes to this mod are documented here, in
   Exp. Candies work: Max Raids can give both there. 93 TMs teach the newer moves,
   sold at the TM counters of the same stores. The items that change a form work: Reveal Glass, DNA Splicers
   and the other fusions, nectars, trims, costumes, Memories, Drives, the Rusted Sword and Shield. Zygarde
-  takes its Complete Forme at half HP.
+  takes its Complete Forme at half HP. The new Pokémon have their own Abilities, which work in battle.
 - **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
   Hidden Abilities, cries and Pokédex entries; 243 moves from later games with their effects; today's
   level-up moves for #1-649; Type Badges and Stat Hints; the Fairy type; and 28 evolution items (Ice
@@ -26,8 +26,9 @@ All notable changes to this mod are documented here, in
   items (Assault Vest, Weakness Policy, Booster Energy...) with their effects, sold at that Mall too. 82
   TMs for the newer moves, there and in Nimbasa City.
   Dynamax Levels, the G-Max Factor, the items that change them, the Exp. Candies, the items that change
-  a form and Zygarde's Complete Forme work as on HeartGold. Intimidate works, and the Pokédex search
-  knows the Fairy type.
+  a form and Zygarde's Complete Forme work as on HeartGold. The new Pokémon have their own Abilities, and
+  the older ones gen1recomp lacks there (Intimidate, Speed Boost, Drizzle, Static...) work for everyone. The
+  Pokédex search knows the Fairy type.
   Needs gen1recomp 0.4.31.
 
 ### Changed

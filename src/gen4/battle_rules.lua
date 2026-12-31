@@ -97,7 +97,7 @@ local function build(hub, E)
       return "When the flame touched the powder on the Pokémon, it exploded!", user
     end
     if target == user or a.effect and a.effect.lifts then return end
-    if (move.priority or 0) > 0 and ground(target) == "PSYCHIC" and b:isAlly(user) ~= b:isAlly(target) then
+    if (move.priority or 0) >= 1 and ground(target) == "PSYCHIC" and b:isAlly(user) ~= b:isAlly(target) then
       return E.called(target) .. " surrounds itself with psychic terrain!", target
     end
     local guard = b:sideOf(target).state.ndxGuard
@@ -363,7 +363,8 @@ local function build(hub, E)
           if mon.volatile.ndxLands then
             mon.volatile.ndxLands = nil
             if b:sideOf(mon).state.ndxWeb and Field.grounded(mon) and E.Stats.boost(mon, "speed", -1) then
-              local text = E.called(mon) .. " was caught in a sticky web! Its Speed fell!"
+              local way = E.turned and E.turned(b, mon, "speed", -1) or "fell" -- abilities.lua
+              local text = E.called(mon) .. " was caught in a sticky web! Its Speed " .. way .. "!"
               return { words = text, message = { text = text }, mon = mon, old = mon.hp }
             end
           end

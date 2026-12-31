@@ -1,5 +1,5 @@
--- Booster Energy on the DS games. Their engines take no new ability, so the Paradox Pokemon don't have
--- Protosynthesis or Quark Drive there: the item goes by the species.
+-- Booster Energy on the DS games: the item goes by the species. Protosynthesis and Quark Drive in the sun and
+-- on Electric Terrain are abilities.lua's.
 local Paradox = {}
 local floor, max, min = math.floor, math.max, math.min
 

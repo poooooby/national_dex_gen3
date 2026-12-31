@@ -10,6 +10,7 @@ local floor, max, min = math.floor, math.max, math.min
 
 local GROUND, FIRE, NORMAL, ELECTRIC, DRAGON, FLYING, GHOST = 4, 9, 0, 12, 15, 2, 7
 local LEVITATE, STURDY_CRIT, SHELL_ARMOR, MAGIC_GUARD, MOLD_BREAKER, ADAPTABILITY = 26, 4, 75, 98, 104, 91
+local SHIELD_DUST = 19
 local INTIMIDATE, KLUTZ, OVERCOAT, BREAKERS = 22, 103, 142, { [104] = true, [163] = true, [164] = true }
 local AIR_BALLOON, IRON_BALL = 541, 278
 local QUAKES = { [89] = true, [222] = true, [523] = true }
@@ -43,7 +44,7 @@ function BattleRules.questions(opts)
   function K.everyone(b)
     local out = {}
     for _, list in ipairs((b.format or 0) ~= 0 and { b.allies, b.enemies } or { { b.hero, b.foe } }) do
-      for _, mon in ipairs(list) do if mon.hp > 0 then out[#out + 1] = mon end end
+      for _, mon in ipairs(list) do if mon.hp > 0 and b.stages[mon] then out[#out + 1] = mon end end
     end
     return out
   end
@@ -86,7 +87,7 @@ function BattleRules.questions(opts)
   function K.grounded(b, mon)
     local s = b.stages[mon]
     if s.ndxGrounded or s.rooted or mon.item == IRON_BALL then return true end
-    return not (K.is(b, mon, FLYING) or Rules.ability(b, mon) == LEVITATE or mon.item == AIR_BALLOON or s.magnet)
+    return not (K.is(b, mon, FLYING) or Rules.ability(b, mon) == LEVITATE or K.floats and K.floats(b, mon) or mon.item == AIR_BALLOON or s.magnet)
   end
   -- the move it still has to use this turn
   function K.waits(b, mon)
@@ -107,7 +108,7 @@ function BattleRules.questions(opts)
     local id, s = mon.item or 0, b.stages[mon]
     if mon.hp <= 0 or (id < 149 or id > 212) and not (K.held and K.held.berry(id)) then return false end
     local effect, amount = Rules.held(b, mon)
-    mon.item, b.ndxAte[mon] = nil, (b.ndxAte[mon] or 0) + 1
+    mon.item, b.ndxAte[mon], b.ndxAteLast[mon] = nil, (b.ndxAte[mon] or 0) + 1, id
     K.tell(b, K.called(b, mon) .. " ate its " .. b.data.text:get(54, id) .. "!")
     if effect == 1 or effect == 13 then Rules.heal(b, mon, effect == 1 and amount or mon.maxHp * amount / 100) end
     if mon.status and (effect == 12 or effect == 4 + min(5, mon.status)) then Rules.cure(b, mon) end
@@ -167,16 +168,20 @@ local function install(hub, require, build)
     end
   end)
   local ability = wrap(Gear, "ability", function(original)
+    -- the one it has by now, whoever asks
+    function hub.ability(b, mon)
+      local s, held, first = b.stages[mon], hub.on.held, original(b, mon)
+      local own = s and s.ndxAbility or first
+      if own ~= first and held and first ~= KLUTZ then
+        local row = held.row(mon)
+        if row and row.kind == "abilityShield" then own = first end
+      end
+      return own
+    end
     return function(b, mon)
       if live(b) then
-        local s = b.stages[mon]
         if hub.breaking == mon and mon and hub.tame ~= mon then return MOLD_BREAKER end
-        local held, first = hub.on.held, original(b, mon)
-        local own = s and s.ndxAbility or first
-        if own ~= first and held and first ~= KLUTZ then
-          local row = held.row(mon)
-          if row and row.kind == "abilityShield" then own = first end
-        end
+        local own = hub.ability(b, mon)
         if hub.tame == mon and BREAKERS[own] then return 0 end
         if hub.first == mon then
           hub.first = nil
@@ -218,7 +223,9 @@ local function install(hub, require, build)
   end
   local function touches(b, source, move)
     return hub.on.contact[move.id] and not (hub.on.held and not hub.on.held.touches(b, source, move))
+      and not (hub.on.abilities and hub.keyOf(b, source) == "LONG_REACH")
   end
+  hub.touches = touches
   local function shieldOf(b, mon)
     local s = b.stages[mon]
     return s and s.protect and s.ndxShield and s.ndxShield.turn == b.turn and s.ndxShield.kind or nil
@@ -228,7 +235,8 @@ local function install(hub, require, build)
     local s = b.stages[target]
     if move.target == 7 or source == target or not s or not s.protect then return end
     local shield = shieldOf(b, target)
-    if entry and entry.lifts then s.protect, s.ndxShield = nil, nil
+    if entry and entry.lifts or hub.on.abilities and touches(b, source, move) and hub.pierces(b, source, move) then
+      s.protect, s.ndxShield = nil, nil
     elseif shield and shield.attacks and move.category == 0 then hub.lifted, s.protect = s, nil
     elseif shield and touches(b, source, move) then
       hub.blocked = { b = b, source = source, target = target, shield = shield }
@@ -238,7 +246,7 @@ local function install(hub, require, build)
   local function barred(b, source, target, move)
     if source == target or move.target == 7 then return end
     if K().allied(b, source, target) then return hub.on.held and hub.on.held.barred(b, target, move) end
-    if (move.priority or 0) > 0 and K().terrain(b) == "PSYCHIC" and K().grounded(b, target) then
+    if (hub.on.abilities and hub.priority(b, source, move) or move.priority or 0) > 0 and K().terrain(b) == "PSYCHIC" and K().grounded(b, target) then
       return K().called(b, target) .. " surrounds itself with psychic terrain!"
     end
     if move.category == 0 and Rules.side(b, target).ndxCrafty == b.turn then
@@ -473,6 +481,9 @@ local function install(hub, require, build)
       return amount
     end
   end)
+  -- the added effects of a move don't reach it
+  local function cloaked(b, mon) return K().holds(b, mon, "covertCloak") or Rules.ability(b, mon) == SHIELD_DUST end
+  hub.cloaked = cloaked
   wrap(Rules, "afterHit", function(original)
     return function(b, source, target, move, damage)
       if not live(b) then return original(b, source, target, move, damage) end
@@ -492,8 +503,8 @@ local function install(hub, require, build)
         Rules.side(b, source).ndxWeb = nil
         K().tell(b, "The sticky web disappeared!")
       end
-      local cloak = source ~= target and K().holds(b, target, "covertCloak")
-      if entry and entry.after and not blocked and target.hp > 0 and not cloak then entry.after(a) end
+      local cloak = source ~= target and cloaked(b, target)
+      if entry and entry.after and not a.sheer and not blocked and target.hp > 0 and not cloak then entry.after(a) end
       -- the engine looks for this before a flinch
       if cloak and not t.subHit and (move.flinch or 0) > 0 then t.subHit = 0 end
     end
@@ -519,7 +530,7 @@ local function install(hub, require, build)
         if not done then b.stages[source].ndxFailed = b.turn end
         return done
       end
-      if not status and source ~= target and move.class ~= 7 and K().holds(b, target, "covertCloak") then return false end
+      if not status and source ~= target and move.class ~= 7 and cloaked(b, target) then return false end
       if status and move.effect == 37 and shrouded(b, source, 2) then mist(b, source) return true end
       if (move.ailment or 0) > 0 and shrouded(b, target, move.ailment) then
         if status then mist(b, target) return true end
@@ -571,7 +582,7 @@ local function install(hub, require, build)
     return function(b, mon)
       local had = live(b) and mon.item
       original(b, mon)
-      if had and not mon.item and had >= 149 and had <= 212 then b.ndxAte[mon] = (b.ndxAte[mon] or 0) + 1 end
+      if had and not mon.item and had >= 149 and had <= 212 then b.ndxAte[mon], b.ndxAteLast[mon] = (b.ndxAte[mon] or 0) + 1, had end
     end
   end)
 
@@ -591,11 +602,14 @@ local function install(hub, require, build)
     K().tell(b, K().called(b, mon) .. "'s " .. K().abilityName(b, INTIMIDATE) .. "!")
     local attack = K().STAT.attack
     for _, foe in ipairs(foes) do
-      local s = b.stages[foe]
-      if not s.substitute and Rules.room(b, foe, attack, -1) then
+      local s, key = b.stages[foe], hub.on.abilities and hub.keyOf(b, foe)
+      if key == "GUARD_DOG" and not s.substitute then
+        if Rules.room(b, foe, attack, 1) then Rules.change(b, foe, foe, attack, 1) end
+      elseif not s.substitute and Rules.room(b, foe, attack, -1) then
         local fell = s.ndxFell
         Rules.change(b, mon, foe, attack, -1)
         s.ndxFell = fell -- an Eject Pack would only answer after the next move
+        if key == "RATTLED" and Rules.room(b, foe, K().STAT.speed, 1) then Rules.change(b, foe, foe, K().STAT.speed, 1) end
         if K().holds(b, foe, "adrenalineOrb") then hub.on.held.raise(b, foe, { speed = 1 }) end
       end
     end
@@ -619,6 +633,7 @@ local function install(hub, require, build)
       hub.battle, b.ndxActions, hub.tame, hub.first = b, nil, nil, nil
       b.ndxField = hub.on and {} or nil
       b.ndxHits, b.ndxAte = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
+      b.ndxAteLast, b.ndxOnce, b.ndxLater, b.ndxTaken = setmetatable({}, { __mode = "k" }), nil, nil, nil
     end
   end)
   wrap(Rules, "enter", function(original)
@@ -686,15 +701,16 @@ local function install(hub, require, build)
 end
 
 -- on: entries[move number], sound / contact (sets of move numbers), effects (move_effects.lua's), K (questions),
--- held (held.lua's Held.new, or nil). build: Held.build.
+-- held (held.lua's Held.new, or nil), abilities (abilities.lua's, or nil). build: Held.build; over: Abilities.build.
 -- Returns the function that ends it.
-function BattleRules.install(require, on, build)
+function BattleRules.install(require, on, build, over)
   local Rules = require("src.core.game5.battle.Rules")
   local hub = Rules.__ndxMoves
   if not hub then
     hub = {}
     Rules.__ndxMoves = hub
     install(hub, require, build)
+    if over then over(hub, require, wrap) end
   end
   hub.on, hub.battle, hub.act, hub.focus = on, nil, nil, nil
   return function()
