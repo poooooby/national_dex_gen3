@@ -164,14 +164,17 @@ What works there:
   kept safely in your save, the PC and the Day Care. They borrow a similar Pokémon's picture
 - **330 moves from later games** with their own power, type and effects. They play the animation of a
   similar move
+- **The Fairy type**, on every Pokémon and move that has it today
+- **Their evolutions**: by level, friendship, time of day, held item, known move and the rest, and new
+  ones for older Pokémon (Sylveon, Kleavor, Ursaluna, Annihilape...). A Linking Cord stands in for a trade
+- **28 evolution items** at the Department Stores in Goldenrod and Celadon, more with each Badge
 - **Wild encounters** for them with
   [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns), in a version with its own HeartGold and
   SoulSilver preview
 - **Modern Moves**: #1–493 learn today's level-up moves
 - **Type Badges and Stat Hints** by the HP boxes, in single and double battles
 
-Not there yet: the Fairy type (those Pokémon and moves count as Normal), items, TMs, evolutions with
-a special condition or a newer item, and every other feature on this page. Only
+Not there yet: newer held items, TMs, and every other feature on this page. Only
 Modern Moves, Type Badges and Stat Hints have a setting there, and you change it in the launcher.
 
 ## 📚 Player Guides

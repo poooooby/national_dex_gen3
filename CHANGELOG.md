@@ -11,7 +11,9 @@ All notable changes to this mod are documented here, in
   gen1recomp; updates follow. Every Pokémon from #494 up and 253 forms with their own stats, types,
   cries and Pokédex entries, and a similar Pokémon's picture; 330 moves from later games with their
   effects; today's level-up moves for #1-493; Type Badges and Stat Hints. WoobleSpawns can put the
-  new Pokémon in the wild. The Fairy type, items and TMs are not there yet.
+  new Pokémon in the wild. The Fairy type, 28 evolution items (Department Stores in Goldenrod and
+  Celadon) and the evolutions that need them or a special condition work too. Newer held items and
+  TMs are not there yet.
 
 ### Changed
 

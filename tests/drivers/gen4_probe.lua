@@ -34,11 +34,11 @@ return function(game)
   local Roster = require("src.core.game4.battle.Roster")
   local Identity = require("src.core.game4.Identity")
   local function mon(species, level, extra)
-    local built = Roster.mon(game.cart, { species = species, level = level, pid = species * 7 })
+    local built = Roster.mon(game.cart, { species = species, level = level, pid = species * 7, moves = extra and extra.moves })
     local r = { species = species, level = level, pid = species * 7, moves = {}, pp = {}, hp = built.maxHp,
       maxHp = built.maxHp, experience = built.experience }
     for i, move in ipairs(built.moves) do r.moves[i], r.pp[move.key] = move.id, move.maxPP end
-    for k, v in pairs(extra or {}) do r[k] = v end
+    for k, v in pairs(extra or {}) do if k ~= "moves" then r[k] = v end end
     pcall(Identity.prepare, game.cart, r)
     return r
   end
@@ -47,7 +47,7 @@ return function(game)
   game:newGame(0, "GOLD")
   wait(120)
   local p = game.player
-  p.party = { mon(558, 30), mon(559, 16), mon(1180, 12) }
+  p.party = { mon(558, 30, { moves = { 93, 98 } }), mon(559, 16), mon(1180, 12) }
   p.box = { mon(562, 20, { pcSlot = 1 }) }
   for _, s in ipairs({ 558, 559, 562, 1307 }) do p.seen[tostring(s)], p.caught[tostring(s)] = true, true end
   p.flags = p.flags or {}

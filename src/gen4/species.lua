@@ -31,11 +31,11 @@ local function evYield(yield)
   return n
 end
 
--- Fairy counts as Normal until this game has the type
-function Species.types(types)
+-- Fairy counts as Normal on an engine without room for the type
+function Species.types(types, fairy)
   local out = {}
   for _, name in ipairs(types) do
-    if name == "FAIRY" then name = "NORMAL" end
+    if name == "FAIRY" and not fairy then name = "NORMAL" end
     if out[1] ~= name and #out < 2 then out[#out + 1] = name end
   end
   return out
@@ -134,21 +134,21 @@ local function eachRow(read, folder, visit)
 end
 
 -- opts: cart, ids (the engine's table of names), machines (the moves its machines teach), pokemon (the
--- registry), read(path) -> table, wrap(text, width) -> lines, message(bank, line) -> text, modern (Modern Moves on), log.
+-- registry), fairy (the type is there), itemNames (normalized name -> id, this mod's included),
+-- read(path) -> table, wrap(text, width) -> lines, message(bank, line) -> text, modern (Modern Moves on), log.
 -- Returns bySlot[slot], byId[id], byDex[dex] = row, and `sorted` / `forms`, the lists of them.
 function Species.install(opts)
   local cart, ids, message, read = opts.cart, opts.ids, opts.message, opts.read
   local reg = { bySlot = {}, byId = {}, byDex = {}, sorted = {}, forms = {} }
 
-  local cartNames, abilityNames, itemNames, machines = {}, {}, {}, {}
+  local cartNames, abilityNames, machines = {}, {}, {}
   for n = 1, Species.CART_LAST do cartNames[(message(NAMES, n) or ""):upper()] = n end
   for n = 1, 123 do abilityNames[(message(ABILITIES, n) or ""):lower()] = n end
-  for _, id in pairs(ids.names.item) do itemNames[id:gsub("_", "")] = id end
   for _, move in ipairs(opts.machines) do machines[move] = true end
   local function moveId(n) return ids:name("move", n) end
-  local function itemId(slug) return itemNames[slug:upper():gsub("%W", "")] end
+  local function itemId(slug) return opts.itemNames[(slug:upper():gsub("%W", ""))] end
 
-  local modern = {}
+  local modern, cartSteps = {}, {}
   local function take(row, list)
     local entry = {}
     for key, value in pairs(row) do entry[key] = value end
@@ -157,7 +157,9 @@ function Species.install(opts)
     return entry
   end
   eachRow(read, "data/gen12/species", function(row)
-    if row.dex <= Species.CART_LAST then modern[row.dex] = row.learnset
+    if row.dex <= Species.CART_LAST then
+      modern[row.dex] = row.learnset
+      if row.dex > 251 then cartSteps[row.dex] = row.evolutions end -- crossgen.lua has those before
     else reg.byDex[row.dex] = take(row, reg.sorted) end
   end)
   for _, row in ipairs(read("data/gen12/modern.lua") or {}) do modern[row.dex] = row.learnset end
@@ -242,7 +244,7 @@ function Species.install(opts)
     if type(text) == "table" then text = table.concat(text, " ") end
     return opts.pokemon:register(row.id, {
       base = ids:name("species", base), index = row.slot, dex = row.dex, name = row.name,
-      types = Species.types(row.types), baseStats = row.baseStats, catchRate = row.catchRate,
+      types = Species.types(row.types, opts.fairy), baseStats = row.baseStats, catchRate = row.catchRate,
       baseExp = math.min(255, row.baseExp), growthRate = row.growthRate, genderRatio = row.genderRatio,
       eggCycles = row.eggCycles, friendship = row.friendship, eggGroups = #eggs > 0 and eggs or nil,
       abilities = abilities(row), level1Moves = first, learnset = later, evolutions = {},
@@ -257,13 +259,11 @@ function Species.install(opts)
     refused = refused + 1
     if refused <= 5 then opts.log:warn("Gen 4 beta: %s: %s", row.id, tostring(why)) end
   end
-  local all = {}
   for _, list in ipairs({ reg.sorted, reg.forms }) do
     for i = #list, 1, -1 do
       local row = list[i]
       local ok, done, why = pcall(register, row)
-      if ok and done then all[#all + 1] = row
-      else
+      if not (ok and done) then
         refuse(row, ok and why or done)
         table.remove(list, i)
         reg.bySlot[row.slot], reg.byId[row.id] = nil, nil
@@ -271,14 +271,25 @@ function Species.install(opts)
       end
     end
   end
-  -- an evolution names a species that is there by now
-  for _, row in ipairs(all) do
-    local evolutions = Species.evolutions(row, idOf, itemId)
-    if #evolutions > 0 then
-      local ok, done, why = pcall(opts.pokemon.patch, opts.pokemon, row.id, { evolutions = evolutions })
-      if not (ok and done) then refuse(row, ok and why or done) end
+  -- What evolutions.lua registers now that every species is there: the rows the cartridge has a method
+  -- for, and the new evolutions of its own Pokemon.
+  function reg.plain(steps) return Species.evolutions({ evolutions = steps }, idOf, itemId) end
+  reg.sources = {}
+  local bySource = {}
+  local function newer(dex, steps)
+    for _, step in ipairs(steps) do
+      if step.targetForm and reg.byId[step.targetForm] or (step.target or 0) > Species.CART_LAST then
+        if not bySource[dex] then
+          bySource[dex] = { id = ids:name("species", dex), slot = dex, evolutions = {} }
+          reg.sources[#reg.sources + 1] = bySource[dex]
+        end
+        table.insert(bySource[dex].evolutions, step)
+      end
     end
   end
+  for _, step in ipairs(read("data/gen12/crossgen.lua") or {}) do newer(step.source, { step }) end
+  for dex, steps in pairs(cartSteps) do newer(dex, steps) end
+  table.sort(reg.sources, function(a, b) return a.slot < b.slot end)
 
   if opts.modern then
     lazy(cart, LEARNSETS, function(slot)
@@ -288,8 +299,23 @@ function Species.install(opts)
   return reg
 end
 
--- The records src/api.lua reads, of `list` (reg.sorted or reg.forms). Every evolution is listed, also
--- those HeartGold can't carry out yet: a caller asks which species belong together.
+-- The new evolutions of the cartridge's own Pokemon, as src/api.lua's `bridges`.
+function Species.bridges(reg)
+  local out = {}
+  for _, source in ipairs(reg.sources) do
+    for _, step in ipairs(source.evolutions) do
+      local target = reg.idOf(step)
+      if target then
+        out[#out + 1] = { species = target, sourceId = source.id, sourceDex = source.slot, method = step.method,
+          level = step.level }
+      end
+    end
+  end
+  return out
+end
+
+-- The records src/api.lua reads, of `list` (reg.sorted or reg.forms). Every evolution is listed: a caller
+-- asks which species belong together.
 function Species.records(reg, list)
   local out = {}
   for i, row in ipairs(list) do

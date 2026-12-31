@@ -10,6 +10,8 @@ return function(mod, loadSibling)
   local Moves, MoveEffects = loadSibling(mod, "src/gen4/moves.lua"), loadSibling(mod, "src/gen4/move_effects.lua")
   local BattleRules = loadSibling(mod, "src/gen4/battle_rules.lua")
   local Looks = loadSibling(mod, "src/gen4/looks.lua")
+  local Fairy, Items = loadSibling(mod, "src/gen4/fairy.lua"), loadSibling(mod, "src/gen4/items.lua")
+  local Evolutions = loadSibling(mod, "src/gen4/evolutions.lua")
   local Api = loadSibling(mod, "src/api.lua")
   local BattleUi = loadSibling(mod, "src/gen4/battle_ui.lua")
   local Badges, Hints = loadSibling(mod, "src/type_badges.lua"), loadSibling(mod, "src/stat_hints.lua")
@@ -41,20 +43,34 @@ return function(mod, loadSibling)
   local function read(path) return loadSibling(mod, path) end
   local font = require("src.core.game4.Font").new(game.cart, 1)
   local function wrap(text, width) return font:wrap(text, width) end
-  -- the moves first: the species' learnsets name them
+  local ids, itemNames, items = Ids.of(game.cart), {}, nil
+  for _, id in pairs(ids.names.item) do itemNames[(id:gsub("_", ""))] = id end
+  local fairy = Fairy.install({ content = mod.content, ids = ids, data = read("data/types.lua"),
+    last = Species.CART_LAST, path = mod.path, log = mod.log })
+  local okItems, itemsErr = pcall(function()
+    items = Items.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
+      vending = read("data/vending.lua"), wrap = wrap, log = mod.log })
+    mod.events:on("session.ending", Items.install({ items = items, cells = read("data/item_icons.lua"),
+      path = mod.path, require = require, log = mod.log }))
+    mod.log:info("Gen 4 beta: %d evolution items", #items.list)
+  end)
+  if not okItems then mod.log:error("the Gen 4 beta could not add its items: %s", tostring(itemsErr)) end
+  -- the moves before the species, whose learnsets name them
   local okMoves, movesErr = pcall(function()
     local types = {}
     for n, name in pairs(TYPES) do types[name] = n end
+    types.FAIRY = fairy
     local engine = BattleRules.engine(require, function(id) return registry and registry.byId[id] and registry.byId[id].slot end,
       types.FAIRY or types.NORMAL)
-    local moves = Moves.install({ cart = game.cart, ids = Ids.of(game.cart), moves = mod.content.moves, read = read,
+    local moves = Moves.install({ cart = game.cart, ids = ids, moves = mod.content.moves, read = read,
       log = mod.log, wrap = wrap, types = types, engine = engine, Effects = MoveEffects })
     mod.events:on("session.ending", BattleRules.install(engine, moves.on))
     mod.log:info("Gen 4 beta: %d moves", #moves.list)
   end)
   if not okMoves then mod.log:error("the Gen 4 beta could not add its moves: %s", tostring(movesErr)) end
   local ok, err = pcall(function()
-    registry = Species.install({ cart = game.cart, ids = Ids.of(game.cart), machines = Machines,
+    registry = Species.install({ cart = game.cart, ids = ids, machines = Machines,
+      fairy = fairy ~= nil, itemNames = itemNames,
       pokemon = mod.content.pokemon, modern = on("modern_moves"), log = mod.log,
       read = read, wrap = wrap,
       message = function(bank, line) return Rules.message(game.cart, bank, line) end })
@@ -63,6 +79,26 @@ return function(mod, loadSibling)
     local pack = CryArt and CryArt.pack(mod, function(path) return loadSibling(mod, path) end)
     mod.events:on("session.ending", Looks.install(registry, pack, require, mod.log))
   end)
+  if ok then
+    local okEvos, evosErr = pcall(function()
+      local Conditional = read("src/conditional_evos.lua")
+      local function item(slug)
+        local id = itemNames[(slug:upper():gsub("%W", ""))]
+        return id and ids:id("item", id)
+      end
+      local evos = Evolutions.register({ content = mod.content, reg = registry, sources = registry.sources,
+        plain = registry.plain, Conditional = Conditional, log = mod.log,
+        slotOf = function(id) return registry.byId[id] and registry.byId[id].slot or ids:id("species", id) end,
+        cartRows = function(slot)
+          if slot > Species.CART_LAST then return {} end
+          return mod.content.pokemon:get(ids:name("species", slot)).evolutions
+        end })
+      mod.events:on("session.ending", Evolutions.install({ evos = evos, game = game, item = item,
+        cord = item("linking-cord"), Conditional = Conditional, events = mod.events, require = require, log = mod.log }))
+      mod.log:info("Gen 4 beta: %d conditional evolutions", #evos.steps)
+    end)
+    if not okEvos then mod.log:error("the Gen 4 beta could not add its evolutions: %s", tostring(evosErr)) end
+  end
   -- on its own: a battle screen that changed must not take the species with it
   local badges, hints = on("type_badges"), on("stat_hints")
   local okUi, uiErr = pcall(function()
@@ -76,7 +112,7 @@ return function(mod, loadSibling)
   end
   if Api then
     Api(mod, { species = Species.records(registry, registry.sorted),
-      forms = Species.records(registry, registry.forms), bridges = {} })
+      forms = Species.records(registry, registry.forms), bridges = Species.bridges(registry) })
     -- the calls that have nothing behind them here (a caller tests by presence)
     local KEEP = { apiVersion = true, isActive = true, provider = true, listSpecies = true, slotOf = true,
       idOfSlot = true, baseDexOf = true, listForms = true, formsOf = true, evolutionsOf = true }

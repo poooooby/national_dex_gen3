@@ -194,7 +194,7 @@ do
   T.eq(evolves("PANSAGE"), "SIMISAGE ITEM LEAF_STONE", "a stone of the cartridge's evolves Pansage")
   T.eq(evolves("ZORUA_HISUI"), "ZOROARK_HISUI LEVEL 30", "a form evolves into a form")
   T.eq(evolves("SNOM"), "FROSMOTH FRIENDSHIP NITE", "Snom by friendship at night")
-  T.eq(evolves("VULPIX_ALOLA"), "nil nil nil", "one that needs an item this game lacks waits")
+  T.eq(evolves("VULPIX_ALOLA"), "NINETALES_ALOLA ITEM ICE_STONE", "one with an item of ours")
   local vulpix = game.mods.content.pokemon:get("VULPIX_ALOLA")
   T.eq(vulpix.dex .. "/" .. vulpix.index .. "/" .. vulpix.types[1], "37/1180/ICE", "Alolan Vulpix is No. 37 and Ice")
   T.check(not (vulpix.itemCommon or vulpix.itemRare), "and holds nothing of its stand-in's")

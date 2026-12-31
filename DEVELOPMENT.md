@@ -3027,13 +3027,23 @@ that takes new species).
   stand-in (`proxy` in data/gen12/species), or the cartridge's own species for a form of one: it gives the
   picture, icon and follower. Battle-only forms are left out, and so are the forms the cartridge has
   itself (`OWN_FORMS`: Rotom, Deoxys, Shellos...). Evolutions go in by a `patch` once every species is
-  there: levels, friendship, trades and the cartridge's items. An ability this game lacks becomes the
+  there (evolutions.lua). An ability this game lacks becomes the
   closest one (data/species, the Gen 3 mapping; its 77 is Air Lock, here 76). Effort values have no field
   in the registry: they are written in the bytes the record starts from (`cart.edits`). `Species.records`
   feeds src/api.lua (`KEEP` in src/gen4/main.lua). Everything in the entry runs at load, so a mod loading
   after this one sees them.
-  Missing: conditional evolutions and those by our own items, Fairy (Normal for now). A learnset entry
-  has nine bits for the move, so a move from 512 up is written as move 0 with its number in the next word.
+  A learnset entry has nine bits for the move, so a move from 512 up is written as move 0 with its number in the next word.
+- `src/gen4/fairy.lua`: the type (number 18), its plate (`assets/types/fairy.png`, 32 x 16), today's matchups and
+  the cartridge's own Pokemon and moves that became Fairy. Installed first: a record can only name a type
+  that is there.
+- `src/gen4/items.lua`: the evolution items the cartridge lacks, at data/items.lua's numbers. `base` SUN_STONE
+  for one used on a Pokemon, PROTECTOR (does nothing) for one that is held. Names at most 72 dots wide.
+  Sold through a wrap of `Mart.stock` at counters 5 and 22 (Goldenrod, Celadon), by the badges in
+  data/vending.lua. Pictures through a wrap of `Inventory.icon`.
+- `src/gen4/evolutions.lua`: src/conditional_evos.lua's `when` steps as rows of a method of ours, `NDX_STEP`,
+  whose param is the step's place in a list. A species has room for seven rows: steps past those (Vivillon,
+  Alcremie, Eevee's Sylveon) and the Linking Cord come from a wrap of `Evolution.target`, and `Cart.baby` is told
+  whose Egg they hatch from. Counters (steps, move uses, recoil, critical hits) are `record.ndx`.
 - `src/gen4/moves.lua`: 330 moves past #467 through `mod.content.moves:register`, before the species. The
   index a save holds is the National move number and never changes. `base` is the cartridge move whose
   animation it plays (`LOOKS`, else by type and power). Range, flags, category, effect number and chance
@@ -3061,6 +3071,8 @@ that takes new species).
 - Every wrap is process-wide and passes through once the session ends.
 - Test: `tests/gen4_test.lua [heartgold|soulsilver]` (real loader, save code and cartridge; files in memory). Window:
   `tests/drivers/gen4_probe.lua`, `tests/drivers/gen4_boxes_probe.lua` (HP boxes, singles and doubles).
+- Items, Fairy, evolutions: `tests/gen4_evolutions_test.lua [heartgold|soulsilver]`, window
+  `tests/drivers/gen4_items_probe.lua`.
 - Moves: `tests/gen4_moves_test.lua [heartgold|soulsilver]` (every move, both sides, singles and doubles; harness
   `tests/_gen4.lua`). Window: `tests/drivers/gen4_moves_probe.lua` (`PART=1/2`, `ONLY=`, `SHOTS=`).
 - When running tests side by side give each worker its own engine folder: they share files.
