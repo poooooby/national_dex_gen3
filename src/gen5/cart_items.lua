@@ -76,7 +76,7 @@ function CartItems.build(hub, require, wrap)
   end
   local function spend(b, mon)
     local id = mon.item
-    mon.item, b.ndxHad[mon] = nil, id
+    mon.item, b.ndxHad[mon], b.ndxUsed[mon] = nil, id, { id = id, turn = b.turn }
     if id >= 149 and id <= 212 then b.ndxAte[mon], b.ndxAteLast[mon] = (b.ndxAte[mon] or 0) + 1, id end
     return id
   end
@@ -131,7 +131,7 @@ function CartItems.build(hub, require, wrap)
       end
       if not due then return end
       -- (battle_rules.lua counts what was eaten here)
-      mon.item, b.ndxHad[mon] = nil, had
+      mon.item, b.ndxHad[mon], b.ndxUsed[mon] = nil, had, { id = had, turn = b.turn }
       K.tell(b, K.called(b, mon) .. " ate its " .. K.itemName(b, had) .. "!")
       K.feed(b, mon, had)
     end

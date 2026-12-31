@@ -358,6 +358,37 @@ local function build(hub, E)
     end
   end)
 
+  -- a line made of names: "The foe's Lapras" in the middle of it is "the foe's Lapras"
+  wrap(require("src.core.game4.battle.Battle"), "_display", function(original)
+    return function(b, words, ...)
+      if hub.on and type(words) == "string" and words:find("The ", 2, true) then
+        words = words:gsub("([^%.!%?\n\f\r]%s)The (foe)", "%1the %2"):gsub("([^%.!%?\n\f\r]%s)The (wild )", "%1the %2")
+      end
+      return original(b, words, ...)
+    end
+  end)
+
+  -- ------- Ally Switch
+  local function trade(b, side)
+    local mons, slots = b.allies, b.activeSlots
+    if side == 2 then mons, slots = b.foes, b.enemySlots end
+    mons[1], mons[2], slots[1], slots[2] = mons[2], mons[1], slots[2], slots[1]
+    -- who shares in a foe's Exp. goes with it
+    local shares = side == 2 and b.foeParticipants
+    if shares then shares[1], shares[2] = shares[2], shares[1] end
+    local list = b.lineups and b.lineups[side] and b.lineups[side][1]
+    if list and list[2] then list[1], list[2] = list[2], list[1] end
+    b:_syncActive()
+  end
+  wrap(require("src.core.game4.battle.Battle"), "_casualties", function(original)
+    return function(b, after)
+      local side = b.ndxPlaces
+      b.ndxPlaces = nil
+      if side and hub.on then trade(b, side) end
+      return original(b, after)
+    end
+  end)
+
   -- ------- coming out, and the end of a turn
   wrap(E.Entry, "arrive", function(original)
     return function(b, mon)

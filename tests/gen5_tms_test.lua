@@ -103,6 +103,25 @@ do
   T.eq((Inventory.sell(cart, p, FANG, 1)), false, "nor sells one")
 end
 
+-- ------- an Egg has what the father learned from one, if its kind learns it
+do
+  local Breeding = require("src.core.game5.Breeding")
+  local body = move("BODY_PRESS")
+  local function egg(id, moves)
+    local mother, father = wild(id, 40), wild(id, 40)
+    mother.gender, father.gender, mother.moves, father.moves = 1, 0, { { id = 33, pp = 5 } }, {}
+    for i, n in ipairs(moves) do father.moves[i] = { id = n, pp = 5 } end
+    local out = {}
+    for _, slot in ipairs(Breeding.create(data, mother, father, p).moves) do out[slot.id] = true end
+    return out
+  end
+  T.check(egg("SNORLAX", { body, 33 })[body], "a Snorlax's Egg has Body Press")
+  T.check(not egg("SNORLAX", { 33 })[body], "not of its own accord")
+  T.check(not egg("GROWLITHE", { body, 53 })[body], "Growlithe's kind doesn't learn it")
+  T.check(egg("GROWLITHE", { body, 53 })[53], "Flamethrower is a TM of the cartridge's, as before")
+  T.eq(Inventory.info(cart, 626).machine, Inventory.info(vanilla, 626).machine, "and nothing else became a machine")
+end
+
 -- ------- the Bag and its screens
 do
   Inventory.add(p, 80, 1); Inventory.add(p, 620, 1); Inventory.add(p, 328, 1); Inventory.add(p, 420, 1)

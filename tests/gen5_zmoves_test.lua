@@ -263,6 +263,14 @@ do
   T.eq(b.hero.id, SNORLAX, "after a Z-Parting Shot the next one comes (" .. said .. ")")
   T.eq(b.hero.hp, b.hero.maxHp, "healed (" .. said .. ")")
   over(b)
+  b = duel({ { SNORLAX, 50, { 288 } }, { RATICATE, 50, { SPLASH } } }, { { SNORLAX, 50, { 33 } }, { SNORLAX, 50, { SPLASH } } }, { double = true })
+  hold(b, b.hero, "GHOSTIUM_Z")
+  pick(b, b.hero)
+  said = H.turn(b, 1, 1)
+  T.check(said:find("center of attention using its Z%-Power"), "a Z-Grudge draws the foes' moves (" .. said .. ")")
+  T.eq(b.stages[b.allies[1]].ndxCenter ~= nil, true, "for that turn")
+  T.check(b.allies[1].hp < b.allies[1].maxHp and b.allies[2].hp == b.allies[2].maxHp, "Tackle hits it")
+  over(b)
 end
 
 -- ------- moves of their own, and Ultra Burst

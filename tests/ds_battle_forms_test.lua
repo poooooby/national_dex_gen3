@@ -119,6 +119,13 @@ do
   has((H.turn(b, 2, 1)), "Ice Face was restored!", "hail puts it back")
   T.eq(species(mine(b)), "EISCUE", "and its form")
   H.over(b, game)
+  -- a move of several hits: the ice stops the first of them only
+  b = start("EISCUE", { SPLASH }, { { SNORLAX, 50, { 24 } } })
+  hp = mine(b).hp
+  said = H.turn(b, 1, 1)
+  T.check(mine(b).hp < hp, "a second hit goes through")
+  has(said, "super effective", "with what its type makes of it")
+  H.over(b, game)
 end
 
 -- Zero to Hero
@@ -195,6 +202,12 @@ do
   b.random = b.random
   H.turn(b, 2, 2)
   T.check(b.foe.status ~= nil or mine(b).hp <= 0, "which paralyzes")
+  H.over(b, game)
+  b = start("CRAMORANT", { 291, SPLASH })
+  has((H.turn(b, 1, 1)), "caught something!", "Dive")
+  T.eq(species(mine(b)), "CRAMORANT_GULPING", "as it goes under")
+  T.check(select(2, H.turn(b, 1, 1)), "and it comes up again")
+  T.eq(species(mine(b)), "CRAMORANT_GULPING", "with it")
   H.over(b, game)
 end
 

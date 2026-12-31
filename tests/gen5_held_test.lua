@@ -295,8 +295,20 @@ do -- Intimidate, and the Adrenaline Orb
   b = meet(snorlax({ item = item("CLEAR_AMULET") }), arbok)
   T.eq(stage(b, b.hero, 2), 0, "so does a Clear Amulet")
   b = meet(snorlax({ item = item("EJECT_PACK") }), arbok)
+  T.eq(b.hero.id .. tostring(b.hero.item ~= nil), SNORLAX .. "true", "an Eject Pack waits with nobody to come in")
+  b = duel({ snorlax({ item = item("EJECT_PACK") }), { LAPRAS, 50, { SPLASH } } }, { arbok })
+  T.eq(b.hero.id .. stage(b, b.hero, 2) .. b.mode, LAPRAS .. "0commands", "with somebody it changes places before the first command")
   H.turn(b, 1, 1)
-  T.eq(b.hero.id .. tostring(b.hero.item ~= nil), SNORLAX .. "true", "an Eject Pack doesn't go off a move late")
+  T.eq(b.hero.id, LAPRAS, "and that is all")
+  b = duel({ arbok }, { snorlax({ item = item("EJECT_PACK") }), { LAPRAS, 50, { SPLASH } } })
+  T.eq(b.foe.id .. tostring(b.foes[1].item), LAPRAS .. "nil", "the foe's too")
+  b = duel({ arbok, { LAPRAS, 50, { SPLASH } } }, { snorlax({ item = item("EJECT_PACK") }), { LAPRAS, 50, { SPLASH } },
+    { RATICATE, 50, { SPLASH } } }, { double = true })
+  T.eq(b.enemies[1].id .. "/" .. b.enemies[2].id, RATICATE .. "/" .. LAPRAS, "in a double battle in its own place")
+  b = duel({ { LAPRAS, 50, { SPLASH } }, snorlax({ item = item("EJECT_PACK") }), { RATICATE, 50, { SPLASH } } },
+    { arbok, { LAPRAS, 50, { SPLASH } } }, { double = true })
+  T.eq(b.allies[1].id .. "/" .. b.allies[2].id, LAPRAS .. "/" .. RATICATE, "mine as well")
+  T.check(select(2, H.turn(b, { 1, 1 }, { 1, 1 })), "and the battle goes on")
   -- a switch in the middle, against a Substitute
   b = duel({ snorlax(), arbok }, { snorlax() })
   b.stages[b.foe].substitute = 20

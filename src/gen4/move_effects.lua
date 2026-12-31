@@ -964,6 +964,23 @@ return function(E)
     table.insert(a.battle.actions, at, action)
     line(E.called(a.target) .. "'s move was postponed!", nil, a.target)
   end)
+  -- the two change places: what was aimed at one of them hits whoever stands there by then. They do so once
+  -- the line is read (battle_rules.lua's `trade`)
+  M.moves.ALLY_SWITCH = status(function(a, line)
+    local b, mon = a.battle, a.user
+    local side = b and b.double and b:position(mon)
+    local other = side and b:_partner(mon)
+    if not other or b:controls(side, 1) ~= b:controls(side, 2) or side == 2 and b.trainer and b.trainer.owner then
+      return false
+    end
+    b.ndxPlaces = side
+    for _, action in ipairs(b.actions) do
+      if action.user and b:position(action.user) ~= side then
+        if action.target == mon then action.target = other elseif action.target == other then action.target = mon end
+      end
+    end
+    line(E.called(mon) .. " and " .. E.called(other):gsub("^The ", "the ") .. " switched places!", nil, mon)
+  end)
   M.moves.INSTRUCT = status(function(a, line)
     local target, again = a.target, nil
     for _, mv in ipairs(target.moves or {}) do if mv.key == target.volatile.lastMove then again = mv end end
@@ -1012,7 +1029,6 @@ return function(E)
   -- The entry of a move, and the cartridge's effect number closest to it: what the computer goes by.
   function M.entry(row, api, extra)
     local special = M.moves[row.id] or rules[row.mech and row.mech.rule or ""]
-    if row.id == "ALLY_SWITCH" then return nil end
     local f = M.facts(row, api, extra)
     local entry, number = {}, 0
     for key, value in pairs(special or {}) do entry[key] = value end

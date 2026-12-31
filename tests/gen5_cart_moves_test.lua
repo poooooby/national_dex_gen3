@@ -94,6 +94,13 @@ do -- Transform
   T.eq(Rules.stat(b, hero, 2), Rules.stat(b, foe, 2), "and its Attack")
   T.eq(hub.on.K.is(b, hero, 14), true, "and its types")
   T.eq(hero.id, DITTO, "and stays what it is")
+  T.eq(hub.on.abilities.illusion.masks[hero].id, LAPRAS, "it looks like the other")
+  local names = {}
+  local nothing = function() end
+  local box = { font = { draw = function(_, text) names[#names + 1] = text end, width = function() return 0 end }, player = nothing, plain = nothing,
+    enemy = nothing, bar = nothing, numbers = nothing, tile = nothing, fill = nothing, experience = nothing }
+  pcall(require("src.core.game5.battle.Gauge").draw, box, b, hero, true, false, hero.hp, 0)
+  T.eq(names[1], "Ditto", "with its own name on its HP box")
   H.swap(b, 2)
   T.eq(hero.moves == own, true, "back in the party it has its own moves")
   b = once(TRANSFORM, SPLASH, { me = DITTO })

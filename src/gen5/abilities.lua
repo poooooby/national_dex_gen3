@@ -642,7 +642,10 @@ function A.build(hub, require, wrap)
       if first and slot.pp < first and source ~= target then
         for _, foe in ipairs(foes(b, source)) do if keyOf(b, foe) == "PRESSURE" then slot.pp = max(0, slot.pp - 1) end end
       end
-      if not move then return nil end
+      if not move then
+        if key == "GULP_MISSILE" and s.charge and s.hidden == "water" then R().catches(bind(b), source) end
+        return nil
+      end
       local a = hub.act
       if not a then return move end
       if key == "GORILLA_TACTICS" and slot and not called_ then s.ndxFirst = s.ndxFirst or slot.id end
@@ -1194,6 +1197,21 @@ function A.build(hub, require, wrap)
   end)
 
   -- ------- the end of a turn
+  -- Pickup: what somebody else has used up in this turn
+  local PICKUP = 53
+  local function pickUp(b, mon)
+    local found = {}
+    for _, other in ipairs(K().everyone(b)) do
+      local used = b.ndxUsed and b.ndxUsed[other]
+      if other ~= mon and used and used.turn == b.turn then found[#found + 1] = other end
+    end
+    local from = found[1] and found[math.random(#found)]
+    if not from then return end
+    remember(b, mon)
+    mon.item = b.ndxUsed[from].id
+    b.ndxUsed[from], b.ndxHad[from], b.ndxAteLast[from] = nil, nil, nil
+    tell(b, called(b, mon) .. " found one " .. b.data.text:get(54, mon.item) .. "!")
+  end
   wrap(Rules, "residual", function(original)
     return function(b, mon)
       if not live(b) then return original(b, mon) end
@@ -1207,6 +1225,7 @@ function A.build(hub, require, wrap)
       local safe = clouded(b) or b.weather == "hail" and (key == "SLUSH_RUSH" or key == "ICE_FACE")
       if safe and (b.weather == "sand" or b.weather == "hail") then amid(b, nil, original, b, mon) else original(b, mon) end
       s.ndxFlinch = nil
+      if mon.hp > 0 and (mon.item or 0) == 0 and Rules.ability(b, mon) == PICKUP then pickUp(b, mon) end
       local fn = mon.hp > 0 and key and R().ENDS[key]
       if fn then fn(bind(b, mon), mon) end
     end

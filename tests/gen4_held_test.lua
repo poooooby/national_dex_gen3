@@ -252,6 +252,43 @@ do -- Intimidate
     end
   end
 end
+do -- Heavy-Duty Boots on a Poison type
+  local b = duel({ { SNORLAX, 50, { SPLASH } }, { 24, 50, { SPLASH } } }, wall)
+  b.sides[1].state.toxicSpikes = 1
+  b.player.party[2].item = item("HEAVY_DUTY_BOOTS")
+  has(enter(b, 2), "poison spikes away", "Arbok in boots")
+  T.eq(b.sides[1].state.toxicSpikes, nil, "clears the Toxic Spikes")
+  T.eq(b.ally.status, nil, "and is well")
+end
+do -- Eject Pack and Intimidate
+  local ARBOK, Battle = 24, require("src.core.game4.battle.Battle")
+  local stay = { SNORLAX, 50, { SPLASH } }
+  local two = { { SNORLAX, 50, { SPLASH } }, { LAPRAS, 50, { SPLASH } } }
+  local b = duel({ stay, { ARBOK, 50, { SPLASH } } }, two)
+  b.player.party[2].ability = 22
+  give(b, b.foe, "EJECT_PACK")
+  has(enter(b, 2), "Eject Pack", "Intimidate sets it off")
+  T.eq(b.foe.species .. "/" .. b.phase, LAPRAS .. "/choose", "the next one is in, and the turn is over")
+  b = duel({ stay, { ARBOK, 50, { SPLASH } } }, { stay })
+  b.player.party[2].ability = 22
+  give(b, b.foe, "EJECT_PACK")
+  enter(b, 2)
+  T.check(Holding.of(b, b.foe) ~= nil, "with nobody to come in it stays")
+  -- before the first turn
+  local ready = Battle._ready
+  function Battle._ready(self, ...)
+    if not self.ndxSet then
+      self.ndxSet = true
+      give(self, self.ally, "EJECT_PACK")
+      self.foe.ability = 22
+    end
+    return ready(self, ...)
+  end
+  b = duel(two, { { ARBOK, 50, { SPLASH } } })
+  Battle._ready = ready
+  T.eq(b.ally.species .. "/" .. b.phase .. "/" .. b.turns, LAPRAS .. "/choose/0", "mine makes way before the first command")
+  T.check(select(2, H.turn(b, 1, 1)), "and the battle goes on")
+end
 do -- Assault Vest, Safety Goggles, Covert Cloak, Ability Shield
   local b = duel(mine(SNORLAX, { SPLASH, TACKLE, 79, 188 }), wall)
   give(b, b.ally, "ASSAULT_VEST")

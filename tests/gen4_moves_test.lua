@@ -23,7 +23,7 @@ local ids = {}
 for _, n in ipairs(list) do ids[moves.get and require("src.mods.gen4.Ids").of(cart):name("move", n)] = n end
 local zmoves = {}
 for _, z in ipairs(dofile("mods/national_dex_gen3/data/gimmicks.lua").zmoves) do zmoves[z.num] = true end
-T.eq(#list, 364, "330 newer moves (Ally Switch is not here) and 34 Z-Moves")
+T.eq(#list, 365, "331 newer moves and 34 Z-Moves")
 do
   local wrong
   for id, n in pairs(ids) do
@@ -238,6 +238,26 @@ do -- in a double battle
   local other = b.allies[2].hp
   H.both(b, { 1, 1 }, { 2, 2 })
   T.eq(b.allies[2].hp, other, "Rage Powder draws both attacks")
+  -- Ally Switch
+  b = H.duel(cart, { { SNORLAX, 60, { ids.ALLY_SWITCH, SPLASH } }, { PIDGEOT, 60, { SPLASH } } }, pair, { double = true })
+  local one, two = b.allies[1], b.allies[2]
+  local said, ended = H.both(b, { 1, 1 }, { 2, 2 })
+  T.check(ended and said:find("SNORLAX and PIDGEOT switched places!", 1, true), "Ally Switch says so (" .. said .. ")")
+  T.check(b.allies[1] == two and b.allies[2] == one, "the two changed places")
+  T.eq(b.activeSlots[1] .. b.activeSlots[2], "21", "with their numbers in the party")
+  T.eq(one.hp, one.maxHp, "what was aimed at Snorlax")
+  T.check(two.hp < two.maxHp, "hits Pidgeot")
+  T.check(select(2, H.both(b, { 1, 2 }, { 1, 1 })), "and both obey in their new places")
+  local held = b.player.party[2]
+  b:_save()
+  T.eq(held.species, PIDGEOT, "each one's record stays its own")
+  b = H.duel(cart, { { SNORLAX, 60, { ids.ALLY_SWITCH } } }, { { LAPRAS, 60, { SPLASH } } })
+  T.check(H.turn(b, 1, 1):find("failed", 1, true), "alone it fails")
+  b = H.duel(cart, { { SNORLAX, 60, { SPLASH, TACKLE } }, { PIDGEOT, 60, { SPLASH } } },
+    { { LAPRAS, 60, { ids.ALLY_SWITCH } }, { MAGNETON, 60, { SPLASH } } }, { double = true })
+  one = b.foes[1]
+  H.both(b, { 2, 1 }, { 1, 1 })
+  T.check(b.foes[2] == one and one.hp == one.maxHp and b.foes[1].hp < b.foes[1].maxHp, "the foe's too")
 end
 
 -- ------- in saves and learnsets

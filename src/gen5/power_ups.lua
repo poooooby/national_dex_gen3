@@ -337,6 +337,7 @@ function PowerUps.install(opts)
           return true
         end,
         restore = function() return restored(s) end,
+        center = function() s.ndxCenter = b.turn return true end, -- (battle_rules.lua's Follow Me)
         next = function() Rules.side(b, mon).ndxZHeal = mon end,
       })
       if words then b:say(words) end

@@ -122,6 +122,31 @@ do
   T.eq(snorlax.moves[2], move("BODY_PRESS"), "Snorlax knows Body Press")
 end
 
+-- ------- an Egg has what the father learned from one, if its kind learns it
+do
+  local DayCare = require("src.core.game4.field.DayCare")
+  local PRESS = move("BODY_PRESS")
+  local function egg(father, moves, species)
+    local mother, dad = mon(species or 143), mon(father or 143, moves)
+    mother.gender, dad.gender, mother.moves, mother.pp = 1, 0, { 33 }, { ["33"] = 5 }
+    local q = { party = {}, trainerId = 1, secretId = 2, name = "Ethan", contacts = {}, flags = {}, inventory = {},
+      daycare = { mons = { mother, dad }, egg = 12345 } }
+    local made = DayCare.give(cart, q, function(low) return low end)
+    local out = {}
+    for _, id in ipairs(made.moves) do out[id] = true end
+    return out, made
+  end
+  local before = #Machines
+  local got, made = egg(143, { PRESS, 33 })
+  T.eq(made.species, 143, "Snorlax lays a Snorlax")
+  T.check(got[PRESS], "with Body Press")
+  T.check(not egg(143, { 33 })[PRESS], "not of its own accord")
+  T.check(not egg(58, { PRESS, 53 }, 58)[PRESS], "Growlithe's kind doesn't learn it")
+  T.check(egg(58, { PRESS, 53 }, 58)[53], "Flamethrower is a TM of the cartridge's, as before")
+  T.check(not egg(58, { move("PLAY_ROUGH"), 57 }, 58)[57], "Surf isn't for it")
+  T.eq(#Machines, before, "and the cartridge's list is whole again")
+end
+
 -- ------- the counters
 do
   local function sold(clerk, badges)

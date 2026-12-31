@@ -459,6 +459,43 @@ local function build(hub, E, Battle)
     end
   end)
 
+  -- An Eject Pack also answers what happens as somebody comes out (Intimidate, a web), once all of that is
+  -- said. Before the first turn the battle goes on to the commands from there, not to the end of a turn.
+  wrap(Battle, "_settle", function(original)
+    return function(b, after)
+      if not hub.on then return original(b, after) end
+      b.ndxWere = b.ndxWere or snapshot(b)
+      if original(b, after) then return true end
+      if b.refilling and (b.refilling[1] or b:_vacancies()[1]) then return false end
+      local were = b.ndxWere
+      b.ndxWere = nil
+      for _, mon in ipairs(b:mons()) do
+        local effect, id = effectOf(mon)
+        if effect and effect.kind == "ejectPack" and were[mon] and not mon.volatile.pivoting and b:_canPivot(mon) then
+          for stat, stage in pairs(mon.stages) do
+            if stage < (were[mon][stat] or 0) then
+              local a = { battle = b, opts = { cart = b.cart }, say = function() end }
+              E.Rules.__ndxMoves.battle = b
+              spend(a, mon, id)
+              b.ndxBack = b.turns == 0 and after or nil
+              b:_display(called(mon) .. " is switched out by the Eject Pack!", function() b:_pivot(mon, nil, mon) end)
+              return true
+            end
+          end
+        end
+      end
+      return false
+    end
+  end)
+  wrap(Battle, "_nibble", function(original)
+    return function(b)
+      local back = b.ndxBack
+      b.ndxBack = nil
+      if back then return back() end
+      return original(b)
+    end
+  end)
+
   -- ------- whenever anyone looks at what it holds: the seeds, Room Service and Booster Energy
   wrap(HeldItems, "look", function(original)
     return function(a, mon)
@@ -499,6 +536,14 @@ local function build(hub, E, Battle)
         mon.volatile.ndxFloats = true
         if has(mon, "heavyDutyBoots") then
           mon.volatile.ndxLands = nil -- the web (battle_rules.lua)
+          -- a Poison type takes the Toxic Spikes away all the same
+          local side = b:position(mon)
+          local state = b.opened and side and b.sides[side].state
+          if state and (state.toxicSpikes or 0) > 0 and mon.hp > 0 and Types.is(mon, 3) and Field.grounded(mon) then
+            state.toxicSpikes = nil
+            b.ndxLater = b.ndxLater or {}
+            table.insert(b.ndxLater, function(e) e.tell(called(mon) .. " took the poison spikes away!", mon) end)
+          end
           if b.opened and mon.hp > 0 then hub.boots = mon end
         end
       end

@@ -421,5 +421,11 @@ return function(mod, loadSibling)
       hud = function() return Widgets.__ndxBattle end, battle = function() return game.battle end,
       field = engine and Exports.heartgoldField(engine, engine.effects.TERRAINS) })
   end
+  local okAch, achErr = pcall(function()
+    read("src/gen4/achievements.lua").install({ mod = mod, Achievements = read("src/achievements.lua"),
+      data = read("data/achievements.lua"), all = read("data/species/forms.lua"), reg = registry,
+      last = Species.HEARTGOLD.last, key = require("src.core.game4.Species").key, game = game })
+  end)
+  if not okAch then mod.log:warn("Gen 4 beta: achievements are off: %s", tostring(achErr)) end
   mod.log:info("Gen 4 beta: %d species, %d forms", #registry.sorted, #registry.forms)
 end

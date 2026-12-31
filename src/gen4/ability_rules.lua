@@ -479,7 +479,11 @@ return function(opts)
     if id == RELIC_SONG and e.stay(me).sang ~= e.turn() then
       e.stay(me).sang = e.turn()
       e.form(me, not e.shape(me) and "MELOETTA_PIROUETTE" or nil, e.called(me) .. " transformed!")
-    elseif R.flags.surf[id] and e.key(me) == "GULP_MISSILE" and not e.stay(me).prey then
+    elseif R.flags.surf[id] then R.catches(e, me) end
+  end
+  -- (Dive: as it goes under, on its first turn)
+  function R.catches(e, me)
+    if e.up(me) and e.key(me) == "GULP_MISSILE" and not e.stay(me).prey then
       local prey = e.hp(me) * 2 > e.max(me) and "CRAMORANT_GULPING" or "CRAMORANT_GORGING"
       if e.form(me, prey, e.called(me) .. " caught something!") then e.stay(me).prey = prey end
     end

@@ -3069,8 +3069,8 @@ that takes new species).
   `HeldItems.__ndxHeld`, written for this engine instead of adapting src/held/effects.lua: every line has to go
   through the attack's own `say` to be shown in order. What is only known once a move is over is added to
   the lines after `Rules.attack`; a Pokemon that has to leave goes through `b.ndxThrown` / `b.ndxLeaves` and a
-  wrap of `Battle._force`. Known gaps: Eject Pack doesn't answer Intimidate, and a Poison type in Heavy-Duty
-  Boots doesn't soak up Toxic Spikes. Booster Energy: the DS engines take no new ability, so
+  wrap of `Battle._force`. An Eject Pack also answers Intimidate and a sticky web as somebody comes out, before the
+  next command (a wrap of `Battle._settle`; `b.ndxWere` holds the stages from before). Booster Energy: the DS engines take no new ability, so
   `src/gen4/paradox.lua` (both DS games) goes by the species (National number -> Protosynthesis / Quark Drive);
   the boosted stat is `mon.volatile.ndxBooster`, and neither sun nor Electric Terrain does anything alone. Test `tests/gen4_held_test.lua [heartgold|soulsilver]` (each kind, and every
   item in single and double battles), window `tests/drivers/gen4_held_probe.lua`.
@@ -3098,8 +3098,9 @@ that takes new species).
   its pocket, use and disc are then that one's (Fairy's disc is Normal's with a pink palette, `Tms.pink`). Who
   learns it is `out.learns(slot, item)`, from the list's `dex` and `forms`. Wraps of `Inventory.move`, `canTeach`,
   `space`, `icon` and `Bag.drawNumber`, hub `Inventory.__ndxTms`. Sold at the TM counters 7 and 20 by TM EXPRESS's
-  badges. A text longer than the Bag's three lines gives way to data/gen12/moves.lua's. Known gap: an Egg takes no
-  move from its father by one of these TMs (the engine goes through its own list). Test
+  badges. A text longer than the Bag's three lines gives way to data/gen12/moves.lua's. An Egg
+  takes its father's moves by these TMs too: the engine goes through its own list, so ours are appended to it only while
+  `DayCare.give` makes the Egg (with `Forms.personal` answering their bits), then taken out. Test
   `tests/gen4_tms_test.lua [heartgold|soulsilver]`, window `tests/drivers/gen4_tms_probe.lua`.
 - `src/gen4/forms.lua`: data/form_changes.lua by src/forms/core.lua, for HeartGold and Black. `Kept.items` registers the
   Bag items (971-988) that have a form to make here: the cartridge has the Gracidea, and the forms of Rotom, Deoxys and
@@ -3119,11 +3120,12 @@ that takes new species).
   whose param is the step's place in a list. A species has room for seven rows: steps past those (Vivillon,
   Alcremie, Eevee's Sylveon) and the Linking Cord come from a wrap of `Evolution.target`, and `Cart.baby` is told
   whose Egg they hatch from. Counters (steps, move uses, recoil, critical hits) are `record.ndx`.
-- `src/gen4/moves.lua`: 330 moves past #467 through `mod.content.moves:register`, before the species. The
+- `src/gen4/moves.lua`: 331 moves past #467 through `mod.content.moves:register`, before the species. The
   index a save holds is the National move number and never changes. `base` is the cartridge move whose
   animation it plays (`LOOKS`, else by type and power). Range, flags, category, effect number and chance
   have no field that fits every move: they are written in the bytes the record starts from
-  (`cart.edits["a/0/1/1"]`). Not registered: Z-Moves and Ally Switch.
+  (`cart.edits["a/0/1/1"]`). Z-Moves are added apart. Ally Switch changes places only once its line has been
+  read (`b.ndxPlaces`, a wrap of `Battle._casualties`): allies, party numbers and who gets experience.
 - `src/gen4/move_effects.lua`: what each does. `M.NATIVE` run on an effect number the cartridge has; the rest
   are entries for the engine's move rules. `src/gen4/battle_rules.lua` holds the wraps they need (shields,
   terrains, rooms, guards, landing hazards, end of turn, forced switches), one hub per process
@@ -3168,8 +3170,8 @@ new species there and nothing else: no moves, items or types. Those are our own 
   Fist, Psybeam for Twin Beam, Take Down for Hyper Drill.
 - `src/gen5/evolutions.lua`: the running side of the conditional evolutions; `src/gen4/evolutions.lua`
   registers them. Wraps `Progression.target` / `transform` and `Breeding.create` (hub `Progression.__ndx`).
-  Black's battles use the party's own records, so the counters go straight on them. Steps that need Coins
-  never hold. The Linking Cord takes the first trade evolution of the cartridge's rows (`hub.traded`).
+  Black's battles use the party's own records, so the counters go straight on them. There is no
+  Coin Case: a step that needs Coins costs `Evolutions.COIN` (20, the Game Corner's price) in money for each. The Linking Cord takes the first trade evolution of the cartridge's rows (`hub.traded`).
 - `src/gen5/items.lua`: new items, which the engine refuses on Black (`cartridge has no room`), patched in at
   run time. `Items.open` gives the engine's `items` codec `add` / `drop` / `ids`, so
   `mod.content.items:register` works as on HeartGold (`base`, `index` 627-4095); with an engine that has
@@ -3192,7 +3194,7 @@ new species there and nothing else: no moves, items or types. Those are our own 
   are `src/gen4/fairy.lua`'s (`known = true`).
   The Pokedex search's list of types is local to `DexSearch`: a wrap of `Search.update` raises the open list's
   `count` to 18 and gives it a `first`, so that its name comes from our line of text bank 277.
-- `src/gen5/moves.lua`: 243 newer moves (no Z-Moves, no Ally Switch), numbered by National number, through
+- `src/gen5/moves.lua`: 243 newer moves (no Z-Moves; Ally Switch is the cartridge's own, cart_moves.lua's), numbered by National number, through
   `add` / `drop` / `ids` given to the engine's `moves` codec (hub `Content.moves.__ndxMoves`; nothing with an
   engine that has `add`). `Moves.record` writes the 36 bytes this game keeps for a move, which the engine plays
   by itself: ailment, flinch, drain, recoil, number of hits, the target's stats. The animation and sound are the base's
@@ -3232,7 +3234,8 @@ new species there and nothing else: no moves, items or types. Those are our own 
   `src/gen5/items.lua`'s patch, which takes a machine as a base for the numbers in `hub.machines`. Wraps of
   `Inventory.info` (the move), `learns`, `add` (one of each), `icon`, `Shop.number`, and of `Bag.draw` with
   `Text.get`: the Bag works the number out from the item's, so its line is given ours while it draws. Never used
-  up, as the cartridge's own. Sold at counters 4 (Nimbasa City) and 17 (Shopping Mall Nine). Same gap with Eggs.
+  up, as the cartridge's own. Sold at counters 4 (Nimbasa City) and 17 (Shopping Mall Nine). Eggs: a wrap of `Breeding.create` gives
+  ours the numbers of machines the cartridge has (`PLACES`) while the engine looks.
 - `src/gen5/forms.lua`: src/gen4/forms.lua's form changes with Black's records, hub `Progression.__ndxForms`: wraps of
   `Inventory.hold`, `Storage.move` and `Storage.release`. Genesect's, Deerling's and Sawsbuck's forms are the
   cartridge's own. An item moved between two Pokemon in the Boxes counts from the next step or move there.
@@ -3250,6 +3253,29 @@ new species there and nothing else: no moves, items or types. Those are our own 
   `gen5_held_test.lua`, `gen5_dynamax_test.lua`, `gen5_tms_test.lua`, `gen5_forms_test.lua [black|white]` (harness `tests/_gen5.lua`; `H.duel` / `H.turn` play a real battle); windows `tests/drivers/gen5_probe.lua`,
   `gen5_items_probe.lua`, `gen5_fairy_probe.lua`, `gen5_moves_probe.lua`, `gen5_held_probe.lua`, `gen5_dynamax_probe.lua`,
   `gen5_tms_probe.lua`, `gen5_forms_probe.lua`.
+
+### Black's own moves and held items (`src/gen5/cart_moves.lua`, `cart_rules.lua`, `cart_items.lua`)
+
+The engine shows every move and item of the cartridge, but has no rule for many: about 120 moves and 45 held items did
+nothing, or only their damage.
+- `cart_moves.lua`: an entry a move, by its number, written as move_effects.lua's. `CartMoves.gaps` asks the engine's own
+  source for each effect number, so a move the engine learns leaves our list by itself.
+- `cart_rules.lua`: what they need between two moves (`CartRules.extend`: questions; `CartRules.build`: wraps, inside
+  battle_rules.lua's). State is on the battle's tables only.
+- `cart_items.lua`: by item, as the ones it covers share one hold number (147).
+- Transform copies moves on the party's own record, since Black's battles use those: `b.ndxMoves[mon].own` goes back at every
+  way out of the battle. The look is illusion.lua's mask with `ndxCopy`, which keeps the name and sex on the HP box.
+- `b.ndxUsed[mon]` is who used up which item in which turn (Pickup, Recycle, Harvest).
+- An Eject Pack answers Intimidate and a sticky web before the next command. In singles there is no `b.allies`, so
+  `Formation.replacement` can't be used: `relieve` asks by itself. A foe replaced that way still moves that turn.
+- Tests `tests/gen5_cart_moves_test.lua`, `tests/gen5_cart_items_test.lua [black|white]`; window
+  `tests/drivers/gen5_cart_moves_probe.lua`, and `gen4_ally_switch_probe.lua` for HeartGold's Ally Switch and Eject Pack.
+
+### Achievements on the DS games (`src/gen4/achievements.lua`)
+
+src/achievements.lua's list, read from the DS Pokédex. Recomp Achievements doesn't run on these games yet, so nothing
+shows: `tests/ds_achievements_test.lua [heartgold|soulsilver|black|white]` uses a stand-in with its API. Rotom's family is
+left out: the cartridge's Pokédex marks its forms by species alone.
 
 ### Mega Evolution on the DS games (`src/gen4/gimmicks.lua`, `power_look.lua`, `power_ups.lua`; `src/gen5/power_ups.lua`)
 
@@ -3293,8 +3319,6 @@ The rules, data and pictures are the other games' (`src/gimmicks/`, `data/gimmic
   engine the Z-Move as a called move, which skips those.
 - The menu: HeartGold draws a list of stand-ins while `b.moves` is swapped, in the regular font; Black asks `b.move` for the
   names. `MENU` in gimmicks.lua shortens the names that no button has room for (110 pixels).
-- Black's engine has no Follow Me, so Z-Power that draws the foes' moves does nothing there; it has no Memento, Healing
-  Wish, Lunar Dance or Destiny Bond either ("But it failed!", also without this mod).
 - Tests: `tests/gen4_zmoves_test.lua [heartgold|soulsilver]`, `tests/gen5_zmoves_test.lua [black|white]`; the windows above
   with `KIND=z`.
 

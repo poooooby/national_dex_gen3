@@ -4,6 +4,8 @@
 local Tms = {}
 
 local PICTURES, PICTURE = "a/0/2/5", 0x2000
+-- numbers of items that are no machine, among the ones the engine goes through for an Egg
+local PLACES = { 626, 625, 624, 623, 622, 621, 617, 616 }
 
 local function wrap(module, name, build)
   local original = module[name]
@@ -28,6 +30,8 @@ function Tms.install(opts)
     -- (the record is the base's, copied once by items.lua)
     wrap(Inventory, "info", function(original)
       return function(cart, id)
+        local egg = hub.bred and hub.bred[id]
+        if egg then return egg end
         local info, tm = original(cart, id), ours(id)
         if tm and info.machine ~= tm.move then
           -- behind the cartridge's, whose places end at 100
@@ -38,8 +42,31 @@ function Tms.install(opts)
     end)
     wrap(Inventory, "learns", function(original)
       return function(cart, species, id)
+        if hub.bred and hub.bred[id] then id = hub.bred[id].index end
         if ours(id) then return hub.tms.learns(species, id) end
         return original(cart, species, id)
+      end
+    end)
+    -- an Egg has its father's moves that a machine teaches it, ours included
+    wrap(require("src.core.game5.Breeding"), "create", function(original)
+      return function(data, a, b, p)
+        local bred, n = {}, 0
+        for _, mon in ipairs({ a or nil, b or nil }) do
+          for _, slot in ipairs(hub.tms and mon.moves or {}) do
+            for _, tm in ipairs(hub.tms.list) do
+              if tm.move == slot.id and PLACES[n + 1] then
+                n = n + 1
+                bred[PLACES[n]] = { machine = tm.move, index = tm.index }
+              end
+            end
+          end
+        end
+        if n == 0 then return original(data, a, b, p) end
+        hub.bred = bred
+        local out = { pcall(original, data, a, b, p) }
+        hub.bred = nil
+        if not out[1] then error(out[2], 0) end
+        return unpack(out, 2)
       end
     end)
     wrap(Inventory, "add", function(original)

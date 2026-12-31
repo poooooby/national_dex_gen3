@@ -165,7 +165,7 @@ Gen1Recomp, and WoobleDex is updated to keep up. Keep a copy of a save you care 
 What works there:
 - **Every Pokémon from #494 up and 253 forms** with their own stats, types, cries and Pokédex entries,
   kept safely in your save, the PC and the Day Care. They borrow a similar Pokémon's picture
-- **330 moves from later games** with their own power, type and effects, and their own animations and sounds from the
+- **331 moves from later games** with their own power, type and effects, and their own animations and sounds from the
   Gen 9 Move Animation Project. The game's own moves keep theirs
 - **The Fairy type**, on every Pokémon and move that has it today
 - **Their own Abilities**: Good as Gold, Multiscale, Magic Bounce, Regenerator, Protosynthesis and the other
@@ -218,7 +218,8 @@ What works there:
   one needs and the page to compare two
 - **Themed Marts**: Mega Stones, Z-Crystals and Tera Shards in the Marts of Johto's and Kanto's towns too, each town
   by its theme once its Gym is beaten, and the League for the rest
-- **Breeding and training**: a Destiny Knot passes on five IVs, and the Power items add 8 effort values
+- **Breeding and training**: a Destiny Knot passes on five IVs, the Power items add 8 effort values, and an Egg can
+  inherit a move its father could have learned from a newer TM
 - **42 PC Boxes** instead of 18. The 24 past the game's own are kept in WoobleDex's part of your save, and once every
   Box of the game's own is full a Pokémon moves over to keep one place free
 - **Modern Rules, Move Updates and National Dex** as settings, off until you turn them on
@@ -237,9 +238,13 @@ What works there:
   Pokédex entries, kept safely in your save, the PC and the Day Care. They borrow a similar Pokémon's
   picture
 - **Their evolutions** by level, friendship, time of day, known move, recoil and the rest, and new ones
-  for older Pokémon (Sylveon, Annihilape, Farigiraf...)
+  for older Pokémon (Sylveon, Annihilape, Farigiraf...). There is no Coin Case, so Gimmighoul's 999 coins cost 19,980
 - **243 moves** from later games with their effects: terrains, King's Shield, Sticky Web, Body Press, Salt
   Cure and the rest, with their own animations and sounds, as on HeartGold
+- **The game's own moves and held items** that Gen1Recomp doesn't carry out in Black and White: Transform, Memento,
+  Healing Wish, Destiny Bond, Follow Me, Attract, Trick, Wish, Sucker Punch, Ally Switch and about 110 more moves, the
+  Berries eaten at low HP, the weather rocks, King's Rock, Rocky Helmet, Red Card, Eject Button and more. A sandstorm raises
+  a Rock type's Sp. Def
 - **Modern Moves**: #1–649 learn today's level-up moves
 - **Type Badges, Stat Hints and Type Hints** by the HP boxes, in single and double battles
 - **The Fairy type**, with today's matchups, its own icon and move buttons: Clefable, Gardevoir and the rest

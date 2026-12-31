@@ -1,9 +1,11 @@
 -- The conditional evolutions on Black and White. What is registered is src/gen4/evolutions.lua's; this
 -- is the running side: what a Pokemon holds, knows and has done, read from Black's own records.
 --
--- The items an evolution asks for are the cartridge's and items.lua's; one that needs Coins waits.
-local Evolutions = {}
+-- The items an evolution asks for are the cartridge's and items.lua's. There is no Coin Case: one that needs
+-- Coins takes what they cost at a Game Corner.
+local Evolutions = { COIN = 20 }
 
+local floor = math.floor
 local FRIENDSHIP, LEVEL, EVERSTONE = 220, 4, 229
 local ROCK_HEAD, MAGIC_GUARD = 69, 98
 
@@ -51,7 +53,7 @@ function Evolutions.install(opts)
     end
     return { moves = moves, partyTypes = types, held = mon.item or 0, personality = mon.pid or 0,
       nature = mon.nature or 0, rain = rain(), uses = done.uses, steps = done.steps, recoil = done.recoil or 0,
-      crits = done.crits, coins = 0, hpLost = math.max(0, mon.maxHp - mon.hp),
+      crits = done.crits, coins = floor((game.player.money or 0) / Evolutions.COIN), hpLost = math.max(0, mon.maxHp - mon.hp),
       gender = mon.gender == 0 and "M" or mon.gender == 1 and "F" or nil,
       friendship = mon.friendship or 0, night = hour >= 20 or hour < 4, dusk = hour == 19 }
   end
@@ -113,7 +115,9 @@ function Evolutions.install(opts)
     local step = chosen[mon]
     chosen[mon] = nil
     if not step or step.targetSlot ~= found.id then return end
-    if (step.when or {}).hold then mon.item = nil end
+    local when, p = step.when or {}, game.player
+    if when.hold then mon.item = nil end
+    if when.coins then p.money = math.max(0, (p.money or 0) - when.coins * Evolutions.COIN) end
     mon.ndx = nil
   end
 

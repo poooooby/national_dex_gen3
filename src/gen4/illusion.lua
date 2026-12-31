@@ -200,7 +200,7 @@ function I.black(require, on)
     wrap(Gauge, "draw", function(original)
       return function(gauge, b, mon, ...)
         local other = masks[mon]
-        if not other then return original(gauge, b, mon, ...) end
+        if not other or other.ndxCopy then return original(gauge, b, mon, ...) end
         local id, sex = mon.id, mon.gender
         mon.id, mon.gender = other.id, other.gender
         original(gauge, b, mon, ...)

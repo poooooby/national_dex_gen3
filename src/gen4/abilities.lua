@@ -629,6 +629,10 @@ local function build(hub, E, Battle)
       local words, id, mon, value = original(user, target, move, random, opts)
       local c, b = hub.now, opts.battle
       hub.now = outer
+      local rolling = user.volatile.rolling
+      if rolling and rolling.away == "water" and ability(user) == "GULP_MISSILE" then
+        later(b, function(e) hub.on.R.catches(e, user) end)
+      end
       if c then
         local hidden = c.hidden
         if hidden.doll and hidden.of.hp > 0 then hidden.of.volatile.substitute = hidden.of.volatile.substitute or hidden.doll end
@@ -819,6 +823,8 @@ local function build(hub, E, Battle)
         local by = c.soaked
         c.soaked = nil
         R.broken(c.e, target, by)
+        -- (the next hits of the same move find what is under it)
+        a.multiple = Types.multiplier(a.move.type, target, user)
       end
       if a.damage <= 0 or user == target then return end
       if target.hp > 0 and R and hub.on.illusion and hub.on.illusion.masks[target] then

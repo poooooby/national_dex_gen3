@@ -42,7 +42,7 @@ function Held.new(opts)
   function H.spend(b, mon)
     local id = mon.item
     if H.berry(id) then b.ndxAte[mon], b.ndxAteLast[mon] = (b.ndxAte[mon] or 0) + 1, id end
-    mon.item = nil
+    mon.item, b.ndxUsed[mon] = nil, { id = id, turn = b.turn }
     return id
   end
   local function told(b, mon, words) K.tell(b, K.called(b, mon) .. words) end

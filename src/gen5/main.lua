@@ -437,5 +437,10 @@ return function(mod, loadSibling)
       hud = function() return Gauge.__ndxBattle end, battle = function() return game.battle end,
       field = battle and Exports.blackField(battle.on.K, battle.on.effects.TERRAINS) })
   end)
+  part("achievements", function()
+    read("src/gen4/achievements.lua").install({ mod = mod, Achievements = read("src/achievements.lua"),
+      data = read("data/achievements.lua"), all = read("data/species/forms.lua"), reg = registry,
+      last = Cartridge.last, key = require("src.core.game5.Species").key, game = game })
+  end)
   mod.log:info("Black and White preview: %d species, %d forms", #registry.sorted, #registry.forms)
 end

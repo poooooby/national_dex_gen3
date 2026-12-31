@@ -157,6 +157,19 @@ do
   T.eq(spritzee.id, slotOf("AROMATISSE"), "and evolves by the cord")
   T.eq(spritzee.item, nil, "with the Sachet spent")
 end
+-- Gimmighoul's 999 Coins, where there is no Coin Case: what they cost at a Game Corner
+do
+  local mon, had = wild("GIMMIGHOUL", 20), p.money
+  p.party = { mon }
+  p.money = 19979
+  T.eq(Progression.target(data, p, mon, { level = true }), nil, "Gimmighoul waits for 19,980")
+  p.money = 20000
+  local found = Progression.target(data, p, mon, { level = true })
+  T.check(found, "and has them")
+  if found then Progression.transform(data, p, mon, found) end
+  T.eq(mon.id .. " " .. p.money, slotOf("GHOLDENGO") .. " 20", "it is Gholdengo, and they are spent")
+  p.money = had
+end
 -- a Milcery with a sweet, by friendship or level
 do
   local held, evolved = {}, 0

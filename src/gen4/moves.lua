@@ -21,7 +21,7 @@ local AIMED = { POLLEN_PUFF = 0, DECORATE = 0 }
 -- Whose animation, for the moves src/anims.lua has no closer one for
 local LOOKS = { TELEKINESIS = 93, AFTER_YOU = 270, QUASH = 259, DUAL_CHOP = 337, HEART_STAMP = 60, PSYSTRIKE = 94,
   ORIGIN_PULSE = 56, PRECIPICE_BLADES = 89, SPOTLIGHT = 266, TOXIC_THREAD = 81, INSTRUCT = 270, CHILLING_WATER = 55,
-  SKY_DROP = 19 }
+  SKY_DROP = 19, ALLY_SWITCH = 270 }
 -- Scripts that leave the picture away, small or changed, or are told over two turns
 local UNFIT = {}
 for _, n in ipairs({ 13, 18, 19, 46, 76, 90, 91, 100, 107, 117, 120, 130, 143, 144, 153, 160, 164, 166, 226, 291, 340 }) do

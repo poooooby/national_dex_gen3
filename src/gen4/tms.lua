@@ -96,7 +96,7 @@ function Tms.install(opts)
   local Inventory, Machines = require("src.core.game4.Inventory"), require("src.core.game4.Machines")
   local ItemList, Content = require("src.core.game4.ItemList"), require("src.mods.gen4.Content")
   local Art, Bag = require("src.core.game4.UiArt"), require("src.core.game4.Bag")
-  local FIRST, LAST = 328, 92
+  local FIRST, LAST, BITS = 328, 92, 29 -- (BITS: where a species' machines start in its record)
   local hub = Inventory.__ndxTms
   if not hub then
     hub = {}
@@ -158,6 +158,42 @@ function Tms.install(opts)
         end
         g.draw(self.numbers, digits[floor(tm.number / 10) % 10], x, y + 5)
         g.draw(self.numbers, digits[tm.number % 10], x + 8, y + 5)
+      end
+    end)
+    -- An Egg has its father's moves that a machine teaches it. The engine goes through the cartridge's
+    -- machines by their bits: while an Egg is made, those of ours a parent knows are behind them.
+    local Forms, DayCare = require("src.core.game4.Forms"), require("src.core.game4.field.DayCare")
+    wrap(Forms, "personal", function(original)
+      return function(cart, record, ...)
+        local bytes, bred = original(cart, record, ...), hub.bred
+        if not (bred and hub.tms) then return bytes end
+        local bits = { bytes:byte(BITS, BITS + 15) }
+        for i, tm in ipairs(bred) do
+          local at = #Machines - #bred + i - 1
+          local n, mask = floor(at / 8) + 1, 2 ^ (at % 8)
+          local set = floor(bits[n] / mask) % 2 == 1
+          if hub.tms.learns(record.species, tm.index) ~= set then bits[n] = bits[n] + (set and -mask or mask) end
+        end
+        return bytes:sub(1, BITS - 1) .. string.char(unpack(bits)) .. bytes:sub(BITS + 16)
+      end
+    end)
+    wrap(DayCare, "give", function(original)
+      return function(cart, p, ...)
+        local bred = {}
+        for _, record in ipairs(hub.tms and p.daycare and p.daycare.mons or {}) do
+          for _, id in ipairs(record.moves) do
+            for _, tm in ipairs(hub.tms.list) do if tm.move == id then bred[#bred + 1] = tm end end
+          end
+        end
+        if #bred == 0 then return original(cart, p, ...) end
+        local last = #Machines
+        for i, tm in ipairs(bred) do Machines[last + i] = tm.move end
+        hub.bred = bred
+        local out = { pcall(original, cart, p, ...) }
+        hub.bred = nil
+        for i = #Machines, last + 1, -1 do Machines[i] = nil end
+        if not out[1] then error(out[2], 0) end
+        return unpack(out, 2)
       end
     end)
     local items = Content.items

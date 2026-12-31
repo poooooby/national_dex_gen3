@@ -240,6 +240,18 @@ do
   T.eq((b.hero.item or 0) .. "/" .. tostring(b.foe.item), "0/" .. stone, "nobody takes a Mega Stone from its own Pokemon")
 end
 
+-- ------- Pickup: what the other one used up in this turn
+do
+  local b = duel({ { SNORLAX, 50, { SPLASH } } }, { { LAPRAS, 50, { SPLASH } } })
+  b.stages[b.hero].ndxAbility = 53
+  b.hero.item, b.foe.item = nil, 155 -- an Oran Berry
+  b.foe.hp = math.floor(b.foe.maxHp / 2)
+  local text = H.turn(b, 1, 1)
+  T.check(text:find("found one Oran Berry", 1, true), "Pickup finds the Berry: " .. text)
+  T.eq(b.hero.item, 155, "and holds it")
+  T.check(not H.turn(b, 1, 1):find("found one", 1, true), "once")
+end
+
 -- ------- two against two
 do
   local function pair(mine, second, move, aims, theirs)

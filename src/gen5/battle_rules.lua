@@ -662,9 +662,67 @@ local function install(hub, require, build)
     return function(b, mon)
       local had = live(b) and mon.item
       original(b, mon)
-      if had and not mon.item and had >= 149 and had <= 212 then b.ndxAte[mon], b.ndxAteLast[mon] = (b.ndxAte[mon] or 0) + 1, had end
+      if had and not mon.item and had >= 149 and had <= 212 then
+        b.ndxAte[mon], b.ndxAteLast[mon], b.ndxUsed[mon] = (b.ndxAte[mon] or 0) + 1, had, { id = had, turn = b.turn }
+      end
     end
   end)
+
+  -- ------- an Eject Pack answers what happens as somebody comes out at once: whoever holds it makes way
+  -- for another before the next command. (What a move does to it is held.lua's.)
+  local function lowers(b, by, mon, stat)
+    local s = b.stages[mon]
+    local fell = s.ndxFell
+    s.ndxFell = nil
+    Rules.change(b, by, mon, stat, -1)
+    s.ndxCowed, s.ndxFell = s.ndxCowed or s.ndxFell, fell
+  end
+  local function relieve(b, mon)
+    local Formation = require("src.core.game5.battle.Formation")
+    if (b.format or 0) ~= 0 then
+      local side = K().allied(b, mon, b.allies[1]) and b.allies or b.enemies
+      local team, theirs = K().party(b, mon), side == b.enemies or b.allyTrainer and b.lanes[mon] == 2
+      local lane, other = b.lanes[mon], nil
+      if theirs then other = team[Formation.bench(team, side) or 0] else other = Formation.replacement(b, nil, true) end
+      if other and lane then Formation.send(b, side, lane, other) end
+    elseif mon == b.foe then
+      for i, other in ipairs(b.foes) do
+        if other ~= mon and other.hp > 0 then return b:replaceFoe(i) end
+      end
+    else
+      local party, first, other = b.p.party, nil, nil
+      for i, one in ipairs(party) do if one ~= mon and one.hp > 0 and not one.egg then first = i break end end
+      repeat
+        b.mustPick = true
+        local index = b:choose("party", #party, first)
+        b.mustPick = nil
+        local one = party[index or 0]
+        if one and one.hp == 0 then b:say(b:msg(18, 87, b:label(one)))
+        elseif one and one.egg then b:say(b:msg(18, 89))
+        elseif one and one ~= mon then other = one end
+      until other
+      local Events, Status = require("src.core.game5.BattleEvents"), require("src.mods.DSStatus")
+      local previous = Events.leaving(b, mon)
+      b.hero, b.stages[other] = other, {}
+      Status.returned(other)
+      Events.switched(b, other, previous)
+      if b.foe.hp > 0 then b.used[other] = true end
+      b:say(b:msg(15, 11, b:label(other)), { kind = "enter", target = other })
+      Rules.enter(b, other)
+    end
+  end
+  local function packs(b)
+    for _, mon in ipairs(K().everyone(b)) do
+      local s = b.stages[mon]
+      local cowed = s and s.ndxCowed
+      if cowed then s.ndxCowed = nil end
+      if cowed and hub.on.held and mon.hp > 0 and hub.on.held.has(b, mon, "ejectPack") and K().reserve(b, mon) then
+        local held = hub.on.held
+        K().tell(b, K().called(b, mon) .. " is switched out by the " .. held.name(b, held.spend(b, mon)) .. "!")
+        relieve(b, mon)
+      end
+    end
+  end
 
   -- ------- Intimidate, which the engine doesn't have (the Adrenaline Orb answers it). Whoever comes out
   -- waits until everybody on the other side stands there too: at the start one side is first.
@@ -686,9 +744,7 @@ local function install(hub, require, build)
       if key == "GUARD_DOG" and not s.substitute then
         if Rules.room(b, foe, attack, 1) then Rules.change(b, foe, foe, attack, 1) end
       elseif not s.substitute and Rules.room(b, foe, attack, -1) then
-        local fell = s.ndxFell
-        Rules.change(b, mon, foe, attack, -1)
-        s.ndxFell = fell -- an Eject Pack would only answer after the next move
+        lowers(b, mon, foe, attack)
         if key == "RATTLED" and Rules.room(b, foe, K().STAT.speed, 1) then Rules.change(b, foe, foe, K().STAT.speed, 1) end
         if K().holds(b, foe, "adrenalineOrb") then hub.on.held.raise(b, foe, { speed = 1 }) end
       end
@@ -715,6 +771,7 @@ local function install(hub, require, build)
       b.ndxHits, b.ndxAte = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
       b.ndxAteLast, b.ndxOnce, b.ndxLater, b.ndxTaken = setmetatable({}, { __mode = "k" }), nil, nil, nil
       b.ndxHad, b.ndxQueue, b.ndxBegan = setmetatable({}, { __mode = "k" }), nil, nil
+      b.ndxUsed = setmetatable({}, { __mode = "k" }) -- who used up what, and when
     end
   end)
   wrap(Rules, "enter", function(original)
@@ -727,12 +784,13 @@ local function install(hub, require, build)
       if live(b) and mon.hp > 0 and Rules.side(b, mon).ndxWeb and K().grounded(b, mon)
           and not K().holds(b, mon, "heavyDutyBoots") then
         K().tell(b, K().called(b, mon) .. " was caught in a sticky web!")
-        Rules.change(b, nil, mon, 5, -1)
+        lowers(b, nil, mon, 5)
       end
       if live(b) then
         b.stages[mon].ndxHere, b.stages[mon].ndxStares = true, true
         stares(b)
         if hub.on.held then hub.on.held.look(b) end
+        packs(b)
       end
     end
   end)

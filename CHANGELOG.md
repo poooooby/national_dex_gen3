@@ -9,7 +9,7 @@ All notable changes to this mod are documented here, in
 
 - **HeartGold and SoulSilver (preview).** Expect breakage while the games themselves take shape in
   gen1recomp; updates follow. Every Pokémon from #494 up and 253 forms with their own stats, types,
-  cries and Pokédex entries, and a similar Pokémon's picture; 330 moves from later games with their
+  cries and Pokédex entries, and a similar Pokémon's picture; 331 moves from later games with their
   effects; today's level-up moves for #1-493; Type Badges and Stat Hints. WoobleSpawns can put the
   new Pokémon in the wild. The Fairy type, 28 evolution items (Department Stores in Goldenrod and
   Celadon) and the evolutions that need them or a special condition work too, and 64 newer held items
@@ -31,7 +31,8 @@ All notable changes to this mod are documented here, in
   fuller Pokédex, what wild Pokémon hold, the looks a Pokémon is born with (Vivillon's patterns, Indeedee...),
   Register Owned and Type Hints are there too. So are the forms on the Pokédex's FORMS page, the Modern Rules, Move
   Updates and National Dex settings, and the WOOBLEDEX row under OPTIONS. The PC has 42 Boxes. The towns' Marts sell the
-  power-ups of their theme, a Destiny Knot passes on five IVs and the Power items add 8. The newer moves
+  power-ups of their theme, a Destiny Knot passes on five IVs, the Power items add 8, and an Egg can inherit a move its father could have
+  learned from a newer TM. The newer moves
   and Z-Moves play their own animations from the Gen 9 Move Animation Project, and the Power-Up Look setting works. Other mods can
   read and use the power-ups and their button, forms, Abilities, battle marks, terrain and hazards there.
 - **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
@@ -52,6 +53,11 @@ All notable changes to this mod are documented here, in
   Capsule and Patch, Ash's Cap, the choice pages and the form scenes work as on HeartGold, and so do the Beast
   Ball, the Charms, what wild Pokémon hold, the looks, Register Owned, Type Hints, the forms in the Pokédex and the
   settings.
+  About 120 of the game's own moves that gen1recomp doesn't carry out there yet do what they should: Transform,
+  Memento, Healing Wish, Destiny Bond, Follow Me, Attract, Trick, Wish, Sucker Punch, Rollout, Ally Switch,
+  Sky Drop and more. So do about 45 of its held items (the Berries eaten at low HP, the weather rocks, King's Rock, Rocky
+  Helmet, Red Card, Eject Button...), and a sandstorm raises a Rock type's Sp. Def. Eggs inherit moves from newer TMs, and
+  Gimmighoul evolves for 19,980, since the games have no Coin Case.
   Needs gen1recomp 0.4.31.
 
 ### Changed
