@@ -3018,26 +3018,27 @@ Count refusals over a whole suite run too.
 
 Branch `gen4-beta`. One mod for every game: the engine runs only API 3 mods on the DS games, so the
 manifest is API 3 and the whole mod runs on it (previous section). A preview: it may break along the way,
-Red to Emerald may not. Needs engine 0.4.22 (the first that knows `gen4`).
+Red to Emerald may not. Needs engine 0.4.31 for all of it (`Species.FIRST` in the entry asks for 0.4.27, the first
+that takes new species).
 
 - `src/gen4/main.lua`: the entry, on API 3. Nothing else of the mod runs on a DS game.
-- `src/gen4/species.lua`: the mod API refuses new DS species, so they answer through the cartridge
-  object (`cart.edits`, `cart.words`), built on demand. Slots are dex + 64, for the session only.
-  Pictures, heights, icons and footprints are a stand-in's (`proxy` in data/gen12/species). FIRST /
-  LAST is #494-935: the game packs species + 1000 x form in one number, so slots stay under 1000.
-  Missing: machines, egg moves, evolutions other than by level, Fairy (Normal for now), moves past
-  #467 (left out of learnsets).
-- `src/gen4/registry.lua`: our species in the engine's own list, so any API 3 mod lists, reads and
-  patches them (`mod.content.pokemon`), names them in `encounter.roll` / `pokemon.receive` and reads
-  their ids in events. It adds them to `Ids.of(cart)` and wraps the species codec's `ids` / `read`.
-  `dex` is the National number, `index` and `native.slot` the slot. Everything in the entry runs at
-  load, so a mod loading after this one sees them. Exports: the species part of src/api.lua (`KEEP`
-  in src/gen4/main.lua). Checked with WoobleSpawns, which needs nothing special for them.
-- `src/gen4/saves.lua`: HeartGold refuses a save holding a species past #493, so the file never
-  holds one: ours move to `modData.national_dex_gen3.gen4` for the write, by id, and return in
-  `Profile.open`. `DayCare.prepare` is wrapped too: on every Continue it drops a species past #493.
-- `src/gen4/looks.lua`: the follower (the stand-in's), cries (ours, src/cry_art.lua's pack), party
-  icons, the Pokedex's National lists and entries, the Dex number in the Summary and Boxes.
+- `src/gen4/species.lua`: #494-1034 and 253 forms through `mod.content.pokemon:register` (our PR #3248).
+  `index` is this mod's slot on every game and is what a save holds, so it never changes. `base` is the
+  stand-in (`proxy` in data/gen12/species), or the cartridge's own species for a form of one: it gives the
+  picture, icon and follower. Battle-only forms are left out, and so are the forms the cartridge has
+  itself (`OWN_FORMS`: Rotom, Deoxys, Shellos...). Evolutions go in by a `patch` once every species is
+  there: levels, friendship, trades and the cartridge's items. An ability this game lacks becomes the
+  closest one (data/species, the Gen 3 mapping; its 77 is Air Lock, here 76). Effort values have no field
+  in the registry: they are written in the bytes the record starts from (`cart.edits`). `Species.records`
+  feeds src/api.lua (`KEEP` in src/gen4/main.lua). Everything in the entry runs at load, so a mod loading
+  after this one sees them.
+  Missing: conditional evolutions and those by our own items, Fairy (Normal for now), moves past #467
+  (left out of learnsets).
+- `src/gen4/saves.lua`: only moves what the preview's first builds kept in
+  `modData.national_dex_gen3.gen4` into the save, on `save.loading`. The engine keeps our Pokemon
+  itself: without the mod they wait in `save.orphaned` and return to the Boxes, and it sets a Hall of
+  Fame with one of ours aside until the mod is back.
+- `src/gen4/looks.lua`: cries (ours, src/cry_art.lua's pack) and sizes in the Pokedex.
 - `src/gen4/battle_ui.lua`: type badges and Stat Hints. The HP box is a local function of the
   engine's View; `Widgets:level(mon, x, y, "battle.player" / "battle.enemy")` is called inside it, so
   that call gives the box's place (`SPOTS`, `PAD`). While a turn plays the chips read a copy of the
@@ -3048,8 +3049,6 @@ Red to Emerald may not. Needs engine 0.4.22 (the first that knows `gen4`).
 - Only the options that work are defined there (`WORKING` in src/gen4/main.lua); they are read once a
   session, since the DS games set options in the launcher.
 - Every wrap is process-wide and passes through once the session ends.
-- Places still stopping at #493: the Battle Frontier, Pokeathlon, Wi-Fi, Radio, Trainer Card and
-  Oak's counts, `Recording`, Mail icons.
 - Test: `tests/gen4_test.lua [heartgold|soulsilver]` (real loader, save code and cartridge; files in memory). Window:
   `tests/drivers/gen4_probe.lua`, `tests/drivers/gen4_boxes_probe.lua` (HP boxes, singles and doubles).
 - When running tests side by side give each worker its own engine folder: they share files.

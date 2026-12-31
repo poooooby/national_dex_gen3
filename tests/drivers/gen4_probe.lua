@@ -1,4 +1,4 @@
--- Driver: the Gen 4 beta in a real HeartGold window. A new game with Victini and Snivy in the party
+-- Driver: the Gen 4 beta in a real HeartGold window. A new game with Victini, Snivy and Alolan Vulpix in the party
 -- and a Tepig in the Boxes; a wild Oshawott; the party, Summary and Pokedex screens; a save and a
 -- Continue. Shots in SHOT_DIR.
 --   SHOT_DIR=<dir> POKEPORT_VERSION=heartgold \
@@ -47,9 +47,9 @@ return function(game)
   game:newGame(0, "GOLD")
   wait(120)
   local p = game.player
-  p.party = { mon(558, 30), mon(559, 16), mon(155, 12) }
+  p.party = { mon(558, 30), mon(559, 16), mon(1180, 12) }
   p.box = { mon(562, 20, { pcSlot = 1 }) }
-  for _, s in ipairs({ 558, 559, 562 }) do p.seen[tostring(s)], p.caught[tostring(s)] = true, true end
+  for _, s in ipairs({ 558, 559, 562, 1307 }) do p.seen[tostring(s)], p.caught[tostring(s)] = true, true end
   p.flags = p.flags or {}
   shot("01_field")
 
@@ -111,7 +111,8 @@ return function(game)
   game:restart(true)
   wait(60); shot("07_title")
   local saved = game:openSlot()
-  check(saved and saved.party[1].species == 558 and saved.party[2].species == 559, "Continue finds Victini and Snivy")
+  check(saved and saved.party[1].species == 558 and saved.party[2].species == 559 and saved.party[3].species == 1180,
+    "Continue finds Victini, Snivy and Alolan Vulpix")
   check(saved and saved.box[1] and saved.box[1].species == 562, "and Tepig in the Box")
   if saved then
     game.title = nil

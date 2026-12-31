@@ -2,7 +2,7 @@
 -- (from the gen1recomp root; needs that game imported under its own folder).
 --
 -- The Gen 4 beta on the engine's real loader, cartridge object and save code; save files live in
--- memory. New species build and fight, and a save holding them opens with AND without the mod.
+-- memory. New species and forms build and fight, and a save holding them opens with AND without the mod.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 love = love or require("tests.love_stub")
 local T = require("tests.modkit")
@@ -152,25 +152,31 @@ do
 end
 
 -- ------- species
-local FIRST, COUNT = 558, 442
 local cart = game.cart
+local api = game.mods.exports.national_dex_gen3 or {}
+local species, forms = api.listSpecies and api.listSpecies() or {}, api.listForms and api.listForms() or {}
+local SPECIES, FORMS = 541, 253
+T.eq(#species .. "/" .. #forms, SPECIES .. "/" .. FORMS, "#494-1034 and the forms are there")
+local slots = {}
+for _, list in ipairs({ species, forms }) do for _, row in ipairs(list) do slots[#slots + 1] = row.slot end end
 local bad
-for slot = FIRST, FIRST + COUNT - 1 do
+for _, slot in ipairs(slots) do
   for _, level in ipairs({ 1, 5, 50, 100 }) do
     local ok, mon = pcall(Roster.mon, cart, { species = slot, level = level, pid = slot })
-    if not (ok and mon.maxHp > 0 and #mon.moves > 0 and mon.name and not mon.name:find("No%.")) then
+    if not (ok and mon.maxHp > 0 and #mon.moves > 0 and mon.name and not mon.name:find("No%.")
+        and (mon.ability or 0) > 0) then
       bad = bad or (slot .. " Lv" .. level .. ": " .. tostring(not ok and mon or mon.name))
     end
   end
 end
-T.eq(bad, nil, "all 442 build at levels 1, 5, 50 and 100")
+T.eq(bad, nil, "all build at levels 1, 5, 50 and 100, with an ability")
 local victini = Roster.mon(cart, { species = 558, level = 50, pid = 1 })
 T.eq(victini.name, "VICTINI", "slot 558 is Victini")
 T.eq(victini.primary .. "/" .. victini.secondary, "14/10", "Psychic and Fire")
 T.eq(Rules.message(cart, 720, Roster.mon(cart, { species = 559, level = 5, pid = 0 }).ability), "Overgrow", "Snivy has Overgrow")
 T.eq(cart:member("a/0/0/2", 561):byte(11), 192, "Serperior yields 3 Speed EVs")
 local pictures
-for slot = FIRST, FIRST + COUNT - 1 do
+for _, slot in ipairs(slots) do
   for _, back in ipairs({ false, true }) do
     local ok, why = pcall(Portrait.decode, cart, slot, back, false, 0, 0, false)
     if not ok then pictures = pictures or (slot .. ": " .. tostring(why)) end
@@ -184,6 +190,21 @@ local ok, why = pcall(function()
   assert(evo:byte(1) == 4 and evo:byte(3) == 17 and evo:byte(5) + 256 * evo:byte(6) == 560, "row")
 end)
 T.check(ok, "Snivy evolves into Servine at 17 (" .. tostring(why) .. ")")
+do
+  local function evolves(id)
+    local row = game.mods.content.pokemon:get(id).evolutions[1] or {}
+    return table.concat({ tostring(row.species), tostring(row.method), tostring(row.item or row.time or row.level) }, " ")
+  end
+  T.eq(evolves("PANSAGE"), "SIMISAGE ITEM LEAF_STONE", "a stone of the cartridge's evolves Pansage")
+  T.eq(evolves("ZORUA_HISUI"), "ZOROARK_HISUI LEVEL 30", "a form evolves into a form")
+  T.eq(evolves("SNOM"), "FROSMOTH FRIENDSHIP NITE", "Snom by friendship at night")
+  T.eq(evolves("VULPIX_ALOLA"), "nil nil nil", "one that needs an item this game lacks waits")
+  local vulpix = game.mods.content.pokemon:get("VULPIX_ALOLA")
+  T.eq(vulpix.dex .. "/" .. vulpix.index .. "/" .. vulpix.types[1], "37/1180/ICE", "Alolan Vulpix is No. 37 and Ice")
+  T.check(not (vulpix.itemCommon or vulpix.itemRare), "and holds nothing of its stand-in's")
+  T.eq(game.mods.content.pokemon:get("GECQUA").index, 1307, "the starters of Generation X keep their slot")
+  T.eq(api.slotOf("ROTOM_HEAT"), nil, "a form the cartridge has stays the cartridge's")
+end
 local foe = Roster.mon(cart, { species = 152, level = 50, pid = 3 })
 local before = foe.hp
 local tepig = Roster.mon(cart, { species = 562, level = 50, pid = 2, moves = { 53 } })
@@ -203,7 +224,7 @@ do
       unread = unread or id .. " " .. tostring(row)
     end
   end
-  T.eq(listed, 493 + COUNT, "the registry lists the cartridge's species and ours")
+  T.eq(listed, 493 + SPECIES + FORMS, "the registry lists the cartridge's species and ours")
   T.eq(unread, nil, "each once, and each can be read")
   local victini2 = pokemon:get("VICTINI")
   T.eq(victini2.dex .. "/" .. victini2.index .. "/" .. table.concat(victini2.types, "+"), "494/558/PSYCHIC+FIRE", "VICTINI by its id")
@@ -216,8 +237,7 @@ do
   T.eq(tostring(species) .. "@" .. tostring(level), "559@7", "a spawn mod puts Snivy in the grass by its id")
   if type(off) == "function" then off() end
 
-  local api = game.mods.exports.national_dex_gen3 or {}
-  T.eq(api.listSpecies and #api.listSpecies(), COUNT, "listSpecies has them all")
+  T.eq(api.formsOf("DARUMAKA")[1].id, "DARUMAKA_GALAR", "formsOf")
   local evo = api.evolutionsOf and api.evolutionsOf("SERVINE") or {}
   T.eq(evo.evolvesFrom and evo.evolvesFrom.id .. ">" .. evo.evolvesInto[1].id, "SNIVY>SERPERIOR", "evolutionsOf links a family")
   T.eq(api.idOfSlot and api.idOfSlot(558), "VICTINI", "idOfSlot")
@@ -245,15 +265,11 @@ local slot = SaveData.createSlot(GAME)
 SaveData.setActiveSlot(GAME, slot)
 local main = SaveData.saveFilename(GAME)
 local function onDisk() return Serializer.decode(files[main]) end
-local function foreign(p)
-  local n = 0
-  for _, list in ipairs({ p.party, p.box, p.daycare and p.daycare.mons or {} }) do
-    for _, r in ipairs(list) do if type(r.species) ~= "number" or r.species > 493 then n = n + 1 end end
-  end
-  for _, name in ipairs({ "seen", "caught", "seenGenders" }) do
-    for key in pairs(p[name] or {}) do if tonumber(key) > 493 then n = n + 1 end end
-  end
-  return n
+-- Profile.open and the save.loading that follows it in the game
+local function continue()
+  local p, note = Profile.open(world, function(s) SaveCheck.prepare(game.cart, s) end, GAME)
+  if p then Runtime.emit("save.loading", { raw = p }) end
+  return p, note
 end
 
 -- the Day Care, whose tidying on Continue would drop ours
@@ -267,40 +283,39 @@ T.check(okCare, "and it saves there (" .. tostring(whyCare) .. ")")
 
 -- the Pokedex, the follower
 local Dex = require("src.core.game4.dex.Data").new(cart, { caught = { ["558"] = true }, seen = {} })
-T.eq(#Dex:order(11), 493 + COUNT, "the National list goes on past #493")
-T.eq(#Dex:order(11), 493 + COUNT, "and is only extended once")
+T.eq(#Dex:order(11), 493 + SPECIES, "the National list goes on past #493, a form on its base's page")
 T.eq(#Dex:order(12), 256, "Johto's stays as it is")
 T.eq(Dex:number(true, 558) .. "/" .. #Dex:areas(558, 0, 0), "494/0", "Victini is #494, found nowhere")
+T.eq(Dex:measure("height", 559), 6, "Snivy is 0.6 m tall there")
+T.eq(Dex:number(true, 1180), 37, "Alolan Vulpix is No. 37")
 T.eq(Rules.message(cart, 816, 559) .. "/" .. Rules.message(cart, 813, 559), "Grasssnake Pokémon/\226\128\137\226\128\13717.9 lbs.", "its category and weight, written as the cartridge does")
 T.eq(require("src.core.game4.boxes.Info").number({ player = { nationalDex = true }, cart = cart }, 559), 495, "the Boxes say No. 495")
 T.eq(require("src.core.game4.Summary").johto({ cart = cart }, 559), 0, "no Johto number, and no crash without the National Dex")
 T.eq(require("src.core.game4.Summary").johto({ cart = cart }, 25), 22, "Pikachu keeps its own")
 local Actors = require("src.core.game4.Actors")
 T.eq(Actors.follower(558), Actors.follower(251), "Celebi's sprite walks behind for Victini")
+T.eq(Actors.follower(1423), Actors.follower(25), "and Pikachu's for Pikachu Pop Star")
 
 local p = player(cart, { mon(cart, 25, 20), mon(cart, 559, 16, { nickname = "Leaf" }), mon(cart, 16, 9) },
-  { mon(cart, 558, 50, { pcSlot = 40 }), mon(cart, 19, 4, { pcSlot = 41 }) })
+  { mon(cart, 558, 50, { pcSlot = 40 }), mon(cart, 19, 4, { pcSlot = 41 }), mon(cart, 1180, 12, { pcSlot = 42 }) })
+p.hallOfFame = { total = 1, teams = { { mons = { { species = 559, level = 60 }, { species = 25, level = 61 } } } } }
 p.seen["559"], p.caught["559"], p.seen["25"] = true, true, true
 good, reason = SaveCheck.check(cart, p, world)
 T.check(good, "a party and Box with ours passes the save check (" .. tostring(reason) .. ")")
 local spoiled = copy(p)
 spoiled.party[2].hp = 9999
 T.check(not SaveCheck.check(cart, spoiled, world), "a broken record of ours is still refused")
-local snapshot, second = copy(p), p.party[2]
 T.eq(SaveData.save(p), true, "it saves")
-p.meta = p.meta or nil
-snapshot.meta, snapshot.modData = p.meta, p.modData
-local same, at = deep(snapshot, p, "p")
-T.check(same and p.party[2] == second, "the game in progress is untouched by it (" .. tostring(at) .. ")")
-T.eq(foreign(onDisk()), 0, "the file holds nothing past #493")
+T.eq(onDisk().party[2].species, 559, "under their own numbers")
 
-local opened = Profile.open(world, function() end, GAME)
+local opened = continue()
 T.check(opened ~= nil, "Continue opens it")
 T.eq(opened and #opened.party, 3, "three in the party again")
 T.eq(opened and opened.party[2].species, 559, "Snivy back in second place")
 T.eq(opened and opened.party[2].nickname, "Leaf", "nickname and all")
-T.eq(opened and #opened.box == 2 and opened.box[1].species .. "@" .. tostring(opened.box[1].pcSlot), "558@40", "Victini back in its Box cell")
+T.eq(opened and #opened.box == 3 and opened.box[1].species .. "@" .. tostring(opened.box[1].pcSlot), "558@40", "Victini back in its Box cell")
 T.eq(opened and opened.caught["559"], true, "and in the Pokedex")
+T.eq(opened and opened.hallOfFame and #opened.hallOfFame.teams[1].mons, 2, "the Hall of Fame keeps a team with Snivy")
 T.check(opened and SaveCheck.check(cart, opened, world), "and it can be saved again")
 close(game)
 
@@ -311,46 +326,43 @@ T.check(bare ~= nil, "the save opens WITHOUT the mod (" .. tostring(refused) .. 
 T.eq(bare and #bare.party .. "/" .. #bare.box, "2/1", "with the cartridge's own Pokemon only")
 if bare then
   bare.party[#bare.party + 1] = mon(plain.cart, 10, 3)
-  for i = 1, 3 do bare.party[#bare.party + 1] = mon(plain.cart, 13, 3 + i) end
   bare.box[#bare.box + 1] = mon(plain.cart, 21, 5, { pcSlot = 40 })
   T.eq(SaveData.save(bare), true, "it is played on and saved without the mod")
 end
-T.eq(#onDisk().party, 6, "with a full party")
 
 -- and with it again: nothing lost
 game = session(true)
-local again = Profile.open(world, function() end, GAME)
-local found, cells, clash = {}, {}, nil
-for _, list in ipairs({ again.party, again.box }) do for _, r in ipairs(list) do found[r.species] = (found[r.species] or 0) + 1 end end
-for _, r in ipairs(again.box) do
-  if r.pcSlot and cells[r.pcSlot] then clash = r.pcSlot end
-  if r.pcSlot then cells[r.pcSlot] = true end
-end
-T.eq(found[558], 1, "with the mod back, Victini is back once")
-T.eq(found[559], 1, "Snivy too, in a Box, as the party is full")
-T.eq(#again.party, 6, "the party stays six")
-T.eq(clash, nil, "no two Pokemon in one Box cell")
+local again = continue()
+local found = {}
+for _, r in ipairs(again and again.box or {}) do found[r.species] = (found[r.species] or 0) + 1 end
+T.eq(table.concat({ found[558] or 0, found[559] or 0, found[1180] or 0 }, "/"), "1/1/1", "with the mod back, all three are back once, in the Boxes")
+T.eq(again and again.caught["559"], true, "still in the Pokedex")
+T.eq(again and again.hallOfFame and #again.hallOfFame.teams[1].mons, 2, "and the Hall of Fame is whole")
 SaveCheck.prepare(game.cart, again)
 good, reason = SaveCheck.check(game.cart, again, world)
 T.check(good, "and it can be saved (" .. tostring(reason) .. ")")
 
--- a write that fails puts them back too
-local encode = Serializer.encode
-Serializer.encode = function() error("disk full") end
-pcall(SaveData.save, again)
-Serializer.encode = encode
-local still = 0
-for _, r in ipairs(again.box) do if r.species == 558 or r.species == 559 then still = still + 1 end end
-T.eq(still, 2, "a failed write loses nobody")
-
--- a party of ours alone, and one this version doesn't know
-local alone = player(game.cart, { mon(game.cart, 562, 10) })
-alone.modData.national_dex_gen3 = { gen4 = { mons = { { list = "party", index = 1, id = "FUTUREMON", record = { level = 5, moves = { 33 } } } } } }
-T.eq(SaveData.save(alone), true, "a party of ours alone saves")
-local back = Profile.open(world, function() end, GAME)
-T.eq(back and #back.party == 1 and back.party[1].species, 562, "and comes back")
-local kept = back and back.modData.national_dex_gen3.gen4.mons
-T.eq(kept and kept[1].id, "FUTUREMON", "one from a later version waits in the save")
+-- a save of the preview's first builds, which kept ours in the mod's own part of it
+local old = player(game.cart, { mon(game.cart, 25, 20) }, { mon(game.cart, 19, 4, { pcSlot = 40 }) })
+local function put(list, index, species, extra)
+  local record = mon(game.cart, species, 10, extra)
+  record.species = nil
+  return { list = list, index = index, id = api.idOfSlot(species), record = record }
+end
+old.modData.national_dex_gen3 = { gen4 = { dex = { caught = { SNIVY = true } }, mons = { put("party", 1, 559),
+  put("box", 1, 558, { pcSlot = 40 }), { list = "party", index = 1, id = "FUTUREMON", record = { level = 5, moves = { 33 } } } } } }
+T.eq(SaveData.save(old), true, "an old preview save is there")
+local back = continue()
+T.eq(back and #back.party .. "/" .. back.party[1].species .. "/" .. #back.box .. "/" .. back.box[2].species, "2/559/2/558", "its Snivy is in the party and its Victini in a Box")
+T.eq(back and back.caught["559"], true, "and in the Pokedex")
+T.check(back and back.box[2].pcSlot ~= 40, "no two in one Box cell")
+SaveCheck.prepare(game.cart, back)
+good, reason = SaveCheck.check(game.cart, back, world)
+T.check(good, "and it can be saved (" .. tostring(reason) .. ")")
+local kept = back and back.modData.national_dex_gen3.gen4
+T.eq(kept and #kept.mons .. kept.mons[1].id, "1FUTUREMON", "one from a later version waits in the save")
+Runtime.emit("save.loading", { raw = back })
+T.eq(#back.party, 2, "and nobody comes back twice")
 close(game)
 
 -- the wraps are silent once the session is over
