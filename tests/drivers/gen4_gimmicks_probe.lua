@@ -2,6 +2,7 @@
 -- tap), the cut-in, the form afterwards, and Primal Reversion on a wild Kyogre's side. Shots in SHOT_DIR.
 -- KIND=tera: Terastallization (TYPE=, else WATER; SPECIES=, else CHARIZARD).
 -- KIND=form: a form its Ability makes instead (SPECIES=, else AEGISLASH): it attacks once, and is hit.
+-- LOOK=inplace: on the battlefield, not as a cut-in.
 -- KIND=z: a Z-Move instead (the names in the menu, the cut-in, the move), and Z-Splash.
 return function(game)
   local dir = os.getenv("SHOT_DIR") or "."
@@ -22,6 +23,7 @@ return function(game)
     if love.keyreleased then pcall(love.keyreleased, k) end
     wait(n or 12)
   end
+  if os.getenv("LOOK") then game.mods.modOptions.national_dex_gen3 = game.mods.modOptions.national_dex_gen3 or {}; game.mods.modOptions.national_dex_gen3.gimmick_look = os.getenv("LOOK") end
   for _ = 1, 600 do if game.title then break end wait(1) end
   wait(20)
   local Roster = require("src.core.game4.battle.Roster")

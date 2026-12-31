@@ -3364,6 +3364,7 @@ The rules, data and pictures are the other games' (`src/gimmicks/`, `data/gimmic
 - **National Dex** answers `game.player.nationalDex` through a metatable while the setting is on. Nothing is written, and
   the story's own check (script command 477 / 0x01d1) gets the true answer.
 - **The WOOBLEDEX row** opens our page of the engine's OPTIONS > MODS (hub `DSScreens.__ndxRow`).
+- Bigger Bag has none either: those games keep no count of the kinds of items.
 - Stat Hint Look has no meaning there: the games draw on a fixed 512x384 canvas, so the chips are always the pixel ones.
 - Test: `tests/ds_settings_test.lua [heartgold|soulsilver|black|white]`.
 
@@ -3408,6 +3409,24 @@ caller has to. Test: `tests/ds_exports_test.lua [heartgold|soulsilver|black|whit
 - Whatever walks every Pokemon must ask `boxes.each(visit)` too (forms' sweeps, Register Owned).
 - Test `tests/ds_big_pc_test.lua [heartgold|soulsilver|black|white]`, driver `tests/drivers/ds_boxes_probe.lua` (every Box
   filled, the pages, a save and back).
+
+### Move animations on the DS games (`src/gen4/ess_anims.lua`)
+
+- `src/ess_core.lua` plays the pack for our moves and Z-Moves only (`E.names`: number -> data/ess id); the cartridge's
+  moves, the first turn of a two-turn move and a move the pack lacks keep what the engine shows. 20 frames a second:
+  1.5 ticks a frame on HeartGold, 3 on Black. `st.planeScale` = 1.2: a 240 x 160 backdrop covers 256 x 192.
+- **HeartGold** (hub `Show.__ndxEss`): `Show.new` runs for the borrowed move, whose first record is everyone at rest; every
+  tick then answers with that record and `Draw.frame` draws ours over it (its own drawing is the fallback).
+- **Black** (hub `MoveScene.__ndxEss`): `MoveScene.open`'s scene keeps its slots and loses its cues; the three layers go where
+  `MoveStage` shows particles, `Motion.actor` moves the Pokémon. A place is known once there is a camera, so `E.start` waits
+  for the first draw.
+- Sounds are decoded one a frame before they are needed (HeartGold's negative ticks, Black's `scene:load`).
+- **Power-Up Look, In place**: `E.inPlace(b, mon, row, turn)` plays the pack's commons and calls `turn` before the last one.
+  On HeartGold both shows are built at once (each keeps the picture it was made with) and `Animation.ahead`, which a line
+  with message id 619 asks for, plays them; on Black each is a `say("", { kind = "move", ndxFound = ... })`. Terastallizing
+  hides the crystal look until its white frame (`E.veiled`).
+- Test `tests/ds_ess_anims_test.lua [heartgold|soulsilver|black|white]`; driver `tests/drivers/ds_ess_probe.lua` (sheets of
+  six moments a move from both sides, `DOUBLE=1`, then every move drawn once), and the gimmicks probes with `LOOK=inplace`.
 
 ### Our forms in the DS Pokédex (`src/gen4/dex_forms.lua`)
 

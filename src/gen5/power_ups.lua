@@ -216,7 +216,7 @@ function PowerUps.install(opts)
       return function(self, mon, ...)
         local b = hub.on and type(mon) == "table" and hub.on.b
         local tera = b and b.view and b.view.art == self and b.stages and b.stages[mon] and hub.on.G.tera(b, mon)
-        if not tera or b.stages[mon].substitute then return original(self, mon, ...) end
+        if not tera or b.stages[mon].substitute or hub.on.hides(b, mon) then return original(self, mon, ...) end
         return hub.on.look.over(tera.type, body, original, self, mon, ...)
       end
     end)
@@ -261,7 +261,7 @@ function PowerUps.install(opts)
 
   local G, look, game = opts.G, opts.look, opts.game
   -- moves: who has a Z-Move this turn -> { z, slot, base = its number, move = the Z-Move, none for a status move }
-  local on = { G = G, look = look, log = opts.log, moves = setmetatable({}, { __mode = "k" }) }
+  local on = { G = G, look = look, log = opts.log, hides = opts.hides, moves = setmetatable({}, { __mode = "k" }) }
   function on.label(row, z) return G.zName(z, row.name, opts.named) end
   local function who(b, mon) return opts.rules.K.called(b, mon) end
   local function trainerOf(b, mon)
@@ -286,7 +286,8 @@ function PowerUps.install(opts)
     local before, after = G.zLines(name)
     b:say(before)
     if look.play({ kind = "z", number = mon.id, item = z.crystal, type = z.type, zmove = not z.status and z.id or nil },
-        mon, mon.id, foe, foe and b.opponent or nil, function() end) then wait(b) end
+        mon, mon.id, foe, foe and b.opponent or nil, function() end) then wait(b)
+    elseif opts.inPlace then opts.inPlace(b, mon, { kind = "z" }) end
     if z.status then
       local words = G.zStatus(z, name, {
         raise = function(stat, by)
@@ -343,6 +344,7 @@ function PowerUps.install(opts)
     if look.play(row, mon, mon.id, foe, foe and b.opponent or nil, turn) then
       wait(b)
       b:say(after)
+    elseif opts.inPlace and opts.inPlace(b, mon, row, turn) then b:say(after)
     else
       turn()
       if b.audio then b.audio:cry(mon.id) end
@@ -446,6 +448,8 @@ function PowerUps.start(opts)
       return true
     end })
   local done = PowerUps.install({ G = G, named = opts.named, become = opts.become, typeNumber = opts.typeNumber, rules = opts.rules, look = look, game = game,
+    hides = function(b, mon) return opts.anims ~= nil and opts.anims.hides(b, mon) end,
+    inPlace = function(...) return opts.look() == "inplace" and opts.anims ~= nil and opts.anims.inPlace(...) end,
     require = require, log = mod.log })
   function G.mark(b, mon, x, y)
     local kind, what = G.markOf(b, mon)

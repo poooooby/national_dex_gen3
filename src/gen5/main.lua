@@ -165,6 +165,13 @@ return function(mod, loadSibling)
       types = types, entry = effects.entry, facts = read("src/gen4/move_facts.lua"), look = read("src/gen4/moves.lua").look,
       plain = read("src/gen4/moves.lua").plain })
     moves.on.K, moves.on.effects = K, effects
+    local okLook, lookErr = pcall(function()
+      local player, close = read("src/gen4/ess_anims.lua").black({ Core = read("src/ess_core.lua"), data = read("data/ess_anims.lua"), read = read, mod = mod,
+        log = mod.log, game = game, require = require, byNumber = moves.byNumber, zmoves = read("data/gimmicks.lua").zmoves })
+      K.anims = player
+      mod.events:on("session.ending", close)
+    end)
+    if not okLook then mod.log:error("the Black and White preview could not start its move animations: %s", tostring(lookErr)) end
     if items then
       K.held = Held.new({ K = K, rows = read("data/held_items.lua"), byNumber = items.byNumber, types = types,
         sound = moves.on.sound, punch = moves.on.punch, powder = moves.on.powder, paradox = read("src/gen4/paradox.lua"),
@@ -282,7 +289,7 @@ return function(mod, loadSibling)
       for name, n in pairs(battle.types) do if name ~= "FAIRY" or n ~= battle.types.NORMAL then typeNames[n] = name end end
       powers, close = read("src/gen5/power_ups.lua").start({ Gimmicks = Gimmicks, data = power, become = hub.become,
         rules = battle.on, game = game, mod = mod, read = read, require = require, option = on,
-        look = function() return mod.options:get("gimmick_look") end,
+        look = function() return mod.options:get("gimmick_look") end, anims = battle.on.K and battle.on.K.anims,
         idOf = function(n) return registry.bySlot[n] and registry.bySlot[n].id or ids:name("species", n) end,
         baseOf = function(id) return registry.byId[id] and registry.byId[id].baseSpecies or id end,
         numberOf = speciesNumber, types = typeNames, nameOf = function(mon) return game.battle:label(mon) end,

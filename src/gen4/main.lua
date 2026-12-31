@@ -147,6 +147,13 @@ return function(mod, loadSibling)
     mod.events:on("session.ending", BattleRules.install(engine, moves.on))
     engine.types, engine.effects, engine.berries, engine.moves = types, moves.on.effects, {}, moves.on
     mod.log:info("Gen 4 beta: %d moves", #moves.list)
+    local okLook, lookErr = pcall(function()
+      local player, close = read("src/gen4/ess_anims.lua").heartgold({ Core = read("src/ess_core.lua"), data = read("data/ess_anims.lua"), read = read, mod = mod,
+        log = mod.log, game = game, require = require, byNumber = moves.byNumber, zmoves = read("data/gimmicks.lua").zmoves })
+      engine.anims = player
+      mod.events:on("session.ending", close)
+    end)
+    if not okLook then mod.log:error("the Gen 4 beta could not start its move animations: %s", tostring(lookErr)) end
     if not items then return end
     local on, rows, evolving = moves.on, Held.rows(read("data/held_items.lua"), items), {}
     for id, row in pairs(rows) do engine.berries[id] = row.berry or nil end
@@ -282,7 +289,7 @@ return function(mod, loadSibling)
       for name, n in pairs(engine and engine.types or {}) do if name ~= "FAIRY" or n ~= engine.types.NORMAL then typeNames[n] = name end end
       local okPower, powerErr = pcall(function()
         powers, close = read("src/gen4/power_ups.lua").start({ Gimmicks = Gimmicks, data = power, hub = hub, game = game,
-          mod = mod, read = read, option = on, look = function() return mod.options:get("gimmick_look") end,
+          mod = mod, read = read, option = on, look = function() return mod.options:get("gimmick_look") end, anims = engine and engine.anims,
           idOf = function(n) return registry.bySlot[n] and registry.bySlot[n].id or ids:name("species", n) end,
           baseOf = function(id) return registry.byId[id] and registry.byId[id].baseSpecies or id end,
           numberOf = speciesNumber, types = typeNames, nameOf = monName, tera = dynamax.tera, setTera = dynamax.setTera,

@@ -330,6 +330,8 @@ tests/ds_exports_test.lua
 tests/ds_big_pc_test.lua
 tests/ds_spoils_test.lua
 tests/ds_marts_test.lua
+tests/ds_ess_anims_test.lua
+tests/drivers/ds_ess_probe.lua
 tests/drivers/ds_boxes_probe.lua
 tests/drivers/ds_pages_probe.lua
 tests/drivers/ds_training_probe.lua

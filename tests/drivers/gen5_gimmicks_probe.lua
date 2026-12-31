@@ -1,6 +1,7 @@
 -- Driver: Mega Evolution on Black and White in a real window: the button in the moves menu on one screen and on
 -- two, the cut-in, the form afterwards, and Primal Reversion. KIND=z: a Z-Move, then a Z-Splash instead.
 -- KIND=tera: Terastallization (TYPE=, else WATER; SPECIES=, else CHARIZARD).
+-- LOOK=inplace: on the battlefield, not as a cut-in.
 -- KIND=form: a form its Ability makes (SPECIES=, else AEGISLASH): it attacks once, and is hit.
 --   SHOT_DIR=<dir> POKEPORT_VERSION=black \
 --   POKEPORT_DRIVER=mods/national_dex_gen3/tests/drivers/gen5_gimmicks_probe.lua love .
@@ -21,6 +22,7 @@ return function(game)
   local function step(n) for i = 1, n do game:step(1 / 60); if i % 8 == 0 then coroutine.yield() end end end
   local function press(...) for _, key in ipairs({ ... }) do game:press(key); step(8) end end
   for _ = 1, 30 do coroutine.yield() end
+  if os.getenv("LOOK") then game.mods.modOptions.national_dex_gen3 = game.mods.modOptions.national_dex_gen3 or {}; game.mods.modOptions.national_dex_gen3.gimmick_look = os.getenv("LOOK") end
   local api, b = game.mods.exports.national_dex_gen3, game.battle
   local Records, Identity = require("src.world.game5.Records"), require("src.core.game5.Identity")
   local function item(id) return (assert(Records.number(game, "item", id), id)) end

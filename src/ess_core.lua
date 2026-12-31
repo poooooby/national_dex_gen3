@@ -297,7 +297,7 @@ function Core.drawPlane(state, st, pl)
     -- Essentials' plane repeats its picture across the screen, shifted by (x, y): the copies that
     -- cover it (the pictures are sized for 240 x 160: scaled to this screen)
     local r = pl.rect
-    local k = W / 240
+    local k = st.planeScale or W / 240
     local q = state.planeQuad
     local iw, ih = pl.img:getDimensions()
     if not q then

@@ -163,8 +163,8 @@ Gen1Recomp, and WoobleDex is updated to keep up. Keep a copy of a save you care 
 What works there:
 - **Every Pokémon from #494 up and 253 forms** with their own stats, types, cries and Pokédex entries,
   kept safely in your save, the PC and the Day Care. They borrow a similar Pokémon's picture
-- **330 moves from later games** with their own power, type and effects. They play the animation of a
-  similar move
+- **330 moves from later games** with their own power, type and effects, and their own animations and sounds from the
+  Gen 9 Move Animation Project. The game's own moves keep theirs
 - **The Fairy type**, on every Pokémon and move that has it today
 - **Their own Abilities**: Good as Gold, Multiscale, Magic Bounce, Regenerator, Protosynthesis and the other
   newer ones work in battle and are shown in the Summary
@@ -198,7 +198,8 @@ What works there:
   hero, Wishiwashi's school, Minior's Core, hungry Morpeko, Cramorant's catch, Meloetta's Relic Song, Xerneas and
   Terapagos as they come out
 - **All 97 Mega Evolutions**: the Mega Ring comes with your second Badge, and the stones are sold beside the held
-  items. Press R or tap the button in the moves menu, then pick a move. A cut-in plays, as on the other games
+  items. Press R or tap the button in the moves menu, then pick a move. A cut-in plays, as on the other games,
+  or an animation on the battlefield if you prefer (**Power-Up Look**)
 - **Primal Reversion** for Kyogre and Groudon as soon as they come out with their orb
 - **All 34 Z-Moves**: the Z-Ring comes with your fourth Badge, and the Z-Crystals are sold beside the stones. Give a
   Pokémon a crystal, press R or tap the button, and pick a move of the crystal's type: an attack becomes a Z-Move, a
@@ -220,7 +221,10 @@ What works there:
   Box of the game's own is full a Pokémon moves over to keep one place free
 - **Modern Rules, Move Updates and National Dex** as settings, off until you turn them on
 
-Not there yet: every other feature on this page. The settings are in the launcher and under OPTIONS > WOOBLEDEX in the game.
+What differs from the other games: the new Pokémon borrow a picture until a sprite mod brings theirs, the department
+stores and Marts sell what the vending machines sell elsewhere, and there are no achievements. The Bag holds every kind
+of item by itself, and the game has its own day and night. The settings are in the launcher and under OPTIONS >
+WOOBLEDEX in the game.
 
 ## 🧪 Black and White (Preview)
 
@@ -233,7 +237,7 @@ What works there:
 - **Their evolutions** by level, friendship, time of day, known move, recoil and the rest, and new ones
   for older Pokémon (Sylveon, Annihilape, Farigiraf...)
 - **243 moves** from later games with their effects: terrains, King's Shield, Sticky Web, Body Press, Salt
-  Cure and the rest. They borrow a similar move's animation
+  Cure and the rest, with their own animations and sounds, as on HeartGold
 - **Modern Moves**: #1–649 learn today's level-up moves
 - **Type Badges, Stat Hints and Type Hints** by the HP boxes, in single and double battles
 - **The Fairy type**, with today's matchups, its own icon and move buttons: Clefable, Gardevoir and the rest
@@ -271,7 +275,8 @@ What works there:
 - **40 PC Boxes** instead of 24, kept as on HeartGold
 - **Forms in the Pokédex, Modern Rules, Move Updates and National Dex**, as on HeartGold
 
-Play without WoobleDex and these items and moves wait in your save until it is back.
+What differs from the other games is the same as on HeartGold. Play without WoobleDex and these items and moves wait in
+your save until it is back.
 
 Not there yet: every other feature on this page.
 

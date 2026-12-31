@@ -184,7 +184,7 @@ function PowerUps.install(opts)
     wrap(Show, "picture", function(original)
       return function(show, pic, index)
         local image = original(show, pic, index)
-        if not hub.on or type(pic) == "table" and pic.mode == 2 then return image end
+        if not hub.on or type(pic) == "table" and pic.mode == 2 or show.ndx and show.ndx.veiled() then return image end
         local at = show.battlers[type(pic) ~= "table" and pic or pic.mode == 0 and pic.target or pic.battler]
         local tera = at and at.mon and at.mon.ndxTera
         return tera and hub.on.look.glowing(tera.type, image, at.mon) or image
@@ -359,6 +359,8 @@ function PowerUps.install(opts)
       if b.animated and look.play(row, mon, was, not b:isAlly(mon), not b:isAlly(mon) and b.trainer or nil, turn) then
         return { mon = mon, message = { text = after } }
       end
+      -- (619: one of the lines whose pictures come first)
+      if opts.inPlace and opts.inPlace(b, mon, row, turn) then return { mon = mon, message = { id = 619, text = after } } end
       local old = turn()
       if b.animated and b.audio then b.audio:cry(mon.species) end
       if row.kind == "tera" and mon.species == was then return { mon = mon, message = { text = after } } end
@@ -452,7 +454,9 @@ function PowerUps.install(opts)
     b:_display(before, function()
       local z = own.z
       if not (b.animated and look.play({ kind = "z", number = user.species, item = z.crystal, type = z.type,
-          zmove = not z.status and z.id or nil }, user, user.species, foe, foe and b.trainer or nil, power)) then power() end
+          zmove = not z.status and z.id or nil }, user, user.species, foe, foe and b.trainer or nil, power)) then
+        if opts.inPlace and opts.inPlace(b, user, { kind = "z" }) then b:_before(power, Animation.ahead, user) else power() end
+      end
     end)
   end
 
@@ -541,7 +545,8 @@ function PowerUps.start(opts)
       if field then love.graphics.draw(field.scene) end
       return field ~= nil
     end })
-  local done = PowerUps.install({ G = G, hub = opts.hub, look = look, named = opts.named, typeNumber = opts.typeNumber, game = game, log = mod.log })
+  local done = PowerUps.install({ G = G, hub = opts.hub, look = look, named = opts.named, typeNumber = opts.typeNumber, game = game, log = mod.log,
+    inPlace = function(...) return opts.look() == "inplace" and opts.anims ~= nil and opts.anims.inPlace(...) end })
   function G.mark(b, mon, x, y)
     local kind, what = G.markOf(b, mon)
     if kind then look.mark(kind, what, x, y, 12) end
