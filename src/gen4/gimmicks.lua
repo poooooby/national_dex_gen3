@@ -94,6 +94,8 @@ end
 --   mine(b, mon)     the player gives it its commands        allowed(b)   the game's own rules don't hold
 --   side(b, mon)     1 or 2                                   turn(b)
 --   trainer(b) -> what a planner is told, or nil              place(b, mon) -> its place in its trainer's team
+--   lane(b, mon)     which of the player's places on the field it stands at
+--   dynamax() -> Galar Rising's exports.dynamaxButton (api 2 or later), or nil
 --   changed(b, mon)  it is a copy of another (Transform)
 --   ownTypes(mon) -> the names of its species' types          seed(mon) -> a number that stays its own
 --   tera(mon) -> the Tera Type Tera Shards gave it, or nil; setTera(mon, type) -> it was kept
@@ -140,9 +142,14 @@ function Gimmicks.new(opts)
     end
   end
 
+  -- Galar Rising's Dynamax, one more kind on the button: it keeps its own pick and its own count
+  local dx, DYNAMAX = nil, { kind = "dynamax" }
+  local function dynamaxed(mon) return dx ~= nil and dx.picked(mon) == true end
+
   -- ------- a battle's own
   function G.state(b)
     if not b.ndxPower then
+      dx = dx or opts.dynamax and opts.dynamax() or nil
       b.ndxPower = { uses = Core.newUses(), picked = {}, waiting = {}, done = {}, focus = {}, armed = {} }
     end
     return b.ndxPower
@@ -173,18 +180,19 @@ function Gimmicks.new(opts)
 
   -- the row of the change a Pokémon can make now, or nil
   function G.can(b, mon, kind)
+    local state, mine, key = G.state(b), opts.mine(b, mon), opts.key(b, mon)
+    local done = state.done[key]
+    if done and not Core.after(done.kind, kind) or dx and dx.active(mon) then return nil end
+    if kind == "dynamax" then return mine and dx and dx.can(b, mon) == true and DYNAMAX or nil end
     if not opts.allowed(b) or opts.changed(b, mon) then return nil end
-    local state, mine = G.state(b), opts.mine(b, mon)
-    -- (one that changed may still use a Z-Move, on another turn: Ultra Necrozma's Light That Burns the Sky)
-    if kind ~= "z" and state.done[opts.key(b, mon)] then return nil end
     local own
     if not mine then
       own = opts.side(b, mon) == 2 and plan(b)
       if not (own and own.kind == kind and own.slot == opts.place(b, mon)) then return nil end
     end
-    for other, picked in pairs(state.waiting) do if other ~= mon and mine and picked == kind then return nil end end
     if not Core.ready(state.uses, kind, { side = opts.side(b, mon) - 1, player = mine, trainers = not mine,
-        hasKey = G.has, option = opts.option, key = opts.key(b, mon), turn = opts.turn(b) }) then return nil end
+        place = mine and opts.lane(b, mon) or nil, user = key,
+        hasKey = G.has, option = opts.option, key = key, turn = opts.turn(b) }) then return nil end
     if kind == "z" then
       local moves, any = {}, false
       for _, move in ipairs(opts.moves(b, mon)) do
@@ -214,6 +222,7 @@ function Gimmicks.new(opts)
   local function offers(b, mon)
     local out = {}
     for _, kind in ipairs(G.kinds or Gimmicks.KINDS) do if G.can(b, mon, kind) then out[#out + 1] = kind end end
+    if G.can(b, mon, "dynamax") then out[#out + 1] = "dynamax" end
     return out
   end
   -- what the button shows while a Pokémon chooses -> kind, it is picked, more than one, its Tera Type. Asked every frame,
@@ -228,6 +237,10 @@ function Gimmicks.new(opts)
     end
     local list = state.offers
     if #list == 0 then return nil end
+    if dynamaxed(mon) then
+      state.picked[mon] = nil
+      return "dynamax", true, #list > 1, state.teraType
+    end
     if state.picked[mon] then return state.picked[mon], true, #list > 1, state.teraType end
     for _, kind in ipairs(list) do if kind == state.focus[mon] then return kind, false, #list > 1, state.teraType end end
     return list[1], false, #list > 1, state.teraType
@@ -238,6 +251,7 @@ function Gimmicks.new(opts)
   function G.toggle(b, mon)
     local kind, on = G.shown(b, mon)
     if not kind then return false end
+    if kind == "dynamax" then return dx.pick(b, mon, not on) == true end
     G.state(b).picked[mon] = not on and kind or nil
     return true
   end
@@ -248,6 +262,7 @@ function Gimmicks.new(opts)
     local state = G.state(b)
     for i, other in ipairs(state.offers) do
       if other == kind then
+        if dynamaxed(mon) then dx.pick(b, mon, false) end
         state.focus[mon], state.picked[mon] = state.offers[i % #state.offers + 1], nil
         return true
       end
@@ -327,8 +342,9 @@ function Gimmicks.new(opts)
         local kind = state.waiting[mon] or side == 2 and not opts.mine(b, mon) and plan(b) and plan(b).kind
         if kind and kind ~= "z" then change = G.can(b, mon, kind) end
       end
+      -- (each of the player's own; one of a trainer's)
       if change and not sides[side] then
-        sides[side] = true
+        sides[side] = not opts.mine(b, mon)
         out[#out + 1] = { mon = mon, change = change }
       end
     end
@@ -340,7 +356,9 @@ function Gimmicks.new(opts)
     if change.kind == "z" then state.armed[mon] = nil else state.done[opts.key(b, mon)] = change end
     state.waiting[mon], state.stale = nil, true
     if change.kind ~= "primal" then
-      Core.use(state.uses, change.kind, { side = opts.side(b, mon) - 1, key = opts.key(b, mon), turn = opts.turn(b) })
+      local key = opts.key(b, mon)
+      Core.use(state.uses, change.kind, { side = opts.side(b, mon) - 1, key = key, turn = opts.turn(b), user = key,
+        place = opts.mine(b, mon) and opts.lane(b, mon) or nil })
     end
   end
 
@@ -453,6 +471,21 @@ function Gimmicks.new(opts)
   end
   function G.zHealed(who) return ("The Z-Power healed %s!"):format(who) end
   return G
+end
+
+-- What finds Galar Rising's Dynamax for `new`: its exports.dynamaxButton, api 2 or later, told that our button
+-- shows it wherever ours() says one stands. The mod is asked for as a battle begins: it may load after this one.
+function Gimmicks.dynamax(mod, ours)
+  return function()
+    local ok, found = pcall(function() return type(mod.find) == "function" and mod.find("max_raids") or nil end)
+    local api = ok and type(found) == "table" and type(found.exports) == "table" and found.exports.dynamaxButton or nil
+    if type(api) ~= "table" or (tonumber(api.api) or 0) < 2 then return nil end
+    for _, name in ipairs({ "can", "pick", "picked", "active", "host" }) do
+      if type(api[name]) ~= "function" then return nil end
+    end
+    api.host(ours)
+    return api
+  end
 end
 
 -- The key items at the player's next step in the open. opts: mod, game, free() (nothing else is going on).

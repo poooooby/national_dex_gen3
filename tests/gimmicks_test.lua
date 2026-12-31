@@ -204,6 +204,7 @@ do
   local stC = battle({ mon("VENUSAUR") }, mon("PIDGEY"))
   T.check(G.can(stC, stC.player, "tera") ~= nil, "(a Venusaur that has not changed may Terastallize)")
   T.eq(G.can(st, again, "tera"), nil, "a Mega back in after a switch can't Terastallize too")
+  T.eq(G.changedOf(st, again), "mega", "(what it has become is remembered)")
   G.testKeys({ MEGA_RING = true })
 end
 -- the key items by their number in the running game (another mod's of the same id, if it kept the slot)
@@ -404,7 +405,7 @@ do
     T.check(st.enemy.mon.hp < hp, ("and hits (%d -> %d)"):format(hp, st.enemy.mon.hp))
   end
 
-  -- a double battle: both of the player's picked Z-Power, only the first gets it
+  -- a double battle: both of the player's picked Z-Power, each place has its own
   do
     Battle._st = nil
     local ds = State.new({ wild = false, double = true, playerParty = { charm(), charm() },
@@ -427,8 +428,8 @@ do
         if a.ndxZ and a.move == INFERNO then zs = zs + 1 elseif a.move == 52 then base = base + 1 end
       end
     end
-    T.eq(zs, 1, "doubles: one Z-Move a side")
-    T.eq(base, 1, "(the other uses Ember as it is)")
+    T.eq(zs, 2, "doubles: a Z-Move for each of the player's places")
+    T.eq(base, 0, "(neither uses Ember as it is)")
   end
 
   -- Move Split on: the Z-Move takes its move's class (Fire Punch: physical, though Fire is special
@@ -826,6 +827,49 @@ G.testBand(false)
 T.check(G.can(st, st.player, "mega") ~= nil, "a battle Max Raids allows Dynamax in, no Dynamax Band: Mega Evolution")
 G.testBand(true)
 T.eq(G.can(st, st.player, "mega"), nil, "with the Band, its DYNAMAX button has the place")
+-- (a newer one hands its Dynamax over: one more kind on our button)
+do
+  local dx = { api = 2, sel = {}, spent = {}, on = {} }
+  function dx.can(_, b) return b.side == "player" and not dx.spent[b.mon] and not dx.on[b.mon] end
+  function dx.picked(b) return dx.sel[b.id] == true end
+  function dx.pick(_, b, on) dx.sel[b.id] = on and true or nil return true end
+  G.setDynamax(dx)
+  G.testKeys({ MEGA_RING = true, Z_RING = true, TERA_ORB = true })
+  local b = st.player
+  T.check(G.can(st, b, "mega") ~= nil, "Mega Evolution beside Dynamax")
+  T.eq(G.offer(st, b), "mega", "the first it offers")
+  T.eq(G.nextOffer(st, b, "mega"), "tera", "then Terastallizing")
+  T.eq(G.nextOffer(st, b, "tera"), "dynamax", "then Dynamax")
+  T.eq(G.nextOffer(st, b, "dynamax"), nil, "and round")
+  T.eq(G.select(st, b, "dynamax"), "dynamax", "it is picked")
+  T.check(dx.sel[b.id], "where Galar Rising sees it")
+  local act = Commands.playerAction(st, 1, 1, 0)
+  T.eq(act and act.ndxGimmick, nil, "and nothing of ours goes with the move")
+  T.eq(G.select(st, b, "mega"), "mega", "Mega Evolution picked instead")
+  T.eq(dx.sel[b.id], nil, "takes Dynamax back")
+  dx.sel[b.id] = true
+  T.eq(G.selected(b), "dynamax", "picked by its own button, it goes first")
+  act = Commands.playerAction(st, 1, 1, 0)
+  T.eq(act and act.ndxGimmick, nil, "one a turn")
+  T.eq(G.select(st, b, nil), nil, "put back")
+  T.eq(dx.sel[b.id], nil, "there too")
+  b.__mrDmax = {}
+  T.eq(G.offer(st, b), nil, "nothing while it is Dynamaxed")
+  b.__mrDmax, dx.spent[b.mon] = nil, true
+  T.eq(G.can(st, b, "dynamax"), nil, "once")
+  T.check(G.can(st, b, "mega") ~= nil, "it can still Mega Evolve after it")
+  dx.spent[b.mon] = nil
+  st.__ndxChanged = setmetatable({ [b.mon] = "mega" }, { __mode = "k" })
+  T.eq(G.offer(st, b), nil, "after a Mega Evolution, nothing")
+  st.__ndxChanged[b.mon] = "ultra"
+  T.eq(G.can(st, b, "dynamax"), nil, "after Ultra Burst, no Dynamax")
+  T.eq(G.can(st, b, "tera"), nil, "nor Terastallizing")
+  st.__ndxChanged[b.mon] = "primal"
+  T.eq(G.offer(st, b), "dynamax", "a Primal one can Dynamax")
+  T.eq(G.can(st, st.enemy, "dynamax"), nil, "never a foe's")
+  G.setDynamax(nil)
+  G.testKeys({ MEGA_RING = true })
+end
 G.testBand(nil)
 -- the foe's side never does (an API will hand it to trainers)
 st = battle({ mon("PIDGEY") }, mon("VENUSAUR", { item = itemOf.VENUSAURITE }))
@@ -1149,7 +1193,7 @@ end
 -- ------------------------------------------------------------------ exports.gimmicks
 do
   local api = run.loader.exports.national_dex_gen3.gimmicks
-  T.check(type(api) == "table" and api.version == 2, "exports.gimmicks is published (version 2)")
+  T.check(type(api) == "table" and api.version == 3, "exports.gimmicks is published (version 3)")
   if api then
     T.eq(api.megaFormOf(mon("CHARIZARD", { item = itemOf.CHARIZARDITE_X })), "CHARIZARD_MEGA_X",
       "megaFormOf: Charizard holding Charizardite X")
@@ -1264,7 +1308,15 @@ do
   ds = doubleTurn({ mon("VENUSAUR", { item = itemOf.VENUSAURITE }), mon("CHARIZARD", { item = itemOf.CHARIZARDITE_X }) },
     { [0] = "mega", [2] = "mega" })
   T.eq(ds.battlers[0].species, MEGA_VENUSAUR, "doubles: both picked, the first Mega Evolves")
-  T.eq(ds.battlers[2].species, Pokemon.speciesFromName("CHARIZARD"), "(the second doesn't: one a side)")
+  T.eq(ds.battlers[2].species, Pokemon.speciesFromName("CHARIZARD_MEGA_X"), "and the second, with its place's own")
+  do
+    ds.turn = 2
+    local cz = mon("CHARIZARD", { item = itemOf.CHARIZARDITE_X })
+    ds.battlers[0] = State.makeBattler(cz, "player", { st = ds, partyIndex = 3 })
+    ds.battlers[0].id = 0
+    T.eq(G.can(ds, ds.battlers[0], "mega"), nil, "whoever comes in there has none left")
+    T.check(G.can(ds, ds.battlers[0], "tera") ~= nil, "(but can Terastallize)")
+  end
   ds = doubleTurn({ mon("PIDGEY"), mon("CHARMANDER", { moves = { 52 }, pp = { 25 }, maxPp = { 25 } }) }, { [2] = "tera" })
   T.check(ds.battlers[2].__ndxTera ~= nil, "doubles: the right Pokemon Terastallizes (" .. tostring(ds.battlers[2].__ndxTera) .. ")")
   G.testKeys({ MEGA_RING = true })

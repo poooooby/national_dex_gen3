@@ -98,8 +98,10 @@ is missing, up to Pecharunt, with today's moves, abilities, items and types to g
 
 ### Mega Evolution, Z-Moves and Terastallizing
 
-Power-ups from later games, for your Pokémon, on every game. Each can be used once a battle, and a
-Pokémon changes only once (Ultra Necrozma can still use its Z-Move).
+Power-ups from later games, for your Pokémon, on every game. Each can be used once a battle, one a
+turn. In a double battle each of your two places has its own, and switching doesn't bring one back.
+**Mega Evolution and Terastallizing come last**: a Pokémon that has done either can't use another, so
+use your Z-Move or Dynamax first. (On Red to Crystal a changed Pokémon can still use a Z-Move.)
 
 - 💎 **Mega Evolution**: all 97 Megas, from X and Y, Omega Ruby and Alpha Sapphire, Legends: Z-A
   and Mega Dimension. Give a Pokémon its Mega Stone, carry the Mega Ring and press R in the move
@@ -120,8 +122,8 @@ Pokémon changes only once (Ultra Necrozma can still use its Z-Move).
 - 🎮 **A button that says what it does**: the move menu shows what your Pokémon can do and the key
   that picks it, as you have it bound, on the keyboard, a controller or the touch screen. Press it
   again to change your mind before attacking. When a Pokémon has more than one choice, L or a tap on
-  **CYCLE** moves to the next. The scenes' SKIP shows its key the same way. With Galar Rising, its
-  DYNAMAX button takes the same look
+  **CYCLE** moves to the next. The scenes' SKIP shows its key the same way. With Galar Rising,
+  Dynamax is on this button too, beside the others, and a Primal Pokémon can Dynamax as well
 - 🎬 **Scenes from the Deluxe Battle Kit**: your Pokémon and its stone or crystal on a stage of
   their own (a rival trainer slides in raising their Mega Ring, Z-Ring or Tera Orb), or the
   animations played right on the battlefield if you prefer (the **Power-Up Look** option)

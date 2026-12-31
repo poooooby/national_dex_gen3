@@ -24,7 +24,7 @@ local Gear = {}
 Gear.ID = "national_dex_gen3"
 Gear.BUTTON_ORDER = 20
 -- the button's words for each change, and the HP box mark's
-Gear.LABELS = { mega = "MEGA", ultra = "ULTRA", z = "Z-MOVE", tera = "TERA" }
+Gear.LABELS = { mega = "MEGA", ultra = "ULTRA", z = "Z-MOVE", tera = "TERA", dynamax = "DYNAMAX" }
 Gear.MARKS = { mega = "MEGA", ultra = "ULTRA", primal = "PRIMAL", tera = "TERA" }
 Gear.NO_Z = "NO Z-MOVE"
 Gear.MYSTERY = 9

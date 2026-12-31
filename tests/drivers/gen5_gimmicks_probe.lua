@@ -126,7 +126,7 @@ return function(game)
   end
   rest()
   if Z or TERA then
-    check(b.ndxPower.uses[0][Z and "z" or "tera"], "it happened")
+    check(b.ndxPower.uses.places[1][Z and "z" or "tera"], "it happened")
     window("20_after")
     log(fails .. " failures")
     return love.event.quit(0)

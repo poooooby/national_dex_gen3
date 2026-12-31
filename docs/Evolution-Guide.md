@@ -533,7 +533,8 @@ forms are not on the Pokédex FORMS goals and cannot be caught.
 
 ### Mega Evolution, Primal Reversion, Ultra Burst and Terastal forms
 
-These are battle-only too, for your Pokémon only, and each is over when the battle ends.
+These are battle-only too, for your Pokémon only, and each is over when the battle ends. In a double
+battle each of your two places has its own once a battle (Red to Crystal have no double battles).
 
 | Pokémon | Form | How | Needs |
 |---|---|---|---|

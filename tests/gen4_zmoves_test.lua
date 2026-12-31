@@ -192,6 +192,16 @@ do
   T.eq(G.shown(b, b.ally), "z", "and nothing is used up")
 end
 
+-- ------- the faster one's Z-Move belongs to its own turn: the next one has its power-up too
+do
+  local b = duel({ { ELECTRODE, 50, { QUICK, SPLASH } } }, { { SNORLAX, 80, { SPLASH } } })
+  b.player.inventory[tostring(item.TERA_ORB)] = 1
+  hold(b, b.ally, "NORMALIUM_Z")
+  pick(b, b.ally)
+  T.check(H.turn(b, 1, 1):find("Z%-Power.*SNORLAX used"), "it goes first")
+  T.eq(G.shown(b, b.ally), "tera", "and can Terastallize the turn after")
+end
+
 -- ------- its place in the turn, sleep, and a crystal that went
 do
   local b = duel({ { SNORLAX, 50, { QUICK } } }, { { ELECTRODE, 50, { SPLASH } } })

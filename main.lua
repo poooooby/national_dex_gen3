@@ -1317,6 +1317,7 @@ local function main(mod)
       subject = function(mon) return { species = mon.species, mon = mon } end,
       teraTypeOf = function(mon) return Gimmicks.teraTypeOf(mon) end,
       facts = function(move) return Gimmicks.factsOf(move) end,
+      changed = function(st, b) return Gimmicks.changedOf(st, b) end,
       foeAllowed = function(kind) return Gimmicks.foeAllowed(kind) end,
       setPlanner = function(fn) return Gimmicks.setPlanner(fn) end,
       moveId = function(num)

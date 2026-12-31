@@ -84,4 +84,17 @@ scene.play({ kind = "mega", old = 1, new = 1, ring = "MEGA_RING" })
 local before = P.pat.draws
 for _ = 1, 400 do clock = clock + 0.03 frame(function() end) if not scene.active() then break end end
 T.eq(P.pat.draws, before, "a Mega Evolution has none")
+
+-- SKIP: the press that chose the move may still be there as the scene starts
+do
+  local held = true
+  local game = { input = { wasPressed = function(_, k) return held and k == "a" end } }
+  local function play(n) for _ = 1, n do clock = clock + 0.03 frame(function() end, game) if not scene.active() then return true end end return false end
+  scene.play({ kind = "tera", old = 1, new = 1, type = "FIRE", ring = "TERA_ORB" })
+  T.check(not play(40), "that press doesn't skip the scene")
+  held = false play(2)
+  held = true play(1)
+  held = false
+  T.check(play(25), "a new one does")
+end
 T.finish()

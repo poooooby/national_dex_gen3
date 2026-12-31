@@ -44,6 +44,8 @@ function PowerUps.host(opts)
     key = function(_, mon) return mon end,
     mine = inParty,
     side = function(b, mon) return (mon == b.hero or b.used[mon]) and 1 or 2 end,
+    -- (one fights at a time in a rotation battle: one place)
+    lane = function(b, mon) return (b.format == 1 or b.format == 2) and b.lanes and b.lanes[mon] or 1 end,
     turn = function(b) return b.turn end,
     changed = function(b, mon) return b.stages[mon] ~= nil and b.stages[mon].transformed ~= nil end,
     moves = function(_, mon) return mon.moves end,
@@ -462,6 +464,10 @@ function PowerUps.start(opts)
   host.Core, host.data, host.option, host.log = opts.read("src/gimmicks/core.lua"), opts.data, opts.option, mod.log
   host.idOf, host.baseOf, host.numberOf, host.name = opts.idOf, opts.baseOf, opts.numberOf, opts.name
   host.types, host.tera, host.setTera, host.nameOf = opts.types, opts.tera, opts.setTera, opts.nameOf
+  host.dynamax = opts.Gimmicks.dynamax(mod, function()
+    local hub, b = require("src.core.game5.Battle").__ndxPower, game.battle
+    return hub ~= nil and hub.on ~= nil and b ~= nil and hub.chooser(b) ~= nil
+  end)
   local G = opts.Gimmicks.new(host)
   local Art = require("src.core.game5.battle.Art")
   local pictures = opts.read("src/gen5/pictures.lua").new(game, require)

@@ -61,7 +61,7 @@ end
 function U.shown()
   local Ui, State, G = state.Ui, state.State, state.G
   local st = Ui and Ui._st
-  if not (st and Ui._mode == "moves" and G and G.allowed(st)) then return nil end
+  if not (st and Ui._mode == "moves" and G) then return nil end
   local b = activeBattler(Ui, State, st)
   if not b or b.side ~= "player" then return nil end
   local picked = G.selected(b)
@@ -92,8 +92,9 @@ function U.offers()
   return n
 end
 
--- Galar Rising's DYNAMAX button (its exports.dynamaxButton), drawn as one of ours: it shows where it
--- allows Dynamax, which is where ours offers nothing (src/gimmicks/gen3.lua's G.allowed)
+-- Galar Rising's Dynamax (its exports.dynamaxButton): from its api 2 on, one more change on our button
+-- (src/gimmicks/gen3.lua's G.setDynamax). With api 1 its own button, drawn as one of ours: it shows where
+-- it allows Dynamax, which is where ours offers nothing (G.allowed)
 local function dynamax()
   local dx = state.dx
   if dx == nil then
@@ -103,8 +104,12 @@ local function dynamax()
       return m and type(m.find) == "function" and m.find("max_raids") or nil
     end)
     local api = okF and type(found) == "table" and type(found.exports) == "table" and found.exports.dynamaxButton or nil
-    if type(api) == "table" and api.api == 1 and type(api.shown) == "function" and type(api.toggle) == "function" then
+    local v = type(api) == "table" and tonumber(api.api) or 0
+    if v >= 1 and type(api.shown) == "function" and type(api.toggle) == "function" then
       dx = api
+      local ours = v >= 2 and type(api.can) == "function" and type(api.pick) == "function" and type(api.picked) == "function"
+      if state.G and state.G.setDynamax then state.G.setDynamax(ours and api or nil) end
+      state.dxOurs = ours
       if type(api.host) == "function" then
         pcall(api.host, function() return state.hud ~= nil end)
       end
@@ -115,10 +120,11 @@ local function dynamax()
 end
 U.dynamaxApi = dynamax
 
--- what the button shows now: U.shown's, else Galar Rising's DYNAMAX ("dynamax", picked)
+-- what the button shows now: U.shown's, else an api 1 Galar Rising's DYNAMAX ("dynamax", picked)
 function U.card()
   local kind, on, t = U.shown()
   if kind then return kind, on, t end
+  if state.dxOurs then return nil end
   local Ui = state.Ui
   local dx = Ui and Ui._mode == "moves" and Ui._st and dynamax()
   if not dx then return nil end
@@ -397,8 +403,7 @@ function U.omniDraw(layout)
   local okS, kind, on, teraType = pcall(U.card)
   if not (okS and kind) then return end
   if not buttonArt(kind, on, teraType) then return end
-  local okN, offers = false, 0
-  if kind ~= "dynamax" then okN, offers = pcall(U.offers) end
+  local okN, offers = pcall(U.offers)
   local G = love.graphics
   local d = G.getDPIScale and G.getDPIScale() or 1
   if not (d and d > 0) then d = 1 end
@@ -474,7 +479,7 @@ function U.hudDraw(viewport)
   G.setScissor()
   G.setShader()
   G.setBlendMode("alpha")
-  paintButton(G, kind, hudAt.on, hudAt.t, x, y, h, hudAt, kind ~= "dynamax" and (hudAt.n or 0) >= 2)
+  paintButton(G, kind, hudAt.on, hudAt.t, x, y, h, hudAt, (hudAt.n or 0) >= 2)
   G.pop()
   hudAt.frame = state.frame or 0
 end
@@ -785,10 +790,10 @@ function U.cycles()
   return U.shown() ~= nil and U.offers() >= 2
 end
 
--- a tap on the card: ours toggled, Galar Rising's DYNAMAX through its own toggle
+-- a tap on the card: ours toggled, an api 1 Galar Rising's DYNAMAX through its own toggle
 function U.press()
   local kind = U.card()
-  if kind == "dynamax" then
+  if kind == "dynamax" and not state.dxOurs then
     local dx = dynamax()
     local ok, done = pcall(dx.toggle)
     return ok and done == true
@@ -891,7 +896,8 @@ function U.install(opts)
     pat.img, pat.t, pat.on = nil, false, false
     U._pat, U.PATTERN, U.GLINT = pat, opts.pattern.PATTERN, opts.pattern.GLINT
   end
-  state.keys, state.mod, state.dx = opts.keys, opts.mod, nil
+  state.keys, state.mod, state.dx, state.dxOurs = opts.keys, opts.mod, nil, nil
+  if state.G and state.G.setDynamax then state.G.setDynamax(nil) end
   U.keys = opts.keys
   if state.keys and state.keys.setRequire then state.keys.setRequire(require) end
   -- (the Summary's and the PC's Tera Type: src/dynamax_summary.lua draws it)
@@ -930,7 +936,7 @@ function U.install(opts)
     ohub.zCard = function(slot) return U.zCard(slot) end
     ohub.mark = function(b, x, y, w) return U.omniMark(b, x, y, w) end
   end
-  -- (Galar Rising's DYNAMAX button: ours draws it, in the same look)
+  -- (Galar Rising's Dynamax: on our button)
   pcall(dynamax)
   local hub = rawget(Ui, "__ndxGimmickUi")
   if hub then
@@ -966,6 +972,8 @@ function U.install(opts)
     if s.keys then s.keys.setInput(input) end
     local b = activeBattler(Ui, s.State, st)
     if b and mode == "moves" and input:wasPressed("r") and not input:wasPressed("l") and u.toggle() then return true end
+    -- (START picks Dynamax too, as on its own button)
+    if b and mode == "moves" and input:wasPressed("start") and u.shown() == "dynamax" and u.toggle() then return true end
     -- (L cycles: not while it presses A too, FireRed / LeafGreen's L=A mode)
     if b and mode == "moves" and input:wasPressed("l") and not input:wasPressed("r") and not input:wasPressed("a")
       and u.cycle() then return true end
@@ -1027,8 +1035,7 @@ function U.install(opts)
       if drawn and hud then
         local H = u._hudAt
         H.kind, H.on, H.t, H.want = kind, on, teraType, s.frame
-        local okN, n = false, 0
-        if kind ~= "dynamax" then okN, n = pcall(u.offers) end
+        local okN, n = pcall(u.offers)
         H.n = okN and tonumber(n) or 0
         pcall(hud.on, hud)
       elseif hud and hud:held() then

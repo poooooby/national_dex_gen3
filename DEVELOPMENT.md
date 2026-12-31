@@ -2769,7 +2769,7 @@ lycanroc_test; gen3_fork fixtures re-recorded. Not run in game yet.
 
 Mega Evolution, Primal Reversion, Z-Moves, Ultra Burst and Terastallization on every game, from
 Lucidious89's Deluxe Battle Kit v21.1 and its [DBK] Z-Power / [DBK] Terastallization plugins (the
-owner's calls: every Mega, the player's side only, once a battle a side, Primal Reversion automatic,
+owner's calls: every Mega, the player's side only, once a battle (who counts: "Who may use what" below), Primal Reversion automatic,
 the DBK cut-in by default). Never in a link battle; on Gen 3 not in the Battle Frontier, Safari,
 tutorial or other facility battles either.
 
@@ -2801,11 +2801,26 @@ tutorial or other facility battles either.
 
 `Core.new(data, host)`; host: `formId`, `baseId`, `heldId`, `knows`, `gender`, `moveNational`.
 `:mega`, `:primal`, `:ultra`, `:zMove(mon, move, info)`, `:teraType(mon, ownTypes, seed, saved)`,
-`:useShard`, `:teraForm`, `Core.stab`, `Core.use` (once a battle a side), `Core.KEY`,
+`:useShard`, `:teraForm`, `Core.stab`, `Core.ready` / `Core.use` / `Core.after` ("Who may use what"), `Core.KEY`,
 `Core.KEY_BADGES` (Mega Ring 2, Z-Ring 4, Tera Orb 6), `Core.OPTION`. A Tera Type is the saved
 `mon.extra.national_dex_gen3.teraType`, else one of the Pokemon's own types picked by its
 personality / DVs (nothing written until a shard changes it). Tests `tests/gimmicks_core_test.lua`,
 `tests/gimmicks_data_test.lua`.
+
+### Who may use what (2026-12-31, the owner's rule; FireRed to Emerald and the DS games)
+
+- Each kind (`mega`, `z`, `ultra`, `tera`, `dynamax`) once a battle, one a turn a Pokemon. The player's count
+  goes by place on the field AND by Pokemon (`ctx.place`, `ctx.user` -> `uses.places`, `uses.users`): a switch
+  refills neither. Places: Gen 3 the battler id, HGSS the slot, B/W the lane (one in a rotation battle). A
+  foe's side has one of each (no `place`), and so has Red to Crystal, which keeps its first rule (a changed
+  Pokemon may still use a Z-Move).
+- `Core.after(changed, kind)`: nothing after `mega` or `tera`; after `ultra` only `z`; after `primal`, which
+  nobody chooses, `z` and `dynamax`.
+- Dynamax is Galar Rising's (`exports.dynamaxButton` api 2: `can(st, b)`, `picked(b)`, `pick(st, b, on)`,
+  `active(b)`, `host(fn)`). It keeps the pick and the count; we read `picked`, call `pick(.., false)` when the
+  button moves on, offer nothing while `active`, and make the sound. While `host`'s fn says our button is up
+  theirs is neither drawn nor pressed. Gen 3: `U.dynamaxApi` -> `G.setDynamax`; DS: `Gimmicks.dynamax`, asked as
+  a battle begins. It asks us `exports.gimmicks.changed(battle, battler)` (version 3).
 
 ### Gen 3 (`src/gimmicks/gen3.lua`, `gen3_ui.lua`, `scene.lua`, `scenes.lua`, `timeline.lua`)
 
@@ -2855,7 +2870,8 @@ personality / DVs (nothing written until a shard changes it). Tests `tests/gimmi
   drawing (`hudAt` / `omniAt`, window units). OmniUI: the card stands on its deck's top edge (the art's
   foot is open), as big as the game's own UI draws it (WoobleView's uiMap `sy`, else window height /
   160), never under the art's own 46. Z-Moves on its move cards.
-- Galar Rising's DYNAMAX button is drawn as one of ours (`U.card`): its `exports.dynamaxButton`
+- Galar Rising with `dynamaxButton` api 2 or later: Dynamax is one more kind ("Who may use what"). With api 1
+  its DYNAMAX button is drawn as one of ours (`U.card`): its `exports.dynamaxButton`
   (api 1: shown, picked, toggle, host) found with `mod.find("max_raids")`; `host(fn)` makes its own
   stand down (`U.cardHosted` in its dmax_ui.lua) while ours draws. Mega Evolution's unlit art, darker
   until picked, the icon painted over with the band and `assets/ui/icon_dynamax.png` drawn there. R /
@@ -2992,8 +3008,8 @@ last battle counts.
   `trainerPic`, Gold `enemyTrainerImage`, `L.trainerImage`).
 - The once-a-turn key is per side (Gen 3 `side * 100 + partyIndex`: both first Pokemon may change
   the same turn).
-- Where Max Raids allows Dynamax (band in the Bag), `G.allowed` is false for both sides: Dynamax
-  comes first.
+- With an older Galar Rising (`dynamaxButton` api 1), where it allows Dynamax (band in the Bag) `G.allowed`
+  is false for both sides: Dynamax comes first.
 - Tests: the foe sections of `gimmicks_test [game]` and `gen12_gimmicks_test [game]`.
 
 ## Mod API 3 on Red to Emerald
@@ -3380,7 +3396,7 @@ The rules, data and pictures are the other games' (`src/gimmicks/`, `data/gimmic
 
 | Export | What |
 |---|---|
-| `gimmicks` | `src/gimmicks/api.lua` version 2, the trainer side (`foeAllowed`, `setTrainerPlanner`) included |
+| `gimmicks` | `src/gimmicks/api.lua` version 3 (`changed(b, mon)`), the trainer side (`foeAllowed`, `setTrainerPlanner`) included |
 | `forms` | `usable(item, mon)`, `note(mon, short)` |
 | `abilities` | `patch`, `hasHidden`, `hasBattleBond`, `giveBattleBond` |
 | `battleHud` | `api = 1`: `types(mon)`, `mark(mon)`, `chips(mon)`, `hint(mon)`, for a mod that draws its own HP boxes |
@@ -3432,14 +3448,18 @@ caller has to. Test: `tests/ds_exports_test.lua [heartgold|soulsilver|black|whit
   with message id 619 asks for, plays them; on Black each is a `say("", { kind = "move", ndxFound = ... })`. Terastallizing
   hides the crystal look until its white frame (`E.veiled`).
 - On a battle painted wider than the 256 x 192 (WoobleView's Fill Screen; `FieldLayer.bounds`) `E.layer` covers all of it:
-  `Core.drawWide` repeats the backdrop past the picture, every other copy turned over unless it slides (`st.slides`).
+  `Core.drawWide` repeats the backdrop past the picture, every other copy turned over unless that sheet slides (`st.bgSlides`, `st.fgSlides`).
+  `Core.spread` does the same with a cel as wide as the picture (a flash, a tint), and with the pieces of one cut up
+  (`DsEss.TILED`), unless its own copies lie beside it. The area is in `st.wx` to `st.wh`, nil on a battle no wider;
+  the layer is moved 0.07 of a dot, or two copies meet on a pixel's middle and neither paints it. Check with
+  `PROBE_WIN=1280x720` on `ds_ess_probe.lua` and `ds_power_order_probe.lua` (`LOOK=inplace`, `SHOTS`, `STEP`).
 - Test `tests/ds_ess_anims_test.lua [heartgold|soulsilver|black|white]`; driver `tests/drivers/ds_ess_probe.lua` (sheets of
   six moments a move from both sides, `DOUBLE=1`, then every move drawn once), and the gimmicks probes with `LOOK=inplace`.
 
 ### The power-up button for another menu (`exports.powerButton`)
 
 For a mod that draws the moves menu itself (WoobOS), on the four DS games; `api = 1`, nothing allocated per call.
-- `shown()` -> kind (`mega` / `z` / `ultra` / `tera`), picked, how many kinds, its Tera Type; nil when there is nothing
+- `shown()` -> kind (`mega` / `z` / `ultra` / `tera`, and `dynamax` with Galar Rising), picked, how many kinds, its Tera Type; nil when there is nothing
   to pick now. (Primal Reversion is automatic, so never a choice.)
 - `toggle()`, `cycle()` -> something changed: R's and L's work, with the sound.
 - `moveName(i)` -> the name of move i while its Z-Move is picked, and its type; a Tera Blast gives nil and its type.

@@ -81,7 +81,7 @@ do
   love.graphics = setmetatable({ draw = function(_, _, x, y, _, sx, sy) drawn[#drawn + 1] = { x, y, sx, sy } end }, { __index = real })
   local function paint(x, y, w, h, slides, tall)
     drawn = {}
-    Core.drawWide({ w = 256, h = 192, wx = x, wy = y, ww = w, wh = h, slides = slides }, nil, nil, 0, 0, 288, tall, 1.2)
+    Core.drawWide({ w = 256, h = 192, wx = x, wy = y, ww = w, wh = h }, nil, nil, 0, 0, 288, tall, 1.2, slides)
     local left, top, right, bottom, over = 1e9, 1e9, -1e9, -1e9, 0
     for _, d in ipairs(drawn) do
       local x1, y1 = d[3] < 0 and d[1] - 288 or d[1], d[4] < 0 and d[2] - tall or d[2]
@@ -100,7 +100,41 @@ do
   paint(0, -200, 256, 592, false, 192)
   paint(-400, -200, 1056, 592, false, 144)
   paint(0, 0, 256, 192, false, 144)
+
+  -- (Red's wide layout is wide too, but gives no area: its backdrops stay on its own field)
+  drawn = {}
+  love.graphics.setColor, love.graphics.rectangle = function() end, function(_, x, y, w, h) drawn[1] = { x, y, w, h } end
+  Core.drawPlane(E.state, { wide = true, w = 304, h = 144 }, { solid = true, o = 255, c = { 0, 0, 0, 255 } })
+  T.eq(table.concat(drawn[1] or {}, " "), "0 0 304 144", "a plain wide battle's backdrop")
+
+  -- a flash as wide as the picture (a cel, its origin anywhere) goes on to every edge too
+  local function spread(x, y, w, h, list, sx, tall)
+    drawn = {}
+    local wide = { w = 256, h = 192, wx = x, wy = y, ww = w, wh = h }
+    local rx = sx < 0 and 156 or 100
+    Core.spread(wide, list, list[1], nil, nil, rx, 50, sx, 2, 50, 25, 0, 0, 256, tall)
+    local left, top, right, bottom = 0, 0, 256, tall
+    for _, d in ipairs(drawn) do
+      local x1 = d[3] > 0 and d[1] - 50 * d[3] or d[1] - 78 * -d[3]
+      local y1 = d[4] > 0 and d[2] - 50 or d[2] - (tall - 50)
+      T.eq((x1 % 256) + (y1 % tall), 0, "each beside the last, without a gap")
+      left, top, right, bottom = math.min(left, x1), math.min(top, y1), math.max(right, x1 + 256), math.max(bottom, y1 + tall)
+    end
+    return #drawn, left <= x and right >= x + w and top <= y and bottom >= y + h
+  end
+  local flash = { 1, 0, 0, 4 }
+  local n, all = spread(-44, 0, 344, 192, { flash }, 2, 192)
+  T.check(n == 2 and all, "a flash covers a wide battle")
+  n, all = spread(-44, 0, 344, 192, { flash }, -2, 192)
+  T.check(n == 2 and all, "also turned over")
+  n, all = spread(-300, -60, 856, 312, { flash }, 2, 192)
+  T.check(n == 14 and all, "and one wider and taller still")
+  T.eq(spread(-44, 0, 344, 192, { flash, { 1, -512, 0, 4 }, { 1, 512, 0, 4 } }, 2, 192), 0, "not one with its own copies beside it")
+  T.eq(spread(-44, 0, 344, 192, { flash }, 2, 60), 0, "nor a strip across it")
   love.graphics = real
+  local still = E.start(E.find(number("INFERNO_OVERDRIVE"), false, false) or E.commons({ kind = "z", zmove = "INFERNO_OVERDRIVE" }, false)[1],
+    { key = 1, side = "player", x = 60, y = 110 }, { key = 2, side = "enemy", x = 190, y = 50 }, function() end, function() end)
+  T.check(still.fgSlides and not still.bgSlides, "Inferno Overdrive: only the sheet in front slides")
 end
 
 -- ------- the first of two turns

@@ -11,6 +11,8 @@ local DsEss = {}
 
 -- Essentials' pixels on these screens, against the Game Boy Advance's (the two Pokémon stand further apart)
 DsEss.CEL_SCALE = 1.2
+-- whose picture over the whole screen comes in pieces (Core.spread)
+DsEss.TILED = { NEVER_ENDING_NIGHTMARE = true, SHATTERED_PSYCHE = true, STOKED_SPARKSURFER = true }
 DsEss.ALIASES = { BEHEMOTH_BLADE = "SACRED_SWORD", BEHEMOTH_BASH = "IRON_HEAD" }
 
 local function wrap(module, name, build)
@@ -108,8 +110,11 @@ local function player(opts)
     st.lineY = st.lineX
     -- (a backdrop is 240 x 160 and covers this one)
     st.planeScale = 1.2
+    st.tiled = DsEss.TILED[found.name]
     for _, e in ipairs(st.anim.timing or {}) do
-      if e.t > 0 and ((e.x or 0) ~= 0 or (e.y or 0) ~= 0) then st.slides = true end
+      if e.t > 0 and ((e.x or 0) ~= 0 or (e.y or 0) ~= 0) then
+        if e.t <= 2 then st.bgSlides = true else st.fgSlides = true end
+      end
     end
     st.user, st.target, st.pose, st.poses = user, target, {}, {}
     return st
@@ -128,12 +133,13 @@ local function player(opts)
     local g = love.graphics
     local x, y, w, h = 0, 0, 256, 192
     if bounds then x, y, w, h = bounds(2) end
-    st.wide = x < 0 or y < 0 or w > 256 or h > 192
-    st.wx, st.wy, st.ww, st.wh = x, y, w, h
+    if x < 0 or y < 0 or w > 256 or h > 192 then st.wx, st.wy, st.ww, st.wh = x, y, w, h else st.wx = nil end
     g.push("all")
     local x1, y1 = g.transformPoint(x, y)
     local x2, y2 = g.transformPoint(x + w, y + h)
     g.intersectScissor(x1, y1, math.max(0, x2 - x1), math.max(0, y2 - y1))
+    -- (copies side by side meet between pixels, not on the middle of one, which neither would paint)
+    if st.wx then g.translate(0.0731, 0.0731) end
     local ok, err = pcall(Core.drawLayer, state, st, k)
     g.pop()
     if not ok and not E.warned then

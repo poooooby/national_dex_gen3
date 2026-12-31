@@ -1,6 +1,6 @@
 -- What other mods read on the DS games (mod.exports): the same names as on the Gen 3 games, for all that means
 -- something here (a caller tests by presence). src/api.lua has the lists of species; this adds the rest:
---   gimmicks    src/gimmicks/api.lua, version 2, a trainer's side included
+--   gimmicks    src/gimmicks/api.lua, version 3, a trainer's side included
 --   forms       usable(item, mon) -> true | false, nil for an item that is none of these; note(mon, short)
 --   abilities   patch(mon) -> done, line; hasHidden(mon); hasBattleBond(mon); giveBattleBond(mon) -> done
 --   battleHud   what an HP box says, for a mod that draws its own: types(mon) -> { 10, 2 } (the badges' numbers, 9 is
@@ -48,6 +48,7 @@ function Exports.add(exports, opts)
       subject = subject,
       teraTypeOf = function(mon) return opts.powers().teraType(subject(mon)) end,
       setTera = opts.setTera,
+      changed = function(b, mon) local G = opts.powers() return G and G.markOf(b, mon) end,
       facts = opts.facts,
       -- (a move's number is its National one here)
       moveId = function(n) return n end,
@@ -57,6 +58,7 @@ function Exports.add(exports, opts)
 
   -- The power-up button of the moves menu, for a mod that draws the menu itself. Asked every frame, so nothing here
   -- makes a table:
+  --   (kind: "mega", "ultra", "z", "tera", or "dynamax" with Galar Rising)
   --   shown() -> kind, picked, how many it can offer, its Tera Type, or nil when there is nothing to pick now
   --   toggle(), cycle() -> whether something changed: what R and L do, with their sound
   --   moveName(i) -> what the menu calls move i while its Z-Move is picked, and its type (Tera Blast: nil, its type)

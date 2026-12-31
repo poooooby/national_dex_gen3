@@ -103,7 +103,7 @@ return function(game)
   for i = 1, 40 do wait(8) shot(("10_scene_%02d"):format(i)) if b.phase == "choose" then break end end
   for i = 1, 4 do key("z", 40) shot("20_after_" .. i) end
   if TERA then check(b.ally.ndxTera ~= nil, "it Terastallized")
-  elseif Z then check(b.ndxPower.uses[0].z, "the Z-Move happened")
+  elseif Z then check(b.ndxPower.uses.places[1].z, "the Z-Move happened")
   else check(b.ally.species == ids:id("species", "CHARIZARD_MEGA_X"), "Mega Charizard X") end
   if TERA then
     -- a move of its own seen from its start to its end

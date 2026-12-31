@@ -316,8 +316,10 @@ function Core.drawPlane(state, st, pl)
     local tw, th = r.w * k, r.h * k
     local x0 = -((math.floor((pl.x or 0) * st.screenX)) % tw)
     local y0 = -((math.floor((pl.y or 0) * st.screenY)) % th)
-    if st.wide then
-      Core.drawWide(st, pl.img, q, x0, y0, tw, th, k)
+    if st.wx then
+      local slides = st.bgSlides
+      if pl == st.fg then slides = st.fgSlides end
+      Core.drawWide(st, pl.img, q, x0, y0, tw, th, k, slides)
     else
       for y = y0, H - 1, th do
         for x = x0, W - 1, tw do
@@ -328,27 +330,60 @@ function Core.drawPlane(state, st, pl)
     if sh then love.graphics.setShader() end
   elseif pl.solid then
     love.graphics.setColor(pl.c[1] / 255, pl.c[2] / 255, pl.c[3] / 255, a * ((pl.c[4] or 0) / 255))
-    if st.wide then love.graphics.rectangle("fill", st.wx, st.wy, st.ww, st.wh)
+    if st.wx then love.graphics.rectangle("fill", st.wx, st.wy, st.ww, st.wh)
     else love.graphics.rectangle("fill", 0, 0, W, H) end
   end
 end
 
--- The same past the edges of the picture, on a battle painted wider than it (st.wide; the area in st.wx, wy,
--- ww, wh). Beyond the copies the picture shows, every other one is turned over so no seam is seen, unless the
--- backdrop slides (st.slides), when they go on as they are.
+-- The same past the edges of the picture, on a battle painted wider than it (the area in st.wx, wy, ww, wh;
+-- none, no wider). Beyond the copies the picture shows, every other one is turned over so no seam is seen,
+-- unless this backdrop slides (st.bgSlides, st.fgSlides), when they go on as they are.
 local function turned(i, last)
   if i < 0 then return i % 2 == 1 end
   return i > last and (i - last) % 2 == 1
 end
-function Core.drawWide(st, img, q, x0, y0, tw, th, k)
+function Core.drawWide(st, img, q, x0, y0, tw, th, k, slides)
   local floor = math.floor
   local lastX, lastY = math.ceil((st.w - x0) / tw) - 1, math.ceil((st.h - y0) / th) - 1
   for j = floor((st.wy - y0) / th), math.ceil((st.wy + st.wh - y0) / th) - 1 do
-    local down = not st.slides and turned(j, lastY)
+    local down = not slides and turned(j, lastY)
     for i = floor((st.wx - x0) / tw), math.ceil((st.wx + st.ww - x0) / tw) - 1 do
-      local across = not st.slides and turned(i, lastX)
+      local across = not slides and turned(i, lastX)
       love.graphics.draw(img, q, x0 + (across and i + 1 or i) * tw, y0 + (down and j + 1 or j) * th, 0,
         across and -k or k, down and -k or k)
+    end
+  end
+end
+
+-- whether the same picture goes on beside this cel: another of it to that side, along x or y
+local function goesOn(list, c, along, side)
+  for _, o in ipairs(list) do
+    if o ~= c and o[P] == c[P] and (o[along] - c[along]) * side > 0 then return true end
+  end
+  return false
+end
+
+-- A cel as wide as the picture (a flash, a tint, a scene of its own) on a battle painted wider: turned over
+-- beside itself to every edge, so that it meets itself without a seam. l, t, w, h: where it lies. st.tiled:
+-- this animation's picture comes in pieces (Never-Ending Nightmare's chains), those at an edge go on past it.
+local EDGE = 6
+function Core.spread(st, list, c, src, quad, rx, ry, sx, sy, ox, oy, l, t, w, h)
+  local first, last = math.abs(l) <= EDGE, math.abs(l + w - st.w) <= EDGE
+  if not (first and last and h >= st.h / 2 or st.tiled and c[FOCUS] == 4 and (first or last) and h > 40) then return end
+  local left, right, up, down = 0, 0, 0, 0
+  if first and not goesOn(list, c, CX, -1) then left = math.max(0, math.ceil((l - st.wx) / w)) end
+  if last and not goesOn(list, c, CX, 1) then right = math.max(0, math.ceil((st.wx + st.ww - l - w) / w)) end
+  if t <= EDGE and not goesOn(list, c, CY, -1) then up = math.max(0, math.ceil((t - st.wy) / h)) end
+  if t + h >= st.h - EDGE and not goesOn(list, c, CY, 1) then down = math.max(0, math.ceil((st.wy + st.wh - t - h) / h)) end
+  -- (turned over about its own origin: the origin moves to the other side of the copy)
+  local mx, my = 2 * l + w - rx, 2 * t + h - ry
+  for j = -up, down do
+    for i = -left, right do
+      if i ~= 0 or j ~= 0 then
+        local across, over = i % 2 == 1, j % 2 == 1
+        love.graphics.draw(src, quad, (across and mx or rx) + i * w, (over and my or ry) + j * h, 0,
+          across and -sx or sx, over and -sy or sy, ox, oy)
+      end
     end
   end
 end
@@ -435,6 +470,12 @@ function Core.drawCels(state, st, list)
       local rx, ry, rot = math.floor(x + 0.5), math.floor(y + 0.5), -math.rad(c[ANGLE] or 0)
       if quad then
         love.graphics.draw(src, quad, rx, ry, rot, sx, sy, ox, oy)
+        if st.wx and rot == 0 then
+          local b = n * 7
+          local w, h = rects[b + 4] * math.abs(sx), rects[b + 5] * math.abs(sy)
+          Core.spread(st, list, c, src, quad, rx, ry, sx, sy, ox, oy,
+            sx < 0 and rx + ox * -sx - w or rx - ox * sx, sy < 0 and ry + oy * -sy - h or ry - oy * sy, w, h)
+        end
       else
         love.graphics.draw(src, rx, ry, rot, sx, sy, ox, oy)
       end

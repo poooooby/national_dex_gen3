@@ -37,8 +37,10 @@ function PowerUps.host(opts)
     key = function(b, mon) return record(b, mon) or mon end,
     mine = function(b, mon) return record(b, mon) ~= nil end,
     side = function(b, mon) return (b:position(mon)) end,
-    -- (the count goes up as a turn begins: what is chosen is for the next one)
-    turn = function(b) return b.turns + (b.phase == "choose" and 1 or 0) end,
+    lane = function(b, mon) return select(2, b:position(mon)) or 1 end,
+    -- (the count goes up as a turn begins: what is chosen is for the next one. The first move of a turn goes off
+    -- with the battle still on its choice, its actions there by then)
+    turn = function(b) return b.turns + (b.phase == "choose" and not (b.actions and b.actions[1]) and 1 or 0) end,
     changed = function(_, mon) return mon.volatile.original ~= nil end,
     moves = function(_, mon) return mon.moves end,
     move = function(_, move) return { type = opts.types[move.type], category = CLASS[move.category], power = move.power } end,
@@ -543,6 +545,10 @@ function PowerUps.start(opts)
   host.Core, host.data, host.option, host.log = opts.read("src/gimmicks/core.lua"), opts.data, opts.option, mod.log
   host.idOf, host.baseOf, host.numberOf, host.name = opts.idOf, opts.baseOf, opts.numberOf, opts.name
   host.types, host.tera, host.setTera, host.nameOf = opts.types, opts.tera, opts.setTera, opts.nameOf
+  host.dynamax = opts.Gimmicks.dynamax(mod, function()
+    local hub, b = require("src.core.game4.battle.Battle").__ndxPower, game.battle
+    return hub ~= nil and hub.on ~= nil and b ~= nil and hub.chooser(b) ~= nil
+  end)
   local G = opts.Gimmicks.new(host)
   local Portrait, Trainer = require("src.core.game4.battle.Portrait"), require("src.core.game4.battle.Trainer")
   local look, close = opts.read("src/gen4/power_look.lua").new({ mod = mod, read = opts.read, game = game,

@@ -35,7 +35,7 @@ local mine, foe = FIVE and b.hero or b.ally, b.foe
 
 -- ------- power-ups
 local G = X.gimmicks
-T.eq(G.version, 2, "trainers can be planned for")
+T.eq(G.version, 3, "trainers can be planned for, and Dynamax can be told what has changed")
 local own = G.teraType(gengar)
 T.check(own == "GHOST" or own == "POISON", "a Tera Type of its own (" .. tostring(own) .. ")")
 T.eq(G.setTeraType(gengar, "STELLAR"), true, "given another")

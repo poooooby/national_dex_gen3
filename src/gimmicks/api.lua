@@ -13,6 +13,7 @@
 --     bag             -> the mod's bag key on mon.extra ("national_dex_gen3")
 --     foeAllowed(kind) -> whether trainers may use `kind` now (version 2)
 --     setPlanner(fn)  -> takes the trainer planner (version 2)
+--     changed(b, mon) -> what a Pokemon in battle has become (version 3)
 --     setTera(mon, t) -> done, where a Pokemon has no `extra` of its own (the DS games)
 --
 -- Every function answers what its line says, or its default when the call fails (a bad argument,
@@ -58,7 +59,17 @@ function Api.new(host)
   end
 
   -- version 2: trainers (foeAllowed, setTrainerPlanner, megaStonesFor, zCrystalFor)
-  local api = { version = 2 }
+  -- version 3: each of the player's places on the field has its own set, nothing follows a Mega Evolution
+  -- or a Terastallization, and Galar Rising's Dynamax (its dynamaxButton api 2) is on the same button
+  local api = { version = 3 }
+
+  -- changed(battle, battler) -> "mega" | "ultra" | "primal" | "tera", what this Pokemon has become this
+  -- battle, or nil. battle and battler: the engine's own (Gen 3: st and b; the DS games: the battle and
+  -- the Pokemon fighting in it).
+  api.changed = guarded(function(battle, b)
+    if type(battle) ~= "table" or type(b) ~= "table" or not host.changed then return nil end
+    return (host.changed(battle, b))
+  end, nil)
 
   -- teraType(mon) -> "FIRE" | ... | "STELLAR": its saved one (a Tera Shard's, or setTeraType's),
   -- Ogerpon's and Terapagos's own, else one of its types picked by its personality (Red to

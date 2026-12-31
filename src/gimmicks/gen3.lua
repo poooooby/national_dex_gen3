@@ -354,6 +354,11 @@ function ownsKey(s, it)
 end
 G.hasKey = hasKey
 
+-- the battle's own record of a party Pokemon (the battle works on copies)
+local function partyMon(b)
+  return b and (rawget(b, "_partyMon") or b.mon)
+end
+
 local function ctxOf(st, b)
   local ctx = state.ctx
   ctx.side = b.side == "player" and 0 or 1
@@ -364,6 +369,9 @@ local function ctxOf(st, b)
   -- (a party Pokemon of its side: both sides' first Pokemon may change the same turn)
   ctx.key = ctx.side * 100 + (tonumber(b.partyIndex) or (50 + (tonumber(b.id) or 0)))
   ctx.turn = tonumber(st.turn) or 0
+  -- (each of the player's places on the field has its own set; a foe's side shares one)
+  ctx.place = ctx.player and (tonumber(b.id) or 0) or nil
+  ctx.user = ctx.player and partyMon(b) or nil
   return ctx
 end
 
@@ -574,11 +582,6 @@ local TERA_ROW = {}
 for i, t in ipairs(TERA_ORDER) do TERA_ROW[t] = i - 1 end
 G.TERA_ROW = TERA_ROW
 
--- the battle's own record of a party Pokemon (the battle works on copies)
-local function partyMon(b)
-  return b and (rawget(b, "_partyMon") or b.mon)
-end
-
 -- the change a Pokemon made this battle ("mega" | "ultra" | "primal" | "tera"), kept by party
 -- Pokemon on the battle (a battler is made new at each switch-in, its fields with it), or nil
 local function changedOf(st, b)
@@ -634,16 +637,21 @@ local function teraOf(b)
 end
 G.teraOf = teraOf
 
--- a double battle: the partner picked it this turn already (one a side)
-local function partnerPicked(st, b, kind)
-  if not st.double then return false end
-  for id, k in pairs(state.sel) do
-    if k == kind and id ~= b.id then
-      local o = E.State.battler(st, id)
-      if o and o.side == b.side then return true end
-    end
-  end
-  return false
+-- Galar Rising's Dynamax among ours: its exports.dynamaxButton, api 2 or later (src/gimmicks/gen3_ui.lua
+-- finds it); nil with an older one or without that mod. It keeps its own pick and its own count.
+function G.setDynamax(dx) state.dx = dx end
+local DYNAMAX = { kind = "dynamax" }
+local function dynamaxPicked(b)
+  local dx = state.dx
+  if not (dx and type(b) == "table" and b.side == "player") then return false end
+  local ok, on = pcall(dx.picked, b)
+  return ok and on == true
+end
+local function dynamaxFor(st, b)
+  local dx = state.dx
+  if not dx or b.side ~= "player" then return nil end
+  local ok, yes = pcall(dx.can, st, b)
+  return ok and yes == true and DYNAMAX or nil
 end
 
 -- ------------------------------------------------------------------ the foe's: a trainer mod's plan
@@ -694,7 +702,7 @@ local function trainerOf(st, b)
 end
 
 -- the change this battler can make now -> its row (data.megas / data.ultra) and the form's slot;
--- for Z-Power, its four as Z-Power has them (zView)
+-- for Z-Power, its four as Z-Power has them (zView); for Dynamax, that it can
 function G.can(st, b, kind)
   engine()
   if not (state.Core and type(st) == "table" and type(b) == "table" and b.mon) then return nil end
@@ -704,9 +712,9 @@ function G.can(st, b, kind)
     plan = foePlan(st)
     if not (plan and plan.kind == kind and plan.slot == tonumber(b.partyIndex)) then return nil end
   end
-  if partnerPicked(st, b, kind) then return nil end
+  if not state.Core.after(changedOf(st, b), kind) then return nil end
+  if kind == "dynamax" then return dynamaxFor(st, b) end
   if kind == "z" then
-    -- (a Pokemon that changed may still: Ultra Necrozma's Light That Burns the Sky)
     if not G.allowed(st) then return nil end
     if not state.Core.ready(usesOf(st), "z", ctxOf(st, b)) then return nil end
     local v = zView(b)
@@ -714,8 +722,7 @@ function G.can(st, b, kind)
     return v
   end
   if kind == "tera" then
-    -- (a Pokemon a Mega Stone, Z-Crystal or orb changed does not; a Transform does, to its own)
-    if changedOf(st, b) then return nil end
+    -- (a Transform does, to its own)
     if not G.allowed(st) then return nil end
     if not state.Core.ready(usesOf(st), "tera", ctxOf(st, b)) then return nil end
     local row = teraOf(b)
@@ -728,7 +735,7 @@ function G.can(st, b, kind)
     end
     return row, (row.form and state.slotOf(row.form)) or b.species
   end
-  if b.transformed or changedOf(st, b) then return nil end
+  if b.transformed then return nil end
   if not G.allowed(st) then return nil end
   local ok = state.Core.ready(usesOf(st), kind, ctxOf(st, b))
   if not ok then return nil end
@@ -740,8 +747,8 @@ function G.can(st, b, kind)
   return row, slot
 end
 
--- Max Raids' DYNAMAX button stands where ours does: it can show in a battle its rules allow
--- Dynamax in, with its Dynamax Band in the Bag (until it reads our hub, the button is its there)
+-- An older Galar Rising's DYNAMAX button stands where ours does: it can show in a battle its rules allow
+-- Dynamax in, with its Dynamax Band in the Bag (since its api 2, Dynamax is one of ours: G.setDynamax)
 local function dynamaxButton(st)
   if not (st.__mr and st.__mr.allowed) then return false end
   if state.testBand ~= nil then return state.testBand end
@@ -762,12 +769,13 @@ end
 -- whether this battle offers any
 function G.allowed(st)
   if type(st) ~= "table" or special(st) then return false end
-  if dynamaxButton(st) then return false end
+  if not state.dx and dynamaxButton(st) then return false end
   return true
 end
 
--- what the move menu has picked for a battler: "mega" | "ultra" | nil
+-- what the move menu has picked for a battler: "mega" | "ultra" | "z" | "tera" | "dynamax" | nil
 function G.selected(b)
+  if dynamaxPicked(b) then return "dynamax" end
   local id = b and b.id
   return id ~= nil and state.sel[id] or nil
 end
@@ -775,11 +783,14 @@ end
 function G.select(st, b, kind)
   local id = b and b.id
   if id == nil then return nil end
-  if kind and G.can(st, b, kind) then state.sel[id] = kind else state.sel[id] = nil end
-  return state.sel[id]
+  local able = kind and G.can(st, b, kind)
+  if kind ~= "dynamax" and dynamaxPicked(b) then pcall(state.dx.pick, st, b, false) end
+  state.sel[id] = able and kind ~= "dynamax" and kind or nil
+  if able and kind == "dynamax" then pcall(state.dx.pick, st, b, true) end
+  return G.selected(b)
 end
 -- the first change this battler can make, for the button
-local OFFERS = { "mega", "ultra", "z", "tera" }
+local OFFERS = { "mega", "ultra", "z", "tera", "dynamax" }
 function G.offer(st, b)
   for _, kind in ipairs(OFFERS) do
     if G.can(st, b, kind) then return kind end
@@ -892,7 +903,7 @@ G.heldOf = heldOf
 function G.zShownOn(b)
   if state.zShown == nil then return false end
   if E.Battle and E.Battle._phase == "command" then state.zShown = nil end
-  return type(b) == "table" and state.zShown ~= nil and state.zShown == b.id
+  return type(b) == "table" and state.zShown ~= nil and b.id ~= nil and state.zShown[b.id] == true
 end
 
 -- hold a battler's look (types and all) until its Tera line
@@ -1724,6 +1735,8 @@ function G.install(opts)
     if type(st) ~= "table" or type(act) ~= "table" or act.kind ~= "move" then return end
     local id = battlerId ~= nil and battlerId or 0
     local kind = state.sel[id]
+    -- (Dynamax picked elsewhere than on our button: one a turn)
+    if kind and dynamaxPicked(E.State.battler(st, id) or st.player) then kind, state.sel[id] = nil, nil end
     if kind == "z" then
       local b = E.State.battler(st, id) or st.player
       local slot = tonumber(act.slot)
@@ -1770,31 +1783,13 @@ function G.install(opts)
       local kind = type(act) == "table" and act.kind == "move" and act.ndxGimmick
       local b = kind and E.State.battler(st, id)
       if kind == "z" then
-        -- (the move row carries it, copied from the action; one a side: the lower id's)
+        -- (the move row carries it, copied from the action; not a move the game forced instead)
         for _, a in ipairs(actions) do
-          if a.battler == id and a.ndxZ then
-            local taken = false
-            for _, c in ipairs(actions) do
-              if c ~= a and c.ndxZ and b and c.user and c.user.side == b.side and (tonumber(c.battler) or 9) < id then
-                taken = true
-              end
-            end
-            if a.move ~= act.move then
-              -- (a move the game forced instead)
-              a.ndxGimmick, a.ndxZ = nil, nil
-            elseif taken then
-              a.move, a.ndxGimmick, a.ndxZ = a.ndxZ.base, nil, nil
-            end
-          end
+          if a.battler == id and a.ndxZ and a.move ~= act.move then a.ndxGimmick, a.ndxZ = nil, nil end
         end
       elseif b and G.can(st, b, kind) then
-        -- (one a side a battle: the first picked. Only the change rows count: each picked Pokemon's
-        -- own move row carries its pick too, which counted as taken, and nothing changed in doubles)
-        local taken = false
-        for _, a in ipairs(actions) do
-          if a.ndxChange and a.ndxGimmick == kind and a.user and a.user.side == b.side then taken = true end
-        end
-        if not taken then insertAction(actions, b, id, kind) end
+        -- (each of the player's two places has its own)
+        insertAction(actions, b, id, kind)
       end
       state.sel[id] = nil
     end
@@ -1840,7 +1835,10 @@ function G.install(opts)
     local n = tonumber(which:match(":(%d+)$"))
     local entry = n and state.queue[n]
     if entry then entry.name = which end
-    if entry and entry.common == "Z_POWER" then state.zShown = entry.battler end
+    if entry and entry.common == "Z_POWER" and entry.battler ~= nil then
+      state.zShown = state.zShown or {}
+      state.zShown[entry.battler] = true
+    end
     s = script(entry)
     -- (an in-place look is done with its entry; the cut-in's task takes its own)
     if entry and entry.inplace then state.queue[n] = nil end

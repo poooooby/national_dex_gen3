@@ -479,7 +479,9 @@ function Scene.new(host, Scenes, Timeline)
       if cur and not cur.ended and input and input.wasPressed then
         local okA, pa = pcall(input.wasPressed, input, "a")
         local okB, pb = pcall(input.wasPressed, input, "b")
-        if (okA and pa) or (okB and pb) then S.skip() end
+        local pressed = (okA and pa) or (okB and pb)
+        -- (the press that chose the move can still be there as the scene starts: that one isn't a skip)
+        if not pressed then cur.listens = true elseif cur.listens then S.skip() end
       end
       local G = love.graphics
       local depth = G.getStackDepth and G.getStackDepth() or nil

@@ -332,7 +332,7 @@ do
   T.check(c and #c == 2 and c[1].text == "ATK 2x" and c[1].up == true and c[2].up == false, "its stat changes")
   T.eq(hud.mark(b), nil, "no gimmick, no mark")
   T.check(not hud.zPower(b), "no Z-Power")
-  G._state.zShown = 0
+  G._state.zShown = { [0] = true }
   T.check(hud.zPower(b) == true, "its Z-Power shown")
   Battle._phase, G._state.was = "command", Battle._phase
   T.check(not hud.zPower(b), "gone at the next choice of commands")

@@ -174,7 +174,7 @@ do
   b:advance(1)
   if b.mode == "target" then b:advance(1) end
   T.eq(b.hero == two and b.mode, "commands", "then the second")
-  T.eq(menu(b), nil, "which can't as well")
+  T.eq(menu(b), "mega", "which has its own")
   b:advance(nil)          -- out of the moves
   if b.mode == "commands" and b.hero == two then b:advance(nil) end   -- and back to the first
   T.eq(b.hero == one and b.mode, "commands", "back at the first")
@@ -191,6 +191,63 @@ do
   over(b)
   T.eq(two.id, GENGAR, "and is itself afterwards")
 end
+do
+  local b = duel({ { CHARIZARD, 50, { SPLASH } }, { GENGAR, 50, { SPLASH } } }, { { SNORLAX, 50, { SPLASH } }, { SNORLAX, 50, { SPLASH } } },
+    { double = true })
+  local one, two = b.allies[1], b.allies[2]
+  one.item, two.item = item.CHARIZARDITE_Y, item.GENGARITE
+  for _, mon in ipairs({ one, two }) do
+    T.eq(menu(b), "mega", "each its own")
+    G.toggle(b, mon)
+    b:advance(1)
+    if b.mode == "target" then b:advance(1) end
+  end
+  T.check(H.rest(b), "both told to in one turn")
+  T.eq(one.id .. " " .. two.id, FORM.CHARIZARD_MEGA_Y .. " " .. FORM.GENGAR_MEGA, "both change")
+  T.eq(G.markOf(b, one) .. G.markOf(b, two), "megamega", "and both are marked")
+  over(b)
+end
+
+-- Galar Rising's Dynamax, as its exports.dynamaxButton (api 2) answers
+local function galar()
+  local dx = { sel = {}, spent = {}, on = {} }
+  function dx.can(_, mon) return not dx.spent[mon] and not dx.on[mon] end
+  function dx.picked(mon) return dx.sel[mon] == true end
+  function dx.pick(_, mon, on) dx.sel[mon] = on and true or nil return true end
+  function dx.active(mon) return dx.on[mon] ~= nil end
+  return dx
+end
+do
+  local b = duel({ { CHARIZARD, 50, { SPLASH } } }, { { SNORLAX, 50, { SPLASH } } })
+  b.hero.item = item.CHARIZARDITE_X
+  local mon, dx, own = b.hero, galar(), G.opts.dynamax
+  G.over(b)
+  G.opts.dynamax = function() return dx end
+  T.eq(menu(b), "mega", "Mega Evolution first")
+  T.eq(G.count(b), 2, "and Dynamax")
+  T.check(G.cycle(b, mon), "L")
+  T.eq(G.shown(b, mon), "dynamax", "shows it")
+  T.check(G.toggle(b, mon), "R")
+  T.check(dx.sel[mon] and select(2, G.shown(b, mon)), "picks it, where Galar Rising sees it")
+  G.cycle(b, mon)
+  T.eq(dx.sel[mon], nil, "L again takes it back")
+  T.eq(G.shown(b, mon), "mega", "and goes round")
+  dx.on[mon] = true
+  G.reset(b)
+  T.eq(G.shown(b, mon), nil, "nothing while it is Dynamaxed")
+  dx.on[mon], dx.spent[mon] = nil, true
+  G.reset(b)
+  T.eq(G.shown(b, mon), "mega", "after it, it can still Mega Evolve")
+  G.toggle(b, mon)
+  b:advance(1) H.rest(b)
+  T.eq(G.markOf(b, mon), "mega", "and does")
+  dx.spent[mon] = nil
+  G.reset(b)
+  T.eq(menu(b), nil, "then nothing more, Dynamax neither")
+  over(b)
+  G.opts.dynamax, dx.can = own, function() return false end
+end
+
 
 -- ------- Mega Charizard Y's Drought, and a Pokémon that is a copy
 do

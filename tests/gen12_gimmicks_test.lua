@@ -243,7 +243,7 @@ end
 -- exports.gimmicks: the same calls as on Gen 3
 do
   local X = api and api.gimmicks
-  T.check(type(X) == "table" and X.version == 2, "exports.gimmicks is published (version 2)")
+  T.check(type(X) == "table" and X.version == 3, "exports.gimmicks is published (version 3)")
   if X then
     local w = sim.fresh({ mine = "CHARIZARD", foe = "RATTATA", level = 50 })
     local m = w.mon("player")

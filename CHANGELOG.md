@@ -56,8 +56,14 @@ All notable changes to this mod are documented here, in
 
 ### Changed
 
-- **Needs gen1recomp 0.4.22 or later** (the first with HeartGold) and mod API 3. Red to Emerald play
-  as before.
+- **Needs gen1recomp 0.4.22 or later** (the first with HeartGold) and mod API 3.
+- FireRed to Emerald, and the HeartGold, SoulSilver, Black and White previews: new rules for the power-ups.
+  - Mega Evolution and Terastallizing come last. A Pokémon that has done either can't use a Z-Move any more;
+    use it on an earlier turn. Ultra Necrozma keeps its Z-Move, and so do Primal Groudon and Kyogre.
+  - In a double battle each of your two places has its own Mega Evolution, Z-Move and so on, so both of your
+    Pokémon can use one. Before, the two shared one of each.
+  - With the next Galar Rising, Dynamax is on the same button, in the same battles. One Pokémon can Dynamax,
+    use a Z-Move later and finish with a Mega Evolution or by Terastallizing. Primal Pokémon can Dynamax too.
 
 ### Fixed
 

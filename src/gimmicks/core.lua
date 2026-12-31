@@ -253,30 +253,55 @@ end
 
 -- ------------------------------------------------------------------ once a battle
 
--- a fresh record of what each side has used: uses[side][kind] = true; uses.turn[key] = turn
+-- a fresh record of what has been used: uses[side][kind] = true; uses.turn[key] = turn; where uses go by
+-- place, uses.places[place][kind] and uses.users[user][kind]
 function Core.newUses()
-  return { [0] = {}, [1] = {}, turn = {} }
+  return { [0] = {}, [1] = {}, turn = {}, places = {}, users = setmetatable({}, { __mode = "k" }) }
+end
+
+-- Whether a Pokemon that has changed ("mega" | "ultra" | "primal" | "tera") may still use `kind`: nothing
+-- after a Mega Evolution or Terastallization; after Ultra Burst its own Z-Move; after a Primal Reversion,
+-- which its trainer doesn't choose, a Z-Move or Dynamax.
+function Core.after(changed, kind)
+  if changed == nil then return true end
+  if changed == "ultra" then return kind == "z" end
+  return changed == "primal" and (kind == "z" or kind == "dynamax")
 end
 
 -- Whether a battler can do `kind` now. ctx = { side = 0 | 1, player = bool (the player's own
 -- Pokemon), link = bool, hasKey = function(itemId) -> bool, option = function(key) -> bool,
 -- key = a stable key for this battler, turn = the turn number, trainers = bool (WoobleSpawns'
--- trainers, through the API, may) }. Returns ok, why.
+-- trainers, through the API, may), place, user = its place on the field and the Pokemon itself: with a
+-- place, each kind is once a place and once a Pokemon (a switch gives neither another), not once a side }.
+-- Returns ok, why.
 function Core.ready(uses, kind, ctx)
   ctx = ctx or {}
   if ctx.link then return false, "link" end
   if not (ctx.player or ctx.trainers) then return false, "player" end
   if ctx.option and not ctx.option(Core.OPTION[kind]) then return false, "off" end
   if ctx.player and ctx.hasKey and not ctx.hasKey(Core.KEY[kind]) then return false, "key" end
-  local side = uses[ctx.side or 0]
-  if side and side[kind] then return false, "used" end
+  if ctx.place ~= nil then
+    local place, user = uses.places[ctx.place], ctx.user ~= nil and uses.users[ctx.user]
+    if place and place[kind] or user and user[kind] then return false, "used" end
+  else
+    local side = uses[ctx.side or 0]
+    if side and side[kind] then return false, "used" end
+  end
   if ctx.key ~= nil and ctx.turn ~= nil and uses.turn[ctx.key] == ctx.turn then return false, "turn" end
   return true
 end
 
+local function note(list, key, kind)
+  if key == nil then return end
+  list[key] = list[key] or {}
+  list[key][kind] = true
+end
 function Core.use(uses, kind, ctx)
   local side = uses[ctx.side or 0]
-  if side then side[kind] = true end
+  if ctx.place ~= nil then
+    note(uses.places, ctx.place, kind)
+    note(uses.users, ctx.user, kind)
+  elseif side then side[kind] = true end
   if ctx.key ~= nil and ctx.turn ~= nil then uses.turn[ctx.key] = ctx.turn end
 end
 

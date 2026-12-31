@@ -115,6 +115,30 @@ T.eq(select(2, Core.ready(uses, "mega", { side = 0, player = true, hasKey = yes,
 T.eq(select(2, Core.ready(uses, "tera", ctx)), "turn", "and the same Pokemon can't Terastallize that turn")
 T.eq((Core.ready(uses, "tera", { side = 0, player = true, hasKey = yes, option = yes, key = "p1", turn = 2 })), true,
   "but can the next")
+-- with places (a double battle): each place its own set, each Pokemon its own too
+do
+  local u, one, two = Core.newUses(), {}, {}
+  local function at(place, user, turn)
+    return { side = 0, player = true, hasKey = yes, option = yes, key = user, turn = turn, place = place, user = user }
+  end
+  Core.use(u, "z", at(0, one, 1))
+  T.eq(select(2, Core.ready(u, "z", at(0, one, 2))), "used", "a place's Z-Move: once")
+  T.eq(select(2, Core.ready(u, "z", at(0, two, 2))), "used", "whoever stands there next")
+  T.eq(select(2, Core.ready(u, "z", at(2, one, 2))), "used", "nor the same Pokemon in the other place")
+  T.eq((Core.ready(u, "z", at(2, two, 1))), true, "the other place's own, the same turn too")
+  T.eq((Core.ready(u, "z", { side = 1, trainers = true, key = "f", turn = 1 })), true, "the foe's side its own")
+end
+-- what may follow a change
+do
+  local want = { mega = "", tera = "", ultra = "z", primal = "z dynamax", ["nil"] = "mega ultra z tera dynamax" }
+  for was, list in pairs(want) do
+    local out = {}
+    for _, k in ipairs({ "mega", "ultra", "z", "tera", "dynamax" }) do
+      if Core.after(was ~= "nil" and was or nil, k) then out[#out + 1] = k end
+    end
+    T.eq(table.concat(out, " "), list, "after " .. was)
+  end
+end
 T.eq(select(2, Core.ready(uses, "z", { side = 1, player = false })), "player", "the foe can't (player only)")
 T.eq((Core.ready(uses, "z", { side = 1, trainers = true, key = "f1", turn = 1 })), true, "unless the API lets a trainer")
 T.eq(select(2, Core.ready(uses, "z", { side = 0, player = true, link = true })), "link", "never in a link battle")
