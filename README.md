@@ -176,14 +176,18 @@ What works there:
 - **Dynamax Level and G-Max Factor** on every Pokémon, shown in its Summary. Dynamax Candy, Max Mushrooms
   and Max Honey raise and change them, and are sold beside the held items
 - **Exp. Candies XS to XL**, with every level's moves and the evolution. Max Raids hands them out
+- **Items that change a form**: the Reveal Glass, Zygarde Cube, Prison Bottle, nectars, DNA Splicers and the other
+  fusions, Furfrou's trims, Pikachu's costumes and caps, sold with the evolution items; Silvally's Memories,
+  Genesect's Drives and the Rusted Sword and Shield to hold, sold with the held items. Deerling and Sawsbuck
+  change with the season. The partner of a fused Pokémon is never lost: it stays when you
+  release one, and is back the next time you load the game after a trade
 - **Wild encounters** for them with
   [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns), in a version with its own HeartGold and
   SoulSilver preview
 - **Modern Moves**: #1–493 learn today's level-up moves
 - **Type Badges and Stat Hints** by the HP boxes, in single and double battles
 
-Not there yet: held items that change a form (Memories, Drives, the Rusted Sword and Shield),
-Booster Energy, and every other feature on this page. Only
+Not there yet: Zygarde's Complete Forme, Booster Energy, and every other feature on this page. Only
 Modern Moves, Type Badges and Stat Hints have a setting there, in the launcher or under
 OPTIONS > MODS in the game.
 
@@ -214,10 +218,14 @@ What works there:
 - **Dynamax Levels and the G-Max Factor**, shown in the Summary, for Max Raids to use. Dynamax Candy, Max
   Mushrooms and Max Honey raise and change them, and are sold at the same counter
 - **Exp. Candies** XS to XL, with their levels, moves and evolutions
+- **Items that change a form**: the Reveal Glass, Zygarde Cube, Prison Bottle, nectars, DNA Splicers and the other
+  fusions, Furfrou's trims, Pikachu's costumes and caps, sold with the evolution items; Silvally's Memories and
+  the Rusted Sword and Shield to hold, sold with the held items. The partner of a fused Pokémon is
+  never lost: it stays when you release one, and is back the next time you load the game after a trade
 
 Play without WoobleDex and these items and moves wait in your save until it is back.
 
-Not there yet: Booster Energy, the Adrenaline Orb and items that change a form.
+Not there yet: Zygarde's Complete Forme, Booster Energy and the Adrenaline Orb.
 
 ## 📚 Player Guides
 

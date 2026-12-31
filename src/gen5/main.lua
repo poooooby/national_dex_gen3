@@ -65,6 +65,13 @@ return function(mod, loadSibling)
       Look = read("src/dynamax_summary.lua"), require = require }))
     more, dynamax = list, own
   end)
+  -- the items that change a form; what they do is known once the species are
+  local Kept, changes, forms = read("src/gen4/forms.lua"), read("data/form_changes.lua"), nil
+  part("form items", function()
+    local list = Kept.items({ data = changes, effects = mod.content.item_effects, path = mod.path,
+      use = function(slug, ctx) return forms.use(slug, ctx) end })
+    for _, item in ipairs(list) do more[#more + 1] = item end
+  end)
   local Held = read("src/gen5/held.lua")
   part("newer items", function()
     local List = read("src/gen4/items.lua")
@@ -74,7 +81,7 @@ return function(mod, loadSibling)
     mod.events:on("session.ending", close)
     local font = require("src.core.game5.Font").new(game.cart)
     items = List.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
-      held = read("data/held_items.lua"), idle = Held.IDLE, more = more,
+      held = read("data/held_items.lua"), idle = Held.IDLE, more = more, plain = Kept.plain,
       vending = read("data/vending.lua"), wrap = function(text, width) return font:wrap(text, width) end, log = mod.log })
     hub.sold, hub.soldHeld, itemsHub = items.sold, items.soldHeld, hub
     hub.paint = List.painter({ items = items, cells = read("data/item_icons.lua"), path = mod.path, log = mod.log })
@@ -134,6 +141,16 @@ return function(mod, loadSibling)
       message = function(bank, line) return game.text:get(bank, line) end })
   end)
   if not ok then return end
+  part("form changes", function()
+    if not items then return end
+    local close
+    forms, close = read("src/gen5/forms.lua").install({ Kept = Kept, Forms = read("src/forms/core.lua"), data = changes,
+      mod = mod, game = game, items = items, eachMon = read("src/gen5/items.lua").eachMon, events = mod.events,
+      require = require, log = mod.log,
+      keyOf = function(id) return registry.byId[id] and registry.byId[id].slot or ids:id("species", id) end })
+    mod.events:on("session.ending", close)
+    mod.log:info("Black and White preview: %d form changes", #forms.F.rules)
+  end)
   part("TMs", function()
     if not itemsHub then return end
     local font = require("src.core.game5.Font").new(game.cart)
@@ -196,7 +213,7 @@ return function(mod, loadSibling)
   part("API", function()
     read("src/api.lua")(mod, { species = Species.records(registry, registry.sorted),
       forms = Species.records(registry, registry.forms), bridges = Species.bridges(registry), dynamax = dynamax })
-    mod.exports.expCandies = items and #items.more > 0 and ExpCandies.ids or nil
+    mod.exports.expCandies = items and items.byNumber[ExpCandies.ids.EXP_CANDY_XS] and ExpCandies.ids or nil
     -- the calls that have nothing behind them here (a caller tests by presence)
     local KEEP = { apiVersion = true, isActive = true, provider = true, listSpecies = true, slotOf = true,
       idOfSlot = true, baseDexOf = true, listForms = true, formsOf = true, evolutionsOf = true,

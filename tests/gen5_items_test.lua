@@ -104,8 +104,8 @@ do
   local eight = sold(15, 8)
   T.eq(list[1], 314, "Driftveil's incenses come first")
   T.check(four > 0 and four < eight, four .. " of ours with 4 Badges, " .. eight .. " with all")
-  T.eq(eight, 28, "which is every one")
-  T.eq((sold(19, 8)), 28, "at Shopping Mall Nine too")
+  T.eq(eight, 42, "which is every one, and the 14 that change a form")
+  T.eq((sold(19, 8)), 42, "at Shopping Mall Nine too")
   T.eq((sold(14, 8)) + (sold(255, 8)) + (sold(3, 8)), 0, "and nowhere else")
   p.badges = {}
 end

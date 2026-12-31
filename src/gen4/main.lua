@@ -71,6 +71,12 @@ return function(mod, loadSibling)
     mod.events:on("session.ending", Marks.install(dynamax, { require = require, path = mod.path,
       Look = read("src/dynamax_summary.lua") }))
   end)
+  -- the items that change a form; what they do is known once the species are
+  local Kept, changes, forms = read("src/gen4/forms.lua"), read("data/form_changes.lua"), nil
+  local okForms, formsErr = pcall(function()
+    for _, item in ipairs(Kept.items({ data = changes, effects = mod.content.item_effects, path = mod.path,
+      use = function(slug, ctx) return forms.use(slug, ctx) end })) do more[#more + 1] = item end
+  end)
   if not okMore then mod.log:error("the Gen 4 beta could not start its Dynamax marks and Exp. Candies: %s", tostring(moreErr)) end
   local okItems, itemsErr = pcall(function()
     items = Items.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
@@ -128,6 +134,17 @@ return function(mod, loadSibling)
     local pack = CryArt and CryArt.pack(mod, function(path) return loadSibling(mod, path) end)
     mod.events:on("session.ending", Looks.install(registry, pack, require, mod.log))
   end)
+  if ok and items and okForms then
+    okForms, formsErr = pcall(function()
+      local close
+      forms, close = Kept.install({ Forms = read("src/forms/core.lua"), data = changes, mod = mod, game = game,
+        name = monName, items = items, events = mod.events, require = require, log = mod.log,
+        keyOf = function(id) return registry.byId[id] and registry.byId[id].slot or ids:id("species", id) end })
+      mod.events:on("session.ending", close)
+      mod.log:info("Gen 4 beta: %d form changes", #forms.F.rules)
+    end)
+  end
+  if not okForms then mod.log:error("the Gen 4 beta could not add its form changes: %s", tostring(formsErr)) end
   if ok and items and okMoves then
     local okTms, tmsErr = pcall(function()
       local tms, close = read("src/gen4/tms.lua").install({ list = read("data/tms.lua"),

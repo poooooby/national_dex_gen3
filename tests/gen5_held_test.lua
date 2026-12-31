@@ -35,7 +35,7 @@ do
       end
     end
   end
-  T.eq(#ours, 35, "the 35 held items the cartridge lacks")
+  T.eq(#ours, 54, "the 54 held items the cartridge lacks")
   T.eq(wrong, nil, "each with a name that fits and a text")
   local p = H.player(game)
   local function sells(shop, badges, id)

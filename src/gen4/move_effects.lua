@@ -343,6 +343,13 @@ return function(E)
   end
   M.moves.TERA_BLAST = { before = M.moves.PHOTON_GEYSER.before }
   M.moves.IVY_CUDGEL = { before = formType({ OGERPON_WELLSPRING_MASK = 11, OGERPON_HEARTHFLAME_MASK = 10, OGERPON_CORNERSTONE_MASK = 5 }) }
+  local memories = { SILVALLY_FAIRY = E.FAIRY }
+  for kind, name in pairs({ "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST", "STEEL", [10] = "FIRE",
+    [11] = "WATER", [12] = "GRASS", [13] = "ELECTRIC", [14] = "PSYCHIC", [15] = "ICE", [16] = "DRAGON", [17] = "DARK" }) do
+    memories["SILVALLY_" .. name] = kind
+  end
+  M.moves.MULTI_ATTACK = { before = formType(memories) }
+  M.moves.TECHNO_BLAST = { before = formType({ GENESECT_BURN = 10, GENESECT_DOUSE = 11, GENESECT_SHOCK = 13, GENESECT_CHILL = 15 }) }
   M.moves.RAGING_BULL = { reaches = native(186).reaches,
     before = formType({ TAUROS_PALDEA_COMBAT_BREED = 1, TAUROS_PALDEA_BLAZE_BREED = 10, TAUROS_PALDEA_AQUA_BREED = 11 }) }
   local function becomes(kind)

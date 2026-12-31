@@ -3041,7 +3041,7 @@ that takes new species).
   Sold through a wrap of `Mart.stock` at counters 5 and 22 (Goldenrod, Celadon), by the badges in
   data/vending.lua. Pictures through a wrap of `Inventory.icon`.
 - Held items: `items.lua` also registers the 63 of data/held_items.lua the cartridge lacks and that have
-  something to act on (`Items.IDLE`: no form items, no Booster Energy), sold at the vitamin counters 6 and 23
+  something to act on (`Items.IDLE`: no Booster Energy; the ones of kind `form` are forms.lua's), sold at the vitamin counters 6 and 23
   by HELD EXPRESS's badges. `src/gen4/held.lua` is what they do: wraps of the engine's own questions
   (`HeldItems.power / defense / soothes / after / look`, `Types.multiplier`, `Field.*`, `Carry.divert`...), hub
   `HeldItems.__ndxHeld`, written for this engine instead of adapting src/held/effects.lua: every line has to go
@@ -3069,6 +3069,19 @@ that takes new species).
   badges. A text longer than the Bag's three lines gives way to data/gen12/moves.lua's. Known gap: an Egg takes no
   move from its father by one of these TMs (the engine goes through its own list). Test
   `tests/gen4_tms_test.lua [heartgold|soulsilver]`, window `tests/drivers/gen4_tms_probe.lua`.
+- `src/gen4/forms.lua`: data/form_changes.lua by src/forms/core.lua, for HeartGold and Black. `Kept.items` registers the
+  Bag items (971-988) that have a form to make here: the cartridge has the Gracidea, and the forms of Rotom, Deoxys and
+  Shaymin (`OWN`), so none of theirs. `Kept.rules` keeps the rules a DS game can follow. Zacian's and Zamazenta's
+  battle rule is a kept one here: Crowned for as long as they hold it. Zygarde Complete is out (no Power
+  Construct). `Kept.new` is the core's host. What a form remembers (`formDay`, the `fused` partner) is
+  `mod.save`'s `forms`, by personality: a trade, a release or anything else that takes the fused Pokemon out of the
+  save leaves the partner there, and `loaded` puts it back in the party or a Box. `Kept.watch` looks at the party every
+  fourth step, on map.entered, battle.ended and save.loaded. An item with several forms steps through them; there is no
+  list to choose from. `Kept.install` is HeartGold's side, hub `Forms.__ndxForms`: wraps of `Forms.held` (called wherever a held item
+  changes), `Storage.move` (a Box ends Hoopa's and Furfrou's forms), `Storage.release` (the partner takes the
+  place), `Holding.fixed` (Trick and Thief) and `Treat.run` (the party menu follows a Pokemon that moved up). Seasons go by
+  the month, as Black's. Test `tests/gen4_forms_test.lua [heartgold|soulsilver]` (shared part `tests/_ds_forms.lua`),
+  window `tests/drivers/gen4_forms_probe.lua`.
 - `src/gen4/evolutions.lua`: src/conditional_evos.lua's `when` steps as rows of a method of ours, `NDX_STEP`,
   whose param is the step's place in a list. A species has room for seven rows: steps past those (Vivillon,
   Alcremie, Eevee's Sylveon) and the Linking Cord come from a wrap of `Evolution.target`, and `Cart.baby` is told
@@ -3176,10 +3189,13 @@ new species there and nothing else: no moves, items or types. Those are our own 
   `Inventory.info` (the move), `learns`, `add` (one of each), `icon`, `Shop.number`, and of `Bag.draw` with
   `Text.get`: the Bag works the number out from the item's, so its line is given ours while it draws. Never used
   up, as the cartridge's own. Sold at counters 4 (Nimbasa City) and 17 (Shopping Mall Nine). Same gap with Eggs.
+- `src/gen5/forms.lua`: src/gen4/forms.lua's form changes with Black's records, hub `Progression.__ndxForms`: wraps of
+  `Inventory.hold`, `Storage.move` and `Storage.release`. Genesect's, Deerling's and Sawsbuck's forms are the
+  cartridge's own. An item moved between two Pokemon in the Boxes counts from the next step or move there.
 - `src/gen5/battle_ui.lua`: badges and chips from a wrap of `Gauge.draw`. A chip follows its stage once the
   message announcing it is printed.
 - Cries: `Looks.cries` (src/gen4/looks.lua) on Black's Audio.
 - Tests: `tests/gen5_test.lua`, `gen5_items_test.lua`, `gen5_fairy_test.lua`, `gen5_moves_test.lua`,
-  `gen5_held_test.lua`, `gen5_dynamax_test.lua`, `gen5_tms_test.lua [black|white]` (harness `tests/_gen5.lua`; `H.duel` / `H.turn` play a real battle); windows `tests/drivers/gen5_probe.lua`,
+  `gen5_held_test.lua`, `gen5_dynamax_test.lua`, `gen5_tms_test.lua`, `gen5_forms_test.lua [black|white]` (harness `tests/_gen5.lua`; `H.duel` / `H.turn` play a real battle); windows `tests/drivers/gen5_probe.lua`,
   `gen5_items_probe.lua`, `gen5_fairy_probe.lua`, `gen5_moves_probe.lua`, `gen5_held_probe.lua`, `gen5_dynamax_probe.lua`,
-  `gen5_tms_probe.lua`.
+  `gen5_tms_probe.lua`, `gen5_forms_probe.lua`.

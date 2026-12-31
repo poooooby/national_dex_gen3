@@ -306,3 +306,8 @@ tests/gen4_tms_test.lua
 tests/drivers/gen4_tms_probe.lua
 tests/gen5_tms_test.lua
 tests/drivers/gen5_tms_probe.lua
+tests/_ds_forms.lua
+tests/gen4_forms_test.lua
+tests/gen5_forms_test.lua
+tests/drivers/gen4_forms_probe.lua
+tests/drivers/gen5_forms_probe.lua

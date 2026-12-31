@@ -37,9 +37,9 @@ do
       if text == "" or text:find("POK") or text:find(" a [AEIOU]") then wrong = wrong or row.id .. ": " .. text end
     end
   end
-  T.eq(#ours, 63, "the 63 held items the cartridge lacks")
+  T.eq(#ours, 86, "the 86 held items the cartridge lacks")
   T.eq(wrong, nil, "each with a name that fits and a text")
-  T.check(not kinds.form and not kinds.boosterEnergy, "none that has nothing to act on")
+  T.check(kinds.form and not kinds.boosterEnergy, "none that has nothing to act on")
   local Mart = require("src.core.game4.Mart")
   local function sells(clerk, badges, id)
     for _, n in ipairs(Mart.stock({ badges = badges }, clerk)) do if n == item(id) then return true end end

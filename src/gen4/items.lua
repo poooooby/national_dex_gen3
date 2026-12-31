@@ -11,9 +11,8 @@ local floor = math.floor
 local STONE, HELD = "SUN_STONE", "PROTECTOR"
 -- Mart.stock's counters, Goldenrod's and Celadon's: the battle items', the vitamins' for held items, the TMs'
 Items.COUNTERS = { [5] = "sold", [22] = "sold", [6] = "soldHeld", [23] = "soldHeld", [7] = "soldTms", [20] = "soldTms" }
--- Held items with nothing to act on here: no Pokémon has Protosynthesis or Quark Drive, and none
--- changes its form by what it holds
-Items.IDLE = { boosterEnergy = true, form = true }
+-- Held items with nothing to act on here: no Pokémon has Protosynthesis or Quark Drive
+Items.IDLE = { boosterEnergy = true }
 -- the longest name this game's lists hold is 72 dots wide ("DeepSeaScale")
 local NAMES = { ["leaders-crest"] = "Leader Crest", ["whipped-dream"] = "WhippedDream",
   ["auspicious-armor"] = "Auspic. Armor", ["malicious-armor"] = "Malic. Armor", ["black-augurite"] = "Blk. Augurite",
@@ -26,9 +25,15 @@ local NAMES = { ["leaders-crest"] = "Leader Crest", ["whipped-dream"] = "Whipped
   ["adrenaline-orb"] = "Adrenal. Orb", ["heavy-duty-boots"] = "H-Duty Boots", ["utility-umbrella"] = "Umbrella",
   ["blunder-policy"] = "Blund. Policy", ["punching-glove"] = "Punch Glove", ["fairy-feather"] = "FairyFeather",
   ["adamant-crystal"] = "AdamntCrystl", ["lustrous-globe"] = "Lustr. Globe", ["griseous-core"] = "GriseousCore",
-  ["wellspring-mask"] = "Wells. Mask", ["hearthflame-mask"] = "Hearth. Mask", ["cornerstone-mask"] = "Corner. Mask" }
+  ["wellspring-mask"] = "Wells. Mask", ["hearthflame-mask"] = "Hearth. Mask", ["cornerstone-mask"] = "Corner. Mask",
+  ["purple-nectar"] = "PurpleNectar", ["dna-splicers"] = "DNA Splicers", ["n-solarizer"] = "N-Solarizer",
+  ["n-lunarizer"] = "N-Lunarizer", ["reins-of-unity"] = "Unity Reins", ["grooming-clippers"] = "Clippers",
+  ["costume-trunk"] = "Costumes", ["fighting-memory"] = "Fight Memory", ["electric-memory"] = "Elec. Memory",
+  ["psychic-memory"] = "Psych Memory", ["dragon-memory"] = "DragonMemory", ["ground-memory"] = "GroundMemory",
+  ["poison-memory"] = "PoisonMemory" }
 local WORDS = { SPEED = "Speed", GROUND = "Ground", ["SP. DEF"] = "Sp. Def", ["SP. ATK"] = "Sp. Atk",
-  ["TRICK ROOM"] = "Trick Room" }
+  ["TRICK ROOM"] = "Trick Room", ["TECHNO BLAST"] = "Techno Blast",
+  ["FORCE OF NATURE"] = "Force of Nature" }
 
 -- "whipped-dream" -> "Whipped Dream", as this game writes its items
 function Items.name(slug)
@@ -38,7 +43,8 @@ end
 -- opts: items (the registry), names (normalized name -> id, the cartridge's; ours are added), rows
 -- (data/items.lua), held (data/held_items.lua), vending (data/vending.lua), wrap(text, width) -> lines, log,
 -- more (items with a base, name, description, effect and image of their own; `sold` ones go on the counter
--- of the vitamins, as on the Gen 3 games), idle (more kinds of held items to leave out).
+-- of the vitamins, as on the Gen 3 games, and ones with a `slug` where the vending machine has them), idle (more
+-- kinds of held items to leave out), plain(text) (how the game writes the older games' capitals).
 -- Returns { list, held, more, bySlug, byNumber, sold, soldHeld }.
 function Items.register(opts)
   local out, machines = { list = {}, held = {}, more = {}, bySlug = {}, byNumber = {} }, {}
@@ -51,12 +57,16 @@ function Items.register(opts)
     end
     return list
   end
+  local function words(row)
+    local text = tostring(row.description or row.desc or ""):gsub("%s+", " "):gsub("POK[eé]MON", "Pokémon")
+      :gsub("POKéMON", "Pokémon"):gsub(" a ([AEIOU])", " an %1")
+    for word, plain in pairs(WORDS) do text = text:gsub((word:gsub("%.", "%%.")), plain) end
+    return opts.plain and opts.plain(text) or text
+  end
   local function register(row, list, badges)
     local key = row.id:gsub("_", "")
     if not opts.names[key] then
-      local text = tostring(row.description or row.desc or ""):gsub("%s+", " "):gsub("POK[eé]MON", "Pokémon")
-        :gsub("POKéMON", "Pokémon"):gsub(" a ([AEIOU])", " an %1")
-      for word, plain in pairs(WORDS) do text = text:gsub((word:gsub("%.", "%%.")), plain) end
+      local text = words(row)
       local ok, done, why = pcall(opts.items.register, opts.items, row.id, {
         base = (row.use == "evo") and STONE or HELD, index = row.index, name = Items.name(row.slug),
         description = table.concat(opts.wrap(text, 208), "\n", 1), price = row.price })
@@ -71,21 +81,24 @@ function Items.register(opts)
   for _, row in ipairs(opts.held or {}) do
     if not (Items.IDLE[row.effect.kind] or opts.idle and opts.idle[row.effect.kind]) then register(row, out.held, machines.held and machines.held.badges or {}) end
   end
-  out.sold, out.soldHeld = sold("evo"), {}
+  out.soldHeld = {}
   for _, row in ipairs(opts.more or {}) do
     local key = row.id:gsub("_", "")
     if not opts.names[key] then
       local ok, done, why = pcall(opts.items.register, opts.items, row.id, { base = row.base, index = row.index,
-        name = row.name, price = row.price, effect = row.effect,
-        description = table.concat(opts.wrap((row.description:gsub("%s+", " ")), 208), "\n", 1) })
+        name = row.name or Items.name(row.slug), price = row.price, effect = row.effect,
+        description = table.concat(opts.wrap(row.slug and words(row) or (row.description:gsub("%s+", " ")), 208), "\n", 1) })
       if ok and done then
         opts.names[key] = row.id
-        local item = { id = row.id, index = row.index, badges = 0, image = row.image }
+        local badges = row.slug and machines.evo and machines.evo.badges[row.slug]
+        local item = { id = row.id, slug = row.slug, index = row.index, badges = badges or 0, image = row.image }
+        if row.slug then out.bySlug[row.slug] = item end
         out.more[#out.more + 1], out.byNumber[row.index] = item, item
         if row.sold then out.soldHeld[#out.soldHeld + 1] = item end
       else opts.log:warn("Gen 4 beta: %s: %s", row.id, tostring(ok and why or done)) end
     end
   end
+  out.sold = sold("evo")
   for _, item in ipairs(sold("held")) do out.soldHeld[#out.soldHeld + 1] = item end
   return out
 end

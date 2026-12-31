@@ -188,6 +188,10 @@ return function(K)
     return entry
   end
   moves.IVY_CUDGEL = formType({ OGERPON_WELLSPRING_MASK = WATER, OGERPON_HEARTHFLAME_MASK = FIRE, OGERPON_CORNERSTONE_MASK = ROCK })
+  local memories = { SILVALLY_FAIRY = FAIRY }
+  for kind, name in ipairs({ "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST", "STEEL", "FIRE", "WATER",
+    "GRASS", "ELECTRIC", "PSYCHIC", "ICE", "DRAGON", "DARK" }) do memories["SILVALLY_" .. name] = kind end
+  moves.MULTI_ATTACK = formType(memories)
   moves.RAGING_BULL = formType({ TAUROS_PALDEA_COMBAT_BREED = 1, TAUROS_PALDEA_BLAZE_BREED = FIRE,
     TAUROS_PALDEA_AQUA_BREED = WATER }, { effect = 186 })
   moves.PSYCHIC_FANGS = { effect = 186 }

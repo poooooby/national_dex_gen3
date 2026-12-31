@@ -1,0 +1,338 @@
+-- Items that change a Pokémon's form on HeartGold / SoulSilver and Black / White, by the rules of the other
+-- games (data/form_changes.lua, src/forms/core.lua). A form is a species number of ours. The cartridge's own
+-- forms (Shaymin, Rotom, Deoxys, Giratina...) stay with the engine.
+--
+-- Zacian and Zamazenta are in their Crowned forms for as long as they hold the sword or shield, not only in
+-- a battle. Zygarde Complete is left out: no Pokémon has Power Construct on these games.
+--
+-- What a form needs to remember (the day it began, the Pokémon it is fused with) is kept in this mod's part
+-- of the save by the Pokémon's personality, as src/gen4/dynamax.lua's marks are. A partner whose fused
+-- Pokémon is gone from the save, by a trade for example, comes back when the game is loaded.
+local Kept = {}
+local KEY = "forms"
+local floor = math.floor
+-- their forms are the cartridge's
+local OWN = { SHAYMIN = true, ROTOM = true, DEOXYS = true }
+local SEASONS = { "spring", "summer", "autumn", "winter" }
+
+-- KYUREM -> Kyurem, as Black and White write names
+function Kept.plain(text)
+  return (text:gsub("%u%u%u+", function(word) return word:sub(1, 1) .. word:sub(2):lower() end))
+end
+
+-- the rules a DS game can follow
+function Kept.rules(data, mixedCase)
+  local out = { items = data.items, rules = {} }
+  for _, rule in ipairs(data.rules) do
+    if not OWN[rule.base] and ((rule.scope or "kept") == "kept" or (rule.change or {}).held) then
+      local copy = {}
+      for key, value in pairs(rule) do copy[key] = value end
+      copy.scope = "kept"
+      if mixedCase and rule.text then
+        copy.text = {}
+        for key, line in pairs(rule.text) do copy.text[key] = Kept.plain(line) end
+      end
+      out.rules[#out.rules + 1] = copy
+    end
+  end
+  return out
+end
+
+-- The Bag items as src/gen4/items.lua registers them. opts: data (data/form_changes.lua), effects (the
+-- registry of item effects), path (this mod's folder), use(slug, ctx) -> result, lines.
+function Kept.items(opts)
+  local used, out = {}, {}
+  for _, rule in ipairs(opts.data.rules) do
+    local item = not OWN[rule.base] and (rule.change or {}).item
+    if item then used[item] = true end
+  end
+  for _, row in ipairs(opts.data.items) do
+    if used[row.slug] then
+      opts.effects:register(row.id, { use = function(ctx) return opts.use(row.slug, ctx) end,
+        needsTarget = true, field = true, battle = false })
+      out[#out + 1] = { id = row.id, slug = row.slug, index = row.index, price = row.price, base = "PROTECTOR",
+        effect = row.id, description = row.description, image = function()
+          local cell = love.image.newImageData(24, 24)
+          cell:paste(love.image.newImageData(opts.path .. "/assets/items/forms.png"), 0, 0, row.icon * 24, 0, 24, 24)
+          return cell
+        end }
+    end
+  end
+  return out
+end
+
+-- opts: Forms (src/forms/core.lua), data, mod, mixedCase, keyOf(id) -> species number, speciesOf(mon),
+-- setSpecies(mon, number), changed(mon), name(mon), held(mon) -> slug, moves = { knows, forget, learn,
+-- replace, moveCount }, player(), each(p, visit) (every Pokémon of a save), receive(p, mon) -> it had room.
+-- Returns the core's rules and calls, with:
+--   use(slug, ctx)    for the item effects        tick()       the party, now and then
+--   boxed(list)       Pokémon in a Box            leave(mon)   the partner of one that is released
+--   loaded(p)         after a save was read       locked(mon, slug)  it can't lose what it holds
+function Kept.new(opts)
+  local mod, out = opts.mod, {}
+  local function keyOf(mon)
+    local pid = type(mon) == "table" and tonumber(mon.pid)
+    return pid and pid > 0 and ("%d"):format(pid) or nil
+  end
+  local function store(create)
+    local all = mod.save:get(KEY)
+    if type(all) ~= "table" then
+      all = {}
+      if create then mod.save:set(KEY, all) end
+    end
+    return all
+  end
+  local function date() return (out.now or function() return os.date("*t") end)() end
+  local host = { keyOf = opts.keyOf, setSpecies = opts.setSpecies, name = opts.name, held = opts.held, partyMax = 6,
+    -- an Egg has no form to change
+    speciesOf = function(mon) if not mon.egg then return opts.speciesOf(mon) end end,
+    speciesName = opts.name, changed = opts.changed,
+    able = function(mon) return not mon.egg and (tonumber(mon.hp) or 0) > 0 end,
+    status = function() end, isNight = function() return false end,
+    day = function()
+      local now = date()
+      return floor(os.time({ year = now.year, month = now.month, day = now.day, hour = 12 }) / 86400)
+    end,
+    season = function() return SEASONS[(date().month - 1) % 4 + 1] end,
+    bag = function(mon, create)
+      local key = keyOf(mon)
+      if not key then return create and {} or nil end
+      local all = store(create)
+      if type(all[key]) ~= "table" then
+        if not create then return nil end
+        all[key] = {}
+      end
+      return all[key]
+    end }
+  for name, call in pairs(opts.moves) do host[name] = call end
+  local F = opts.Forms.new(Kept.rules(opts.data, opts.mixedCase), host)
+  out.F = F
+  local kept = {}
+  for _, rule in ipairs(F.rules) do if rule.change.item and rule.change.keep then kept[rule.change.item] = true end end
+
+  function out.use(slug, ctx)
+    local mon = ctx.target
+    if not keyOf(mon) then return "failed", { opts.Forms.NO_EFFECT } end
+    local ok, text = F.use(mon, slug, { party = ctx.game.player.party })
+    if not ok then return "failed", { opts.mixedCase and text:find("^It needs") and Kept.plain(text) or text } end
+    if out.used then out.used(ctx, mon) end
+    return kept[slug] and "kept" or "consumed", { text }
+  end
+  -- a row with nothing left in it goes
+  local function tidy()
+    local all = store()
+    for key, row in pairs(all) do if type(row) ~= "table" or next(row) == nil then all[key] = nil end end
+  end
+  function out.tick()
+    local p = opts.player()
+    if p and p.party then return F.mute(F.tickAll, p.party) end
+    return 0
+  end
+  function out.reload()
+    local p = opts.player()
+    if p and p.party then out.loaded(p) end
+  end
+  function out.boxed(list) return F.keep(list or {}) end
+  function out.leave(mon)
+    local partner = F.fused(mon)
+    if partner then
+      host.bag(mon).fused = nil
+      tidy()
+    end
+    return partner
+  end
+  function out.locked(mon, slug)
+    local base = slug and F.baseKeyOf(mon)
+    for _, rule in ipairs(base and F.byBase[base] or {}) do
+      if rule.change.held == slug then return true end
+    end
+    return false
+  end
+  function out.loaded(p)
+    local fused, waiting = {}, false
+    for _, row in pairs(store()) do waiting = waiting or type(row) == "table" and row.fused ~= nil end
+    if waiting then
+      opts.each(p, function(mon)
+        local rule = F.formRule(mon)
+        if rule and rule.change.fuse and keyOf(mon) then fused[keyOf(mon)] = true end
+      end)
+      for key, row in pairs(store()) do
+        if type(row) == "table" and type(row.fused) == "table" and not fused[key] and opts.receive(p, row.fused) then
+          row.fused = nil
+        end
+      end
+    end
+    tidy()
+    out.tick()
+  end
+  return out
+end
+
+-- the party every few steps, and wherever something may have changed. events: this mod's.
+function Kept.watch(forms, events, log)
+  local steps, offs = 0, {}
+  local function on(name, run)
+    offs[#offs + 1] = events:on(name, function(ev)
+      local ok, err = pcall(run, ev)
+      if not ok then log:warn("form changes: %s: %s", name, tostring(err)) end
+    end)
+  end
+  on("save.loaded", forms.reload)
+  for _, name in ipairs({ "map.entered", "battle.ended" }) do on(name, forms.tick) end
+  on("world.stepped", function()
+    steps = steps + 1
+    if steps % 4 == 0 then forms.tick() end
+  end)
+end
+
+local function wrap(module, name, build)
+  local original = module[name]
+  if type(original) ~= "function" then error("no " .. name, 0) end
+  module[name] = build(original)
+end
+
+-- HeartGold / SoulSilver. opts: Forms, data, mod, game, keyOf, name, items (src/gen4/items.lua's), events,
+-- require, log. Returns Kept.new's table and a function that ends it.
+function Kept.install(opts)
+  local require, game = opts.require, opts.game
+  local cart = game.cart
+  local Evolution, Forms = require("src.core.game4.Evolution"), require("src.core.game4.Forms")
+  local Storage, Holding = require("src.core.game4.boxes.Storage"), require("src.core.game4.battle.Holding")
+  local Roster, Treat = require("src.core.game4.battle.Roster"), require("src.core.game4.field.Treat")
+  local hub = Forms.__ndxForms
+  if not hub then
+    hub = {}
+    -- called wherever a Pokémon gets another item or loses it
+    wrap(Forms, "held", function(original)
+      return function(cart, record)
+        local scene = original(cart, record)
+        if hub.on then hub.on.F.mute(hub.on.F.sync, record) end
+        return scene
+      end
+    end)
+    wrap(Storage, "move", function(original)
+      return function(self, ...)
+        local result = original(self, ...)
+        if hub.on then hub.on.boxed(self.p.box) end
+        return result
+      end
+    end)
+    -- the partner of a fused one takes its place
+    wrap(Storage, "release", function(original)
+      return function(self, place)
+        local partner = hub.on and self:at(place) and hub.on.leave(self:at(place))
+        local result = original(self, place)
+        if partner then
+          if place >= Storage.party then
+            table.insert(self.p.party, math.min(place - Storage.party + 1, #self.p.party + 1), partner)
+          else
+            local at = self.active * Storage.capacity + place + 1
+            Storage.rest(self, partner)
+            partner.pcSlot, self.slots[at] = at, partner
+            table.insert(self.p.box, partner)
+          end
+          hub.sync(self.p)
+        end
+        return result
+      end
+    end)
+    wrap(Holding, "fixed", function(original)
+      return function(mon, id) return original(mon, id) or hub.on and hub.on.holds(mon, id) or false end
+    end)
+    wrap(Treat, "run", function(original)
+      return function(self)
+        hub.treat = self
+        return original(self)
+      end
+    end)
+    Forms.__ndxForms = hub
+  end
+  hub.sync = Roster.sync
+  local function forget(record, i)
+    local key = tostring(record.moves[i])
+    if record.pp then record.pp[key] = nil end
+    if record.ppUps then record.ppUps[key] = nil end
+  end
+  local function at(record, n)
+    for i, id in ipairs(record.moves or {}) do if id == n then return i end end
+  end
+  local function put(record, i, n)
+    record.moves[i], record.pp = n, record.pp or {}
+    record.pp[tostring(n)] = cart:member("a/0/1/1", n):byte(7)
+  end
+  local forms = Kept.new({ Forms = opts.Forms, data = opts.data, mod = opts.mod, name = opts.name, keyOf = opts.keyOf,
+    player = function() return game.player end,
+    speciesOf = function(record) return record.species end,
+    setSpecies = function(record, species)
+      record.form = nil
+      Evolution.change(cart, game.player, record, species)
+      return true
+    end,
+    changed = function(record) Evolution.register(game.player, record.species, record) end,
+    held = function(record)
+      local item = opts.items.byNumber[record.item]
+      return item and item.slug
+    end,
+    moves = {
+      knows = function(record, n) return at(record, n) ~= nil end,
+      moveCount = function(record) return #(record.moves or {}) end,
+      forget = function(record, n)
+        local i = at(record, n)
+        if i then forget(record, i); table.remove(record.moves, i) end
+      end,
+      learn = function(record, n)
+        if #record.moves >= 4 then return false end
+        put(record, #record.moves + 1, n)
+        return true
+      end,
+      replace = function(record, from, to)
+        local i = at(record, from)
+        if i then forget(record, i); put(record, i, to) end
+      end,
+    },
+    each = function(p, visit)
+      local seen = {}
+      local function walk(t)
+        if seen[t] then return end
+        seen[t] = true
+        if type(t.species) == "number" and t.pid then return visit(t) end
+        for _, value in pairs(t) do if type(value) == "table" then walk(value) end end
+      end
+      for key, value in pairs(p) do
+        if key ~= "modData" and key ~= "meta" and type(value) == "table" then walk(value) end
+      end
+    end,
+    receive = function(p, record)
+      if #p.party < 6 then p.party[#p.party + 1] = record
+      elseif #p.box < 540 then
+        record.pcSlot = nil
+        Storage.rest({ cart = cart, p = p }, record)
+        p.box[#p.box + 1] = record
+      else return false end
+      Roster.sync(p)
+      return true
+    end })
+  local load = forms.loaded
+  function forms.loaded(p)
+    forms.boxed(p.box)
+    load(p)
+  end
+  function forms.holds(mon, id)
+    local item = opts.items.byNumber[id]
+    return item ~= nil and item.slug ~= nil and forms.locked({ species = mon.species }, item.slug)
+  end
+  -- a partner that left the party moved the others up: the menu follows the one it is about
+  function forms.used(_, record)
+    local treat = hub.treat
+    if not (treat and treat.record == record and treat.party) then return end
+    for i, other in ipairs(game.player.party) do
+      if other == record then treat.index, treat.party.cursor = i, i end
+    end
+    treat.party:refresh()
+  end
+  hub.on = forms
+  Kept.watch(forms, opts.events, opts.log)
+  return forms, function() if hub.on == forms then hub.on, hub.treat = nil, nil end end
+end
+
+return Kept
