@@ -11,6 +11,8 @@ local floor, max, min = math.floor, math.max, math.min
 
 local STATS = { "attack", "defense", "speed", "specialAttack", "specialDefense" }
 local STAT = { attack = "attack", defense = "defense", speed = "speed", spAtk = "specialAttack", spDef = "specialDefense" }
+-- the order in which the best stat is looked for
+local FIVE = { "attack", "defense", "specialAttack", "specialDefense", "speed" }
 -- moves that take an ability away or change it: Skill Swap, Gastro Acid, Worry Seed, Simple Beam,
 -- Entrainment, Doodle
 local UNSETTLING = { [285] = true, [380] = true, [388] = true, [493] = true, [494] = true, [867] = true }
@@ -152,12 +154,12 @@ local function build(hub, E, Battle)
   end)
   wrap(E.Order, "speed", function(original)
     return function(b, mon)
-      if not (hub.on and b.weather) then return original(b, mon) end
-      hub.dry = mon
+      if not hub.on then return original(b, mon) end
+      hub.dry = b.weather and mon or nil
       local ok, speed = pcall(original, b, mon)
       hub.dry = nil
       if not ok then error(speed, 0) end
-      return speed
+      return mon.volatile.ndxBooster == "speed" and hub.on.paradox.raise(speed, true) or speed
     end
   end)
 
@@ -210,9 +212,17 @@ local function build(hub, E, Battle)
       return times and floor(power * times + 1e-6) or power
     end
   end)
+  wrap(HeldItems, "attack", function(original)
+    return function(a, value)
+      value = original(a, value)
+      if hub.on and a.user.volatile.ndxBooster == (a.special and "specialAttack" or "attack") then return hub.on.paradox.raise(value) end
+      return value
+    end
+  end)
   wrap(HeldItems, "defense", function(original)
     return function(a, value)
       value = original(a, value)
+      if hub.on and a.target.volatile.ndxBooster == (a.special and "specialDefense" or "defense") then value = hub.on.paradox.raise(value) end
       local effect = hub.on and effectOf(a.target)
       local kind = effect and effect.kind
       if kind == "assaultVest" and a.special or kind == "eviolite" and hub.on.evolves(a.target.species) then
@@ -448,7 +458,7 @@ local function build(hub, E, Battle)
     end
   end)
 
-  -- ------- whenever anyone looks at what it holds: the seeds, and Room Service
+  -- ------- whenever anyone looks at what it holds: the seeds, Room Service and Booster Energy
   wrap(HeldItems, "look", function(original)
     return function(a, mon)
       if original(a, mon) then return true end
@@ -464,6 +474,15 @@ local function build(hub, E, Battle)
         spend(a, mon, id)
         mon.stages.speed = (mon.stages.speed or 0) - 1
         tell(a, called(mon) .. "'s Speed fell because of its " .. named(a, id) .. "!", mon)
+        return true
+      elseif effect.kind == "boosterEnergy" then
+        local ability = not mon.volatile.original and hub.on.paradox.ability(hub.on.dexOf(mon.species))
+        if not ability or mon.volatile.ndxBooster then return false end
+        local best = hub.on.paradox.best(FIVE, function(stat) return mon[stat] end, function(stat) return mon.stages[stat] or 0 end)
+        spend(a, mon, id)
+        mon.volatile.ndxBooster = best
+        tell(a, called(mon) .. " used its " .. named(a, id) .. " to activate " .. ability .. "!", mon)
+        tell(a, called(mon) .. "'s " .. E.Data.statName(a.opts.cart, best) .. " was heightened!", mon)
         return true
       end
       return false
@@ -559,7 +578,7 @@ end
 
 -- E: battle_rules.lua's engine. on: byNumber (Held.rows), types (name -> number), effects
 -- (move_effects.lua), ours / punch / powder / fixed (sets of move numbers), sound(move number),
--- dexOf(species), evolves(species). Returns the function that ends it.
+-- dexOf(species), evolves(species), paradox (paradox.lua). Returns the function that ends it.
 function Held.install(E, on, Battle)
   local hub = E.HeldItems.__ndxHeld
   if not hub then

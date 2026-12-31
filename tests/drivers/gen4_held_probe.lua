@@ -124,6 +124,8 @@ return function(game)
     { "Red Card", "was dragged out" })
   battle("15_seed", { mon(143, 50, { ids:id("move", "ELECTRIC_TERRAIN") }, "ELECTRIC_SEED") }, { { 143, { 150 } } }, { { 1, 1 } },
     { "Electric Seed" })
+  battle("16_booster", { mon(game.mods.exports.national_dex_gen3.slotOf("GREAT_TUSK"), 50, { 33 }, "BOOSTER_ENERGY") }, { { 143, { 150 } } }, { { 1, 1 } },
+    { "activate Protosynthesis", "was heightened" })
   log(fails .. " failures")
   love.event.quit(0)
   wait(5)

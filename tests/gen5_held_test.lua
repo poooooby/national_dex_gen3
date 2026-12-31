@@ -35,7 +35,7 @@ do
       end
     end
   end
-  T.eq(#ours, 54, "the 54 held items the cartridge lacks")
+  T.eq(#ours, 56, "the 56 held items the cartridge lacks")
   T.eq(wrong, nil, "each with a name that fits and a text")
   local p = H.player(game)
   local function sells(shop, badges, id)
@@ -239,6 +239,81 @@ do -- terrains and rooms
   b.foe.ability = 103
   H.turn(b, 3, 1)
   T.check(b.foe.item, "and any with Klutz")
+end
+
+do -- Booster Energy
+  local TUSK, VALIANT = slotOf("GREAT_TUSK"), slotOf("IRON_VALIANT")
+  local energy = item("BOOSTER_ENERGY")
+  local function out(id, stats, opts)
+    local b = duel({ { id, 50, { TACKLE, SURF, SPLASH }, item = energy }, { SNORLAX, 50, { SPLASH } } }, wall, opts)
+    return b, b.stages[b.hero]
+  end
+  local b, s = out(TUSK)
+  local best, most = nil, 0
+  for _, i in ipairs({ 2, 3, 5, 6, 4 }) do if data:stat(b.hero, i) > most then best, most = i, data:stat(b.hero, i) end end
+  T.eq(s.ndxBooster .. tostring(b.hero.item), best .. "nil", "Great Tusk uses it up as it comes out, for its best stat")
+  for i = 2, 6 do
+    s.ndxBooster = nil
+    local plain = Rules.stat(b, b.hero, i)
+    s.ndxBooster = i
+    T.eq(Rules.stat(b, b.hero, i), math.floor(plain * (i == 4 and 1.5 or 1.3)), "stat " .. i .. " by " .. (i == 4 and "half" or "three tenths"))
+  end
+  T.eq(select(2, out(VALIANT)).ndxBooster ~= nil, true, "Iron Valiant too")
+  b, s = out(SNORLAX)
+  T.check(b.hero.item == energy and not s.ndxBooster, "nobody else")
+  b = duel(mine(TUSK, { SPLASH, SWORDS }), wall)
+  b.stages[b.hero][3] = -6
+  give(b.hero, "BOOSTER_ENERGY")
+  local said = H.turn(b, 1, 1)
+  has(said, "used its Boost Energy to activate Protosynthesis!", "handed over in battle it works at once")
+  has(said, "Attack was heightened!", "stages count for which stat is the best")
+  give(b.hero, "BOOSTER_ENERGY")
+  H.turn(b, 1, 1)
+  T.check(b.hero.item, "a second one waits")
+  b = duel({ { VALIANT, 50, { 226 }, item = energy }, { SNORLAX, 50, { SPLASH } } }, wall)
+  local first = b.hero
+  H.turn(b, 1, 1)
+  T.eq(tostring(b.hero ~= first) .. tostring(b.stages[b.hero].ndxBooster), "truenil", "Baton Pass doesn't hand it on")
+end
+do -- Intimidate, and the Adrenaline Orb
+  local ARBOK, orb = 24, item("ADRENALINE_ORB")
+  local function meet(own, foe, opts) return duel({ own }, { foe }, opts) end
+  local function snorlax(more)
+    local row = { SNORLAX, 50, { SPLASH, 164 }, ability = 17 }
+    for key, value in pairs(more or {}) do row[key] = value end
+    return row
+  end
+  local arbok = { ARBOK, 50, { SPLASH }, ability = 22 }
+  local b = meet(arbok, snorlax())
+  T.eq(stage(b, b.foe, 2) .. stage(b, b.hero, 2), "-10", "mine lowers the foe's Attack")
+  b = meet(snorlax(), arbok)
+  T.eq(stage(b, b.hero, 2) .. stage(b, b.foe, 2), "-10", "the foe's waits for mine, though it is out first")
+  b = meet(snorlax({ item = orb }), arbok)
+  T.eq(stage(b, b.hero, 2) .. stage(b, b.hero, 4) .. tostring(b.hero.item), "-11nil", "the Adrenaline Orb raises Speed")
+  b = meet(snorlax({ ability = 29, item = orb }), arbok)
+  T.eq(stage(b, b.hero, 2) .. stage(b, b.hero, 4), "01", "Clear Body keeps the Attack, the Orb still answers")
+  b = meet(snorlax({ item = item("CLEAR_AMULET") }), arbok)
+  T.eq(stage(b, b.hero, 2), 0, "so does a Clear Amulet")
+  b = meet(snorlax({ item = item("EJECT_PACK") }), arbok)
+  H.turn(b, 1, 1)
+  T.eq(b.hero.id .. tostring(b.hero.item ~= nil), SNORLAX .. "true", "an Eject Pack doesn't go off a move late")
+  -- a switch in the middle, against a Substitute
+  b = duel({ snorlax(), arbok }, { snorlax() })
+  b.stages[b.foe].substitute = 20
+  local party = b.p.party
+  b:advance(3)
+  T.eq(stage(b, b.foe, 2), 0, "nobody is stared at yet")
+  b = duel({ { SNORLAX, 50, { 226 } }, arbok }, { snorlax({ item = orb }) })
+  local said = H.turn(b, 1, 1)
+  T.eq(b.hero.id .. stage(b, b.foe, 2) .. stage(b, b.foe, 4), ARBOK .. "-11", "one that comes in later stares too (" .. said .. ")")
+  has(said, "Intimidate!", "and says so")
+  b = duel({ { SNORLAX, 50, { 226 } }, arbok }, { snorlax({ item = orb }) })
+  b.stages[b.foe].substitute = 20
+  H.turn(b, 1, 1)
+  T.eq(stage(b, b.foe, 2) .. tostring(b.foe.item ~= nil), "0true", "a Substitute hides from it")
+  b = duel({ snorlax({ item = orb }), snorlax({ item = orb }) }, { arbok, arbok }, { double = true })
+  T.eq(stage(b, b.allies[1], 2) .. stage(b, b.allies[2], 2), "-2-2", "two of them against two, each once")
+  T.eq(stage(b, b.allies[1], 4) .. stage(b, b.enemies[1], 2), "10", "one Orb each, and none for the partner")
 end
 
 -- ------- every one, on both sides, alone and two against two

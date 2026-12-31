@@ -37,9 +37,9 @@ do
       if text == "" or text:find("POK") or text:find(" a [AEIOU]") then wrong = wrong or row.id .. ": " .. text end
     end
   end
-  T.eq(#ours, 86, "the 86 held items the cartridge lacks")
+  T.eq(#ours, 87, "the 87 held items the cartridge lacks")
   T.eq(wrong, nil, "each with a name that fits and a text")
-  T.check(kinds.form and not kinds.boosterEnergy, "none that has nothing to act on")
+  T.check(kinds.form and kinds.boosterEnergy, "of every kind")
   local Mart = require("src.core.game4.Mart")
   local function sells(clerk, badges, id)
     for _, n in ipairs(Mart.stock({ badges = badges }, clerk)) do if n == item(id) then return true end end
@@ -311,6 +311,46 @@ do -- terrains and rooms
   give(b, b.foe, "GRASSY_SEED")
   H.turn(b, 3, 1)
   T.check(Holding.of(b, b.foe) ~= nil, "a seed of another terrain waits")
+end
+do -- Booster Energy
+  local TUSK, VALIANT = slotOf("GREAT_TUSK"), slotOf("IRON_VALIANT")
+  local Order = require("src.core.game4.battle.Order")
+  local FIVE = { "attack", "defense", "specialAttack", "specialDefense", "speed" }
+  local function best(mon)
+    local top
+    for _, stat in ipairs(FIVE) do if not top or mon[stat] > mon[top] then top = stat end end
+    return top
+  end
+  for _, id in ipairs({ TUSK, VALIANT }) do
+    local b = duel({ { SNORLAX, 50, { SPLASH } }, { id, 50, { SPLASH, 226 } } }, wall)
+    give(b, b.ally, "BOOSTER_ENERGY")
+    H.turn(b, 1, 1)
+    T.check(Holding.of(b, b.ally) ~= nil and not b.ally.volatile.ndxBooster, "nothing for Snorlax")
+    b.player.party[2].item = item("BOOSTER_ENERGY")
+    local said = enter(b, 2)
+    T.eq(tostring(b.ally.volatile.ndxBooster) .. tostring(Holding.of(b, b.ally)), best(b.ally) .. "nil", "used up as it comes out")
+    has(said, id == TUSK and "Boost Energy to activate Protosynthesis!" or "Boost Energy to activate Quark Drive!", "and told")
+    has(said, "was heightened!", "with the stat")
+    enter(b, 1)
+    T.eq(b.ally.volatile.ndxBooster, nil, "gone as it leaves")
+  end
+  local b = duel(mine(TUSK, { SPLASH }), wall)
+  local plain = Order.speed(b, b.ally)
+  b.ally.stages.attack = -6
+  give(b, b.ally, "BOOSTER_ENERGY")
+  H.turn(b, 1, 1)
+  T.eq(b.ally.volatile.ndxBooster, "speed", "500 Speed is the best, and stages count")
+  T.eq(Order.speed(b, b.ally), math.floor(plain * 1.5), "by half")
+  for _, row in ipairs({ { "attack", TACKLE, 1.3 }, { "attack", SURF, 1 }, { "specialAttack", SURF, 1.3 }, { "defense", TACKLE, 1 / 1.3, true },
+      { "specialDefense", SURF, 1 / 1.3, true }, { "specialDefense", TACKLE, 1, true } }) do
+    local lost = {}
+    for i = 1, 2 do
+      b = duel(mine(SNORLAX, { row[2] }), wall)
+      if i == 2 then (row[4] and b.foe or b.ally).volatile.ndxBooster = row[1] end
+      lost[i] = hurt(b, 1, 1)
+    end
+    near(lost[2], lost[1], row[3], row[1] .. " with move " .. row[2])
+  end
 end
 do -- Binding Band
   local lost = {}

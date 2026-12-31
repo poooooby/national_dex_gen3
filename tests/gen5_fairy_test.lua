@@ -104,7 +104,36 @@ do
   T.eq(game.cart.edits["a/0/1/1"][193], nil, "the plain button's palette is the cartridge's")
 end
 
+-- ------- the Pokedex search
+local list
+do
+  local Search = require("src.core.game5.menu.DexSearch")
+  local g, sylveon = game, exports.slotOf("SYLVEON")
+  local function wait(n) for _ = 1, n do g.time = g.time + 1 / 60; Search.update(g) end end
+  g.time, g.national, g.regional = g.time or 0, true, { 35, 143, 282, sylveon }
+  g.audio = g.audio or { effect = function() end }
+  g.player = H.player(g)
+  g.player.dexUpgrade, g.player.seen, g.player.caught = true, {}, {}
+  for _, id in ipairs(g.regional) do g.player.seen[tostring(id)], g.player.caught[tostring(id)] = 1, true end
+  Search.open(g)
+  Search.enter(g)
+  g.dex.row = 3
+  Search.press(g, "a")
+  wait(20)
+  list = g.dex.list
+  T.eq(list.kind.field .. " " .. list.kind.count, "type1 18", "eighteen types to look for")
+  T.eq(g.text:get(277, 31) .. " " .. g.text:get(277, list.kind.first + 17), "Dark Fairy", "Fairy after Dark")
+  for _ = 1, 17 do Search.press(g, "down"); wait(30) end
+  T.eq(list.cursor .. " " .. list.top, "18 12", "the list goes down to it")
+  Search.press(g, "a")
+  T.eq(g.dex.filters.type1, 17, "and it can be picked")
+  local found = {}
+  for _, id in ipairs((Search.find(g))) do found[id] = true end
+  T.check(found[35] and found[282] and found[sylveon] and not found[143], "it finds the Fairy types only")
+end
+
 H.close(game)
+T.eq(list.kind.count .. " " .. tostring(list.kind.first), "17 nil", "the search has its own seventeen again")
 T.eq(Records.types[17], nil, "a session that ends takes the type with it")
 game = H.session(false)
 T.eq(game.cart:member("a/0/1/6", 36):sub(7, 8), vanilla:member("a/0/1/6", 36):sub(7, 8), "Clefable is Normal without the mod")

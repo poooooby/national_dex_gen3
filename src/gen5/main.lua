@@ -81,7 +81,7 @@ return function(mod, loadSibling)
     mod.events:on("session.ending", close)
     local font = require("src.core.game5.Font").new(game.cart)
     items = List.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
-      held = read("data/held_items.lua"), idle = Held.IDLE, more = more, plain = Kept.plain,
+      held = read("data/held_items.lua"), more = more, plain = Kept.plain,
       vending = read("data/vending.lua"), wrap = function(text, width) return font:wrap(text, width) end, log = mod.log })
     hub.sold, hub.soldHeld, itemsHub = items.sold, items.soldHeld, hub
     hub.paint = List.painter({ items = items, cells = read("data/item_icons.lua"), path = mod.path, log = mod.log })
@@ -118,7 +118,7 @@ return function(mod, loadSibling)
     moves.on.K, moves.on.effects = K, effects
     if items then
       K.held = Held.new({ K = K, rows = read("data/held_items.lua"), byNumber = items.byNumber, types = types,
-        sound = moves.on.sound, punch = moves.on.punch, powder = moves.on.powder,
+        sound = moves.on.sound, punch = moves.on.punch, powder = moves.on.powder, paradox = read("src/gen4/paradox.lua"),
         dexOf = function(slot)
           local row = registry and registry.bySlot[slot]
           return row and (row.baseDex or row.dex) or slot

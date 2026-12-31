@@ -14,14 +14,16 @@ local SWIFT, CHLOROPHYLL = 33, 34
 local WATER, FIRE, POISON, FIXED = 10, 9, 3, { [26] = true, [40] = true, [41] = true, [87] = true, [88] = true, [89] = true,
   [130] = true, [144] = true, [189] = true, [227] = true }
 local STAT = { attack = "attack", defense = "defense", speed = "speed", spAtk = "specialAttack", spDef = "specialDefense" }
--- kinds with nothing to act on here: Intimidate does nothing in this engine's battles yet
-Held.IDLE = { adrenalineOrb = true }
+-- the five stats by the engine's numbers, in the order in which the best one is looked for
+local FIVE, SPEED = { 2, 3, 5, 6, 4 }, 4
+local FIVE_NAMES = { [2] = "Attack", [3] = "Defense", [4] = "Speed", [5] = "Sp. Atk", [6] = "Sp. Def" }
 
 -- opts: K (battle_rules.lua's questions), rows (data/held_items.lua), byNumber (the registered ones), types (name ->
--- number), sound / punch / powder (sets of move numbers), dexOf(species number) -> National number.
+-- number), sound / punch / powder (sets of move numbers), dexOf(species number) -> National number,
+-- paradox (src/gen4/paradox.lua).
 function Held.new(opts)
   local K, Rules = opts.K, opts.K.Rules
-  local H, rows = { types = opts.types, punch = opts.punch, dexOf = opts.dexOf }, {}
+  local H, rows = { types = opts.types, punch = opts.punch, dexOf = opts.dexOf, paradox = opts.paradox }, {}
   for _, row in ipairs(opts.rows) do
     if opts.byNumber[row.index] then rows[row.index] = { effect = row.effect, berry = row.id:find("BERRY", 1, true) ~= nil } end
   end
@@ -68,12 +70,23 @@ function Held.new(opts)
       return K.called(b, target) .. " is unaffected thanks to its " .. H.name(b, target.item) .. "!"
     end
   end
-  -- the seeds, and Room Service
+  -- Booster Energy: used up by a Paradox Pokemon that has come out, for as long as it stays
+  local function boost(b, mon)
+    local s, ability = b.stages[mon], opts.paradox.ability(opts.dexOf(mon.id))
+    if not ability or not s.ndxHere or s.ndxBooster then return end
+    local best = opts.paradox.best(FIVE, function(i) return b.data:stat(mon, i) end, function(i) return s[i] or 0 end)
+    local id = H.spend(b, mon)
+    s.ndxBooster = best
+    told(b, mon, " used its " .. H.name(b, id) .. " to activate " .. ability .. "!")
+    told(b, mon, "'s " .. FIVE_NAMES[best] .. " was heightened!")
+  end
+  -- the seeds, Room Service and Booster Energy
   function H.look(b)
     for _, mon in ipairs(K.everyone(b)) do
       local effect = has(b, mon)
       if effect and effect.kind == "seed" and effect.terrain == K.terrain(b) then H.raise(b, mon, { [STAT[effect.stat]] = 1 })
-      elseif effect and effect.kind == "roomService" and b.trickRoom then H.raise(b, mon, { speed = -1 }) end
+      elseif effect and effect.kind == "roomService" and b.trickRoom then H.raise(b, mon, { speed = -1 })
+      elseif effect and effect.kind == "boosterEnergy" then boost(b, mon) end
     end
   end
   -- A move is over. a: its use, nil at the end of a turn.
@@ -120,8 +133,9 @@ function Held.build(hub, require, wrap)
     return function(b, mon, i, value)
       value = original(b, mon, i, value)
       local H = live(b)
-      local effect = H and H.row(mon)
-      if not effect then return value end
+      if not H then return value end
+      if b.stages[mon].ndxBooster == i then value = H.paradox.raise(value, i == SPEED) end
+      if not H.row(mon) then return value end
       if i == 6 and H.has(b, mon, "assaultVest") then return floor(value * 1.5) end
       if i == 4 and dry(H, b, mon) then
         local ability = Rules.ability(b, mon)

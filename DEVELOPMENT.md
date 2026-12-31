@@ -3040,15 +3040,17 @@ that takes new species).
   for one used on a Pokemon, PROTECTOR (does nothing) for one that is held. Names at most 72 dots wide.
   Sold through a wrap of `Mart.stock` at counters 5 and 22 (Goldenrod, Celadon), by the badges in
   data/vending.lua. Pictures through a wrap of `Inventory.icon`.
-- Held items: `items.lua` also registers the 63 of data/held_items.lua the cartridge lacks and that have
-  something to act on (`Items.IDLE`: no Booster Energy; the ones of kind `form` are forms.lua's), sold at the vitamin counters 6 and 23
+- Held items: `items.lua` also registers the 64 of data/held_items.lua the cartridge lacks (and those of kind `form`,
+  which are forms.lua's), sold at the vitamin counters 6 and 23
   by HELD EXPRESS's badges. `src/gen4/held.lua` is what they do: wraps of the engine's own questions
   (`HeldItems.power / defense / soothes / after / look`, `Types.multiplier`, `Field.*`, `Carry.divert`...), hub
   `HeldItems.__ndxHeld`, written for this engine instead of adapting src/held/effects.lua: every line has to go
   through the attack's own `say` to be shown in order. What is only known once a move is over is added to
   the lines after `Rules.attack`; a Pokemon that has to leave goes through `b.ndxThrown` / `b.ndxLeaves` and a
   wrap of `Battle._force`. Known gaps: Eject Pack doesn't answer Intimidate, and a Poison type in Heavy-Duty
-  Boots doesn't soak up Toxic Spikes. Test `tests/gen4_held_test.lua [heartgold|soulsilver]` (each kind, and every
+  Boots doesn't soak up Toxic Spikes. Booster Energy: the DS engines take no new ability, so
+  `src/gen4/paradox.lua` (both DS games) goes by the species (National number -> Protosynthesis / Quark Drive);
+  the boosted stat is `mon.volatile.ndxBooster`, and neither sun nor Electric Terrain does anything alone. Test `tests/gen4_held_test.lua [heartgold|soulsilver]` (each kind, and every
   item in single and double battles), window `tests/drivers/gen4_held_probe.lua`.
 - `src/gen4/dynamax.lua`: src/dynamax.lua's rules, items (955-958) and words. This engine's records have no
   mod bag, so the marks are in `mod.save` under `dynamaxMarks`, by personality: a record and a battle's copy
@@ -3156,7 +3158,9 @@ new species there and nothing else: no moves, items or types. Those are our own 
   bank 199, its icon as file 51 of `a/0/8/3` (34 + the type; Hoenn's "Cool" there, unused in Unova) in 256
   colours, since the engine picks a 16-colour bank from lists that end at Dark, and a move button palette
   (`Controls.movePanel` / `moves`, `BattlePanel.move`; hub `Controls.__ndxFairy`). The matchups, species and moves
-  are `src/gen4/fairy.lua`'s (`known = true`). The Pokédex's search by type has no Fairy.
+  are `src/gen4/fairy.lua`'s (`known = true`).
+  The Pokedex search's list of types is local to `DexSearch`: a wrap of `Search.update` raises the open list's
+  `count` to 18 and gives it a `first`, so that its name comes from our line of text bank 277.
 - `src/gen5/moves.lua`: 243 newer moves (no Z-Moves, no Ally Switch), numbered by National number, through
   `add` / `drop` / `ids` given to the engine's `moves` codec (hub `Content.moves.__ndxMoves`; nothing with an
   engine that has `add`). `Moves.record` writes the 36 bytes this game keeps for a move, which the engine plays
@@ -3171,12 +3175,16 @@ new species there and nothing else: no moves, items or types. Those are our own 
   Pokémon. A line on the screen suspends the battle's coroutine: never say one while a value waits to be put
   back or inside a damage calculation. In a single battle `target` is the foe even for a move on the user;
   `move.target == 7` tells.
-- `src/gen5/held.lua`: the 35 held items of data/held_items.lua the cartridge lacks (it has Eviolite, Rocky Helmet,
+- `src/gen5/held.lua`: the 37 held items of data/held_items.lua the cartridge lacks (it has Eviolite, Rocky Helmet,
   the other Gems and so on itself), registered by `src/gen4/items.lua` and sold at counter 13 (Shopping Mall Nine's
-  X Attack) by HELD EXPRESS's badges. Left out: Booster Energy, and the Adrenaline Orb, since this engine's
-  Intimidate does nothing. `Held.build` wraps the engine's questions before battle_rules.lua does, on the same hub;
+  X Attack) by HELD EXPRESS's badges. Booster Energy as on HeartGold (`b.stages[mon].ndxBooster`, the engine's
+  stat number). `Held.build` wraps the engine's questions before battle_rules.lua does, on the same hub;
   `Held.new` (`K.held`, `hub.on.held`) is what battle_rules.lua asks at its moments. An item used up while damage
   is worked out (the Gem, the Roseli Berry) is told after the hit. A forced switch is `b.switching = { mon = mon }`.
+- Intimidate: the engine has no abilities that work on coming out, so battle_rules.lua's `Rules.enter` wrap does
+  it, for everybody. Whoever comes out (`ndxStares`) waits until the other side stands there too (`ndxHere`):
+  at the start one side enters first. The Adrenaline Orb and the Clear Amulet answer it. An engine that gets
+  an Intimidate of its own needs ours taken out (`gen5_held_test.lua` would see Attack fall twice).
 - Dynamax marks: `src/gen4/dynamax.lua`'s `Marks.new` / `items` (by personality, in `mod.save`; `speciesOf` reads
   Black's `id`), drawn by `src/gen5/summary.lua` (wraps of `SummaryView.upper` / `draw`, which the Summary keeps under
   its own names too). `exports.dynamax` and `exports.expCandies` as on Gen 3. Sold at counter 13.

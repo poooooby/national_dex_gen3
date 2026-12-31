@@ -169,8 +169,8 @@ What works there:
 - **Their evolutions**: by level, friendship, time of day, held item, known move and the rest, and new
   ones for older Pokémon (Sylveon, Kleavor, Ursaluna, Annihilape...). A Linking Cord stands in for a trade
 - **28 evolution items** at the Department Stores in Goldenrod and Celadon, more with each Badge
-- **63 modern held items** with their effects: Rocky Helmet, Eviolite, Assault Vest, Eject Button, the
-  Gems, the terrain Seeds and more. The same stores sell them where they sell Protein and Iron
+- **64 modern held items** with their effects: Rocky Helmet, Eviolite, Assault Vest, Eject Button, the
+  Gems, the terrain Seeds, Booster Energy for Paradox Pokémon and more. The same stores sell them where they sell Protein and Iron
 - **93 TMs** for newer moves (TM93 Fire Fang to TM185), at the TM counters of both Department Stores, more
   with each Badge. Like the game's own, each works once
 - **Dynamax Level and G-Max Factor** on every Pokémon, shown in its Summary. Dynamax Candy, Max Mushrooms
@@ -187,7 +187,7 @@ What works there:
 - **Modern Moves**: #1–493 learn today's level-up moves
 - **Type Badges and Stat Hints** by the HP boxes, in single and double battles
 
-Not there yet: Zygarde's Complete Forme, Booster Energy, and every other feature on this page. Only
+Not there yet: Zygarde's Complete Forme, and every other feature on this page. Only
 Modern Moves, Type Badges and Stat Hints have a setting there, in the launcher or under
 OPTIONS > MODS in the game.
 
@@ -206,12 +206,13 @@ What works there:
 - **Modern Moves**: #1–649 learn today's level-up moves
 - **Type Badges and Stat Hints** by the HP boxes, in single and double battles
 - **The Fairy type**, with today's matchups, its own icon and move buttons: Clefable, Gardevoir and the rest
-  are Fairy, and Dragon moves do nothing to them
+  are Fairy, and Dragon moves do nothing to them. The Pokédex search can look for it
+- **Intimidate** lowers the foes' Attack, for you and for them, and the Adrenaline Orb answers it
 - **28 evolution items** from later games (Ice Stone, the Sweets, Linking Cord...), sold with the incenses at
   Driftveil Market and with the vitamins at Shopping Mall Nine as you earn Badges. The Linking Cord evolves
   Pokémon that need a trade
-- **35 held items** from later games with their effects: Assault Vest, Weakness Policy, Heavy-Duty Boots,
-  Loaded Dice, the terrain seeds, Fairy Gem and more, sold beside the X Attack at Shopping Mall Nine as you
+- **37 held items** from later games with their effects: Assault Vest, Weakness Policy, Heavy-Duty Boots,
+  Loaded Dice, the terrain seeds, Booster Energy for Paradox Pokémon and more, sold beside the X Attack at Shopping Mall Nine as you
   earn Badges
 - **82 TMs** for newer moves (TM96 Fire Fang to TM177), sold with the TMs in Nimbasa City and at Shopping Mall
   Nine as you earn Badges. Like the game's own, one is enough: it never runs out
@@ -225,7 +226,7 @@ What works there:
 
 Play without WoobleDex and these items and moves wait in your save until it is back.
 
-Not there yet: Zygarde's Complete Forme, Booster Energy and the Adrenaline Orb.
+Not there yet: Zygarde's Complete Forme.
 
 ## 📚 Player Guides
 

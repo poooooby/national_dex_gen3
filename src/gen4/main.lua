@@ -102,7 +102,7 @@ return function(mod, loadSibling)
     if not items then return end
     local on, rows, evolving = moves.on, Held.rows(read("data/held_items.lua"), items), {}
     local okHeld, heldErr = pcall(Held.install, engine, { byNumber = rows, types = types, effects = on.effects,
-      ours = moves.byNumber, punch = on.punch, powder = on.powder, fixed = on.fixed,
+      ours = moves.byNumber, punch = on.punch, powder = on.powder, fixed = on.fixed, paradox = read("src/gen4/paradox.lua"),
       sound = function(n) return on.sound[n] or on.cartSound[n] end,
       dexOf = function(slot)
         local row = registry and registry.bySlot[slot]

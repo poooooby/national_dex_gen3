@@ -92,6 +92,8 @@ function H.duel(game, mine, theirs, opts)
       local mon = data:mon(row[1], row[2], 20)
       mon.moves = {}
       for n, id in ipairs(row[3]) do mon.moves[n] = { id = id, pp = data:move(id).pp } end
+      -- what it comes out with
+      mon.item, mon.ability = row.item or mon.item, row.ability or mon.ability
       out[i] = mon
     end
     return out

@@ -12,8 +12,8 @@ All notable changes to this mod are documented here, in
   cries and Pokédex entries, and a similar Pokémon's picture; 330 moves from later games with their
   effects; today's level-up moves for #1-493; Type Badges and Stat Hints. WoobleSpawns can put the
   new Pokémon in the wild. The Fairy type, 28 evolution items (Department Stores in Goldenrod and
-  Celadon) and the evolutions that need them or a special condition work too, and 63 newer held items
-  (Rocky Helmet, Eviolite, the Gems, Assault Vest...) with their effects, sold in the same stores. Every
+  Celadon) and the evolutions that need them or a special condition work too, and 64 newer held items
+  (Rocky Helmet, Eviolite, the Gems, Booster Energy...) with their effects, sold in the same stores. Every
   Pokémon has a Dynamax Level and can have the G-Max Factor, with the items that change them, and the
   Exp. Candies work: Max Raids can give both there. 93 TMs teach the newer moves,
   sold at the TM counters of the same stores. The items that change a form work: Reveal Glass, DNA Splicers
@@ -21,11 +21,11 @@ All notable changes to this mod are documented here, in
 - **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
   Hidden Abilities, cries and Pokédex entries; 243 moves from later games with their effects; today's
   level-up moves for #1-649; Type Badges and Stat Hints; the Fairy type; and 28 evolution items (Ice
-  Stone, Linking Cord, the Sweets...) sold at Driftveil Market and Shopping Mall Nine. 35 newer held
-  items (Assault Vest, Weakness Policy, Heavy-Duty Boots...) with their effects, sold at that Mall too. 82
+  Stone, Linking Cord, the Sweets...) sold at Driftveil Market and Shopping Mall Nine. 37 newer held
+  items (Assault Vest, Weakness Policy, Booster Energy...) with their effects, sold at that Mall too. 82
   TMs for the newer moves, there and in Nimbasa City.
   Dynamax Levels, the G-Max Factor, the items that change them and the Exp. Candies, as on HeartGold,
-  and so do the items that change a form.
+  and so do the items that change a form. Intimidate works, and the Pokédex search knows the Fairy type.
   Needs gen1recomp 0.4.31.
 
 ### Changed

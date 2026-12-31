@@ -11,8 +11,6 @@ local floor = math.floor
 local STONE, HELD = "SUN_STONE", "PROTECTOR"
 -- Mart.stock's counters, Goldenrod's and Celadon's: the battle items', the vitamins' for held items, the TMs'
 Items.COUNTERS = { [5] = "sold", [22] = "sold", [6] = "soldHeld", [23] = "soldHeld", [7] = "soldTms", [20] = "soldTms" }
--- Held items with nothing to act on here: no Pokémon has Protosynthesis or Quark Drive
-Items.IDLE = { boosterEnergy = true }
 -- the longest name this game's lists hold is 72 dots wide ("DeepSeaScale")
 local NAMES = { ["leaders-crest"] = "Leader Crest", ["whipped-dream"] = "WhippedDream",
   ["auspicious-armor"] = "Auspic. Armor", ["malicious-armor"] = "Malic. Armor", ["black-augurite"] = "Blk. Augurite",
@@ -22,7 +20,7 @@ local NAMES = { ["leaders-crest"] = "Leader Crest", ["whipped-dream"] = "Whipped
   ["masterpiece-teacup"] = "Fine Teacup",
   ["safety-goggles"] = "Safe Goggles", ["weakness-policy"] = "Weak. Policy", ["luminous-moss"] = "LuminousMoss",
   ["maranga-berry"] = "MarangaBerry", ["protective-pads"] = "Prot. Pads", ["terrain-extender"] = "Terr. Extend",
-  ["adrenaline-orb"] = "Adrenal. Orb", ["heavy-duty-boots"] = "H-Duty Boots", ["utility-umbrella"] = "Umbrella",
+  ["adrenaline-orb"] = "Adrenal. Orb", ["booster-energy"] = "Boost Energy", ["heavy-duty-boots"] = "H-Duty Boots", ["utility-umbrella"] = "Umbrella",
   ["blunder-policy"] = "Blund. Policy", ["punching-glove"] = "Punch Glove", ["fairy-feather"] = "FairyFeather",
   ["adamant-crystal"] = "AdamntCrystl", ["lustrous-globe"] = "Lustr. Globe", ["griseous-core"] = "GriseousCore",
   ["wellspring-mask"] = "Wells. Mask", ["hearthflame-mask"] = "Hearth. Mask", ["cornerstone-mask"] = "Corner. Mask",
@@ -78,9 +76,7 @@ function Items.register(opts)
     end
   end
   for _, row in ipairs(opts.rows) do register(row, out.list, machines.evo and machines.evo.badges or {}) end
-  for _, row in ipairs(opts.held or {}) do
-    if not (Items.IDLE[row.effect.kind] or opts.idle and opts.idle[row.effect.kind]) then register(row, out.held, machines.held and machines.held.badges or {}) end
-  end
+  for _, row in ipairs(opts.held or {}) do register(row, out.held, machines.held and machines.held.badges or {}) end
   out.soldHeld = {}
   for _, row in ipairs(opts.more or {}) do
     local key = row.id:gsub("_", "")

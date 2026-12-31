@@ -10,7 +10,7 @@ local floor, max, min = math.floor, math.max, math.min
 
 local GROUND, FIRE, NORMAL, ELECTRIC, DRAGON, FLYING, GHOST = 4, 9, 0, 12, 15, 2, 7
 local LEVITATE, STURDY_CRIT, SHELL_ARMOR, MAGIC_GUARD, MOLD_BREAKER, ADAPTABILITY = 26, 4, 75, 98, 104, 91
-local KLUTZ, OVERCOAT, BREAKERS = 103, 142, { [104] = true, [163] = true, [164] = true }
+local INTIMIDATE, KLUTZ, OVERCOAT, BREAKERS = 22, 103, 142, { [104] = true, [163] = true, [164] = true }
 local AIR_BALLOON, IRON_BALL = 541, 278
 local QUAKES = { [89] = true, [222] = true, [523] = true }
 -- the effects that do a set amount of damage
@@ -575,6 +575,42 @@ local function install(hub, require, build)
     end
   end)
 
+  -- ------- Intimidate, which the engine doesn't have (the Adrenaline Orb answers it). Whoever comes out
+  -- waits until everybody on the other side stands there too: at the start one side is first.
+  local function intimidate(b, mon)
+    local foes = {}
+    for _, other in ipairs(K().everyone(b)) do
+      if not K().allied(b, mon, other) then
+        if not (b.stages[other] and b.stages[other].ndxHere) then return end
+        foes[#foes + 1] = other
+      end
+    end
+    if #foes == 0 then return end
+    b.stages[mon].ndxStares = nil
+    if Rules.ability(b, mon) ~= INTIMIDATE then return end
+    K().tell(b, K().called(b, mon) .. "'s " .. K().abilityName(b, INTIMIDATE) .. "!")
+    local attack = K().STAT.attack
+    for _, foe in ipairs(foes) do
+      local s = b.stages[foe]
+      if not s.substitute and Rules.room(b, foe, attack, -1) then
+        local fell = s.ndxFell
+        Rules.change(b, mon, foe, attack, -1)
+        s.ndxFell = fell -- an Eject Pack would only answer after the next move
+        if K().holds(b, foe, "adrenalineOrb") then hub.on.held.raise(b, foe, { speed = 1 }) end
+      end
+    end
+  end
+  local function stares(b)
+    local waiting = {}
+    for _, mon in ipairs(K().everyone(b)) do
+      if b.stages[mon] and b.stages[mon].ndxStares then waiting[#waiting + 1] = mon end
+    end
+    local speed = {}
+    for i, mon in ipairs(waiting) do speed[mon] = Rules.stat(b, mon, 4) - i / 10 end
+    table.sort(waiting, function(one, other) return speed[one] > speed[other] end)
+    for _, mon in ipairs(waiting) do intimidate(b, mon) end
+  end
+
   -- ------- a new battle, coming out, and the end of a turn
   wrap(Rules, "reset", function(original)
     return function(b)
@@ -597,7 +633,11 @@ local function install(hub, require, build)
         K().tell(b, K().called(b, mon) .. " was caught in a sticky web!")
         Rules.change(b, nil, mon, 5, -1)
       end
-      if live(b) and hub.on.held then hub.on.held.look(b) end
+      if live(b) then
+        b.stages[mon].ndxHere, b.stages[mon].ndxStares = true, true
+        stares(b)
+        if hub.on.held then hub.on.held.look(b) end
+      end
     end
   end)
   wrap(Rules, "residual", function(original)

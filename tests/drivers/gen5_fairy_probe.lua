@@ -63,6 +63,24 @@ return function(game)
   open("04_summary", function() require("src.core.game5.menu.Summary").open(game, p.party[1], { list = p.party, index = 1 }) end, { "right", "right" })
   open("05_boxes", function() require("src.core.game5.menu.Boxes").open(game, "items") end, { "a", "down", "b" })
   open("06_dex", function() require("src.core.game5.Dex").open(game) end, { "a", "a" })
+  -- the search's list of types, down to its end
+  p.dexUpgrade = true
+  game.script = coroutine.create(function() require("src.core.game5.Dex").open(game) end)
+  assert(coroutine.resume(game.script)); step(60)
+  local Search = require("src.core.game5.menu.DexSearch")
+  for _, key in ipairs({ "select", "start", "x", "y" }) do
+    if game.dex and game.dex.page == "main" then break end
+    press(key); step(60)
+  end
+  check(game.dex and game.dex.page == "main", "the search opens")
+  if game.dex and game.dex.page == "main" then
+    game.dex.row = 3; press("a"); step(40)
+    for _ = 1, 17 do press("down"); step(12) end
+    shot("07_search_types"); press("a"); step(20); shot("07_search_picked")
+    check(game.dex.filters.type1 == 17, "Fairy is picked")
+    press("b"); step(40); shot("07_search_main")
+    Search.press(game, "start"); step(420); shot("07_search_found")
+  end
   log("failures: " .. fails)
   love.event.quit(fails)
 end

@@ -68,7 +68,7 @@ return function(game)
   local offer = require("src.core.game5.script.Shops").offer(game, 13)
   local first
   for i, id in ipairs(offer.items) do if id >= 1300 and not first then first = i end end
-  check(first ~= nil and #offer.items - first + 1 == 35, "35 held items at that counter")
+  check(first ~= nil and #offer.items - first + 1 == 56, #offer.items - first + 1 .. " held items at that counter")
   game.script = coroutine.create(function() require("src.core.game5.menu.Services").trade(game, offer) end)
   assert(coroutine.resume(game.script)); step(40); shot("00_shop")
   for _ = 1, first - 1 do press("down") end
@@ -96,6 +96,18 @@ return function(game)
   mine.item = item("HEAVY_DUTY_BOOTS")
   game.script = coroutine.create(function() require("src.core.game5.menu.Summary").open(game, mine, { list = p.party, index = 1 }) end)
   assert(coroutine.resume(game.script)); step(60); shot("06_summary")
+  -- Baton Pass to an Arbok that stares at an Adrenaline Orb, then back to a Great Tusk with Booster Energy
+  game.script, game.service = nil, nil; game:scene("field"); step(20)
+  local tusk, arbok = mon("GREAT_TUSK", 60, { 226 }), mon(24, 60, { 226 })
+  arbok.ability, p.party = 22, { tusk, arbok }
+  fight({ species = 143, level = 60 })
+  teach(b.foe, { 150 })
+  b.foe.item = item("ADRENALINE_ORB")
+  turn("07_stare", 1)
+  check(b.hero == arbok and b.stages[b.foe][2] == -1 and b.stages[b.foe][4] == 1 and not b.foe.item, "Intimidate, and the Adrenaline Orb")
+  tusk.item = item("BOOSTER_ENERGY")
+  turn("08_booster", 1)
+  check(b.hero == tusk and b.stages[tusk].ndxBooster and not tusk.item, "Booster Energy")
   log("failures: " .. fails)
   love.event.quit(fails)
 end

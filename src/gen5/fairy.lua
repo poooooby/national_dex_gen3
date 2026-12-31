@@ -10,6 +10,8 @@ local floor = math.floor
 
 local COMMON, BATTLE, NAMES = "a/0/8/3", "a/0/1/1", 199
 local ICON, PALETTE = 34 + Fairy.NUMBER, 33
+-- the Pokedex search's words, and a line of them past its own for ours
+local SEARCH, LINE = 277, 0x1000
 -- two places of that palette the game leaves empty (magenta), and its own shadow and white
 local FILL, EDGE, SHADOW, WHITE = 40, 41, 46, 47
 local COLOURS = { [FILL] = { 29, 18, 28 }, [EDGE] = { 19, 9, 18 } }
@@ -83,6 +85,8 @@ function Fairy.open(opts)
   cart.words = cart.words or {}
   cart.words[NAMES] = cart.words[NAMES] or {}
   cart.words[NAMES][Fairy.NUMBER] = "Fairy"
+  cart.words[SEARCH] = cart.words[SEARCH] or {}
+  cart.words[SEARCH][LINE] = "Fairy"
   put(COMMON, ICON, opts.tiles(icon(), 32, 16))
   put(COMMON, PALETTE, Fairy.recolour(Lz.decode(cart:member(COMMON, PALETTE)), function(i)
     if COLOURS[i] then return unpack(COLOURS[i]) end
@@ -128,8 +132,25 @@ function Fairy.open(opts)
       return move(ctrl, x, y, id, width)
     end
   end
+  -- ------- the Pokedex search: its list of types is seen only while it is open. It is told of one more,
+  -- whose name it looks up from the first line on, as in its other lists.
+  local Search = require("src.core.game5.menu.DexSearch")
+  if not hub.search then
+    local update = Search.update
+    if not update then error("the Pokedex search has changed", 0) end
+    function Search.update(g)
+      update(g)
+      local list = hub.on and g.dex and g.dex.list
+      local kind = list and list.kind
+      if kind and kind.field == "type1" and kind.count == Fairy.NUMBER then
+        kind.count, kind.first, hub.search = Fairy.NUMBER + 1, LINE - Fairy.NUMBER, kind
+      end
+    end
+    hub.search = {}
+  end
   hub.on = true
   return function()
+    if hub.search.count then hub.search.count, hub.search.first = Fairy.NUMBER, nil end
     if Records.types[Fairy.NUMBER] == "FAIRY" then Records.types[Fairy.NUMBER] = nil end
     hub.on = nil
   end
