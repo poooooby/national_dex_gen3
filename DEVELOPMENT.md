@@ -3050,6 +3050,14 @@ that takes new species).
   wrap of `Battle._force`. Known gaps: Eject Pack doesn't answer Intimidate, and a Poison type in Heavy-Duty
   Boots doesn't soak up Toxic Spikes. Test `tests/gen4_held_test.lua [heartgold|soulsilver]` (each kind, and every
   item in single and double battles), window `tests/drivers/gen4_held_probe.lua`.
+- `src/gen4/dynamax.lua`: src/dynamax.lua's rules, items (955-958) and words. This engine's records have no
+  mod bag, so the marks are in `mod.save` under `dynamaxMarks`, by personality: a record and a battle's copy
+  (`pid`) and a raid's (`personality`) share them. `exports.dynamax` is the same API as on Gen 3. The Summary's
+  marks are a wrap of `summary/Page.upper` (hub `Page.__ndxDynamax`).
+- `src/gen4/exp_candies.lua`: items 950-954 with the Rare Candy as `base`, so the party menu's own steps run
+  (numbers, moves, evolution). Wraps of `Inventory.candy` (Exp. Points over as many levels as they are worth),
+  `Roster.newMoves` (every level's moves, asked once after a candy) and `Treat.run` (the "gained" line).
+  Test `tests/gen4_dynamax_test.lua [heartgold|soulsilver]`, window `tests/drivers/gen4_dynamax_probe.lua`.
 - `src/gen4/evolutions.lua`: src/conditional_evos.lua's `when` steps as rows of a method of ours, `NDX_STEP`,
   whose param is the step's place in a list. A species has room for seven rows: steps past those (Vivillon,
   Alcremie, Eevee's Sylveon) and the Linking Cord come from a wrap of `Evolution.target`, and `Cart.baby` is told

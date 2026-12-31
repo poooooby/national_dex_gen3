@@ -13,8 +13,9 @@ All notable changes to this mod are documented here, in
   effects; today's level-up moves for #1-493; Type Badges and Stat Hints. WoobleSpawns can put the
   new Pokémon in the wild. The Fairy type, 28 evolution items (Department Stores in Goldenrod and
   Celadon) and the evolutions that need them or a special condition work too, and 63 newer held items
-  (Rocky Helmet, Eviolite, the Gems, Assault Vest...) with their effects, sold in the same stores. TMs
-  are not there yet.
+  (Rocky Helmet, Eviolite, the Gems, Assault Vest...) with their effects, sold in the same stores. Every
+  Pokémon has a Dynamax Level and can have the G-Max Factor, with the items that change them, and the
+  Exp. Candies work: Max Raids can give both there. TMs are not there yet.
 - **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
   Hidden Abilities, cries and Pokédex entries; today's level-up moves for #1-649; Type Badges and Stat
   Hints. Needs gen1recomp 0.4.31. Moves, items and the Fairy type of later games are not there yet.

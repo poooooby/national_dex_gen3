@@ -36,10 +36,12 @@ function Items.name(slug)
 end
 
 -- opts: items (the registry), names (normalized name -> id, the cartridge's; ours are added), rows
--- (data/items.lua), held (data/held_items.lua), vending (data/vending.lua), wrap(text, width) -> lines, log.
--- Returns { list, held, bySlug, byNumber, sold, soldHeld }.
+-- (data/items.lua), held (data/held_items.lua), vending (data/vending.lua), wrap(text, width) -> lines, log,
+-- more (items with a base, name, description, effect and image of their own; `sold` ones go on the counter
+-- of the vitamins, as on the Gen 3 games).
+-- Returns { list, held, more, bySlug, byNumber, sold, soldHeld }.
 function Items.register(opts)
-  local out, machines = { list = {}, held = {}, bySlug = {}, byNumber = {} }, {}
+  local out, machines = { list = {}, held = {}, more = {}, bySlug = {}, byNumber = {} }, {}
   for _, machine in ipairs(opts.vending or {}) do machines[machine.id] = machine end
   -- in the order of the vending machine
   local function sold(id)
@@ -69,7 +71,22 @@ function Items.register(opts)
   for _, row in ipairs(opts.held or {}) do
     if not Items.IDLE[row.effect.kind] then register(row, out.held, machines.held and machines.held.badges or {}) end
   end
-  out.sold, out.soldHeld = sold("evo"), sold("held")
+  out.sold, out.soldHeld = sold("evo"), {}
+  for _, row in ipairs(opts.more or {}) do
+    local key = row.id:gsub("_", "")
+    if not opts.names[key] then
+      local ok, done, why = pcall(opts.items.register, opts.items, row.id, { base = row.base, index = row.index,
+        name = row.name, price = row.price, effect = row.effect,
+        description = table.concat(opts.wrap((row.description:gsub("%s+", " ")), 208), "\n", 1) })
+      if ok and done then
+        opts.names[key] = row.id
+        local item = { id = row.id, index = row.index, badges = 0, image = row.image }
+        out.more[#out.more + 1], out.byNumber[row.index] = item, item
+        if row.sold then out.soldHeld[#out.soldHeld + 1] = item end
+      else opts.log:warn("Gen 4 beta: %s: %s", row.id, tostring(ok and why or done)) end
+    end
+  end
+  for _, item in ipairs(sold("held")) do out.soldHeld[#out.soldHeld + 1] = item end
   return out
 end
 
@@ -111,15 +128,18 @@ function Items.install(opts)
   function hub.icon(id)
     if images[id] ~= nil then return images[id] end
     images[id] = false
-    local held = opts.items.byNumber[id].icon
+    local held, image = opts.items.byNumber[id].icon, opts.items.byNumber[id].image
     local cell = held and { x = held % 16 * 24, y = floor(held / 16) * 24 } or opts.cells.cells[id]
-    if not (cell and love and love.image and love.graphics) then return false end
+    if not ((cell or image) and love and love.image and love.graphics) then return false end
     local ok, err = pcall(function()
-      local name = held and "held_icons" or "icons"
-      atlases[name] = atlases[name] or love.image.newImageData(opts.path .. "/assets/items/" .. name .. ".png")
       local size = opts.cells.size
       local data, margin = love.image.newImageData(32, 32), (32 - size) / 2
-      data:paste(atlases[name], margin, margin, cell.x, cell.y, size, size)
+      if image then data:paste(image(), margin, margin, 0, 0, size, size)
+      else
+        local name = held and "held_icons" or "icons"
+        atlases[name] = atlases[name] or love.image.newImageData(opts.path .. "/assets/items/" .. name .. ".png")
+        data:paste(atlases[name], margin, margin, cell.x, cell.y, size, size)
+      end
       images[id] = love.graphics.newImage(data)
       images[id]:setFilter("nearest", "nearest")
     end)

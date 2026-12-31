@@ -48,9 +48,33 @@ return function(mod, loadSibling)
   for _, id in pairs(ids.names.item) do itemNames[(id:gsub("_", ""))] = id end
   local fairy = Fairy.install({ content = mod.content, ids = ids, data = read("data/types.lua"),
     last = Species.HEARTGOLD.last, path = mod.path, log = mod.log })
+  local function monName(record)
+    if record.nickname and record.nickname ~= "" then return record.nickname end
+    return Rules.message(game.cart, 237, record.species) or "It"
+  end
+  -- the Dynamax marks and items, and the Exp. Candies: what Max Raids gives
+  local Marks, Candies, ExpCandies = read("src/gen4/dynamax.lua"), read("src/gen4/exp_candies.lua"), read("src/exp_candies.lua")
+  local more, dynamax = {}, nil
+  local okMore, moreErr = pcall(function()
+    dynamax = Marks.new({ Dynamax = read("src/dynamax.lua"), data = read("data/dynamax.lua"), mod = mod, name = monName,
+      row = function(slot)
+        local row = registry and registry.bySlot[slot]
+        return row and { id = row.id, baseDex = row.baseDex or row.dex, form = row.baseSpecies ~= nil }
+      end })
+    for _, item in ipairs(Marks.items(dynamax, { Inventory = require("src.core.game4.Inventory"),
+      effects = mod.content.item_effects, path = mod.path })) do
+      item.sold = item.id ~= "DYNAMAX_CRYSTAL"
+      more[#more + 1] = item
+    end
+    for _, item in ipairs(Candies.items(ExpCandies)) do more[#more + 1] = item end
+    mod.events:on("session.ending", Candies.install({ list = ExpCandies.LIST, require = require, name = monName }))
+    mod.events:on("session.ending", Marks.install(dynamax, { require = require, path = mod.path,
+      Look = read("src/dynamax_summary.lua") }))
+  end)
+  if not okMore then mod.log:error("the Gen 4 beta could not start its Dynamax marks and Exp. Candies: %s", tostring(moreErr)) end
   local okItems, itemsErr = pcall(function()
     items = Items.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
-      held = read("data/held_items.lua"),
+      held = read("data/held_items.lua"), more = more,
       vending = read("data/vending.lua"), wrap = wrap, log = mod.log })
     mod.events:on("session.ending", Items.install({ items = items, cells = read("data/item_icons.lua"),
       path = mod.path, require = require, log = mod.log }))
@@ -138,10 +162,12 @@ return function(mod, loadSibling)
   end
   if Api then
     Api(mod, { species = Species.records(registry, registry.sorted),
-      forms = Species.records(registry, registry.forms), bridges = Species.bridges(registry) })
+      forms = Species.records(registry, registry.forms), bridges = Species.bridges(registry), dynamax = dynamax })
+    mod.exports.expCandies = okItems and ExpCandies.ids or nil
     -- the calls that have nothing behind them here (a caller tests by presence)
     local KEEP = { apiVersion = true, isActive = true, provider = true, listSpecies = true, slotOf = true,
-      idOfSlot = true, baseDexOf = true, listForms = true, formsOf = true, evolutionsOf = true }
+      idOfSlot = true, baseDexOf = true, listForms = true, formsOf = true, evolutionsOf = true,
+      dynamax = true, expCandies = true }
     for name in pairs(mod.exports) do if not KEEP[name] then mod.exports[name] = nil end end
     mod.exports.generation = function() return 4 end
   end
