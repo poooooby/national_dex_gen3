@@ -176,5 +176,11 @@ do -- the end of a turn, the order
   T.eq(was - foe.hp > first, true, "Metronome: more each time")
   b, said, hero, foe = once(94, SPLASH, { theirs = 543, foe = 197 })
   T.eq(foe.hp < foe.maxHp, true, "Ring Target: Psychic reaches a Dark type")
+  b, said, hero, foe = once(89, SPLASH, { theirs = 278, foe = 18 })
+  T.check(foe.hp < foe.maxHp and not said:find("effective", 1, true), "Iron Ball: Earthquake reaches a Flying type (" .. said .. ")")
+  b, said, hero, foe = once(89, SPLASH, { theirs = 278, foe = 18, set = function(battle, _, other) battle.stages[other].ndxEmbargo = 5 end })
+  T.eq(foe.hp, foe.maxHp, "not under an Embargo")
+  b, said, hero, foe = once(89, SPLASH, { theirs = 278, foe = 94, set = function(_, _, other) other.ability = 26 end })
+  T.check(said:find("super effective", 1, true), "Iron Ball: nor does Levitate help (" .. said .. ")")
 end
 T.finish("national_dex_gen3 " .. GAME .. " cartridge items")

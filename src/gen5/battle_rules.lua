@@ -12,7 +12,7 @@ local GROUND, FIRE, NORMAL, ELECTRIC, DRAGON, FLYING, GHOST = 4, 9, 0, 12, 15, 2
 local LEVITATE, STURDY_CRIT, SHELL_ARMOR, MAGIC_GUARD, MOLD_BREAKER, ADAPTABILITY = 26, 4, 75, 98, 104, 91
 local SHIELD_DUST = 19
 local INTIMIDATE, KLUTZ, OVERCOAT, BREAKERS = 22, 103, 142, { [104] = true, [163] = true, [164] = true }
-local AIR_BALLOON, IRON_BALL = 541, 278
+local AIR_BALLOON, IRON_BALL, KLUTZ = 541, 278, 103
 local QUAKES = { [89] = true, [222] = true, [523] = true }
 -- the effects that do a set amount of damage
 local FIXED = { [26] = true, [40] = true, [41] = true, [87] = true, [88] = true, [89] = true, [130] = true, [144] = true,
@@ -100,9 +100,10 @@ function BattleRules.questions(opts)
   function K.typeName(b, kind) return b.data.text:get(TYPE_NAMES, kind) end
   function K.abilityName(b, ability) return b.data.text:get(ABILITY_NAMES, ability) end
   function K.terrain(b) local now = b.ndxField and b.ndxField.terrain return now and now.kind end
+  function K.weighed(b, mon) return mon.item == IRON_BALL and Rules.ability(b, mon) ~= KLUTZ and not (K.barren and K.barren(b, mon)) end
   function K.grounded(b, mon)
     local s = b.stages[mon]
-    if s.ndxGrounded or s.rooted or mon.item == IRON_BALL or b.ndxField and b.ndxField.gravity then return true end
+    if s.ndxGrounded or s.rooted or K.weighed(b, mon) or b.ndxField and b.ndxField.gravity then return true end
     return not (K.is(b, mon, FLYING) or Rules.ability(b, mon) == LEVITATE or K.floats and K.floats(b, mon) or mon.item == AIR_BALLOON or s.magnet)
   end
   -- the move it still has to use this turn
@@ -441,7 +442,10 @@ local function install(hub, require, build)
           target, source)
       end
       local times
-      if move.kind == GROUND and (s.ndxGrounded or b.ndxField.gravity or entry and entry.fells) then
+      local held = move.kind == GROUND and (s.ndxGrounded or s.rooted or b.ndxField.gravity or entry and entry.fells)
+      if move.kind == GROUND and not held and K().weighed(b, target) and K().is(b, target, FLYING) then
+        times = 1 -- an Iron Ball alone: a Flying type is hit as any other, whatever its second type
+      elseif held or move.kind == GROUND and K().weighed(b, target) then
         -- nothing holds it off the ground
         local own = K().types(b, target)
         local first, second = own[1] ~= FLYING and own[1] or own[2], own[2] ~= FLYING and own[2] or own[1]
