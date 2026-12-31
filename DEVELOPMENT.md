@@ -3352,3 +3352,24 @@ The rules, data and pictures are the other games' (`src/gimmicks/`, `data/gimmic
 - The foe is asked about through a stand-in with no Ability (so Levitate is not given away) and with the types of its
   disguise. An entry whose `before` sets the move's type is marked in `M.TYPED` of `move_effects.lua`: a new one goes there.
 - Test: `tests/ds_type_hints_test.lua [heartgold|soulsilver|black|white]`.
+
+### Settings on the DS games (`src/gen4/modern_rules.lua`, `src/gen4/settings.lua`)
+
+- **Modern Rules** (hub `Rules.__ndxModern`): off by default, never in a battle with another player. `heartgold(E, on)`
+  and `black(require, on)`; `lasts(b)` is the weather's turns, `barred(b, target, move)` a type's immunity (powder,
+  Prankster), `runs(b)` a Ghost's sure escape. Abilities and moves of ours ask the hub instead of repeating a rule.
+- **Move Updates** changes the bytes the game reads (`cart.member` of the moves' archive: `a/0/1/1` bytes 4, 6, 7 on
+  HeartGold, `a/0/2/1` bytes 4, 5, 6 on Black), so the Summary, the AI and the battle agree. Back to the cart's own in a
+  battle with another player.
+- **National Dex** answers `game.player.nationalDex` through a metatable while the setting is on. Nothing is written, and
+  the story's own check (script command 477 / 0x01d1) gets the true answer.
+- **The WOOBLEDEX row** opens our page of the engine's OPTIONS > MODS (hub `DSScreens.__ndxRow`).
+- Stat Hint Look has no meaning there: the games draw on a fixed 512x384 canvas, so the chips are always the pixel ones.
+- Test: `tests/ds_settings_test.lua [heartgold|soulsilver|black|white]`.
+
+### Our forms in the DS Pokédex (`src/gen4/dex_forms.lua`)
+
+- The games' own FORMS page gets an entry per form, numbered 100000 + its species. `Page.list` decides which (a form of a
+  Pokémon seen, no Alcremie toppings); the hint under it is the rule's `shortHint`, a Mega's its stone.
+- The save's `dexShown` never keeps one of ours: the game would not know it with the mod gone.
+- Test: `tests/ds_dex_forms_test.lua`, driver `tests/drivers/ds_pages_probe.lua` (the page, the Type Hint chip, OPTIONS).

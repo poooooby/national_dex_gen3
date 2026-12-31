@@ -211,9 +211,11 @@ What works there:
   SoulSilver preview
 - **Modern Moves**: #1–493 learn today's level-up moves
 - **Type Badges, Stat Hints and Type Hints** by the HP boxes, in single and double battles
+- **Forms in the Pokédex**: regional forms, Megas, costumes and the rest on the game's own FORMS page, with what each
+  one needs and the page to compare two
+- **Modern Rules, Move Updates and National Dex** as settings, off until you turn them on
 
-Not there yet: every other feature on this page. Only Modern Moves, Register Owned, Type Badges, Stat Hints, Type Hints, Mega
-Evolution, Z-Moves, Terastallize and Power-Up Look have a setting there, in the launcher or under OPTIONS > MODS in the game.
+Not there yet: every other feature on this page. The settings are in the launcher and under OPTIONS > WOOBLEDEX in the game.
 
 ## 🧪 Black and White (Preview)
 
@@ -259,6 +261,7 @@ What works there:
   Driftveil Market and the medicine at Shopping Mall Nine as you earn Badges
 - **All 34 Z-Moves and Ultra Burst**, as on HeartGold, with the Z-Crystals beside the stones
 - **Terastallizing**, as on HeartGold, with the Tera Shards beside the stones
+- **Forms in the Pokédex, Modern Rules, Move Updates and National Dex**, as on HeartGold
 
 Play without WoobleDex and these items and moves wait in your save until it is back.
 

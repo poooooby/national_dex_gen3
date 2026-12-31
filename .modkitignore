@@ -324,6 +324,9 @@ tests/ds_training_test.lua
 tests/ds_charms_test.lua
 tests/ds_looks_test.lua
 tests/ds_type_hints_test.lua
+tests/ds_settings_test.lua
+tests/ds_dex_forms_test.lua
+tests/drivers/ds_pages_probe.lua
 tests/drivers/ds_training_probe.lua
 tests/drivers/gen4_gimmicks_probe.lua
 tests/drivers/gen5_gimmicks_probe.lua

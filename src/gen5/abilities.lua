@@ -259,7 +259,8 @@ function A.build(hub, require, wrap)
     function e.sees(mon) return weather(b, mon) end
     function e.weather(kind, turns, text)
       if b.weather == kind or b.ndxField.strong and b.ndxField.strong.weather then return end
-      -- without a number of turns it stays, as everything the cartridge's own bring
+      -- without a number of turns it stays, as everything the cartridge's own bring (but by Modern Rules)
+      turns = turns or Rules.__ndxModern and Rules.__ndxModern.lasts(b)
       b.weather, b.weatherTurns, b.fieldWeather = kind, turns, not turns and kind or nil
       tell(b, text)
     end

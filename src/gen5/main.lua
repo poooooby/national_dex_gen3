@@ -9,7 +9,8 @@ return function(mod, loadSibling)
   local game = mod.game
   -- the options that do something here
   local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true,
-    z_moves = true, terastal = true, gimmick_look = true, register_owned = true, type_hints = true }
+    z_moves = true, terastal = true, gimmick_look = true, register_owned = true, type_hints = true,
+    modern_rules = true, move_updates = true, unlock_national = true }
   local rows = {}
   for _, row in ipairs(read("options.lua") or {}) do if WORKING[row.key] then rows[#rows + 1] = row end end
   pcall(function() mod.options:define(rows) end)
@@ -29,6 +30,7 @@ return function(mod, loadSibling)
     return
   end
   local badges, hints, typeHints = on("type_badges"), on("stat_hints"), on("type_hints")
+  local modern, unlocked, updates = on("modern_rules"), on("unlock_national"), nil
   -- a part that fails must not take the others with it
   local function part(what, run)
     local ok, err = pcall(run)
@@ -317,8 +319,31 @@ return function(mod, loadSibling)
   mod.events:on("mod.options_changed", function(ev)
     if ev.mod ~= mod.id then return end
     badges, hints, typeHints = on("type_badges"), on("stat_hints"), on("type_hints")
+    modern, unlocked = on("modern_rules"), on("unlock_national")
+    if updates then updates.apply() end
     registry.setModern(on("modern_moves"))
     for id in pairs(game.battle.data.species) do game.battle.data.species[id] = nil end
+  end)
+  part("the Pokédex's forms", function()
+    local Page = read("src/gen4/dex_forms.lua")
+    mod.events:on("session.ending", Page.black(require, Page.list({ DexForms = read("src/dex_forms.lua"), reg = registry,
+      last = Cartridge.last, megas = read("data/gimmicks.lua").megas, hints = read("src/forms/core.lua").hints(read("data/form_changes.lua"), true) })))
+  end)
+  -- after every other wrap of ours
+  part("Modern Rules", function()
+    if not battle then return end
+    mod.events:on("session.ending", read("src/gen4/modern_rules.lua").black(require, {
+      enabled = function() return modern end, powder = battle.on.powder, K = battle.on.K }))
+  end)
+  part("settings", function()
+    local Settings, data = read("src/gen4/settings.lua"), game.battle.data
+    updates = Settings.moves({ cart = game.cart, path = "a/0/2/1", at = { 4, 5, 6 }, events = mod.events,
+      rows = Settings.numbers(read("data/move_updates.lua"), read("data/gen12/api/moves.lua"), 559),
+      duel = require("src.core.game5.battle.Duel"), enabled = function() return on("move_updates") end,
+      refresh = function(n) data.moves[n] = nil end })
+    Settings.national({ game = game, events = mod.events, enabled = function() return unlocked end,
+      script = { require("src.core.game5.script.Commands"), 0x01d1 } })
+    Settings.row({ require = require, id = mod.id, label = "WOOBLEDEX", count = #rows, events = mod.events })
   end)
   part("type badges or Stat Hints", function()
     local typeNames, typeHint = {}, nil

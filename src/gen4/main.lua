@@ -20,7 +20,8 @@ return function(mod, loadSibling)
   local game = mod.game
   -- the options that do something here; the DS games show them in the launcher and under OPTIONS > MODS
   local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true, z_moves = true, terastal = true, gimmick_look = true,
-    register_owned = true, type_hints = true }
+    register_owned = true, type_hints = true,
+    modern_rules = true, move_updates = true, unlock_national = true }
   local rows = {}
   for _, row in ipairs(loadSibling(mod, "options.lua") or {}) do
     if WORKING[row.key] then rows[#rows + 1] = row end
@@ -44,6 +45,7 @@ return function(mod, loadSibling)
   -- Now, not once every mod is loaded: a mod that loads after this one finds them in the registry.
   local registry
   local badges, hints, typeHints = on("type_badges"), on("stat_hints"), on("type_hints")
+  local modern, unlocked, updates = on("modern_rules"), on("unlock_national"), nil
   local function read(path) return loadSibling(mod, path) end
   local font = require("src.core.game4.Font").new(game.cart, 1)
   local function wrap(text, width) return font:wrap(text, width) end
@@ -308,8 +310,39 @@ return function(mod, loadSibling)
   mod.events:on("mod.options_changed", function(ev)
     if ev.mod ~= mod.id then return end
     badges, hints, typeHints = on("type_badges"), on("stat_hints"), on("type_hints")
+    modern, unlocked = on("modern_rules"), on("unlock_national")
+    if updates then updates.apply() end
     if registry then registry.setModern(on("modern_moves")) end
   end)
+  local okPage, pageErr = pcall(function()
+    local Page = read("src/gen4/dex_forms.lua")
+    mod.events:on("session.ending", Page.heartgold(require, Page.list({ DexForms = read("src/dex_forms.lua"), reg = registry,
+      last = Species.HEARTGOLD.last, megas = read("data/gimmicks.lua").megas, hints = read("src/forms/core.lua").hints(read("data/form_changes.lua"), true) })))
+  end)
+  if not okPage then mod.log:error("the Gen 4 beta could not add its forms to the Pokédex: %s", tostring(pageErr)) end
+  -- after every other wrap of ours
+  if okMoves then
+    local okRules, rulesErr = pcall(function()
+      mod.events:on("session.ending", read("src/gen4/modern_rules.lua").heartgold(engine, {
+        enabled = function() return modern end, powder = engine.moves.powder, refuse = engine.effects.refuse }))
+    end)
+    if not okRules then mod.log:error("the Gen 4 beta could not start Modern Rules: %s", tostring(rulesErr)) end
+  end
+  local okSettings, settingsErr = pcall(function()
+    local Settings = read("src/gen4/settings.lua")
+    local Estimate, Data = require("src.core.game4.battle.Estimate"), require("src.core.game4.battle.Data")
+    updates = Settings.moves({ cart = game.cart, path = "a/0/1/1", at = { 4, 6, 7 }, events = mod.events,
+      rows = Settings.numbers(read("data/move_updates.lua"), read("data/gen12/api/moves.lua"), 467),
+      duel = require("src.core.game4.battle.Duel"), enabled = function() return on("move_updates") end,
+      refresh = function(n)
+        local kept, now = Estimate.move(game.cart, n), Data.move(game.cart, n, {})
+        kept.power, kept.accuracy, kept.maxPP = now.power, now.accuracy, now.maxPP
+      end })
+    Settings.national({ game = game, events = mod.events, enabled = function() return unlocked end,
+      script = { require("src.core.game4.field.ops.Common").ops[477], "run" } })
+    Settings.row({ require = require, id = mod.id, label = "WOOBLEDEX", count = #rows, events = mod.events })
+  end)
+  if not okSettings then mod.log:error("the Gen 4 beta could not add its settings: %s", tostring(settingsErr)) end
   -- on its own: a battle screen that changed must not take the species with it
   local okUi, uiErr = pcall(function()
     local typeNames = {}

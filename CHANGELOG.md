@@ -29,7 +29,8 @@ All notable changes to this mod are documented here, in
   train a Pokémon as on the other games. The Rotom Catalog and the Grooming Clippers open their pages, and a
   change of form outside a battle plays its scene. The Dream Ball and the Beast Ball, the four Charms for a
   fuller Pokédex, what wild Pokémon hold, the looks a Pokémon is born with (Vivillon's patterns, Indeedee...),
-  Register Owned and Type Hints are there too.
+  Register Owned and Type Hints are there too. So are the forms on the Pokédex's FORMS page, the Modern Rules, Move
+  Updates and National Dex settings, and the WOOBLEDEX row under OPTIONS.
 - **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
   Hidden Abilities, cries and Pokédex entries; 243 moves from later games with their effects; today's
   level-up moves for #1-649; Type Badges and Stat Hints; the Fairy type; and 28 evolution items (Ice
@@ -44,7 +45,8 @@ All notable changes to this mod are documented here, in
   crystals and Tera Shards there. Forms during a battle work as on HeartGold, Castform's and Cherrim's included.
   Zoroark's Illusion, which gen1recomp lacks there, works for every Zoroark. Mints, Bottle Caps, the Ability
   Capsule and Patch, Ash's Cap, the choice pages and the form scenes work as on HeartGold, and so do the Beast
-  Ball, the Charms, what wild Pokémon hold, the looks, Register Owned and Type Hints.
+  Ball, the Charms, what wild Pokémon hold, the looks, Register Owned, Type Hints, the forms in the Pokédex and the
+  settings.
   Needs gen1recomp 0.4.31.
 
 ### Changed

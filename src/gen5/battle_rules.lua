@@ -251,6 +251,8 @@ local function install(hub, require, build)
   end
   -- What keeps this one off its target: the words, or nothing.
   local function barred(b, source, target, move)
+    local modern = Rules.__ndxModern and Rules.__ndxModern.barred(b, target, move)
+    if modern then return modern end
     if source == target or move.target == 7 then return end
     if K().allied(b, source, target) then return hub.on.held and hub.on.held.barred(b, target, move) end
     if (hub.on.abilities and hub.priority(b, source, move) or move.priority or 0) > 0 and K().terrain(b) == "PSYCHIC" and K().grounded(b, target) then
