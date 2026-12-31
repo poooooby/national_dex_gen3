@@ -51,6 +51,20 @@ function Forms.install(opts)
         return mon
       end
     end)
+    -- a wild one comes in the look its personality gives it
+    wrap(Identity, "wild", function(original)
+      return function(b, p, id, ...)
+        local mon = original(b, p, id, ...)
+        local look = hub.on and hub.on.born(id, { pid = mon.pid, nature = mon.nature }) or id
+        if look == id then return mon end
+        local other = b.data:mon(look, mon.level, nil, nil, mon.pid)
+        other.iv, other.ivs, other.nature, other.item, other.shiny = mon.iv, mon.ivs, mon.nature, mon.item, mon.shiny
+        other.abilitySlot = Identity.slot(b.data:personal(look), mon.pid, mon.abilitySlot == 3)
+        other.maxHp = b.data:stat(other, 1)
+        other.hp = other.maxHp
+        return other
+      end
+    end)
     -- mon: one in a battle, which becomes `species` for the rest of it. keeps: it keeps its Ability
     function hub.become(b, mon, species, keeps)
       local was, max, s = mon.id, mon.maxHp, b.stages[mon]
@@ -110,6 +124,11 @@ function Forms.install(opts)
     end,
     sweep = function(p, visit) for _, box in pairs(p.boxes or {}) do visit(box) end end,
     changed = function(mon) Party.register(game.player, mon) end,
+    looks = opts.looks, nature = function(mon) return mon.nature end,
+    gender = function(mon, id)
+      local ratio = data:personal(id).genderRatio or 0
+      mon.gender = ratio ~= 255 and ((ratio == 254 or ratio > 0 and mon.pid % 256 < ratio) and 1 or 0) or nil
+    end,
     held = function(mon)
       local item = opts.items.byNumber[mon.item]
       return item and item.slug

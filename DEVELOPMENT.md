@@ -3328,3 +3328,27 @@ The rules, data and pictures are the other games' (`src/gimmicks/`, `data/gimmic
   it yields until the choice is made. The game hears no buttons meanwhile (`Input.__ndxPick`). Black's script is resumed
   from the `Input.step` wrap. With no window or no coroutine it answers false and the first choice is taken.
 - Test: `tests/ds_training_test.lua [heartgold|soulsilver|black|white]`, driver `tests/drivers/ds_training_probe.lua`.
+
+### Balls, Charms, the Pokédex and looks on the DS games (`src/gen4/balls.lua`, `charms.lua`, `dex.lua`, `forms.lua`)
+
+- **What a portable hook or event hands over is a copy** (`mon`, `egg`, `opts` of `catch.rate`): a change to it never
+  reaches the game. Only what it returns counts. So the Exp. and Oval Charms are hooks, and the Catching and Shiny
+  Charms wrap `DSHooks.catchRate` / `eggCreated` and the makers of a wild one (`Shiny.identity`, `Identity.wild`).
+- A shiny from the Charm is one by its personality (HeartGold's `Own.twin` keeps Gender, Ability and nature), so it
+  stays one with no mod. `C.random` is the seam for tests: the sandbox has a `math` of its own.
+- Balls answer `DSMechanics.ball` with a multiplier for this foe. A caught one is saved in the Ball ours is modelled on.
+- Wild held items are in the species' record (`itemCommon` / `itemRare`), so the games roll them themselves.
+- Looks: `forms.born(species, facts)`; HeartGold decides the identity before `Modes.wild` does, Black makes the
+  other species around the same facts. What is owned follows on `tick` / `loaded`.
+- Recomp Achievements doesn't run on the DS games, so our achievements aren't there.
+- Tests: `tests/ds_charms_test.lua`, `tests/ds_looks_test.lua` `[heartgold|soulsilver|black|white]`.
+
+### Type Hints on the DS games (`src/gen4/type_hint.lua`)
+
+- One side for each engine, `heartgold` and `black`; the words are `src/effect_hint.lua`'s. `forFoe(b, mon)` is asked by
+  the HP box wraps (`hub.typeHint`) and answers only while a move or its target is picked; the chip goes first in the row
+  (`Hints.lead`, drawn solid) and shows with Stat Hints off too.
+- The answer is kept per foe until the move, its user, the turn or the foe's types change.
+- The foe is asked about through a stand-in with no Ability (so Levitate is not given away) and with the types of its
+  disguise. An entry whose `before` sets the move's type is marked in `M.TYPED` of `move_effects.lua`: a new one goes there.
+- Test: `tests/ds_type_hints_test.lua [heartgold|soulsilver|black|white]`.

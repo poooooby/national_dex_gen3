@@ -646,6 +646,10 @@ return function(K)
     tell(a.b, M.TERRAINS.PSYCHIC.on)
   end }
 
+  -- the ones whose `before` says what type they have, which a type hint asks too
+  M.TYPED = { REVELATION_DANCE = true, TERRAIN_PULSE = true, TERA_BLAST = true, TERA_STARSTORM = true, IVY_CUDGEL = true,
+    MULTI_ATTACK = true, RAGING_BULL = true, AURA_WHEEL = true }
+
   -- ------- the entry of a move
   -- row: of data/gen12/moves.lua, category: 0 status, 1 physical, 2 special, f: move_facts.lua's.
   -- nil for one this game has no way to do.
@@ -653,6 +657,7 @@ return function(K)
     local special = moves[row.id] or rules[row.mech and row.mech.rule or ""]
     local entry = {}
     for key, value in pairs(special or {}) do entry[key] = value end
+    entry.types = M.TYPED[row.id] or nil
     if category == 0 then
       if not entry.status and not (f.user or f.target) and not f.ailment then return nil end
       -- the record's own changes would come on top

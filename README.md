@@ -186,6 +186,11 @@ What works there:
   Clippers open their own pages to choose from, and every change plays its scene
 - **Training items**: Mints, Bottle Caps, feathers, the Ability Capsule and the Ability Patch for a Hidden Ability,
   sold with the held items, more with each Badge. Ash's Cap gives a Greninja its Battle Bond
+- **The Dream Ball and the Beast Ball**, at the Poké Ball counters of both Department Stores
+- **The four Charms** as your Pokédex grows: the Exp. Charm at 150 kinds caught, the Catching Charm at 300, the Oval
+  Charm at 500 and the Shiny Charm at 1025
+- **Looks of their own**: a wild Vivillon has one of 20 patterns, Squawkabilly its plumage, Indeedee and Toxtricity
+  their form. Wild Pokémon hold the items they hold in today's games
 - **Zygarde's Complete Forme** at half HP or less, for the rest of the battle, with its much higher HP
 - **Illusion and Commander**: Zoroark comes out as the last Pokémon of your party until something hits it, and
   Tatsugiri goes into the mouth of a Dondozo beside it in a double battle
@@ -205,10 +210,10 @@ What works there:
   [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns), in a version with its own HeartGold and
   SoulSilver preview
 - **Modern Moves**: #1–493 learn today's level-up moves
-- **Type Badges and Stat Hints** by the HP boxes, in single and double battles
+- **Type Badges, Stat Hints and Type Hints** by the HP boxes, in single and double battles
 
-Not there yet: every other feature on this page. Only Modern Moves, Type Badges, Stat Hints, Mega Evolution,
-Z-Moves, Terastallize and Power-Up Look have a setting there, in the launcher or under OPTIONS > MODS in the game.
+Not there yet: every other feature on this page. Only Modern Moves, Register Owned, Type Badges, Stat Hints, Type Hints, Mega
+Evolution, Z-Moves, Terastallize and Power-Up Look have a setting there, in the launcher or under OPTIONS > MODS in the game.
 
 ## 🧪 Black and White (Preview)
 
@@ -223,7 +228,7 @@ What works there:
 - **243 moves** from later games with their effects: terrains, King's Shield, Sticky Web, Body Press, Salt
   Cure and the rest. They borrow a similar move's animation
 - **Modern Moves**: #1–649 learn today's level-up moves
-- **Type Badges and Stat Hints** by the HP boxes, in single and double battles
+- **Type Badges, Stat Hints and Type Hints** by the HP boxes, in single and double battles
 - **The Fairy type**, with today's matchups, its own icon and move buttons: Clefable, Gardevoir and the rest
   are Fairy, and Dragon moves do nothing to them. The Pokédex search can look for it
 - **Their own Abilities**: Good as Gold, Fairy Aura, Intrepid Sword, Protosynthesis and the other newer ones
@@ -246,6 +251,7 @@ What works there:
   the Rusted Sword and Shield to hold, sold with the held items. The partner of a fused Pokémon is
   never lost: it stays when you release one, and is back the next time you load the game after a trade
 - **Training items**, choice pages and form scenes, as on HeartGold. The game's own Wings stand in for the feathers
+- **The Beast Ball, the four Charms, looks of their own and what wild Pokémon hold**, as on HeartGold
 - **Zygarde's Complete Forme** at half HP or less, for the rest of the battle, with its much higher HP
 - **Illusion and Commander**, as on HeartGold: Zoroark and Zorua, yours and your foes', come out in disguise
 - **Forms that change during a battle**, as on HeartGold, and Castform and Cherrim follow the weather

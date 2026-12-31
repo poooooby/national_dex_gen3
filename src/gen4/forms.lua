@@ -67,7 +67,8 @@ end
 -- opts: Forms (src/forms/core.lua), data, mod, mixedCase, keyOf(id) -> species number, speciesOf(mon),
 -- setSpecies(mon, number), changed(mon), name(mon), held(mon) -> slug, moves = { knows, forget, learn,
 -- replace, moveCount }, turn(mon, number) for a species and its highest HP and nothing else, sweep(p, visit)
--- (every list of Pokémon in the Boxes), battle (the number of a form only a battle makes -> its base's), player(), each(p, visit) (every Pokémon of a save), receive(p, mon) -> it had room.
+-- (every list of Pokémon in the Boxes), looks (data/form_looks.lua), nature(mon), gender(mon, number) (it is of
+-- that species now), battle (the number of a form only a battle makes -> its base's), player(), each(p, visit) (every Pokémon of a save), receive(p, mon) -> it had room.
 -- Returns the core's rules and calls, with:
 --   use(slug, ctx)    for the item effects        tick()       the party, now and then
 --   boxed(list)       Pokémon in a Box            leave(mon)   the partner of one that is released
@@ -109,7 +110,22 @@ function Kept.new(opts)
       return all[key]
     end }
   for name, call in pairs(opts.moves) do host[name] = call end
-  local F = opts.Forms.new(Kept.rules(opts.data, opts.mixedCase), host)
+  -- the looks one is born with, by its own personality
+  function host.personality(mon) return mon.pid end
+  function host.female(mon, ratio) return mon.pid % 256 < ratio end
+  host.nature = opts.nature
+  function host.looked(mon, number)
+    if opts.gender then opts.gender(mon, number) end
+    opts.changed(mon)
+  end
+  local F = opts.Forms.new(Kept.rules(opts.data, opts.mixedCase), host, opts.looks)
+  -- what one of `species` with these facts (a `pid`, and its `nature` on Black) is
+  function out.born(species, facts)
+    local entry = F.lookBy[species]
+    if not entry or entry.rule.battle or not facts.pid or species ~= entry.baseKey and not entry.rule.gender then return species end
+    facts.species, facts.id = species, species
+    return F.lookKey(facts) or species
+  end
   out.F = F
   local kept = {}
   for _, rule in ipairs(F.rules) do if rule.change.item and rule.change.keep then kept[rule.change.item] = true end end
@@ -191,6 +207,7 @@ function Kept.new(opts)
     local p = opts.player()
     if not (p and p.party) then return 0 end
     settleAll(p)
+    F.lookAll(p.party)
     return F.mute(F.tickAll, p.party)
   end
   function out.reload()
@@ -307,6 +324,20 @@ function Kept.install(opts)
         return result
       end
     end)
+    -- a wild one comes in the look its personality gives it
+    wrap(require("src.core.game4.battle.Modes"), "wild", function(original)
+      return function(cart, player, species, level, onEnd, how)
+        if hub.on and player and hub.on.F.lookBy[species] then
+          local id = how and how.id or require("src.core.game4.battle.Shiny").identity(cart, player, species, nil, not (how and how.shiny))
+          local look, with = hub.on.born(species, { pid = id.pid }), {}
+          for key, value in pairs(how or {}) do with[key] = value end
+          with.id = id
+          if look ~= species then species, id.gender = look, Identity.gender(cart, look, id.pid) end
+          how = with
+        end
+        return original(cart, player, species, level, onEnd, how)
+      end
+    end)
     wrap(Holding, "fixed", function(original)
       return function(mon, id) return original(mon, id) or hub.on and hub.on.holds(mon, id) or false end
     end)
@@ -404,6 +435,7 @@ function Kept.install(opts)
     end,
     sweep = function(p, visit) visit(p.box or {}) end,
     changed = function(record) Evolution.register(game.player, record.species, record) end,
+    looks = opts.looks, gender = function(record, species) record.gender = Identity.gender(cart, species, record.pid) end,
     held = function(record)
       local item = opts.items.byNumber[record.item]
       return item and item.slug

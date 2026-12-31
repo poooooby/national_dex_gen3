@@ -197,7 +197,7 @@ do
   T.eq(evolves("VULPIX_ALOLA"), "NINETALES_ALOLA ITEM ICE_STONE", "one with an item of ours")
   local vulpix = game.mods.content.pokemon:get("VULPIX_ALOLA")
   T.eq(vulpix.dex .. "/" .. vulpix.index .. "/" .. vulpix.types[1], "37/1180/ICE", "Alolan Vulpix is No. 37 and Ice")
-  T.check(not (vulpix.itemCommon or vulpix.itemRare), "and holds nothing of its stand-in's")
+  T.eq(tostring(vulpix.itemCommon or nil) .. "/" .. tostring(vulpix.itemRare), "nil/SNOWBALL", "and holds what it holds today, nothing of its stand-in's")
   T.eq(game.mods.content.pokemon:get("GECQUA").index, 1307, "the starters of Generation X keep their slot")
   T.eq(api.slotOf("ROTOM_HEAT"), nil, "a form the cartridge has stays the cartridge's")
 end

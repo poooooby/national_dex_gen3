@@ -178,7 +178,10 @@ function Species.install(opts)
   for n = 1, own.abilities do abilityNames[(message(own.abilityNames, n) or ""):lower()] = n end
   for _, move in ipairs(opts.machines) do machines[move] = true end
   local function moveId(n) return ids:name("move", n) end
-  local function itemId(slug) return opts.itemNames[(slug:upper():gsub("%W", ""))] end
+  local function itemId(slug)
+    if slug == "leek" then slug = "stick" end -- (its name on the DS)
+    return opts.itemNames[(slug:upper():gsub("%W", ""))]
+  end
 
   local modern, cartSteps = {}, {}
   local function take(row, list)
@@ -304,6 +307,8 @@ function Species.install(opts)
     end
     local eggs, first, later = {}, Species.moves(row.learnset, moveId)
     for i, name in ipairs(row.eggGroups or {}) do if i <= 2 then eggs[i] = EGGS[name] or 15 end end
+    local holds = opts.wildItems and (row.baseSpecies and opts.wildItems.forms[row.id]
+      or not row.baseSpecies and opts.wildItems.species[row.dex]) or {}
     local entry = row.dexEntry
     local text = entry and entry.text
     if type(text) == "table" then text = table.concat(text, " ") end
@@ -314,7 +319,7 @@ function Species.install(opts)
       baseExp = math.min(own.baseExp, row.baseExp), growthRate = row.growthRate, genderRatio = row.genderRatio,
       eggCycles = row.eggCycles, friendship = row.friendship, eggGroups = #eggs > 0 and eggs or nil,
       abilities = abilities(row), level1Moves = first, learnset = later, evolutions = {},
-      tmhm = known(teach, machines), eggMoves = known(row.eggMoves or {}), itemCommon = false, itemRare = false,
+      tmhm = known(teach, machines), eggMoves = known(row.eggMoves or {}), itemCommon = holds.common and itemId(holds.common) or false, itemRare = holds.rare and itemId(holds.rare) or false,
       dexEntry = entry and { kind = Species.title(entry.kind) .. " Pokémon",
         text = pages(text), height = own.sizes and entry.height or nil, weight = own.sizes and entry.weight or nil }
         -- a form has no words of its own, but its own size: what a battle takes the weight from

@@ -24,7 +24,7 @@ local function wrap(module, name, build)
   module[name] = build(original)
 end
 
--- opts: Badges, Hints (the shared modules), badges() / hints() -> bool, mark(battle, mon, x, y) (draws what it
+-- opts: Badges, Hints (the shared modules), badges() / hints() -> bool, typeHint(battle, mon) (type_hint.lua's forFoe), mark(battle, mon, x, y) (draws what it
 -- has become, 12 pixels wide and high), require, log.
 -- Returns a function that ends it.
 function BattleUi.install(opts)
@@ -48,11 +48,11 @@ function BattleUi.install(opts)
       end
       if image then love.graphics.draw(image, x, y) end
     end
-    function hub.drawChip(text, up, x, y)
-      local image = hub.chipOf(text, up)
+    function hub.drawChip(text, up, x, y, solid)
+      local image = hub.chipOf(text, up, solid)
       if image then love.graphics.draw(image, x, y) end
     end
-    local function place(i, x, y) hub.drawChip(hub.list[i].text, hub.list[i].up, x, y) end
+    local function place(i, x, y) hub.drawChip(hub.list[i].text, hub.list[i].up, x, y, hub.list[i].solid) end
 
     -- cause, then effect: the engine changes a stage before it shows the move, so while a turn
     -- plays the chips read what was true when the last step finished
@@ -94,10 +94,13 @@ function BattleUi.install(opts)
         -- in the empty place beside the HP bar, right of a status
         if hub.mark then hub.mark(battle, mon, x + PAD[side] + (side == "player" and 20 or 25), y + 29) end
         love.graphics.setColor(1, 1, 1)
-        if hub.hints() and mon.stages then
+        local words, up
+        if hub.typeHint then words, up = hub.typeHint(battle, mon) end
+        if mon.stages and (words or hub.hints()) then
           local live = battle.phase == "choose"
           if live then hub.hold.take(mon.stages, stageOf, mon.stages) end
-          Hints.chips(heldOf, mon.stages, hub.list)
+          if hub.hints() then Hints.chips(heldOf, mon.stages, hub.list) else Hints.none(hub.list) end
+          if words then Hints.lead(hub.list, words, up) end
           local at = hub.spot
           for key, value in pairs(spot.chips) do at[key] = value end
           at.dir = spot.chips.dir
@@ -108,8 +111,8 @@ function BattleUi.install(opts)
     end)
     Widgets.__ndxBattle = hub
   end
-  hub.on, hub.badges, hub.hints, hub.mark = opts, opts.badges, opts.hints, opts.mark
-  return function() if hub.on == opts then hub.on, hub.battle, hub.mark = nil, nil, nil end end
+  hub.on, hub.badges, hub.hints, hub.mark, hub.typeHint = opts, opts.badges, opts.hints, opts.mark, opts.typeHint
+  return function() if hub.on == opts then hub.on, hub.battle, hub.mark, hub.typeHint = nil, nil, nil, nil end end
 end
 
 return BattleUi

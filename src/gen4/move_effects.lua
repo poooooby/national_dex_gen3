@@ -1002,6 +1002,9 @@ return function(E)
     end
   end
 
+  -- the ones whose `before` says what type they have, which a type hint asks too
+  M.TYPED = { REVELATION_DANCE = true, TERRAIN_PULSE = true, TERA_BLAST = true, TERA_STARSTORM = true, IVY_CUDGEL = true,
+    MULTI_ATTACK = true, TECHNO_BLAST = true, RAGING_BULL = true, AURA_WHEEL = true }
   -- The entry of a move, and the cartridge's effect number closest to it: what the computer goes by.
   function M.entry(row, api, extra)
     local special = M.moves[row.id] or rules[row.mech and row.mech.rule or ""]
@@ -1009,6 +1012,7 @@ return function(E)
     local f = M.facts(row, api, extra)
     local entry, number = {}, 0
     for key, value in pairs(special or {}) do entry[key] = value end
+    entry.types = M.TYPED[row.id] or nil
 
     if api.damageClass == "status" then
       if not entry.status then

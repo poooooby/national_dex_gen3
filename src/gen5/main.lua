@@ -9,7 +9,7 @@ return function(mod, loadSibling)
   local game = mod.game
   -- the options that do something here
   local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true,
-    z_moves = true, terastal = true, gimmick_look = true }
+    z_moves = true, terastal = true, gimmick_look = true, register_owned = true, type_hints = true }
   local rows = {}
   for _, row in ipairs(read("options.lua") or {}) do if WORKING[row.key] then rows[#rows + 1] = row end end
   pcall(function() mod.options:define(rows) end)
@@ -28,7 +28,7 @@ return function(mod, loadSibling)
     mod.log:error("the Black and White preview needs a newer engine: %s", tostring(Records))
     return
   end
-  local badges, hints = on("type_badges"), on("stat_hints")
+  local badges, hints, typeHints = on("type_badges"), on("stat_hints"), on("type_hints")
   -- a part that fails must not take the others with it
   local function part(what, run)
     local ok, err = pcall(run)
@@ -98,6 +98,13 @@ return function(mod, loadSibling)
       effects = mod.content.item_effects, path = mod.path, skip = { feather = true },
       use = function(item, ctx) return training.use(item, ctx) end })) do more[#more + 1] = item end
   end)
+  -- the Beast Ball and the Charms (the Dream Ball is the cartridge's own)
+  local Balls, Charms = read("src/gen4/balls.lua"), read("src/gen4/charms.lua")
+  part("Balls and Charms", function()
+    local data = read("data/training.lua")
+    for _, item in ipairs(Balls.items({ data = data, vending = read("data/vending.lua"), path = mod.path })) do more[#more + 1] = item end
+    for _, item in ipairs(Charms.items({ data = data, path = mod.path })) do more[#more + 1] = item end
+  end)
   local Held = read("src/gen5/held.lua")
   part("newer items", function()
     local List = read("src/gen4/items.lua")
@@ -162,7 +169,7 @@ return function(mod, loadSibling)
     local Font = require("src.core.game5.Font")
     local font, small = Font.new(game.cart), Font.new(game.cart, 2)
     registry = Species.install({ cartridge = Cartridge, cart = game.cart, ids = ids,
-      machines = Cartridge.machines(game.cart), itemNames = itemNames, pokemon = mod.content.pokemon,
+      machines = Cartridge.machines(game.cart), itemNames = itemNames, pokemon = mod.content.pokemon, wildItems = read("data/wild_items.lua"),
       fairy = fairy ~= nil,
       modern = on("modern_moves"), log = mod.log, read = read,
       -- the HP box has 64 pixels up to the gender sign
@@ -199,6 +206,25 @@ return function(mod, loadSibling)
     mod.events:on("session.ending", close)
     mod.events:on("save.loaded", function() if game.player then training.loaded(game.player) end end)
   end)
+  part("Balls, Charms or Register Owned", function()
+    local dex = read("src/gen4/dex.lua").new({ game = game, reg = registry, last = Cartridge.last,
+      key = require("src.core.game5.Species").key, species = function(mon) return mon.id end,
+      register = require("src.core.game5.Party").register, events = mod.events, each = read("src/gen5/items.lua").eachMon,
+      enabled = function() return on("register_owned") end })
+    if not items then return end
+    mod.events:on("session.ending", Balls.install({ Balls = read("src/balls.lua"), items = items, require = require,
+      generation = 5, baseOf = function(id) return ids:id("item", id) end,
+      dexOf = function(slot)
+        local row = registry.bySlot[slot]
+        return row and (row.baseDex or row.dex) or slot
+      end }))
+    local charms, close = Charms.install({ Charms = read("src/charms.lua"), data = read("data/training.lua"), items = items,
+      mod = mod, game = game, require = require, generation = 5, count = dex.count })
+    mod.events:on("session.ending", close)
+    Gimmicks.watch(charms, { mod = mod, game = game, free = function()
+      return game.mode == "field" and not game.script and not game.motion
+    end })
+  end)
   part("form changes", function()
     if not items then return end
     local close, hub
@@ -206,7 +232,8 @@ return function(mod, loadSibling)
     for _, row in ipairs(registry.battle) do own[row.slot] = speciesNumber(row.baseSpecies) end
     forms, close, hub = read("src/gen5/forms.lua").install({ Kept = Kept, Forms = read("src/forms/core.lua"), data = changes,
       mod = mod, game = game, items = items, eachMon = read("src/gen5/items.lua").eachMon, events = mod.events,
-      require = require, log = mod.log, battle = own, keyOf = speciesNumber })
+      require = require, log = mod.log, battle = own, keyOf = speciesNumber,
+      looks = read("data/form_looks.lua") })
     mod.events:on("session.ending", close)
     forms.pick = pick
     mod.log:info("Black and White preview: %d form changes", #forms.F.rules)
@@ -289,15 +316,22 @@ return function(mod, loadSibling)
   -- a change of the settings counts at once
   mod.events:on("mod.options_changed", function(ev)
     if ev.mod ~= mod.id then return end
-    badges, hints = on("type_badges"), on("stat_hints")
+    badges, hints, typeHints = on("type_badges"), on("stat_hints"), on("type_hints")
     registry.setModern(on("modern_moves"))
     for id in pairs(game.battle.data.species) do game.battle.data.species[id] = nil end
   end)
   part("type badges or Stat Hints", function()
+    local typeNames, typeHint = {}, nil
+    if battle then
+      for name, n in pairs(battle.types) do if name ~= "FAIRY" or n ~= battle.types.NORMAL then typeNames[n] = name end end
+      typeHint = read("src/gen4/type_hint.lua").black({ require = require, on = battle.on, types = battle.types, typeNames = typeNames,
+        R = battle.on.abilities and battle.on.abilities.R, words = read("src/effect_hint.lua").words,
+        enabled = function() return typeHints end })
+    end
     mod.events:on("session.ending", read("src/gen5/battle_ui.lua").install({ require = require,
       Badges = read("src/type_badges.lua"), Hints = read("src/stat_hints.lua"),
       badges = function() return badges end, hints = function() return hints end,
-      mark = powers and powers.mark }))
+      typeHint = typeHint and typeHint.forFoe, mark = powers and powers.mark }))
   end)
   part("API", function()
     read("src/api.lua")(mod, { species = Species.records(registry, registry.sorted),

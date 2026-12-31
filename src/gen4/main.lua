@@ -19,7 +19,8 @@ return function(mod, loadSibling)
   local CryArt = loadSibling(mod, "src/cry_art.lua")
   local game = mod.game
   -- the options that do something here; the DS games show them in the launcher and under OPTIONS > MODS
-  local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true, z_moves = true, terastal = true, gimmick_look = true }
+  local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true, z_moves = true, terastal = true, gimmick_look = true,
+    register_owned = true, type_hints = true }
   local rows = {}
   for _, row in ipairs(loadSibling(mod, "options.lua") or {}) do
     if WORKING[row.key] then rows[#rows + 1] = row end
@@ -42,7 +43,7 @@ return function(mod, loadSibling)
   end
   -- Now, not once every mod is loaded: a mod that loads after this one finds them in the registry.
   local registry
-  local badges, hints = on("type_badges"), on("stat_hints")
+  local badges, hints, typeHints = on("type_badges"), on("stat_hints"), on("type_hints")
   local function read(path) return loadSibling(mod, path) end
   local font = require("src.core.game4.Font").new(game.cart, 1)
   local function wrap(text, width) return font:wrap(text, width) end
@@ -103,6 +104,10 @@ return function(mod, loadSibling)
       effects = mod.content.item_effects, path = mod.path,
       use = function(item, ctx) return training.use(item, ctx) end })) do more[#more + 1] = item end
   end)
+  -- the Balls and the Charms
+  local Balls, Charms = read("src/gen4/balls.lua"), read("src/gen4/charms.lua")
+  for _, item in ipairs(Balls.items({ data = trainingData, vending = read("data/vending.lua"), path = mod.path })) do more[#more + 1] = item end
+  for _, item in ipairs(Charms.items({ data = trainingData, path = mod.path })) do more[#more + 1] = item end
   if not okMore then mod.log:error("the Gen 4 beta could not start its Dynamax marks and Exp. Candies: %s", tostring(moreErr)) end
   local okItems, itemsErr = pcall(function()
     items = Items.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
@@ -125,7 +130,7 @@ return function(mod, loadSibling)
     local moves = Moves.install({ cart = game.cart, ids = ids, moves = mod.content.moves, read = read,
       log = mod.log, wrap = wrap, types = types, engine = engine, Effects = MoveEffects })
     mod.events:on("session.ending", BattleRules.install(engine, moves.on))
-    engine.types, engine.effects, engine.berries = types, moves.on.effects, {}
+    engine.types, engine.effects, engine.berries, engine.moves = types, moves.on.effects, {}, moves.on
     mod.log:info("Gen 4 beta: %d moves", #moves.list)
     if not items then return end
     local on, rows, evolving = moves.on, Held.rows(read("data/held_items.lua"), items), {}
@@ -154,7 +159,7 @@ return function(mod, loadSibling)
   if not okMoves then mod.log:error("the Gen 4 beta could not add its moves: %s", tostring(movesErr)) end
   local ok, err = pcall(function()
     registry = Species.install({ cartridge = Species.HEARTGOLD, cart = game.cart, ids = ids, machines = Machines,
-      fairy = fairy ~= nil, itemNames = itemNames,
+      fairy = fairy ~= nil, itemNames = itemNames, wildItems = read("data/wild_items.lua"),
       pokemon = mod.content.pokemon, modern = on("modern_moves"), log = mod.log,
       read = read, wrap = wrap,
       message = function(bank, line) return Rules.message(game.cart, bank, line) end })
@@ -203,13 +208,37 @@ return function(mod, loadSibling)
     end)
   end
   if not okTraining then mod.log:error("the Gen 4 beta could not start its training items: %s", tostring(trainingErr)) end
+  if ok then
+    local okDex, dexErr = pcall(function()
+      local Seen, Numbers = require("src.core.game4.dex.Seen"), require("src.core.game4.Species")
+      local dex = read("src/gen4/dex.lua").new({ game = game, reg = registry, last = Species.HEARTGOLD.last, key = Numbers.key,
+        species = function(record) return record.species end, register = Seen.catch, events = mod.events,
+        enabled = function() return on("register_owned") end,
+        each = function(p, visit)
+          for _, record in ipairs(p.party or {}) do visit(record) end
+          for _, record in ipairs(p.box or {}) do visit(record) end
+        end })
+      if not items then return end
+      mod.events:on("session.ending", Balls.install({ Balls = read("src/balls.lua"), items = items, require = require,
+        generation = 4, baseOf = function(id) return ids:id("item", id) end,
+        dexOf = function(slot)
+          local row = registry.bySlot[slot]
+          return row and (row.baseDex or row.dex) or slot
+        end }))
+      local charms, close = Charms.install({ Charms = read("src/charms.lua"), data = trainingData, items = items, mod = mod,
+        game = game, require = require, generation = 4, count = dex.count })
+      mod.events:on("session.ending", close)
+      Gimmicks.watch(charms, { mod = mod, game = game, free = function() return game:roaming() end })
+    end)
+    if not okDex then mod.log:error("the Gen 4 beta could not start its Balls and Charms: %s", tostring(dexErr)) end
+  end
   if ok and items and okForms then
     okForms, formsErr = pcall(function()
       local close, hub, battle = nil, nil, {}
       for _, row in ipairs(registry.battle) do battle[row.slot] = speciesNumber(row.baseSpecies) end
       forms, close, hub = Kept.install({ Forms = read("src/forms/core.lua"), data = changes, mod = mod, game = game,
         name = monName, items = items, events = mod.events, require = require, log = mod.log, battle = battle,
-        keyOf = speciesNumber })
+        looks = read("data/form_looks.lua"), keyOf = speciesNumber })
       mod.events:on("session.ending", close)
       forms.pick = pick
       mod.log:info("Gen 4 beta: %d form changes", #forms.F.rules)
@@ -278,14 +307,19 @@ return function(mod, loadSibling)
   -- a change under OPTIONS > MODS counts at once
   mod.events:on("mod.options_changed", function(ev)
     if ev.mod ~= mod.id then return end
-    badges, hints = on("type_badges"), on("stat_hints")
+    badges, hints, typeHints = on("type_badges"), on("stat_hints"), on("type_hints")
     if registry then registry.setModern(on("modern_moves")) end
   end)
   -- on its own: a battle screen that changed must not take the species with it
   local okUi, uiErr = pcall(function()
+    local typeNames = {}
+    for name, n in pairs(engine and engine.types or {}) do if name ~= "FAIRY" or n ~= engine.types.NORMAL then typeNames[n] = name end end
+    local typeHint = okMoves and read("src/gen4/type_hint.lua").heartgold({ require = require, on = engine.moves, R = engine.abilityRules,
+      types = engine.types, typeNames = typeNames, words = read("src/effect_hint.lua").words,
+      enabled = function() return typeHints end })
     mod.events:on("session.ending", BattleUi.install({ Badges = Badges, Hints = Hints, require = require,
       badges = function() return badges end, hints = function() return hints end,
-      mark = powers and powers.mark }))
+      typeHint = typeHint and typeHint.forFoe, mark = powers and powers.mark }))
   end)
   if not okUi then mod.log:warn("Gen 4 beta: no type badges or Stat Hints: %s", tostring(uiErr)) end
   if not ok then

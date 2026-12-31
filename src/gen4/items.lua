@@ -46,12 +46,12 @@ end
 -- opts: items (the registry), names (normalized name -> id, the cartridge's; ours are added), rows
 -- (data/items.lua), held (data/held_items.lua), vending (data/vending.lua), wrap(text, width) -> lines, log,
 -- more (items with a base, name, description, effect and image of their own; `sold` ones go on the counter
--- of the vitamins, as on the Gen 3 games, and ones with a `slug` where the vending machines have them; `badges`:
+-- of the vitamins, as on the Gen 3 games, `sold = "power"` ones on the Balls', and ones with a `slug` where the vending machines have them; `badges`:
 -- how many it takes), idle (more
 -- kinds of held items to leave out), plain(text) (how the game writes the older games' capitals).
 -- Returns { list, held, more, bySlug, byNumber, sold, soldHeld, soldPower }.
 function Items.register(opts)
-  local out, machines = { list = {}, held = {}, more = {}, bySlug = {}, byNumber = {} }, {}
+  local out, machines = { list = {}, held = {}, more = {}, bySlug = {}, byNumber = {}, byId = {} }, {}
   for _, machine in ipairs(opts.vending or {}) do machines[machine.id] = machine end
   -- in the order of the vending machine
   local function sold(id)
@@ -84,6 +84,7 @@ function Items.register(opts)
   for _, row in ipairs(opts.rows) do register(row, out.list, machines.evo and machines.evo.badges or {}) end
   for _, row in ipairs(opts.held or {}) do register(row, out.held, machines.held and machines.held.badges or {}) end
   out.soldHeld = {}
+  local balls = {} -- (ahead of the Mega Stones)
   for _, row in ipairs(opts.more or {}) do
     local key = row.id:gsub("_", "")
     if not opts.names[key] then
@@ -95,13 +96,14 @@ function Items.register(opts)
         local badges = row.slug and machines.evo and machines.evo.badges[row.slug]
         local item = { id = row.id, slug = row.slug, index = row.index, badges = row.badges or badges or 0, image = row.image }
         if row.slug then out.bySlug[row.slug] = item end
-        out.more[#out.more + 1], out.byNumber[row.index] = item, item
-        if row.sold then out.soldHeld[#out.soldHeld + 1] = item end
+        out.more[#out.more + 1], out.byNumber[row.index], out.byId[row.id] = item, item, item
+        if row.sold == "power" then balls[#balls + 1] = item elseif row.sold then out.soldHeld[#out.soldHeld + 1] = item end
       else opts.log:warn("Gen 4 beta: %s: %s", row.id, tostring(ok and why or done)) end
     end
   end
   out.sold = sold("evo")
   out.soldPower = sold("power")
+  for i, item in ipairs(balls) do table.insert(out.soldPower, i, item) end
   for _, item in ipairs(sold("held")) do out.soldHeld[#out.soldHeld + 1] = item end
   return out
 end
