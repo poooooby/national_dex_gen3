@@ -119,9 +119,13 @@ do
     for _, ask in ipairs({ "shown", "moveName", "scene" }) do
       local fn = P[ask]
       for _ = 1, 200 do fn(1) end
-      local before = collectgarbage("count")
-      for _ = 1, 2000 do fn(1) end
-      local made = collectgarbage("count") - before
+      -- (the least of three: the compiler's own work lands in one of them now and then)
+      local made = math.huge
+      for _ = 1, 3 do
+        local before = collectgarbage("count")
+        for _ = 1, 2000 do fn(1) end
+        made = math.min(made, collectgarbage("count") - before)
+      end
       T.check(made < 8, ask .. " makes no garbage (" .. made .. " KB)")
     end
     collectgarbage("restart")

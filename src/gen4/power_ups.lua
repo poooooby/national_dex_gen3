@@ -67,7 +67,15 @@ function PowerUps.host(opts)
     end,
     seed = function(mon) return mon.pid or 0 end,
     place = function(b, mon)
-  for i, other in ipairs(b.trainer and b.trainer.party or {}) do if other == mon then return i end end
+      -- (in the team as it was made: whoever comes in moves up the list. Of two trainers' it is the first one's,
+      -- whose battle the plan was asked for)
+      local t, at = b.trainer, 0
+      for i, other in ipairs(b.ndxOrder or t and t.party or {}) do
+        if not t.owner or t.owner[i] == 1 then
+          at = at + 1
+          if other == mon then return at end
+        end
+      end
     end,
   }
 end
@@ -139,6 +147,12 @@ function PowerUps.install(opts)
       return function(self, move, target)
         if hub.on and move then hub.on.G.commit(self, self.ally) end
         return original(self, move, target)
+      end
+    end)
+    wrap(Battle, "_moveUp", function(original)
+      return function(self, index)
+        if hub.on and not self.ndxOrder then self.ndxOrder = { unpack(self.trainer.party) } end
+        return original(self, index)
       end
     end)
     wrap(Battle, "_choose", function(original)

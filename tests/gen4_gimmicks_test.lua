@@ -278,6 +278,26 @@ do
   hold(b, b.foe, "SABLENITE")
   H.turn(b, 1, 1)
   T.eq(b.foe.species, SABLEYE, "never before the player has the ring")
+  -- the third of its team, which comes in second: the game moves it up the list, before the plan is even asked for
+  G.setPlanner(function() return { slot = 3, kind = "mega" } end)
+  b = duel({ { SNORLAX, 50, { SPLASH } } }, { { SNORLAX, 50, { SPLASH } }, { GENGAR, 50, { SPLASH } }, { SABLEYE, 50, { SPLASH } } })
+  local gengar, sableye = b.trainer.party[2], b.trainer.party[3]
+  T.eq(b:_moveUp(3), 2, "it moves up")
+  T.eq(b.trainer.party[2], sableye, "to the second place")
+  b:put(2, 1, sableye, 2)
+  hold(b, b.foe, "SABLENITE")
+  T.eq(G.can(b, gengar, "mega"), nil, "the one now third isn't the plan's")
+  said = H.turn(b, 1, 1)
+  T.eq(b.foe.species, slotOf("SABLEYE_MEGA"), "the plan's own changes (" .. said .. ")")
+  -- two trainers, their teams in one list: the slot is the first one's
+  b = duel({ { SNORLAX, 50, { SPLASH } } }, { { SNORLAX, 50, { SPLASH } }, { GENGAR, 50, { SPLASH } }, { SABLEYE, 50, { SPLASH } } })
+  b.trainer.owner = { 1, 2, 1 }
+  G.setPlanner(function() return { slot = 2, kind = "mega" } end)
+  b:_moveUp(3)
+  b:put(2, 1, b.trainer.party[2], 2)
+  hold(b, b.foe, "SABLENITE")
+  H.turn(b, 1, 1)
+  T.eq(b.foe.species, slotOf("SABLEYE_MEGA"), "the second of the first trainer's")
   G.setPlanner(nil)
 end
 
