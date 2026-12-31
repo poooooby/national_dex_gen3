@@ -13,6 +13,7 @@
 --     bag             -> the mod's bag key on mon.extra ("national_dex_gen3")
 --     foeAllowed(kind) -> whether trainers may use `kind` now (version 2)
 --     setPlanner(fn)  -> takes the trainer planner (version 2)
+--     setTera(mon, t) -> done, where a Pokemon has no `extra` of its own (the DS games)
 --
 -- Every function answers what its line says, or its default when the call fails (a bad argument,
 -- a game not up yet): it never throws into the caller's code. Returns are copies.
@@ -72,12 +73,13 @@ function Api.new(host)
   -- with it, as a Tera Shard's). t = nil puts it back to its own pick.
   api.setTeraType = guarded(function(mon, t)
     if type(mon) ~= "table" then return false, "egg" end
-    if mon.isEgg == true then return false, "egg" end
+    if mon.isEgg == true or mon.egg == true then return false, "egg" end
     if t ~= nil and not teraTypes[t] then return false, "type" end
     local c, s = core(), subject(mon)
     local id = c and s and c.host.formId and c.host.formId(s)
     local base = id and c.host.baseId and c.host.baseId(id) or id
     if tera.forced and ((id and tera.forced[id]) or (base and tera.forced[base])) then return false, "forced" end
+    if host.setTera then return host.setTera(mon, t) == true end
     if type(mon.extra) ~= "table" then
       if t == nil then return true end
       mon.extra = {}

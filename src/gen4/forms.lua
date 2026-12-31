@@ -433,7 +433,10 @@ function Kept.install(opts)
       record.species = species
       if record.maxHp then record.maxHp = Roster.mon(cart, record).maxHp end
     end,
-    sweep = function(p, visit) visit(p.box or {}) end,
+    sweep = function(p, visit)
+      visit(p.box or {})
+      if opts.more then opts.more(function(record) visit({ record }) end) end
+    end,
     changed = function(record) Evolution.register(game.player, record.species, record) end,
     looks = opts.looks, gender = function(record, species) record.gender = Identity.gender(cart, species, record.pid) end,
     held = function(record)

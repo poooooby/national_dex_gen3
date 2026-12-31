@@ -13,7 +13,7 @@ return function(mod, loadSibling)
   local Looks = loadSibling(mod, "src/gen4/looks.lua")
   local Fairy, Items = loadSibling(mod, "src/gen4/fairy.lua"), loadSibling(mod, "src/gen4/items.lua")
   local Evolutions = loadSibling(mod, "src/gen4/evolutions.lua")
-  local Api = loadSibling(mod, "src/api.lua")
+  local Api, Exports = loadSibling(mod, "src/api.lua"), loadSibling(mod, "src/gen4/exports.lua")
   local BattleUi = loadSibling(mod, "src/gen4/battle_ui.lua")
   local Badges, Hints = loadSibling(mod, "src/type_badges.lua"), loadSibling(mod, "src/stat_hints.lua")
   local CryArt = loadSibling(mod, "src/cry_art.lua")
@@ -21,9 +21,13 @@ return function(mod, loadSibling)
   -- the options that do something here; the DS games show them in the launcher and under OPTIONS > MODS
   local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true, z_moves = true, terastal = true, gimmick_look = true,
     register_owned = true, type_hints = true,
-    modern_rules = true, move_updates = true, unlock_national = true }
+    modern_rules = true, move_updates = true, unlock_national = true, big_pc = true }
   local rows = {}
   for _, row in ipairs(loadSibling(mod, "options.lua") or {}) do
+    -- (as many Boxes as each of these games shows)
+    if row.key == "big_pc" then
+      row.description = "42 PC Boxes (1260 Pokemon) instead of 18. Turning it off hides Boxes 19-42; the Pokemon in them are kept in your save and come back when you turn it on again."
+    end
     if WORKING[row.key] then rows[#rows + 1] = row end
   end
   pcall(function() mod.options:define(rows) end)
@@ -189,7 +193,16 @@ return function(mod, loadSibling)
     end)
     if not okAbilities then mod.log:error("the Gen 4 beta could not start the newer abilities: %s", tostring(abilitiesErr)) end
   end
-  local pick
+  local pick, dex, boxes
+  if ok then
+    local okBoxes, boxesErr = pcall(function()
+      local close
+      boxes, close = read("src/gen4/big_pc.lua").heartgold({ mod = mod, game = game, require = require,
+        enabled = function() return on("big_pc") end })
+      mod.events:on("session.ending", close)
+    end)
+    if not okBoxes then mod.log:error("the Gen 4 beta could not start the Bigger PC: %s", tostring(boxesErr)) end
+  end
   if ok and items and okTraining then
     okTraining, trainingErr = pcall(function()
       local Portrait, close = require("src.core.game4.battle.Portrait"), nil
@@ -213,12 +226,13 @@ return function(mod, loadSibling)
   if ok then
     local okDex, dexErr = pcall(function()
       local Seen, Numbers = require("src.core.game4.dex.Seen"), require("src.core.game4.Species")
-      local dex = read("src/gen4/dex.lua").new({ game = game, reg = registry, last = Species.HEARTGOLD.last, key = Numbers.key,
+      dex = read("src/gen4/dex.lua").new({ game = game, reg = registry, last = Species.HEARTGOLD.last, key = Numbers.key,
         species = function(record) return record.species end, register = Seen.catch, events = mod.events,
         enabled = function() return on("register_owned") end,
         each = function(p, visit)
           for _, record in ipairs(p.party or {}) do visit(record) end
           for _, record in ipairs(p.box or {}) do visit(record) end
+          if boxes then boxes.each(visit) end
         end })
       if not items then return end
       mod.events:on("session.ending", Balls.install({ Balls = read("src/balls.lua"), items = items, require = require,
@@ -240,7 +254,8 @@ return function(mod, loadSibling)
       for _, row in ipairs(registry.battle) do battle[row.slot] = speciesNumber(row.baseSpecies) end
       forms, close, hub = Kept.install({ Forms = read("src/forms/core.lua"), data = changes, mod = mod, game = game,
         name = monName, items = items, events = mod.events, require = require, log = mod.log, battle = battle,
-        looks = read("data/form_looks.lua"), keyOf = speciesNumber })
+        looks = read("data/form_looks.lua"), keyOf = speciesNumber,
+        more = function(visit) if boxes then boxes.each(visit) end end })
       mod.events:on("session.ending", close)
       forms.pick = pick
       mod.log:info("Gen 4 beta: %d form changes", #forms.F.rules)
@@ -361,17 +376,31 @@ return function(mod, loadSibling)
   end
   if Api then
     Api(mod, { species = Species.records(registry, registry.sorted),
-      forms = Species.records(registry, registry.forms), bridges = Species.bridges(registry), dynamax = dynamax })
+      forms = Species.records(registry, registry.forms), bridges = Species.bridges(registry), dynamax = dynamax,
+      moves = Exports.moves(read("data/moves.lua")), formLabel = read("src/dex_forms.lua").label,
+      registerOwned = function() return dex and dex.sweep() or 0 end })
     mod.exports.expCandies = okItems and ExpCandies.ids or nil
     -- the calls that have nothing behind them here (a caller tests by presence)
     local KEEP = { apiVersion = true, isActive = true, provider = true, listSpecies = true, slotOf = true,
       idOfSlot = true, baseDexOf = true, listForms = true, formsOf = true, evolutionsOf = true,
-      dynamax = true, expCandies = true }
+      dynamax = true, expCandies = true, moveExtra = true, moveRule = true, registerOwned = true, formLabel = true }
     for name in pairs(mod.exports) do if not KEEP[name] then mod.exports[name] = nil end end
     mod.exports.generation = function() return 4 end
     -- what exists in a battle only (Mega Evolutions and the like): { { id, slot, baseSpecies }, ... }. The registry
     -- lists them as species, so whoever picks from it leaves these out.
     mod.exports.listBattleForms = function() return Species.battleForms(registry) end
+    local Roster, Widgets = require("src.core.game4.battle.Roster"), require("src.core.game4.battle.Widgets")
+    Exports.add(mod.exports, { Api = powers and read("src/gimmicks/api.lua"), Core = read("src/gimmicks/core.lua"), data = power,
+      powers = function() return powers end, party = function() return game.player and game.player.party end,
+      battler = function(mon)
+        if mon.volatile then return mon end
+        return not mon.egg and Roster.mon(game.cart, mon) or nil
+      end,
+      facts = function(n) return powers.opts.move(nil, Rules.move(game.cart, n, {})) end,
+      setTera = function(mon, kind) return dynamax.setTera(mon, kind) end,
+      formItems = changes.items, trainingItems = trainingData.items, forms = forms, training = training, boxes = boxes,
+      hud = function() return Widgets.__ndxBattle end, battle = function() return game.battle end,
+      field = engine and Exports.heartgoldField(engine, engine.effects.TERRAINS) })
   end
   mod.log:info("Gen 4 beta: %d species, %d forms", #registry.sorted, #registry.forms)
 end

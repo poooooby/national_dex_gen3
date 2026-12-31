@@ -122,7 +122,10 @@ function Forms.install(opts)
       mon.id = id
       if mon.maxHp then mon.maxHp = data:stat(mon, 1) end
     end,
-    sweep = function(p, visit) for _, box in pairs(p.boxes or {}) do visit(box) end end,
+    sweep = function(p, visit)
+      for _, box in pairs(p.boxes or {}) do visit(box) end
+      if opts.more then opts.more(function(mon) visit({ mon }) end) end
+    end,
     changed = function(mon) Party.register(game.player, mon) end,
     looks = opts.looks, nature = function(mon) return mon.nature end,
     gender = function(mon, id)

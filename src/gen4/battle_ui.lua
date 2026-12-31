@@ -52,6 +52,19 @@ function BattleUi.install(opts)
       local image = hub.chipOf(text, up, solid)
       if image then love.graphics.draw(image, x, y) end
     end
+    -- the numbers of its types, as the badges show them
+    function hub.typesOf(_, mon)
+      -- (one in disguise is shown as whom it looks like)
+      local mask = Battle.__ndxIllusion and Battle.__ndxIllusion.masks[mon] or mon
+      local first, second = mask.primary, mask.secondary
+      if second == first or second == NONE then second = nil end
+      if first == NONE and second then first, second = second, nil end
+      return first, second
+    end
+    function hub.chipsOf(battle, mon, list)
+      if battle.phase == "choose" then hub.hold.take(mon.stages, stageOf, mon.stages) end
+      return Hints.chips(heldOf, mon.stages, list)
+    end
     local function place(i, x, y) hub.drawChip(hub.list[i].text, hub.list[i].up, x, y, hub.list[i].solid) end
 
     -- cause, then effect: the engine changes a stage before it shows the move, so while a turn
@@ -83,11 +96,7 @@ function BattleUi.install(opts)
         x, y = x - 64 - PAD[side], y - 20
         love.graphics.setColor(1, 1, 1)
         if hub.badges() then
-          -- (one in disguise is shown as whom it looks like)
-          local mask = Battle.__ndxIllusion and Battle.__ndxIllusion.masks[mon] or mon
-          local first, second = mask.primary, mask.secondary
-          if second == first or second == NONE then second = nil end
-          if first == NONE and second then first, second = second, nil end
+          local first, second = hub.typesOf(battle, mon)
           if first then hub.drawBadge(first, x + spot.bx, y + spot.by) end
           if second then hub.drawBadge(second, x + spot.bx + spot.step, y + spot.by + 8) end
         end
@@ -97,9 +106,7 @@ function BattleUi.install(opts)
         local words, up
         if hub.typeHint then words, up = hub.typeHint(battle, mon) end
         if mon.stages and (words or hub.hints()) then
-          local live = battle.phase == "choose"
-          if live then hub.hold.take(mon.stages, stageOf, mon.stages) end
-          if hub.hints() then Hints.chips(heldOf, mon.stages, hub.list) else Hints.none(hub.list) end
+          if hub.hints() then hub.chipsOf(battle, mon, hub.list) else Hints.none(hub.list) end
           if words then Hints.lead(hub.list, words, up) end
           local at = hub.spot
           for key, value in pairs(spot.chips) do at[key] = value end

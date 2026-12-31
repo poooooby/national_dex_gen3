@@ -10,9 +10,15 @@ return function(mod, loadSibling)
   -- the options that do something here
   local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true,
     z_moves = true, terastal = true, gimmick_look = true, register_owned = true, type_hints = true,
-    modern_rules = true, move_updates = true, unlock_national = true }
+    modern_rules = true, move_updates = true, unlock_national = true, big_pc = true }
   local rows = {}
-  for _, row in ipairs(read("options.lua") or {}) do if WORKING[row.key] then rows[#rows + 1] = row end end
+  for _, row in ipairs(read("options.lua") or {}) do
+    -- (as many Boxes as each of these games shows)
+    if row.key == "big_pc" then
+      row.description = "40 PC Boxes (1200 Pokemon) instead of 24. Turning it off hides Boxes 25-40; the Pokemon in them are kept in your save and come back when you turn it on again."
+    end
+    if WORKING[row.key] then rows[#rows + 1] = row end
+  end
   pcall(function() mod.options:define(rows) end)
   local function on(key) return mod.options:get(key) ~= false end
   local powers -- (the power-ups, once the session has them)
@@ -208,10 +214,21 @@ return function(mod, loadSibling)
     mod.events:on("session.ending", close)
     mod.events:on("save.loaded", function() if game.player then training.loaded(game.player) end end)
   end)
+  local dex, boxes
+  part("Bigger PC", function()
+    local close
+    boxes, close = read("src/gen4/big_pc.lua").black({ mod = mod, game = game, require = require,
+      enabled = function() return on("big_pc") end })
+    mod.events:on("session.ending", close)
+  end)
   part("Balls, Charms or Register Owned", function()
-    local dex = read("src/gen4/dex.lua").new({ game = game, reg = registry, last = Cartridge.last,
+    dex = read("src/gen4/dex.lua").new({ game = game, reg = registry, last = Cartridge.last,
       key = require("src.core.game5.Species").key, species = function(mon) return mon.id end,
-      register = require("src.core.game5.Party").register, events = mod.events, each = read("src/gen5/items.lua").eachMon,
+      register = require("src.core.game5.Party").register, events = mod.events,
+      each = function(p, visit)
+        read("src/gen5/items.lua").eachMon(p, visit)
+        if boxes then boxes.each(visit) end
+      end,
       enabled = function() return on("register_owned") end })
     if not items then return end
     mod.events:on("session.ending", Balls.install({ Balls = read("src/balls.lua"), items = items, require = require,
@@ -235,7 +252,7 @@ return function(mod, loadSibling)
     forms, close, hub = read("src/gen5/forms.lua").install({ Kept = Kept, Forms = read("src/forms/core.lua"), data = changes,
       mod = mod, game = game, items = items, eachMon = read("src/gen5/items.lua").eachMon, events = mod.events,
       require = require, log = mod.log, battle = own, keyOf = speciesNumber,
-      looks = read("data/form_looks.lua") })
+      looks = read("data/form_looks.lua"), more = function(visit) if boxes then boxes.each(visit) end end })
     mod.events:on("session.ending", close)
     forms.pick = pick
     mod.log:info("Black and White preview: %d form changes", #forms.F.rules)
@@ -359,18 +376,29 @@ return function(mod, loadSibling)
       typeHint = typeHint and typeHint.forFoe, mark = powers and powers.mark }))
   end)
   part("API", function()
-    read("src/api.lua")(mod, { species = Species.records(registry, registry.sorted),
+    local Exports, Gauge = read("src/gen4/exports.lua"), require("src.core.game5.battle.Gauge")
+    read("src/api.lua")(mod, { moves = Exports.moves(read("data/moves.lua")), formLabel = read("src/dex_forms.lua").label,
+      registerOwned = function() return dex and dex.sweep() or 0 end,
+       species = Species.records(registry, registry.sorted),
       forms = Species.records(registry, registry.forms), bridges = Species.bridges(registry), dynamax = dynamax })
     mod.exports.expCandies = items and items.byNumber[ExpCandies.ids.EXP_CANDY_XS] and ExpCandies.ids or nil
     -- the calls that have nothing behind them here (a caller tests by presence)
     local KEEP = { apiVersion = true, isActive = true, provider = true, listSpecies = true, slotOf = true,
       idOfSlot = true, baseDexOf = true, listForms = true, formsOf = true, evolutionsOf = true,
-      dynamax = true, expCandies = true }
+      dynamax = true, expCandies = true, moveExtra = true, moveRule = true, registerOwned = true, formLabel = true }
     for name in pairs(mod.exports) do if not KEEP[name] then mod.exports[name] = nil end end
     mod.exports.generation = function() return 5 end
     -- what exists in a battle only (Mega Evolutions and the like): { { id, slot, baseSpecies }, ... }. The registry
     -- lists them as species, so whoever picks from it leaves these out.
     mod.exports.listBattleForms = function() return Species.battleForms(registry) end
+    Exports.add(mod.exports, { Api = powers and read("src/gimmicks/api.lua"), Core = read("src/gimmicks/core.lua"), data = power,
+      powers = function() return powers end, party = function() return game.player and game.player.party end,
+      battler = function(mon) return not mon.egg and mon or nil end,
+      facts = function(n) return powers.opts.move(game.battle, { id = n }) end,
+      setTera = function(mon, kind) return dynamax.setTera(mon, kind) end,
+      formItems = changes.items, trainingItems = read("data/training.lua").items, forms = forms, training = training, boxes = boxes,
+      hud = function() return Gauge.__ndxBattle end, battle = function() return game.battle end,
+      field = battle and Exports.blackField(battle.on.K, battle.on.effects.TERRAINS) })
   end)
   mod.log:info("Black and White preview: %d species, %d forms", #registry.sorted, #registry.forms)
 end

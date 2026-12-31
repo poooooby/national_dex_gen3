@@ -3367,6 +3367,39 @@ The rules, data and pictures are the other games' (`src/gimmicks/`, `data/gimmic
 - Stat Hint Look has no meaning there: the games draw on a fixed 512x384 canvas, so the chips are always the pixel ones.
 - Test: `tests/ds_settings_test.lua [heartgold|soulsilver|black|white]`.
 
+### What other mods read on the DS games (`src/gen4/exports.lua`)
+
+`Exports.add` puts these beside the read API on all four games. Every call is guarded: a failure answers its default.
+
+| Export | What |
+|---|---|
+| `gimmicks` | `src/gimmicks/api.lua` version 2, the trainer side (`foeAllowed`, `setTrainerPlanner`) included |
+| `forms` | `usable(item, mon)`, `note(mon, short)` |
+| `abilities` | `patch`, `hasHidden`, `hasBattleBond`, `giveBattleBond` |
+| `battleHud` | `api = 1`: `types(mon)`, `mark(mon)`, `chips(mon)`, `hint(mon)`, for a mod that draws its own HP boxes |
+| `battle` | `version = 1`: `terrainOf(b)`, `startTerrain(b, kind, by, turns)`, `endTerrain(b)`, `setHazard(b, side, "spikes"/"toxicSpikes"/"stealthRock"/"stickyWeb")`, `clearHazards(b, side)`, `startAuroraVeil(b, side, turns)`. Side 1 is the player's |
+| `boxes` | the Bigger PC, for a PC of another mod's own: `count()`, `open()`, `close()` |
+| `registerOwned`, `formLabel`, `moveExtra`, `moveRule` | as on the other games |
+
+The `battle` calls change the battle and **return the words to say, or false**: the DS games say a line by yielding, so the
+caller has to. Test: `tests/ds_exports_test.lua [heartgold|soulsilver|black|white]`.
+
+### Bigger PC on the DS games (`src/gen4/big_pc.lua`)
+
+- 42 Boxes in HeartGold (its lists turn six at a time), 40 in Black. The save a game writes is one of its own 18 / 24
+  Boxes at every moment: the others live in our part of the save (`mod.save` key `boxes`: `mons`, `names`, `papers`,
+  `active`) and join the player's own only while the PC is open (`merge` / `split`, around `PC.new` + its `onClose` and
+  `Boxes.open`). A write in between (`Game4.write`, `Persistence.write`) goes through `apart`: split, write, merge.
+- Room: with every Box of the game's own full, the Pokemon in the last one moves over (`room`, on save.loaded,
+  map.entered, battle.started and as the PC closes), so catches and gifts always find a place.
+- A Pokemon of a species nobody registers (its mod is off) stays in the store and never reaches the PC. Option off: all
+  of them stay there.
+- HeartGold has its 18 as a number in `Roster.boxSlots`, `Storage.firstEmpty` and Grid's local `step`; the first two are
+  answered for the merged player, the last is put right after `PC.input`.
+- Whatever walks every Pokemon must ask `boxes.each(visit)` too (forms' sweeps, Register Owned).
+- Test `tests/ds_big_pc_test.lua [heartgold|soulsilver|black|white]`, driver `tests/drivers/ds_boxes_probe.lua` (every Box
+  filled, the pages, a save and back).
+
 ### Our forms in the DS Pokédex (`src/gen4/dex_forms.lua`)
 
 - The games' own FORMS page gets an entry per form, numbered 100000 + its species. `Page.list` decides which (a form of a

@@ -213,6 +213,8 @@ What works there:
 - **Type Badges, Stat Hints and Type Hints** by the HP boxes, in single and double battles
 - **Forms in the Pokédex**: regional forms, Megas, costumes and the rest on the game's own FORMS page, with what each
   one needs and the page to compare two
+- **42 PC Boxes** instead of 18. The 24 past the game's own are kept in WoobleDex's part of your save, and once every
+  Box of the game's own is full a Pokémon moves over to keep one place free
 - **Modern Rules, Move Updates and National Dex** as settings, off until you turn them on
 
 Not there yet: every other feature on this page. The settings are in the launcher and under OPTIONS > WOOBLEDEX in the game.
@@ -261,6 +263,7 @@ What works there:
   Driftveil Market and the medicine at Shopping Mall Nine as you earn Badges
 - **All 34 Z-Moves and Ultra Burst**, as on HeartGold, with the Z-Crystals beside the stones
 - **Terastallizing**, as on HeartGold, with the Tera Shards beside the stones
+- **40 PC Boxes** instead of 24, kept as on HeartGold
 - **Forms in the Pokédex, Modern Rules, Move Updates and National Dex**, as on HeartGold
 
 Play without WoobleDex and these items and moves wait in your save until it is back.

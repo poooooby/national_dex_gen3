@@ -118,7 +118,7 @@ function Gimmicks.new(opts)
       local item = byNumber[opts.heldOf(mon) or 0]
       return item and item.id
     end,
-    knows = opts.knows, gender = opts.gender, moveNational = function(move) return move.id end,
+    knows = opts.knows, gender = opts.gender, moveNational = function(move) return type(move) == "table" and move.id or move end,
   })
   G.rules = rules
 

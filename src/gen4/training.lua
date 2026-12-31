@@ -140,7 +140,19 @@ function Training.new(opts)
     if opts.which(mon) ~= "hidden" then opts.swap(mon, "hidden") end
     return became(mon)
   end
-  T.patch, T.give = patch, give
+  T.patch, T.give, T.which = patch, give, opts.which
+  -- whether an item would do anything for one (nothing changes)
+  function T.usable(item, mon)
+    if type(mon) ~= "table" or mon.egg or not mon.pid then return false end
+    if item.patch then
+      local _, _, hidden = opts.pair(mon)
+      return opts.which(mon) == "hidden" or hidden ~= nil or T.special(mon) ~= nil
+    elseif item.special then
+      local r = row(mon)
+      return opts.special[item.special.ability] ~= nil and opts.family(mon, item.special.base) and not (r and r.specialAbility)
+    end
+    return rules.usable(mon, item) and true or false
+  end
 
   local function apply(item, mon)
     if item.patch then return patch(mon) end

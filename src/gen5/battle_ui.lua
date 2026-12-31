@@ -44,6 +44,21 @@ function BattleUi.install(opts)
       local image = hub.chipOf(text, up, solid)
       if image then love.graphics.draw(image, x, y) end
     end
+    -- the numbers of its types, as the badges show them
+    function hub.typesOf(b, mon)
+      -- (one in disguise is shown as whom it looks like)
+      local illusion = Battle.__ndxIllusion
+      local shown = illusion and illusion.masks[mon] or mon
+      local kinds = b.data:personal(shown.id, shown.form)
+      return badge(kinds.kind), kinds.secondary ~= kinds.kind and badge(kinds.secondary) or nil
+    end
+    function hub.chipsOf(b, mon, list)
+      local stages = b.stages and b.stages[mon]
+      if not stages then return Hints.none(list) end
+      -- cause, then effect: a stage changes before its line is on the screen
+      if b.mode ~= "message" or (b.elapsed or 0) >= (b.printed or 0) then hub.hold.take(stages, stageOf, stages) end
+      return Hints.chips(heldOf, stages, list)
+    end
     local function place(i, x, y) hub.drawChip(hub.list[i].text, hub.list[i].up, x, y, hub.list[i].solid) end
 
     local original = Gauge.draw
@@ -64,14 +79,9 @@ function BattleUi.install(opts)
       local spot = BattleUi.SPOTS[(back and "player" or "enemy") .. (many and "2" or "")]
       love.graphics.setColor(1, 1, 1)
       if hub.badges() then
-        -- (one in disguise is shown as whom it looks like)
-        local illusion = Battle.__ndxIllusion
-        local shown = illusion and illusion.masks[mon] or mon
-        local kinds = b.data:personal(shown.id, shown.form)
-        hub.drawBadge(badge(kinds.kind), x + spot.bx, y + spot.by)
-        if kinds.secondary ~= kinds.kind then
-          hub.drawBadge(badge(kinds.secondary), x + spot.bx + spot.step, y + spot.by + spot.down)
-        end
+        local first, second = hub.typesOf(b, mon)
+        hub.drawBadge(first, x + spot.bx, y + spot.by)
+        if second then hub.drawBadge(second, x + spot.bx + spot.step, y + spot.by + spot.down) end
       end
       -- in the empty place left of the HP bar, right of a status
       if hub.mark then hub.mark(b, mon, x + (back and -28 or -36), y + 1) end
@@ -80,9 +90,7 @@ function BattleUi.install(opts)
       local words, up
       if hub.typeHint and not back then words, up = hub.typeHint(b, mon) end
       if stages and (words or hub.hints()) then
-        -- cause, then effect: a stage changes before its line is on the screen
-        if b.mode ~= "message" or (b.elapsed or 0) >= (b.printed or 0) then hub.hold.take(stages, stageOf, stages) end
-        if hub.hints() then Hints.chips(heldOf, stages, hub.list) else Hints.none(hub.list) end
+        if hub.hints() then hub.chipsOf(b, mon, hub.list) else Hints.none(hub.list) end
         if words then Hints.lead(hub.list, words, up) end
         local at = hub.spot
         for key, value in pairs(spot.chips) do at[key] = value end
