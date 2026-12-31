@@ -15,8 +15,9 @@ local RECORDS, PICTURES, NAMES = "a/0/2/4", "a/0/2/5", 54
 local BANKS = { [53] = true, [54] = true, [279] = true, [280] = true }
 -- our pictures are files of the archive of item pictures, past its own: tiles, then palette, per item
 local PICTURE = 0x2000
--- Shops.offer's counters with the evolution items: Driftveil Market's incenses and Shopping Mall Nine's vitamins
-Items.COUNTERS = { [15] = true, [19] = true }
+-- Shops.offer's counters with the evolution items, Driftveil Market's incenses and Shopping Mall Nine's vitamins,
+-- and with the held items, that Mall's X Attack and the like
+Items.COUNTERS = { [15] = "sold", [19] = "sold", [13] = "soldHeld" }
 -- the Bag's order of its pockets
 local POCKETS = { [0] = 2, 1, 3, 4, 5 }
 
@@ -324,10 +325,10 @@ local function install(require, hub)
   wrap(Shops, "offer", function(original)
     return function(g, shop)
       local offer = original(g, shop)
-      if hub.sold and Items.COUNTERS[shop] then
+      if hub[Items.COUNTERS[shop] or ""] then
         local badges, items = count(g.player.badges), {}
         for i, id in ipairs(offer.items) do items[i] = id end
-        for _, item in ipairs(hub.sold) do
+        for _, item in ipairs(hub[Items.COUNTERS[shop]]) do
           if badges >= item.badges then items[#items + 1] = item.index end
         end
         offer.items = items
@@ -372,7 +373,7 @@ local function install(require, hub)
 end
 
 -- Before anything is registered. opts: owner (this mod's id), game, events, require.
--- Returns the hub (its `sold` and `paint` are to be filled) and a function that ends it, or nil where the engine takes new items by itself.
+-- Returns the hub (its `sold`, `soldHeld` and `paint` are to be filled) and a function that ends it, or nil where the engine takes new items by itself.
 function Items.open(opts)
   local require = opts.require
   local codec = require("src.mods.gen5.Content").items
@@ -392,7 +393,7 @@ function Items.open(opts)
   return hub, function()
     if Items.hub ~= hub or hub.owner ~= opts.owner then return end
     codec.add, codec.drop, codec.ids = nil, nil, nil
-    hub.added, hub.names, hub.numbers, hub.owner, hub.sold, hub.paint = {}, {}, {}, nil, nil, nil
+    hub.added, hub.names, hub.numbers, hub.owner, hub.sold, hub.soldHeld, hub.paint = {}, {}, {}, nil, nil, nil, nil
   end
 end
 

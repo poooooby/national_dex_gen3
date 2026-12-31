@@ -332,7 +332,7 @@ function Moves.install(opts)
   cart.edits[RECORDS] = cart.edits[RECORDS] or {}
 
   local out = { byNumber = {}, list = {}, left = {} }
-  local on = { entries = {}, sound = {}, contact = {} }
+  local on = { entries = {}, sound = {}, contact = {}, punch = {}, powder = {} }
   -- the name in full where the buttons have room, else closed up, as this game has SolarBeam
   local function named(name)
     name = name:gsub("'", "’")
@@ -387,7 +387,7 @@ function Moves.install(opts)
     end
   end
   for n, row in pairs(api) do
-    for _, flag in ipairs(row.flags or {}) do if flag == "sound" or flag == "contact" then on[flag][n] = true end end
+    for _, flag in ipairs(row.flags or {}) do if on[flag] then on[flag][n] = true end end
   end
   out.on = on
   return out

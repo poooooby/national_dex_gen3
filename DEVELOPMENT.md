@@ -3147,9 +3147,15 @@ new species there and nothing else: no moves, items or types. Those are our own 
   Pokémon. A line on the screen suspends the battle's coroutine: never say one while a value waits to be put
   back or inside a damage calculation. In a single battle `target` is the foe even for a move on the user;
   `move.target == 7` tells.
+- `src/gen5/held.lua`: the 35 held items of data/held_items.lua the cartridge lacks (it has Eviolite, Rocky Helmet,
+  the other Gems and so on itself), registered by `src/gen4/items.lua` and sold at counter 13 (Shopping Mall Nine's
+  X Attack) by HELD EXPRESS's badges. Left out: Booster Energy, and the Adrenaline Orb, since this engine's
+  Intimidate does nothing. `Held.build` wraps the engine's questions before battle_rules.lua does, on the same hub;
+  `Held.new` (`K.held`, `hub.on.held`) is what battle_rules.lua asks at its moments. An item used up while damage
+  is worked out (the Gem, the Roseli Berry) is told after the hit. A forced switch is `b.switching = { mon = mon }`.
 - `src/gen5/battle_ui.lua`: badges and chips from a wrap of `Gauge.draw`. A chip follows its stage once the
   message announcing it is printed.
 - Cries: `Looks.cries` (src/gen4/looks.lua) on Black's Audio.
-- Tests: `tests/gen5_test.lua`, `gen5_items_test.lua`, `gen5_fairy_test.lua`, `gen5_moves_test.lua [black|white]` (harness
-  `tests/_gen5.lua`; `H.duel` / `H.turn` play a real battle); windows `tests/drivers/gen5_probe.lua`,
-  `gen5_items_probe.lua`, `gen5_fairy_probe.lua`, `gen5_moves_probe.lua`.
+- Tests: `tests/gen5_test.lua`, `gen5_items_test.lua`, `gen5_fairy_test.lua`, `gen5_moves_test.lua`,
+  `gen5_held_test.lua [black|white]` (harness `tests/_gen5.lua`; `H.duel` / `H.turn` play a real battle); windows `tests/drivers/gen5_probe.lua`,
+  `gen5_items_probe.lua`, `gen5_fairy_probe.lua`, `gen5_moves_probe.lua`, `gen5_held_probe.lua`.

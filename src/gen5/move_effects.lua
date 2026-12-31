@@ -99,7 +99,7 @@ return function(K)
   rules.ELECTRO_DRIFT = rules.COLLISION_COURSE
   moves.PSYBLADE = { power = function(a, p) return terrain(a) == "ELECTRIC" and p * 1.5 or p end }
   -- the engine halves Water in the sun: three times that is half as much again
-  moves.HYDRO_STEAM = { power = function(a, p) return a.b.weather == "sun" and p * 3 or p end }
+  moves.HYDRO_STEAM = { power = function(a, p) return K.weather(a.b, a.target) == "sun" and p * 3 or p end }
   rules.TERRAIN_PULSE = { before = function(a)
     local row = K.grounded(a.b, a.source) and M.TERRAINS[terrain(a)]
     if row then a.move.kind, a.move.power = row.kind, a.move.power * 2 end
@@ -340,7 +340,7 @@ return function(K)
   rules.GEOMANCY = status(function(a)
     shift(a, a.source, { specialAttack = 2, specialDefense = 2, speed = 2 })
   end, { effect = 39, target = 7 })
-  moves.ELECTRO_SHOT = { effect = 39, own = false, instant = function(a) return a.b.weather == "rain" end,
+  moves.ELECTRO_SHOT = { effect = 39, own = false, instant = function(a) return K.weather(a.b, a.source) == "rain" end,
     charging = function(a) nudge(a, a.source, { specialAttack = 1 }) end }
 
   -- ------- shields. An attack that is stopped feels the shield (battle_rules.lua asks here).
@@ -418,7 +418,7 @@ return function(K)
   for kind, row in pairs(M.TERRAINS) do
     rules[kind .. "_TERRAIN"] = status(function(a)
       if terrain(a) == kind then return false end
-      field(a).terrain = { kind = kind, turns = 5 }
+      field(a).terrain = { kind = kind, turns = K.holds(a.b, a.source, "terrainExtender") and 8 or 5 }
       tell(a.b, row.on)
     end)
   end

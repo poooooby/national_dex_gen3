@@ -98,7 +98,10 @@ return function(mod, loadSibling)
     local okHeld, heldErr = pcall(Held.install, engine, { byNumber = rows, types = types, effects = on.effects,
       ours = moves.byNumber, punch = on.punch, powder = on.powder, fixed = on.fixed,
       sound = function(n) return on.sound[n] or on.cartSound[n] end,
-      dexOf = function(slot) return registry and registry.bySlot[slot] and registry.bySlot[slot].baseDex or slot end,
+      dexOf = function(slot)
+        local row = registry and registry.bySlot[slot]
+        return row and (row.baseDex or row.dex) or slot
+      end,
       -- whether a species can still evolve: a row of the engine's list with a method
       evolves = function(slot)
         if evolving[slot] == nil then

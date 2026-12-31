@@ -19,8 +19,9 @@ All notable changes to this mod are documented here, in
 - **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
   Hidden Abilities, cries and Pokédex entries; 243 moves from later games with their effects; today's
   level-up moves for #1-649; Type Badges and Stat Hints; the Fairy type; and 28 evolution items (Ice
-  Stone, Linking Cord, the Sweets...) sold at Driftveil Market and Shopping Mall Nine. Needs gen1recomp
-  0.4.31. Held items of later games are not there yet.
+  Stone, Linking Cord, the Sweets...) sold at Driftveil Market and Shopping Mall Nine. 35 newer held
+  items (Assault Vest, Weakness Policy, Heavy-Duty Boots...) with their effects, sold at that Mall too.
+  Needs gen1recomp 0.4.31.
 
 ### Changed
 

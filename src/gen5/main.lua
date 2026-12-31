@@ -41,19 +41,22 @@ return function(mod, loadSibling)
     local id = ids:name("item", n)
     if id then itemNames[(id:gsub("_", ""))] = itemNames[(id:gsub("_", ""))] or id end
   end
-  -- the evolution items the cartridge lacks, before the species whose evolutions name them
-  part("evolution items", function()
+  -- the items the cartridge lacks, before the species whose evolutions name them
+  local items
+  local Held = read("src/gen5/held.lua")
+  part("newer items", function()
     local List = read("src/gen4/items.lua")
     local hub, close = read("src/gen5/items.lua").open({ owner = mod.id, game = game, events = mod.events,
       require = require })
     if not hub then return end
     mod.events:on("session.ending", close)
     local font = require("src.core.game5.Font").new(game.cart)
-    local items = List.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
+    items = List.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
+      held = read("data/held_items.lua"), idle = Held.IDLE,
       vending = read("data/vending.lua"), wrap = function(text, width) return font:wrap(text, width) end, log = mod.log })
-    hub.sold = items.sold
+    hub.sold, hub.soldHeld = items.sold, items.soldHeld
     hub.paint = List.painter({ items = items, cells = read("data/item_icons.lua"), path = mod.path, log = mod.log })
-    mod.log:info("Black and White preview: %d evolution items", #items.list)
+    mod.log:info("Black and White preview: %d evolution items, %d held items", #items.list, #items.held)
   end)
   local fairy
   part("Fairy type", function()
@@ -84,7 +87,16 @@ return function(mod, loadSibling)
       wrap = function(text, width) return font:wrap(text, width) end, width = function(text) return small:width(text) end,
       types = types, entry = effects.entry, facts = read("src/gen4/move_facts.lua"), look = read("src/gen4/moves.lua").look })
     moves.on.K, moves.on.effects = K, effects
-    mod.events:on("session.ending", BattleRules.install(require, moves.on))
+    if items then
+      K.held = Held.new({ K = K, rows = read("data/held_items.lua"), byNumber = items.byNumber, types = types,
+        sound = moves.on.sound, punch = moves.on.punch, powder = moves.on.powder,
+        dexOf = function(slot)
+          local row = registry and registry.bySlot[slot]
+          return row and (row.baseDex or row.dex) or slot
+        end })
+      moves.on.held = K.held
+    end
+    mod.events:on("session.ending", BattleRules.install(require, moves.on, Held.build))
     mod.log:info("Black and White preview: %d moves", #moves.list)
   end)
   local ok = part("species", function()

@@ -10,6 +10,7 @@ local floor, max, min = math.floor, math.max, math.min
 
 local GROUND, FIRE, NORMAL, ELECTRIC, DRAGON, FLYING, GHOST = 4, 9, 0, 12, 15, 2, 7
 local LEVITATE, STURDY_CRIT, SHELL_ARMOR, MAGIC_GUARD, MOLD_BREAKER, ADAPTABILITY = 26, 4, 75, 98, 104, 91
+local KLUTZ, OVERCOAT, BREAKERS = 103, 142, { [104] = true, [163] = true, [164] = true }
 local AIR_BALLOON, IRON_BALL = 541, 278
 local QUAKES = { [89] = true, [222] = true, [523] = true }
 -- the effects that do a set amount of damage
@@ -94,10 +95,17 @@ function BattleRules.questions(opts)
       or b.stages[mon].acted or mon.hp <= 0 then return nil end
     return b:move(action.slot and action.slot.id or 165)
   end
+  -- the newer held items (held.lua's Held.new), when there are any
+  function K.holds(b, mon, kind) return K.held and K.held.has(b, mon, kind) end
+  -- the weather as mon feels it
+  function K.weather(b, mon)
+    local now = b.weather
+    return not ((now == "rain" or now == "sun") and K.holds(b, mon, "utilityUmbrella")) and now or nil
+  end
   -- eats the Berry it holds, whatever it is for
   function K.eat(b, mon)
     local id, s = mon.item or 0, b.stages[mon]
-    if mon.hp <= 0 or id < 149 or id > 212 then return false end
+    if mon.hp <= 0 or (id < 149 or id > 212) and not (K.held and K.held.berry(id)) then return false end
     local effect, amount = Rules.held(b, mon)
     mon.item, b.ndxAte[mon] = nil, (b.ndxAte[mon] or 0) + 1
     K.tell(b, K.called(b, mon) .. " ate its " .. b.data.text:get(54, id) .. "!")
@@ -109,7 +117,8 @@ function BattleRules.questions(opts)
   return K
 end
 
-local function install(hub, require)
+local function install(hub, require, build)
+  if build then build(hub, require, wrap) end
   local Rules, Gear = require("src.core.game5.battle.Rules"), require("src.core.game5.battle.Gear")
   local Data, Events = require("src.core.game5.battle.Data"), require("src.core.game5.BattleEvents")
   local Formation, DSHooks = require("src.core.game5.battle.Formation"), require("src.mods.DSHooks")
@@ -161,8 +170,18 @@ local function install(hub, require)
     return function(b, mon)
       if live(b) then
         local s = b.stages[mon]
-        if hub.breaking == mon and mon then return MOLD_BREAKER end
-        local own = s and s.ndxAbility or original(b, mon)
+        if hub.breaking == mon and mon and hub.tame ~= mon then return MOLD_BREAKER end
+        local held, first = hub.on.held, original(b, mon)
+        local own = s and s.ndxAbility or first
+        if own ~= first and held and first ~= KLUTZ then
+          local row = held.row(mon)
+          if row and row.kind == "abilityShield" then own = first end
+        end
+        if hub.tame == mon and BREAKERS[own] then return 0 end
+        if hub.first == mon then
+          hub.first = nil
+          return own == MAGIC_GUARD and own or OVERCOAT
+        end
         if hub.bare == mon and own == LEVITATE or hub.plain == mon then return 0 end
         return own
       end
@@ -191,10 +210,14 @@ local function install(hub, require)
     if blocked and blocked.b == b then
       hub.on.effects.punish(b, blocked.source, blocked.target, blocked.shield)
     end
-    if not a or a.b ~= b then return end
+    if not a or a.b ~= b then return hub.on.held and hub.on.held.over(b) end
     local s = b.stages[a.source]
     if not a.landed and a.move.category ~= 0 and s and not blocked then s.ndxFailed = b.turn end
     if a.entry and a.entry.done and not (blocked and not a.landed) and s then a.entry.done(a) end
+    if hub.on.held then hub.on.held.over(b, a) end
+  end
+  local function touches(b, source, move)
+    return hub.on.contact[move.id] and not (hub.on.held and not hub.on.held.touches(b, source, move))
   end
   local function shieldOf(b, mon)
     local s = b.stages[mon]
@@ -207,19 +230,21 @@ local function install(hub, require)
     local shield = shieldOf(b, target)
     if entry and entry.lifts then s.protect, s.ndxShield = nil, nil
     elseif shield and shield.attacks and move.category == 0 then hub.lifted, s.protect = s, nil
-    elseif shield and hub.on.contact[move.id] then
+    elseif shield and touches(b, source, move) then
       hub.blocked = { b = b, source = source, target = target, shield = shield }
     end
   end
   -- What keeps this one off its target: the words, or nothing.
   local function barred(b, source, target, move)
-    if source == target or move.target == 7 or K().allied(b, source, target) then return end
+    if source == target or move.target == 7 then return end
+    if K().allied(b, source, target) then return hub.on.held and hub.on.held.barred(b, target, move) end
     if (move.priority or 0) > 0 and K().terrain(b) == "PSYCHIC" and K().grounded(b, target) then
       return K().called(b, target) .. " surrounds itself with psychic terrain!"
     end
     if move.category == 0 and Rules.side(b, target).ndxCrafty == b.turn then
       return K().called(b, target) .. " was protected by its team!"
     end
+    return hub.on.held and hub.on.held.barred(b, target, move)
   end
   local function announce(b, source, move)
     local who = Rules.side(b, source) == b.sides[1] and 0 or b.trainer and 2 or 1
@@ -324,13 +349,17 @@ local function install(hub, require)
       local open = source ~= target and (s.ndxOpen or -1) >= b.turn and not s.hidden
       local hits = open or original(b, source, target, move)
       if hits and entry and entry.reaches then entry.reaches(a) end
+      if not hits and not s.hidden and source ~= target then a.missed = true end
       return hits
     end
   end)
   wrap(Rules, "hits", function(original)
     return function(b, source, move)
       local entry = live(b) and entryOf(move)
-      if entry and entry.hits then return entry.hits(use(b, source, nil, move)) end
+      if entry and entry.hits then
+        local n = entry.hits(use(b, source, nil, move))
+        return K().holds(b, source, "loadedDice") and max(n, 3 + dice(7)) or n
+      end
       return original(b, source, move)
     end
   end)
@@ -452,7 +481,7 @@ local function install(hub, require)
       a.landed = true
       if damage > 0 and not blocked and source ~= target then
         b.ndxHits[target] = (b.ndxHits[target] or 0) + 1
-        if hub.on.contact[move.id] then t.ndxTouch = source end
+        if touches(b, source, move) then t.ndxTouch = source end
       end
       original(b, source, target, move, damage)
       if a.tore then
@@ -463,7 +492,10 @@ local function install(hub, require)
         Rules.side(b, source).ndxWeb = nil
         K().tell(b, "The sticky web disappeared!")
       end
-      if entry and entry.after and not blocked and target.hp > 0 then entry.after(a) end
+      local cloak = source ~= target and K().holds(b, target, "covertCloak")
+      if entry and entry.after and not blocked and target.hp > 0 and not cloak then entry.after(a) end
+      -- the engine looks for this before a flinch
+      if cloak and not t.subHit and (move.flinch or 0) > 0 then t.subHit = 0 end
     end
   end)
 
@@ -487,6 +519,7 @@ local function install(hub, require)
         if not done then b.stages[source].ndxFailed = b.turn end
         return done
       end
+      if not status and source ~= target and move.class ~= 7 and K().holds(b, target, "covertCloak") then return false end
       if status and move.effect == 37 and shrouded(b, source, 2) then mist(b, source) return true end
       if (move.ailment or 0) > 0 and shrouded(b, target, move.ailment) then
         if status then mist(b, target) return true end
@@ -494,6 +527,7 @@ local function install(hub, require)
       end
       local done = during(b, target, original, b, source, target, move)
       if status and not done then b.stages[source].ndxFailed = b.turn end
+      if status and done then use(b, source, target, move).landed = true end
       return done
     end
   end)
@@ -546,7 +580,7 @@ local function install(hub, require)
     return function(b)
       original(b)
       hub.act, hub.lifted, hub.blocked, hub.breaking, hub.focus, hub.struck = nil, nil, nil, nil, nil, nil
-      hub.battle, b.ndxActions = b, nil
+      hub.battle, b.ndxActions, hub.tame, hub.first = b, nil, nil, nil
       b.ndxField = hub.on and {} or nil
       b.ndxHits, b.ndxAte = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
     end
@@ -558,10 +592,12 @@ local function install(hub, require)
         if side.ndxDoll then b.stages[mon].substitute, side.ndxDoll = side.ndxDoll, nil end
       end
       original(b, mon)
-      if live(b) and mon.hp > 0 and Rules.side(b, mon).ndxWeb and K().grounded(b, mon) then
+      if live(b) and mon.hp > 0 and Rules.side(b, mon).ndxWeb and K().grounded(b, mon)
+          and not K().holds(b, mon, "heavyDutyBoots") then
         K().tell(b, K().called(b, mon) .. " was caught in a sticky web!")
         Rules.change(b, nil, mon, 5, -1)
       end
+      if live(b) and hub.on.held then hub.on.held.look(b) end
     end
   end)
   wrap(Rules, "residual", function(original)
@@ -609,15 +645,16 @@ local function install(hub, require)
   end)
 end
 
--- on: entries[move number], sound / contact (sets of move numbers), effects (move_effects.lua's), K (questions).
+-- on: entries[move number], sound / contact (sets of move numbers), effects (move_effects.lua's), K (questions),
+-- held (held.lua's Held.new, or nil). build: Held.build.
 -- Returns the function that ends it.
-function BattleRules.install(require, on)
+function BattleRules.install(require, on, build)
   local Rules = require("src.core.game5.battle.Rules")
   local hub = Rules.__ndxMoves
   if not hub then
     hub = {}
     Rules.__ndxMoves = hub
-    install(hub, require)
+    install(hub, require, build)
   end
   hub.on, hub.battle, hub.act, hub.focus = on, nil, nil, nil
   return function()

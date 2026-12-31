@@ -203,9 +203,14 @@ What works there:
   are Fairy, and Dragon moves do nothing to them
 - **28 evolution items** from later games (Ice Stone, the Sweets, Linking Cord...), sold with the incenses at
   Driftveil Market and with the vitamins at Shopping Mall Nine as you earn Badges. The Linking Cord evolves
-  Pokémon that need a trade. Play without WoobleDex and these items and moves wait in your save until it is back
+  Pokémon that need a trade
+- **35 held items** from later games with their effects: Assault Vest, Weakness Policy, Heavy-Duty Boots,
+  Loaded Dice, the terrain seeds, Fairy Gem and more, sold beside the X Attack at Shopping Mall Nine as you
+  earn Badges
 
-Not there yet: held items from later games.
+Play without WoobleDex and these items and moves wait in your save until it is back.
+
+Not there yet: Booster Energy, the Adrenaline Orb, TMs for the new moves, Dynamax Levels and items that change a form.
 
 ## 📚 Player Guides
 

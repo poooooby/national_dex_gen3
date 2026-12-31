@@ -298,3 +298,5 @@ tests/gen5_fairy_test.lua
 tests/drivers/gen5_fairy_probe.lua
 tests/gen5_moves_test.lua
 tests/drivers/gen5_moves_probe.lua
+tests/gen5_held_test.lua
+tests/drivers/gen5_held_probe.lua

@@ -38,7 +38,7 @@ end
 -- opts: items (the registry), names (normalized name -> id, the cartridge's; ours are added), rows
 -- (data/items.lua), held (data/held_items.lua), vending (data/vending.lua), wrap(text, width) -> lines, log,
 -- more (items with a base, name, description, effect and image of their own; `sold` ones go on the counter
--- of the vitamins, as on the Gen 3 games).
+-- of the vitamins, as on the Gen 3 games), idle (more kinds of held items to leave out).
 -- Returns { list, held, more, bySlug, byNumber, sold, soldHeld }.
 function Items.register(opts)
   local out, machines = { list = {}, held = {}, more = {}, bySlug = {}, byNumber = {} }, {}
@@ -69,7 +69,7 @@ function Items.register(opts)
   end
   for _, row in ipairs(opts.rows) do register(row, out.list, machines.evo and machines.evo.badges or {}) end
   for _, row in ipairs(opts.held or {}) do
-    if not Items.IDLE[row.effect.kind] then register(row, out.held, machines.held and machines.held.badges or {}) end
+    if not (Items.IDLE[row.effect.kind] or opts.idle and opts.idle[row.effect.kind]) then register(row, out.held, machines.held and machines.held.badges or {}) end
   end
   out.sold, out.soldHeld = sold("evo"), {}
   for _, row in ipairs(opts.more or {}) do
