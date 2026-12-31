@@ -67,6 +67,8 @@ All notable changes to this mod are documented here, in
 
 ### Fixed
 
+- After a power-up, the next one that Pokémon may use was offered a turn late: Ultra Necrozma's Z-Move on
+  every game, and whatever follows a Z-Move on FireRed to Emerald. It is offered on the very next turn.
 - **Power-up scenes.** The burst of light fills the whole window, a Terastallized Pokémon wears its
   type's pattern as it comes out of the crystal, and SKIP leaves the screen in an upright window.
 - FireRed and LeafGreen: Stat Hints, Type Hints and the power-up button no longer show over the Help

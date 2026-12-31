@@ -39,7 +39,7 @@ function PowerLook.new(opts)
   function L.button(kind, on, more, spot, tera)
     local g = love.graphics
     g.push("all")
-    if opts.scale then g.scale(opts.scale) else g.origin() end
+    g.scale(opts.scale or 1)
     ui.paintButton(g, kind, on, tera, 2 * spot.x, 2 * spot.y, 2 * spot.h, at, more, spot.cycle and 2 * spot.cycle)
     g.pop()
   end

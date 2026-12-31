@@ -186,7 +186,11 @@ function PowerUps.install(opts)
         if mon then kind, on, more, tera = hub.on.G.shown(b, mon) end
         if not kind or hub.hosted() then return end
         local game = b.game
-        if game and game.dualScreen then game:screen(2) end
+        -- (the screen's own pixels, wherever it is painted: on a wide battle the picture is moved over)
+        if game and game.dualScreen then
+          game:screen(2)
+          love.graphics.origin()
+        end
         local ok, err = pcall(hub.on.look.button, kind, on, more, PowerUps.BUTTON, tera)
         if game and game.dualScreen then game:screen(1) end
         if not ok and not hub.told then

@@ -390,8 +390,11 @@ do
   G.select(st, st.player, "ultra")
   turn(st, ad, fight(st), foeMove(st))
   T.eq(G.can(st, st.player, "z"), nil, "nor the turn it bursts")
-  st.turn = 2
+  -- (the game counts the next turn only once its moves are chosen: the menu still sees this one)
+  local phase = Battle._phase
+  Battle._phase = "command"
   v = G.can(st, st.player, "z")
+  Battle._phase = phase
   T.eq(v and v.z[1] and v.z[1].id, "LIGHT_THAT_BURNS_THE_SKY", "then Photon Geyser: Light That Burns the Sky")
   do
     local split = rawget(require("src.core.game3.battle.types"), "__ndxSplit")

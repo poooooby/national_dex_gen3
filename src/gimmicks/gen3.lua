@@ -359,7 +359,8 @@ local function partyMon(b)
   return b and (rawget(b, "_partyMon") or b.mon)
 end
 
-local function ctxOf(st, b)
+-- (acting: it is happening, in the turn being played)
+local function ctxOf(st, b, acting)
   local ctx = state.ctx
   ctx.side = b.side == "player" and 0 or 1
   ctx.player = b.side == "player"
@@ -368,7 +369,8 @@ local function ctxOf(st, b)
   ctx.link = special(st)
   -- (a party Pokemon of its side: both sides' first Pokemon may change the same turn)
   ctx.key = ctx.side * 100 + (tonumber(b.partyIndex) or (50 + (tonumber(b.id) or 0)))
-  ctx.turn = tonumber(st.turn) or 0
+  -- (the game counts a turn once its moves are chosen: what the menu asks about is for the next one)
+  ctx.turn = (tonumber(st.turn) or 0) + (not acting and E.Battle and E.Battle._phase == "command" and 1 or 0)
   -- (each of the player's places on the field has its own set; a foe's side shares one)
   ctx.place = ctx.player and (tonumber(b.id) or 0) or nil
   ctx.user = ctx.player and partyMon(b) or nil
@@ -957,7 +959,7 @@ local function teraChange(ad, st, b, row, slot)
   noteChange(st, b, "tera")
   if not shown then ad:say(line, "NDX_FORM:" .. tostring(b.id) .. ":") end
   if shown then entryAbility(ad, b) end
-  state.Core.use(usesOf(st), "tera", ctxOf(st, b))
+  state.Core.use(usesOf(st), "tera", ctxOf(st, b, true))
   if state.changed then pcall(state.changed, b, "tera", slot) end
 end
 
@@ -1005,7 +1007,7 @@ local function change(ad, st, b, kind, row, slot)
   noteChange(st, b, kind)
   -- (Primal Reversion comes as it enters: its ability's entry follows by itself)
   if kind ~= "primal" then entryAbility(ad, b) end
-  state.Core.use(usesOf(st), kind, ctxOf(st, b))
+  state.Core.use(usesOf(st), kind, ctxOf(st, b, true))
   if state.changed then pcall(state.changed, b, kind, slot) end
 end
 G.change = change
@@ -1261,7 +1263,7 @@ local function zBegin(M, p)
   playLook(ad, b, { inplace = inplace, common = "Z_POWER", spec = spec, battler = b.id })
   if z.status then pcall(zStatusEffect, ad, st, b, z, who) end
   ad:say(wrap(("%s unleashed its full force Z-Move!"):format(who)))
-  state.Core.use(usesOf(st), "z", ctxOf(st, b))
+  state.Core.use(usesOf(st), "z", ctxOf(st, b, true))
   M.__ndxZ = z
   if not z.status and M.move then M.move.power = z.power end
   if state.changed then pcall(state.changed, b, "z", b.species) end

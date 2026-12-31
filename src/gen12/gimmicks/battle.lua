@@ -106,11 +106,13 @@ function Battle.new(opts)
   end
   local function opt(key) return not opts.option or opts.option(key) ~= false end
 
-  local function ctxOf(battle, A, b)
+  -- (acting: the turn being played. The game counts a turn once its moves are chosen, so what the menu asks
+  -- about is for the next one)
+  local function ctxOf(battle, A, b, acting)
     local mine = b == playerOf(battle)
     -- (a foe reaches here only with a trainer mod's plan for it: can() asks foePlan first)
     return { side = mine and 0 or 1, player = mine, trainers = not mine, link = isLink(battle), hasKey = G.has,
-      option = opt, key = monOf(b), turn = A and A:turn() or 0 }
+      option = opt, key = monOf(b), turn = (A and A:turn() or 0) + (acting and 0 or 1) }
   end
 
   -- ---------------------------------------------------------------- the foe's: a trainer mod's plan
@@ -178,7 +180,7 @@ function Battle.new(opts)
   end
 
   -- ---------------------------------------------------------------- who can
-  local function can(battle, A, b, kind, slot)
+  local function can(battle, A, b, kind, slot, acting)
     if not (b and A) or A:hp(b) <= 0 then return false end
     if b ~= playerOf(battle) then
       local plan = foePlan(battle)
@@ -190,7 +192,7 @@ function Battle.new(opts)
     -- That Burns the Sky)
     local done = g.done[mon]
     if done and not (kind == "z" and done ~= "z") then return false end
-    if not Core.ready(g.uses, kind, ctxOf(battle, A, b)) then return false end
+    if not Core.ready(g.uses, kind, ctxOf(battle, A, b, acting)) then return false end
     if kind == "mega" then return core:mega(mon) ~= nil end
     if kind == "ultra" then return core:ultra(mon) ~= nil end
     if kind == "tera" then return true end
@@ -356,7 +358,7 @@ function Battle.new(opts)
       reenter(A, b)
     end
     g.done[mon] = kind
-    Core.use(g.uses, kind, ctxOf(battle, A, b))
+    Core.use(g.uses, kind, ctxOf(battle, A, b, true))
     return true
   end
   Bt.change = change
@@ -451,7 +453,7 @@ function Battle.new(opts)
     if not slot then return end
     local kind = plan.kind
     if kind == "z" and (lockedIn(battle, b) or not zWorth(A, b, slot)) then return end
-    if not can(battle, A, b, kind, kind == "z" and slot or nil) then return end
+    if not can(battle, A, b, kind, kind == "z" and slot or nil, true) then return end
     local ok, err = pcall(change, battle, A, b, kind, slot)
     if not ok and opts.log then opts.log:warn("battle gimmick (foe) %s failed: %s", kind, tostring(err)) end
   end
@@ -468,7 +470,7 @@ function Battle.new(opts)
     if kind and b then
       g.pending = nil
       local slot = chosenSlot(battle, A, b, ev.playerAction)
-      if slot and can(battle, A, b, kind, kind == "z" and slot or nil) then
+      if slot and can(battle, A, b, kind, kind == "z" and slot or nil, true) then
         local ok, err = pcall(change, battle, A, b, kind, slot)
         if not ok and opts.log then opts.log:warn("battle gimmick %s failed: %s", kind, tostring(err)) end
       end

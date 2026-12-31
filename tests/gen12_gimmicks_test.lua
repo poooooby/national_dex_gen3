@@ -205,7 +205,7 @@ do
   Bt.gim(w.battle).pending = "ultra"
   turn(w, list, 1)
   T.eq(speciesNow(w), "NECROZMA_ULTRA", "Ultra Necrozma")
-  if gen == 1 then w.battle.turnCount = (w.battle.turnCount or 0) + 1 else w.battle.turn = (w.battle.turn or 0) + 1 end
+  -- (the game counts the next turn only once its move is chosen: the menu still sees this one)
   local z = Bt.zFor(w.battle, 1)
   T.eq(z and z.id, "LIGHT_THAT_BURNS_THE_SKY", "then Photon Geyser: Light That Burns the Sky")
   T.check(Bt.offers(w.battle).z, "Z-Power on offer after its Ultra Burst")
