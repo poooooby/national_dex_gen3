@@ -171,6 +171,8 @@ What works there:
 - **28 evolution items** at the Department Stores in Goldenrod and Celadon, more with each Badge
 - **63 modern held items** with their effects: Rocky Helmet, Eviolite, Assault Vest, Eject Button, the
   Gems, the terrain Seeds and more. The same stores sell them where they sell Protein and Iron
+- **93 TMs** for newer moves (TM93 Fire Fang to TM185), at the TM counters of both Department Stores, more
+  with each Badge. Like the game's own, each works once
 - **Dynamax Level and G-Max Factor** on every Pokémon, shown in its Summary. Dynamax Candy, Max Mushrooms
   and Max Honey raise and change them, and are sold beside the held items
 - **Exp. Candies XS to XL**, with every level's moves and the evolution. Max Raids hands them out
@@ -180,7 +182,7 @@ What works there:
 - **Modern Moves**: #1–493 learn today's level-up moves
 - **Type Badges and Stat Hints** by the HP boxes, in single and double battles
 
-Not there yet: TMs, held items that change a form (Memories, Drives, the Rusted Sword and Shield),
+Not there yet: held items that change a form (Memories, Drives, the Rusted Sword and Shield),
 Booster Energy, and every other feature on this page. Only
 Modern Moves, Type Badges and Stat Hints have a setting there, in the launcher or under
 OPTIONS > MODS in the game.
@@ -207,13 +209,15 @@ What works there:
 - **35 held items** from later games with their effects: Assault Vest, Weakness Policy, Heavy-Duty Boots,
   Loaded Dice, the terrain seeds, Fairy Gem and more, sold beside the X Attack at Shopping Mall Nine as you
   earn Badges
+- **82 TMs** for newer moves (TM96 Fire Fang to TM177), sold with the TMs in Nimbasa City and at Shopping Mall
+  Nine as you earn Badges. Like the game's own, one is enough: it never runs out
 - **Dynamax Levels and the G-Max Factor**, shown in the Summary, for Max Raids to use. Dynamax Candy, Max
   Mushrooms and Max Honey raise and change them, and are sold at the same counter
 - **Exp. Candies** XS to XL, with their levels, moves and evolutions
 
 Play without WoobleDex and these items and moves wait in your save until it is back.
 
-Not there yet: Booster Energy, the Adrenaline Orb, TMs for the new moves and items that change a form.
+Not there yet: Booster Energy, the Adrenaline Orb and items that change a form.
 
 ## 📚 Player Guides
 

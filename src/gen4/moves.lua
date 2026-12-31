@@ -59,6 +59,17 @@ local function flagsOf(api, flinches)
   return n
 end
 
+-- The texts are written for Red to Emerald, with their capitals and their line ends.
+local WORDS = { ATTACK = "Attack", DEFENSE = "Defense", SPEED = "Speed", TYPE = "type", REFLECT = "Reflect",
+  LIGHT = "Light", SCREEN = "Screen", TERA = "Tera" }
+local HYPHEN = { type = true, strike = true, ["and"] = true }
+function Moves.plain(text)
+  -- a word cut at the end of a line is whole again, "water-type" keeps its hyphen
+  text = text:gsub("%-<NEXT>(%a+)", function(rest) return (HYPHEN[rest] and "-" or "") .. rest end):gsub("<NEXT>", " ")
+  text = text:gsub("SPCL%.? ?ATK", "Sp. Atk"):gsub("SPCL%.? ?DEF", "Sp. Def"):gsub("SPCL%.?", "special"):gsub("POK[é%a]+MON", "Pokémon")
+  return (text:gsub("%u%u%u+", function(word) return WORDS[word] end):gsub("'", "’"))
+end
+
 -- opts: cart, ids, moves (the registry), read, log, wrap(text, width) -> lines, types (name -> number,
 -- the FAIRY one included once the game has it), engine (battle_rules.lua's), Effects (move_effects.lua).
 -- Returns { byNumber[n] = id, on = what battle_rules.lua installs }.
@@ -87,7 +98,7 @@ function Moves.install(opts)
     local kind = opts.types[row.type] and row.type or "NORMAL"
     local class = CLASS[facts.damageClass]
     local base = Moves.look(row, number, look[row.id], class)
-    local text = opts.wrap((row.desc or ""):gsub("<NEXT>", " "), TEXT_WIDTH)
+    local text = opts.wrap(Moves.plain(row.desc or ""), TEXT_WIDTH)
     -- target and flags have no field in a record: they are in the bytes the registry starts from
     cart.edits = cart.edits or {}
     cart.edits[RECORDS] = cart.edits[RECORDS] or {}

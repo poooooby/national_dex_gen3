@@ -42,7 +42,7 @@ return function(mod, loadSibling)
     if id then itemNames[(id:gsub("_", ""))] = itemNames[(id:gsub("_", ""))] or id end
   end
   -- the items the cartridge lacks, before the species whose evolutions name them
-  local items, registry
+  local items, itemsHub, registry
   -- the Dynamax marks and items, and the Exp. Candies: what Max Raids gives
   local more, dynamax, ExpCandies = {}, nil, read("src/exp_candies.lua")
   part("Dynamax marks", function()
@@ -76,7 +76,7 @@ return function(mod, loadSibling)
     items = List.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
       held = read("data/held_items.lua"), idle = Held.IDLE, more = more,
       vending = read("data/vending.lua"), wrap = function(text, width) return font:wrap(text, width) end, log = mod.log })
-    hub.sold, hub.soldHeld = items.sold, items.soldHeld
+    hub.sold, hub.soldHeld, itemsHub = items.sold, items.soldHeld, hub
     hub.paint = List.painter({ items = items, cells = read("data/item_icons.lua"), path = mod.path, log = mod.log })
     mod.log:info("Black and White preview: %d evolution items, %d held items", #items.list, #items.held)
   end)
@@ -106,7 +106,8 @@ return function(mod, loadSibling)
     local effects = read("src/gen5/move_effects.lua")(K)
     local moves = Moves.install({ cart = game.cart, ids = ids, moves = mod.content.moves, read = read, log = mod.log,
       wrap = function(text, width) return font:wrap(text, width) end, width = function(text) return small:width(text) end,
-      types = types, entry = effects.entry, facts = read("src/gen4/move_facts.lua"), look = read("src/gen4/moves.lua").look })
+      types = types, entry = effects.entry, facts = read("src/gen4/move_facts.lua"), look = read("src/gen4/moves.lua").look,
+      plain = read("src/gen4/moves.lua").plain })
     moves.on.K, moves.on.effects = K, effects
     if items then
       K.held = Held.new({ K = K, rows = read("data/held_items.lua"), byNumber = items.byNumber, types = types,
@@ -133,6 +134,19 @@ return function(mod, loadSibling)
       message = function(bank, line) return game.text:get(bank, line) end })
   end)
   if not ok then return end
+  part("TMs", function()
+    if not itemsHub then return end
+    local font = require("src.core.game5.Font").new(game.cart)
+    local tms, close = read("src/gen5/tms.lua").install({ Tms = read("src/gen4/tms.lua"), hub = itemsHub,
+      list = read("data/tms.lua"),
+      vending = read("data/vending.lua"), moveRows = read("data/gen12/moves.lua"),
+      plain = read("src/gen4/moves.lua").plain, moves = mod.content.moves,
+      items = mod.content.items, ids = ids, reg = registry, last5 = Cartridge.last, game = game, require = require,
+      wrap = function(text, width) return font:wrap(text, width) end, log = mod.log })
+    mod.events:on("session.ending", close)
+    itemsHub.soldTms = tms.list
+    mod.log:info("Black and White preview: %d TMs", #tms.list)
+  end)
   part("cries", function()
     local CryArt, Looks = read("src/cry_art.lua"), read("src/gen4/looks.lua")
     local Audio = require("src.core.game5.Audio")

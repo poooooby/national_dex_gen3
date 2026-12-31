@@ -16,8 +16,8 @@ local BANKS = { [53] = true, [54] = true, [279] = true, [280] = true }
 -- our pictures are files of the archive of item pictures, past its own: tiles, then palette, per item
 local PICTURE = 0x2000
 -- Shops.offer's counters with the evolution items, Driftveil Market's incenses and Shopping Mall Nine's vitamins,
--- and with the held items, that Mall's X Attack and the like
-Items.COUNTERS = { [15] = "sold", [19] = "sold", [13] = "soldHeld" }
+-- with the held items, that Mall's X Attack and the like, and with the TMs, Nimbasa City's and that Mall's
+Items.COUNTERS = { [15] = "sold", [19] = "sold", [13] = "soldHeld", [4] = "soldTms", [17] = "soldTms" }
 -- the Bag's order of its pockets
 local POCKETS = { [0] = 2, 1, 3, 4, 5 }
 
@@ -103,7 +103,7 @@ function Items.unpark(hub, p)
     for key, n in pairs(type(bag.count) == "table" and bag.count or {}) do
       local id = tonumber(key)
       if not hub.added[id] then rest = rest or {}; rest[key] = n
-      elseif whole(n, 1, 999) then p.inventory[id] = math.min(999, (p.inventory[id] or 0) + n) end
+      elseif whole(n, 1, 999) then p.inventory[id] = math.min(hub.machines[id] and 1 or 999, (p.inventory[id] or 0) + n) end
     end
     for _, row in ipairs(type(bag.order) == "table" and bag.order or {}) do
       if hub.added[row[1]] and p.inventory[row[1]] then
@@ -166,7 +166,7 @@ local function install(require, hub)
   local Profile, Data = require("src.core.game5.Profile"), require("src.core.game5.battle.Data")
   local count = require("src.core.game5.menu.Records").count
   hub.Inventory = Inventory
-  hub.added, hub.names, hub.numbers = {}, {}, {}
+  hub.added, hub.names, hub.numbers, hub.machines = {}, {}, {}, {}
 
   -- ------- the registry
   local codec = Content.items
@@ -183,7 +183,8 @@ local function install(require, hub)
     DSContent.whole(number, Items.LAST + 1, Items.MAX, "index")
     DSContent.expect(not hub.added[base], "base must be an item of the cartridge")
     local info = Inventory.info(ctx.game.cart, base)
-    DSContent.expect(info.pocket ~= 4 and not info.machine, "base can't be a machine or a Key Item")
+    -- (src/gen5/tms.lua makes its own machines)
+    DSContent.expect(info.pocket ~= 4 and (not info.machine or hub.machines[number]), "base can't be a machine or a Key Item")
     DSContent.expect(not hub.added[number], "index " .. number .. " belongs to " .. tostring(hub.names[number]))
     hub.added[number], hub.names[number], hub.numbers[id] = base, id, number
     local out = Merge.deepCopy(value)
@@ -295,7 +296,8 @@ local function install(require, hub)
       local function before(a, b)
         local x, y = POCKETS[Inventory.info(cart, a).pocket], POCKETS[Inventory.info(cart, b).pocket]
         if x ~= y then return x < y end
-        x, y = at[a] or math.huge, at[b] or math.huge
+        if x == POCKETS[2] then x, y = Inventory.info(cart, a).sort, Inventory.info(cart, b).sort
+        else x, y = at[a] or math.huge, at[b] or math.huge end
         return x < y or x == y and a < b
       end
       table.sort(more, before)
@@ -373,7 +375,7 @@ local function install(require, hub)
 end
 
 -- Before anything is registered. opts: owner (this mod's id), game, events, require.
--- Returns the hub (its `sold`, `soldHeld` and `paint` are to be filled) and a function that ends it, or nil where the engine takes new items by itself.
+-- Returns the hub (its `sold`, `soldHeld`, `soldTms` and `paint` are to be filled) and a function that ends it, or nil where the engine takes new items by itself.
 function Items.open(opts)
   local require = opts.require
   local codec = require("src.mods.gen5.Content").items
@@ -384,7 +386,7 @@ function Items.open(opts)
     install(require, hub)
     codec.__ndxItems = hub
   end
-  hub.added, hub.names, hub.numbers, hub.owner = {}, {}, {}, opts.owner
+  hub.added, hub.names, hub.numbers, hub.machines, hub.owner = {}, {}, {}, {}, opts.owner
   codec.add, codec.drop, codec.ids = hub.codec.add, hub.codec.drop, hub.codec.ids
   Items.hub = hub
   opts.events:on("save.loaded", function()
@@ -393,7 +395,8 @@ function Items.open(opts)
   return hub, function()
     if Items.hub ~= hub or hub.owner ~= opts.owner then return end
     codec.add, codec.drop, codec.ids = nil, nil, nil
-    hub.added, hub.names, hub.numbers, hub.owner, hub.sold, hub.soldHeld, hub.paint = {}, {}, {}, nil, nil, nil, nil
+    hub.added, hub.names, hub.numbers, hub.machines, hub.owner = {}, {}, {}, {}, nil
+    hub.sold, hub.soldHeld, hub.soldTms, hub.paint = nil, nil, nil, nil
   end
 end
 

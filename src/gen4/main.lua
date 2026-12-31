@@ -128,6 +128,18 @@ return function(mod, loadSibling)
     local pack = CryArt and CryArt.pack(mod, function(path) return loadSibling(mod, path) end)
     mod.events:on("session.ending", Looks.install(registry, pack, require, mod.log))
   end)
+  if ok and items and okMoves then
+    local okTms, tmsErr = pcall(function()
+      local tms, close = read("src/gen4/tms.lua").install({ list = read("data/tms.lua"),
+        vending = read("data/vending.lua"), moveRows = read("data/gen12/moves.lua"), plain = Moves.plain,
+        moves = mod.content.moves, items = mod.content.items, ids = ids, reg = registry, wrap = wrap, require = require,
+        log = mod.log })
+      mod.events:on("session.ending", close)
+      items.soldTms = tms.list
+      mod.log:info("Gen 4 beta: %d TMs", #tms.list)
+    end)
+    if not okTms then mod.log:error("the Gen 4 beta could not add its TMs: %s", tostring(tmsErr)) end
+  end
   if ok then
     local okEvos, evosErr = pcall(function()
       local Conditional = read("src/conditional_evos.lua")

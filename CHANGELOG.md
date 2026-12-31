@@ -15,12 +15,14 @@ All notable changes to this mod are documented here, in
   Celadon) and the evolutions that need them or a special condition work too, and 63 newer held items
   (Rocky Helmet, Eviolite, the Gems, Assault Vest...) with their effects, sold in the same stores. Every
   Pokémon has a Dynamax Level and can have the G-Max Factor, with the items that change them, and the
-  Exp. Candies work: Max Raids can give both there. TMs are not there yet.
+  Exp. Candies work: Max Raids can give both there. 93 TMs teach the newer moves,
+  sold at the TM counters of the same stores.
 - **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
   Hidden Abilities, cries and Pokédex entries; 243 moves from later games with their effects; today's
   level-up moves for #1-649; Type Badges and Stat Hints; the Fairy type; and 28 evolution items (Ice
   Stone, Linking Cord, the Sweets...) sold at Driftveil Market and Shopping Mall Nine. 35 newer held
-  items (Assault Vest, Weakness Policy, Heavy-Duty Boots...) with their effects, sold at that Mall too.
+  items (Assault Vest, Weakness Policy, Heavy-Duty Boots...) with their effects, sold at that Mall too. 82
+  TMs for the newer moves, there and in Nimbasa City.
   Dynamax Levels, the G-Max Factor, the items that change them and the Exp. Candies, as on HeartGold.
   Needs gen1recomp 0.4.31.
 

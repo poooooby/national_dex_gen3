@@ -9,8 +9,8 @@ local Items = {}
 local floor = math.floor
 
 local STONE, HELD = "SUN_STONE", "PROTECTOR"
--- Mart.stock's counters, Goldenrod's and Celadon's: the battle items', and the vitamins' for held items
-Items.COUNTERS = { [5] = "sold", [22] = "sold", [6] = "soldHeld", [23] = "soldHeld" }
+-- Mart.stock's counters, Goldenrod's and Celadon's: the battle items', the vitamins' for held items, the TMs'
+Items.COUNTERS = { [5] = "sold", [22] = "sold", [6] = "soldHeld", [23] = "soldHeld", [7] = "soldTms", [20] = "soldTms" }
 -- Held items with nothing to act on here: no Pokémon has Protosynthesis or Quark Drive, and none
 -- changes its form by what it holds
 Items.IDLE = { boosterEnergy = true, form = true }
@@ -149,7 +149,7 @@ function Items.install(opts)
         if not (hub.items and Items.COUNTERS[clerk]) then return list end
         local out = {}
         for i, id in ipairs(list) do out[i] = id end
-        for _, item in ipairs(hub.items[Items.COUNTERS[clerk]]) do
+        for _, item in ipairs(hub.items[Items.COUNTERS[clerk]] or {}) do
           if (p.badges or 0) >= item.badges then out[#out + 1] = item.index end
         end
         return out

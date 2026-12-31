@@ -3058,6 +3058,17 @@ that takes new species).
   (numbers, moves, evolution). Wraps of `Inventory.candy` (Exp. Points over as many levels as they are worth),
   `Roster.newMoves` (every level's moves, asked once after a candy) and `Treat.run` (the "gained" line).
   Test `tests/gen4_dynamax_test.lua [heartgold|soulsilver]`, window `tests/drivers/gen4_dynamax_probe.lua`.
+- `src/gen4/tms.lua`: the rows of data/tms.lua whose move no TM or HM of the cartridge teaches, at their item
+  numbers of the other games (1100 up). Their TM numbers go on from the cartridge's own TM92, in the order of the
+  list (append-only), so Fire Fang is TM93 here and TM51 on Gen 3: find one
+  by its item number, never by its id. The registry takes
+  no machine as a base, so `around` swaps the base for a TM of a move of the same type while the item is added;
+  its pocket, use and disc are then that one's (Fairy's disc is Normal's with a pink palette, `Tms.pink`). Who
+  learns it is `out.learns(slot, item)`, from the list's `dex` and `forms`. Wraps of `Inventory.move`, `canTeach`,
+  `space`, `icon` and `Bag.drawNumber`, hub `Inventory.__ndxTms`. Sold at the TM counters 7 and 20 by TM EXPRESS's
+  badges. A text longer than the Bag's three lines gives way to data/gen12/moves.lua's. Known gap: an Egg takes no
+  move from its father by one of these TMs (the engine goes through its own list). Test
+  `tests/gen4_tms_test.lua [heartgold|soulsilver]`, window `tests/drivers/gen4_tms_probe.lua`.
 - `src/gen4/evolutions.lua`: src/conditional_evos.lua's `when` steps as rows of a method of ours, `NDX_STEP`,
   whose param is the step's place in a list. A species has room for seven rows: steps past those (Vivillon,
   Alcremie, Eevee's Sylveon) and the Linking Cord come from a wrap of `Evolution.target`, and `Cart.baby` is told
@@ -3160,9 +3171,15 @@ new species there and nothing else: no moves, items or types. Those are our own 
   `Inventory.use` (the points), `Evolution.moves` (the moves of every level gained, by one swapped answer of
   `data:personal`) and `Progression.target` (no new level, no evolution). Installed after the evolutions, whose
   own wrap of `target` never asks the one inside it when it has an answer.
+- `src/gen5/tms.lua`: the TMs, listed by `src/gen4/tms.lua`'s `Tms.register` (TM96 up here, items 1100 up) on
+  `src/gen5/items.lua`'s patch, which takes a machine as a base for the numbers in `hub.machines`. Wraps of
+  `Inventory.info` (the move), `learns`, `add` (one of each), `icon`, `Shop.number`, and of `Bag.draw` with
+  `Text.get`: the Bag works the number out from the item's, so its line is given ours while it draws. Never used
+  up, as the cartridge's own. Sold at counters 4 (Nimbasa City) and 17 (Shopping Mall Nine). Same gap with Eggs.
 - `src/gen5/battle_ui.lua`: badges and chips from a wrap of `Gauge.draw`. A chip follows its stage once the
   message announcing it is printed.
 - Cries: `Looks.cries` (src/gen4/looks.lua) on Black's Audio.
 - Tests: `tests/gen5_test.lua`, `gen5_items_test.lua`, `gen5_fairy_test.lua`, `gen5_moves_test.lua`,
-  `gen5_held_test.lua`, `gen5_dynamax_test.lua [black|white]` (harness `tests/_gen5.lua`; `H.duel` / `H.turn` play a real battle); windows `tests/drivers/gen5_probe.lua`,
-  `gen5_items_probe.lua`, `gen5_fairy_probe.lua`, `gen5_moves_probe.lua`, `gen5_held_probe.lua`, `gen5_dynamax_probe.lua`.
+  `gen5_held_test.lua`, `gen5_dynamax_test.lua`, `gen5_tms_test.lua [black|white]` (harness `tests/_gen5.lua`; `H.duel` / `H.turn` play a real battle); windows `tests/drivers/gen5_probe.lua`,
+  `gen5_items_probe.lua`, `gen5_fairy_probe.lua`, `gen5_moves_probe.lua`, `gen5_held_probe.lua`, `gen5_dynamax_probe.lua`,
+  `gen5_tms_probe.lua`.

@@ -339,16 +339,6 @@ function Moves.install(opts)
     if opts.width(name) <= NAME_WIDTH then return name end
     return (name:gsub("[ %-](%l)", string.upper):gsub("[ %-]", ""))
   end
-  -- the texts are written for Red to Emerald, with their capitals
-  local WORDS = { ATTACK = "Attack", DEFENSE = "Defense", SPEED = "Speed", TYPE = "type", REFLECT = "Reflect",
-    LIGHT = "Light", SCREEN = "Screen", TERA = "Tera" }
-  local HYPHEN = { type = true, strike = true, ["and"] = true }
-  local function plain(text)
-    -- a word cut at the end of a line is whole again, "water-type" keeps its hyphen
-    text = text:gsub("%-<NEXT>(%a+)", function(rest) return (HYPHEN[rest] and "-" or "") .. rest end):gsub("<NEXT>", " ")
-    text = text:gsub("SPCL%.? ?ATK", "Sp. Atk"):gsub("SPCL%.? ?DEF", "Sp. Def"):gsub("SPCL%.?", "special"):gsub("POK[é%a]+MON", "Pokémon")
-    return (text:gsub("%u%u%u+", function(word) return WORDS[word] end):gsub("'", "’"))
-  end
   local function register(row)
     local facts = api[row.n]
     if not facts then return false, "no facts" end
@@ -359,7 +349,7 @@ function Moves.install(opts)
     local kind = opts.types[row.type] and row.type or "NORMAL"
     local power = category == 0 and 0 or math.max(1, math.min(255, row.power))
     local base = opts.look(row, 0, look[row.id], (category + 2) % 3)
-    local lines = opts.wrap(plain(row.desc or ""), TEXT_WIDTH)
+    local lines = opts.wrap(opts.plain(row.desc or ""), TEXT_WIDTH)
     cart.edits[RECORDS][row.n] = Moves.record({ kind = opts.types[kind], category = category, power = power,
       accuracy = row.accuracy or 0, pp = row.pp, priority = row.priority or 0, effect = entry.effect or 0,
       target = entry.target or TARGET[facts.target] or 7, f = f })
