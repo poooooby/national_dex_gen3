@@ -1086,6 +1086,36 @@ return function(E)
     if row.id == "SUNSTEEL_STRIKE" or row.id == "MOONGEIST_BEAM" then entry.breaks = true end
     return entry, number, f
   end
+  -- ------- Z-Moves
+  -- One goes through Protect and the guards of a side for a quarter of its damage.
+  local function shielded(a)
+    if a.target == a.user or not a.battle then return false end
+    local guard = sideOf(a, a.target).ndxGuard
+    return a.target.volatile.protected == true or guard ~= nil and guard.turn == turn(a)
+  end
+  function M.pierces(entry)
+    local power, damage = entry.power, entry.damage
+    if damage then
+      entry.damage = function(a, ...) return max(1, floor(damage(a, ...) / (shielded(a) and 4 or 1))) end
+    else
+      entry.power = function(a, value)
+        if power then value = power(a, value) end
+        return value and shielded(a) and max(1, floor(value / 4)) or value
+      end
+    end
+    entry.hit = both(entry.hit, function(a)
+      if shielded(a) then tell(a, E.called(a.target) .. " couldn't fully protect itself and got hurt!", a.target) end
+    end)
+  end
+  M.moves.GUARDIAN_OF_ALOLA = { damage = function(a) return max(1, floor(a.target.hp * 3 / 4)) end, silent = true }
+  M.moves.LIGHT_THAT_BURNS_THE_SKY = M.moves.PHOTON_GEYSER
+  M.moves.SEARING_SUNRAZE_SMASH, M.moves.MENACING_MOONRAZE_MAELSTROM = { breaks = true }, { breaks = true }
+  M.moves.SPLINTERED_STORMSHARDS = { hit = function(a) M.endTerrain(a) end }
+  M.moves.GENESIS_SUPERNOVA = { hit = function(a)
+    if terrain(a) == "PSYCHIC" then return end
+    field(a).ndxTerrain = { kind = "PSYCHIC", turns = E.holds and E.holds(a.user, "terrainExtender") and 8 or 5 }
+    tell(a, M.TERRAINS.PSYCHIC.on)
+  end }
   -- moves that ARE one of the cartridge's effects: the engine runs them by that number alone
   M.NATIVE = { SNOWSCAPE = 164, THUNDERCLAP = 248, COMEUPPANCE = 227, RAGE_POWDER = 172, VOLT_SWITCH = 228,
     FLIP_TURN = 228, SOLAR_BLADE = 151, PHANTOM_FORCE = 272, RAGING_FURY = 27, NATURES_MADNESS = 40, RUINATION = 40,

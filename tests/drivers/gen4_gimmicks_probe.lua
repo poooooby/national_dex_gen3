@@ -1,5 +1,6 @@
 -- Driver: Mega Evolution in a real HeartGold / SoulSilver window: the button in the moves menu (by R and by a
 -- tap), the cut-in, the form afterwards, and Primal Reversion on a wild Kyogre's side. Shots in SHOT_DIR.
+-- KIND=z: a Z-Move instead (the names in the menu, the cut-in, the move), and Z-Splash.
 return function(game)
   local dir = os.getenv("SHOT_DIR") or "."
   local fails = 0
@@ -40,6 +41,13 @@ return function(game)
   p.dex, p.bag, p.nationalDex, p.badges, p.money = true, true, true, 8, 500000
   p.party = { mon("CHARIZARD", 60, "CHARIZARDITE_X"), mon("GROUDON", 60, "RED_ORB") }
   check((G.hand() or {}).id == "MEGA_RING", "the ring")
+  local Z = os.getenv("KIND") == "z"
+  if Z then
+    p.party[1] = mon("CHARIZARD", 60, "FIRIUM_Z")
+    p.party[1].moves = { 53, 19, 33, 261 }
+    p.party[1].pp = { ["53"] = 15, ["19"] = 15, ["33"] = 35, ["261"] = 15 }
+    check((G.hand() or {}).id == "Z_RING", "the Z-Ring")
+  end
   local function choose()
     for _ = 1, 150 do
       local b = game.battle
@@ -50,7 +58,7 @@ return function(game)
     for _ = 1, 6 do if b.menu == "moves" then break end key("z", 20) end
     return b
   end
-  check(pcall(function() game:startBattle(382, 40, function() end) end), "a battle")
+  check(pcall(function() game:startBattle(382, Z and 60 or 40, function() end) end), "a battle")
   local b = choose()
   check(b.menu == "moves", "the moves menu")
   wait(10) shot("01_button")
@@ -64,7 +72,8 @@ return function(game)
   key("z", 1)
   for i = 1, 40 do wait(8) shot(("10_scene_%02d"):format(i)) if b.phase == "choose" then break end end
   for i = 1, 4 do key("z", 40) shot("20_after_" .. i) end
-  check(b.ally.species == ids:id("species", "CHARIZARD_MEGA_X"), "Mega Charizard X")
+  if Z then check(b.ndxPower.uses[0].z, "the Z-Move happened")
+  else check(b.ally.species == ids:id("species", "CHARIZARD_MEGA_X"), "Mega Charizard X") end
   b = choose()
   shot("30_mega_menu")
   log(fails .. " failures")

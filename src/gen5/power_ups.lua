@@ -1,5 +1,5 @@
--- Black / White battles with src/gen4/gimmicks.lua: the button in the moves menu, and the change before the
--- first move of the turn. The Pokémon becomes the form by src/gen5/forms.lua's `become`. The battle is one
+-- Black / White battles with src/gen4/gimmicks.lua: the button in the moves menu, the change before the first move
+-- of the turn, and the Z-Moves. The Pokémon becomes the form by src/gen5/forms.lua's `become`. The battle is one
 -- coroutine that a line suspends: while a cut-in plays it waits in the engine's own "wait" mode.
 local PowerUps = {}
 
@@ -14,9 +14,12 @@ local function wrap(module, name, build)
   module[name] = build(original)
 end
 
--- What gimmicks.lua asks of a battle. opts: game, require.
+local CLASS = { [0] = "status", "physical", "special" }
+
+-- What gimmicks.lua asks of a battle. opts: game, types (number -> name), require.
 function PowerUps.host(opts)
   local game = opts.game
+  local Rules = opts.require("src.core.game5.battle.Rules")
   local Inventory, Records = opts.require("src.core.game5.Inventory"), opts.require("src.core.game5.menu.Records")
   local function inParty(b, mon)
     for _, other in ipairs(b.p and b.p.party or {}) do if other == mon then return true end end
@@ -38,6 +41,14 @@ function PowerUps.host(opts)
     side = function(b, mon) return (mon == b.hero or b.used[mon]) and 1 or 2 end,
     turn = function(b) return b.turn end,
     changed = function(b, mon) return b.stages[mon] ~= nil and b.stages[mon].transformed ~= nil end,
+    moves = function(_, mon) return mon.moves end,
+    move = function(b, move)
+      local row = b:move(move.id)
+      return { type = opts.types[row.kind], category = CLASS[row.category], power = row.power }
+    end,
+    worth = function(b, mon, z, target)
+      return not (target and b.stages[target]) or Rules.multiplier(b, b:move(z.num), target, mon) ~= 0
+    end,
     -- not in a link battle, the lesson, nor where the battle is written down to be shown again
     allowed = function(b) return b.ndxField ~= nil and not (b.duel or b.tape or b.kind == "tutorial") end,
     trainer = function(b)
@@ -53,7 +64,7 @@ function PowerUps.host(opts)
   }
 end
 
--- opts: G (gimmicks.lua's), become (forms.lua's), look (power_look.lua's), rules (battle_rules.lua's session,
+-- opts: G (gimmicks.lua's), named(number) -> a move's name, become (forms.lua's), look (power_look.lua's), rules (battle_rules.lua's session,
 -- which asks `arrives`), game, require, log. Returns a function that ends it.
 function PowerUps.install(opts)
   local require = opts.require
@@ -124,8 +135,19 @@ function PowerUps.install(opts)
     end)
     wrap(Controls, "moves", function(original)
       return function(self, b, dual)
-        original(self, b, dual)
         local mon = hub.chooser(b)
+        local names = mon and hub.on.G.zShown(b, mon)
+        if names then
+          -- while the Z-Moves are picked the menu shows them
+          local own = rawget(b, "move")
+          b.move = function(self, id)
+            local row, z = (own or Battle.move)(self, id), names[id]
+            return z and setmetatable({ name = hub.on.label(row, z) }, { __index = row }) or row
+          end
+          local drawn, why = pcall(original, self, b, dual)
+          b.move = own
+          if not drawn then error(why, 0) end
+        else original(self, b, dual) end
         local kind, on, more = nil, nil, nil
         if mon then kind, on, more = hub.on.G.shown(b, mon) end
         if not kind then return end
@@ -143,6 +165,37 @@ function PowerUps.install(opts)
         return result
       end
     end)
+    -- a Z-Move goes by its own priority
+    wrap(Rules, "priority", function(original)
+      return function(b, mon, move)
+        local own = hub.on and hub.on.moves[mon]
+        if own and own.move and own.base == move.id then move = own.move end
+        return original(b, mon, move)
+      end
+    end)
+    -- the engine's own start of a move, then the Z-Power, and the move goes on from there
+    wrap(Rules, "prepare", function(original)
+      return function(b, source, target, slot, extra, called)
+        local own = hub.on and not extra and not called and slot and hub.on.moves[source]
+        if not own then return original(b, source, target, slot, extra, called) end
+        hub.on.moves[source] = nil
+        local s = b.stages[source]
+        if own.slot ~= slot or hub.on.G.armed(b, source) ~= own.z or s.charge or s.recharge or not Rules.canUse(b, source, slot) then
+          hub.on.G.disarm(b, source)
+          return original(b, source, target, slot, extra, called)
+        end
+        if not Rules.canAct(b, source) then return nil end
+        slot.pp = math.max(0, slot.pp - 1)
+        hub.on.unleash(b, source, own.z)
+        if source.hp <= 0 then return nil end
+        if not own.move then return original(b, source, target, slot, extra, b:move(slot.id)) end
+        local move = original(b, source, target, slot, extra, own.move)
+        -- what copies a move sees the one it came from, and Copycat fails as after a Copycat
+        if s.last == own.move then s.last = b:move(slot.id) end
+        if b.lastMove == own.move then b.lastMove = setmetatable({ effect = 242 }, { __index = own.move }) end
+        return move
+      end
+    end)
     wrap(Battle, "begin", function(original)
       return function(self, ...)
         if hub.on then hub.on.G.over(self) end
@@ -154,13 +207,58 @@ function PowerUps.install(opts)
   end
 
   local G, look, game = opts.G, opts.look, opts.game
-  local on = { G = G, look = look, log = opts.log }
+  -- moves: who has a Z-Move this turn -> { z, slot, base = its number, move = the Z-Move, none for a status move }
+  local on = { G = G, look = look, log = opts.log, moves = setmetatable({}, { __mode = "k" }) }
+  function on.label(row, z) return G.zName(z, row.name, opts.named) end
   local function who(b, mon) return opts.rules.K.called(b, mon) end
   local function trainerOf(b, mon)
     if G.opts.side(b, mon) == 1 then return b.p.name end
     if not b.opponent then return "" end
     local name, class = b:owner(b.opponent)
     return class .. " " .. name
+  end
+  local function wait(b)
+    b.mode, b.message, b.effect, b.duration, b.elapsed, b.ndxCutIn = "wait", "", nil, 0, 0, true
+    coroutine.yield()
+  end
+  local function restored(s)
+    local any = false
+    for i = 2, 8 do if (s[i] or 0) < 0 then s[i], any = 0, true end end
+    return any
+  end
+  local STAT = { attack = 2, defense = 3, speed = 4, specialAttack = 5, specialDefense = 6, accuracy = 7, evasion = 8 }
+  function on.unleash(b, mon, z)
+    G.spent(b, mon, { kind = "z" })
+    local name, foe, s = who(b, mon), G.opts.side(b, mon) == 2, b.stages[mon]
+    local before, after = G.zLines(name)
+    b:say(before)
+    if look.play({ kind = "z", number = mon.id, item = z.crystal, type = z.type, zmove = not z.status and z.id or nil },
+        mon, mon.id, foe, foe and b.opponent or nil, function() end) then wait(b) end
+    if z.status then
+      local words = G.zStatus(z, name, {
+        raise = function(stat, by)
+          local i = STAT[stat]
+          local old = s[i] or 0
+          s[i] = math.min(6, old + by)
+          return s[i] ~= old
+        end,
+        heal = function()
+          if mon.hp >= mon.maxHp then return false end
+          mon.hp = mon.maxHp
+          return true
+        end,
+        ghost = function() return opts.rules.K.is(b, mon, 7) end,
+        focus = function()
+          if s.focus then return false end
+          s.focus = true
+          return true
+        end,
+        restore = function() return restored(s) end,
+        next = function() Rules.side(b, mon).ndxZHeal = mon end,
+      })
+      if words then b:say(words) end
+    end
+    b:say(after)
   end
   local function change(b, mon, row)
     local before, after = G.lines(row, who(b, mon), trainerOf(b, mon))
@@ -171,8 +269,7 @@ function PowerUps.install(opts)
       opts.become(b, mon, row.number)
     end
     if look.play(row, mon, mon.id, foe, foe and b.opponent or nil, turn) then
-      b.mode, b.message, b.effect, b.duration, b.elapsed, b.ndxCutIn = "wait", "", nil, 0, 0, true
-      coroutine.yield()
+      wait(b)
       b:say(after)
     else
       turn()
@@ -184,6 +281,15 @@ function PowerUps.install(opts)
   opts.rules.arrives = function(b, mon)
     local row = G.primal(b, mon)
     if row and not G.markOf(b, mon) then change(b, mon, row) end
+    -- whoever comes after a Z-Memento
+    local side = Rules.side(b, mon)
+    if side.ndxZHeal and side.ndxZHeal ~= mon and mon.hp > 0 then
+      side.ndxZHeal = nil
+      if mon.hp < mon.maxHp then
+        mon.hp = mon.maxHp
+        b:say(G.zHealed(who(b, mon)))
+      end
+    end
   end
   local function moves(action)
     return action.source and not (action.used or action.item or action.switch or action.run or action.ball
@@ -204,7 +310,20 @@ function PowerUps.install(opts)
     table.sort(mons, function(one, two) return speed[one] > speed[two] end)
     local due = G.due(b, mons, function(mon) return acts[mon] ~= nil end)
     for _, row in ipairs(due) do change(b, row.mon, row.change) end
-    G.reset(b)
+    -- the Z-Moves take their place in the order too
+    for mon in pairs(on.moves) do on.moves[mon] = nil end
+    for _, mon in ipairs(mons) do
+      local action = acts[mon]
+      local z = action.slot and mon.hp > 0 and G.arm(b, mon, action.slot.id, action.target or G.opts.side(b, mon) == 2 and b.hero or b.foe)
+      if z then
+        local own = not z.status and setmetatable({ power = z.power,
+          category = not z.signature and b:move(action.slot.id).category or nil }, { __index = b:move(z.num) }) or nil
+        on.moves[mon] = { z = z, slot = action.slot, base = action.slot.id, move = own }
+        if own and action.move then action.move = own end
+        due[#due + 1] = { mon = mon }
+      end
+    end
+    G.settled(b)
     -- alone, the engine asks who is faster after this; where several fight, their order stands already
     if #due > 0 and queue[1] and queue[1].priority then
       for _, row in ipairs(due) do
@@ -227,11 +346,12 @@ function PowerUps.install(opts)
 end
 
 -- The controller, its look and the wraps. opts: Gimmicks (src/gen4/gimmicks.lua), data (data/gimmicks.lua),
--- become, rules, game, mod, read, require, option(key), look(), and gimmicks.lua's idOf, baseOf, numberOf, name.
+-- become, rules, game, mod, read, require, option(key), look(), types (number -> name), named(number) -> a move's
+-- name, and gimmicks.lua's idOf, baseOf, numberOf, name.
 -- Returns the controller and a function that ends it.
 function PowerUps.start(opts)
   local mod, game, require = opts.mod, opts.game, opts.require
-  local host = PowerUps.host({ game = game, require = require })
+  local host = PowerUps.host({ game = game, types = opts.types, require = require })
   host.Core, host.data, host.option, host.log = opts.read("src/gimmicks/core.lua"), opts.data, opts.option, mod.log
   host.idOf, host.baseOf, host.numberOf, host.name = opts.idOf, opts.baseOf, opts.numberOf, opts.name
   local G = opts.Gimmicks.new(host)
@@ -276,7 +396,7 @@ function PowerUps.start(opts)
       b.view.art:background(b, b.age, require("src.core.game5.battle.Motion").camera(b, false))
       return true
     end })
-  local done = PowerUps.install({ G = G, become = opts.become, rules = opts.rules, look = look, game = game,
+  local done = PowerUps.install({ G = G, named = opts.named, become = opts.become, rules = opts.rules, look = look, game = game,
     require = require, log = mod.log })
   function G.mark(b, mon, x, y)
     local kind, what = G.markOf(b, mon)

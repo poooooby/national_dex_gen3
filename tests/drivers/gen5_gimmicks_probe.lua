@@ -1,5 +1,5 @@
 -- Driver: Mega Evolution on Black and White in a real window: the button in the moves menu on one screen and on
--- two, the cut-in, the form afterwards, and Primal Reversion.
+-- two, the cut-in, the form afterwards, and Primal Reversion. KIND=z: a Z-Move, then a Z-Splash instead.
 --   SHOT_DIR=<dir> POKEPORT_VERSION=black \
 --   POKEPORT_DRIVER=mods/national_dex_gen3/tests/drivers/gen5_gimmicks_probe.lua love .
 return function(game)
@@ -39,8 +39,14 @@ return function(game)
   p.badges = { true, true, true, true, true, true, true, true }
   p.party[1].item, p.party[2].item = item("CHARIZARDITE_X"), item("PRIMAL_RED_ORB")
   local G = require("src.core.game5.Battle").__ndxPower.on.G
+  local Z = os.getenv("KIND") == "z"
+  if Z then
+    p.party = { mon("CHARIZARD", 60, { 53, 19, 33, 261 }), mon("SNORLAX", 60, { 150, 33 }) }
+    p.party[1].item, p.party[2].item = item("FIRIUM_Z"), item("NORMALIUM_Z")
+  end
   game.player, game.continue = p, nil
   check((G.hand() or {}).id == "MEGA_RING", "the ring")
+  if Z then check((G.hand() or {}).id == "Z_RING", "the Z-Ring") end
   game:scene("field"); step(30)
   local Input = require("src.core.Input")
   local function fight(options)
@@ -58,7 +64,7 @@ return function(game)
     end)
     coroutine.yield(); coroutine.yield()
   end
-  fight({ species = 143, level = 40 })
+  fight({ species = 143, level = Z and 90 or 40 })
   b.showCursor = true
   press("a"); step(30)
   check(b.mode == "moves", "the moves menu")
@@ -86,6 +92,12 @@ return function(game)
     while b.mode ~= "commands" and love.timer.getTime() < till do coroutine.yield() end
   end
   rest()
+  if Z then
+    check(b.ndxPower.uses[0].z, "the Z-Move happened")
+    window("20_after")
+    log(fails .. " failures")
+    return love.event.quit(0)
+  end
   check(b.hero.id == G.opts.numberOf("CHARIZARD_MEGA_X"), "Mega Charizard X")
   window("20_after")
   b.cursor = 3; press("a"); step(20)

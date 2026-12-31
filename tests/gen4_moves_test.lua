@@ -21,12 +21,14 @@ local SNORLAX, LAPRAS, RATICATE, PIDGEOT, MAGNETON, GEODUDE = 143, 131, 20, 18, 
 local moves, list = game.mods.content.moves, MoveList.list()
 local ids = {}
 for _, n in ipairs(list) do ids[moves.get and require("src.mods.gen4.Ids").of(cart):name("move", n)] = n end
-T.eq(#list, 330, "330 newer moves (the Z-Moves and Ally Switch are not here)")
+local zmoves = {}
+for _, z in ipairs(dofile("mods/national_dex_gen3/data/gimmicks.lua").zmoves) do zmoves[z.num] = true end
+T.eq(#list, 364, "330 newer moves (Ally Switch is not here) and 34 Z-Moves")
 do
   local wrong
   for id, n in pairs(ids) do
     local row = moves:get(id)
-    if not row or row.index ~= n or #row.name > 16 or row.description == "" then wrong = wrong or id end
+    if not row or row.index ~= n or #row.name > 16 and not zmoves[n] or row.description == "" then wrong = wrong or id end
   end
   T.eq(wrong, nil, "each can be read, with a name and a text")
   local mist = moves:get("MISTY_TERRAIN")

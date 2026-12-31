@@ -339,37 +339,42 @@ function Moves.install(opts)
     if opts.width(name) <= NAME_WIDTH then return name end
     return (name:gsub("[ %-](%l)", string.upper):gsub("[ %-]", ""))
   end
-  local function register(row)
+  local function register(row, z)
     local facts = api[row.n]
     if not facts then return false, "no facts" end
     local f = opts.facts(row, facts, extra[row.id])
     local category = CLASS[facts.damageClass]
     local entry = opts.entry(row, category, f)
     if not entry then return nil end
+    -- it goes through Protect for a quarter of its damage
+    if z and category ~= 0 then entry.pierces = true end
     local kind = opts.types[row.type] and row.type or "NORMAL"
-    local power = category == 0 and 0 or math.max(1, math.min(255, row.power))
+    local power = category == 0 and 0 or math.max(1, math.min(255, z and z.power or row.power))
     local base = opts.look(row, 0, look[row.id], (category + 2) % 3)
     local lines = opts.wrap(opts.plain(row.desc or ""), TEXT_WIDTH)
     cart.edits[RECORDS][row.n] = Moves.record({ kind = opts.types[kind], category = category, power = power,
       accuracy = row.accuracy or 0, pp = row.pp, priority = row.priority or 0, effect = entry.effect or 0,
       target = entry.target or TARGET[facts.target] or 7, f = f })
     local ok, why = opts.moves:register(row.id, { base = opts.ids:name("move", base), index = row.n,
-      name = named(facts.name), description = table.concat(lines, "\n", 1, math.min(#lines, TEXT_ROWS)), type = kind,
+      name = z and z.full:gsub("'", "’") or named(facts.name), description = table.concat(lines, "\n", 1, math.min(#lines, TEXT_ROWS)), type = kind,
       power = power, accuracy = row.accuracy or 0, pp = row.pp, priority = row.priority or 0 })
     if not ok then
       cart.edits[RECORDS][row.n] = nil
       return false, why
     end
     on.entries[row.n] = entry
+    if z then return true end -- nobody learns one
     out.byNumber[row.n] = row.id
     out.list[#out.list + 1] = row.n
     return true
   end
+  local zmoves = {}
+  for _, z in ipairs(read("data/gimmicks.lua").zmoves) do zmoves[z.num] = z end
 
   local refused = 0
   for _, row in ipairs(read("data/gen12/moves.lua")) do
-    if row.n > Moves.LAST and not row.zmove then
-      local ok, done, why = pcall(register, row)
+    if row.n > Moves.LAST and (not row.zmove or zmoves[row.n]) then
+      local ok, done, why = pcall(register, row, zmoves[row.n])
       if not ok or done == false then
         refused = refused + 1
         if refused <= 5 then opts.log:warn("Black and White preview: move %s: %s", row.id, tostring(ok and why or done)) end

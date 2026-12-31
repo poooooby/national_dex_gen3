@@ -10,6 +10,8 @@
 --   done(a)      the move is over, hit or not
 --   status(a)    what a status move does; false = it fails
 --   lifts / breaks / fells           goes through Protect, past abilities, reaches what floats
+--   pierces                          a Z-Move: through Protect for a quarter of the damage
+--   part                             that much of what HP the target has left, whatever the stats say
 --   instant(a), charging(a)          skips its first turn; what it does during that
 -- What lasts lives on the battle's own tables, never on the Pokemon: b.stages[mon].ndx* (gone when it
 -- leaves), Rules.side(b, mon).ndx* and b.ndxField.
@@ -610,6 +612,21 @@ return function(K)
     slot.pp = slot.pp - 1
     a.b:call(a.target, aim, slot.id, slot)
   end)
+
+  -- ------- Z-Moves
+  -- five stats: a status move's own bytes have room for three
+  moves.EXTREME_EVOBOOST = status(function(a)
+    shift(a, a.source, { attack = 2, defense = 2, speed = 2, specialAttack = 2, specialDefense = 2 })
+  end)
+  moves.GUARDIAN_OF_ALOLA = { part = 3 / 4 }
+  moves.LIGHT_THAT_BURNS_THE_SKY = moves.PHOTON_GEYSER
+  moves.SEARING_SUNRAZE_SMASH, moves.MENACING_MOONRAZE_MAELSTROM = { breaks = true }, { breaks = true }
+  moves.SPLINTERED_STORMSHARDS = { done = function(a) if a.landed then M.endTerrain(a.b) end end }
+  moves.GENESIS_SUPERNOVA = { done = function(a)
+    if not a.landed or terrain(a) == "PSYCHIC" then return end
+    field(a).terrain = { kind = "PSYCHIC", turns = K.holds(a.b, a.source, "terrainExtender") and 8 or 5 }
+    tell(a.b, M.TERRAINS.PSYCHIC.on)
+  end }
 
   -- ------- the entry of a move
   -- row: of data/gen12/moves.lua, category: 0 status, 1 physical, 2 special, f: move_facts.lua's.

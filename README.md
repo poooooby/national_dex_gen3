@@ -187,14 +187,17 @@ What works there:
 - **All 97 Mega Evolutions**: the Mega Ring comes with your second Badge, and the stones are sold beside the held
   items. Press R or tap the button in the moves menu, then pick a move. A cut-in plays, as on the other games
 - **Primal Reversion** for Kyogre and Groudon as soon as they come out with their orb
+- **All 34 Z-Moves**: the Z-Ring comes with your fourth Badge, and the Z-Crystals are sold beside the stones. Give a
+  Pokémon a crystal, press R or tap the button, and pick a move of the crystal's type: an attack becomes a Z-Move, a
+  status move works with Z-Power behind it. Necrozma has its Ultra Burst
 - **Wild encounters** for them with
   [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns), in a version with its own HeartGold and
   SoulSilver preview
 - **Modern Moves**: #1–493 learn today's level-up moves
 - **Type Badges and Stat Hints** by the HP boxes, in single and double battles
 
-Not there yet: every other feature on this page. Only Modern Moves, Type Badges, Stat Hints, Mega Evolution and
-Power-up Look have a setting there, in the launcher or under OPTIONS > MODS in the game.
+Not there yet: every other feature on this page. Only Modern Moves, Type Badges, Stat Hints, Mega Evolution,
+Z-Moves and Power-Up Look have a setting there, in the launcher or under OPTIONS > MODS in the game.
 
 ## 🧪 Black and White (Preview)
 
@@ -234,6 +237,7 @@ What works there:
 - **Zygarde's Complete Forme** at half HP or less, for the rest of the battle, with its much higher HP
 - **All 97 Mega Evolutions and Primal Reversion**, as on HeartGold. The stones and orbs are sold beside the herbs at
   Driftveil Market and the medicine at Shopping Mall Nine as you earn Badges
+- **All 34 Z-Moves and Ultra Burst**, as on HeartGold, with the Z-Crystals beside the stones
 
 Play without WoobleDex and these items and moves wait in your save until it is back.
 

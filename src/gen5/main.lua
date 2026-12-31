@@ -9,7 +9,7 @@ return function(mod, loadSibling)
   local game = mod.game
   -- the options that do something here
   local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true,
-    gimmick_look = true }
+    z_moves = true, gimmick_look = true }
   local rows = {}
   for _, row in ipairs(read("options.lua") or {}) do if WORKING[row.key] then rows[#rows + 1] = row end end
   pcall(function() mod.options:define(rows) end)
@@ -78,7 +78,10 @@ return function(mod, loadSibling)
   part("Mega Stones", function()
     local badgesOf = {}
     for _, machine in ipairs(read("data/vending.lua")) do if machine.id == "power" then badgesOf = machine.badges end end
+    local zNames = {}
+    for _, row in ipairs(read("data/gen12/api/moves.lua")) do zNames[row.n] = row.name end
     for _, item in ipairs(Gimmicks.items({ data = power, path = mod.path, badges = badgesOf,
+      move = function(n) return zNames[n] end,
       name = function(id) return Gimmicks.title((id:gsub("_.*", ""))) end })) do more[#more + 1] = item end
   end)
   local Held = read("src/gen5/held.lua")
@@ -181,12 +184,14 @@ return function(mod, loadSibling)
     mod.log:info("Black and White preview: %d form changes", #forms.F.rules)
     if not battle then return end
     part("Mega Evolution", function()
+      local typeNames = {}
+      for name, n in pairs(battle.types) do if name ~= "FAIRY" or n ~= battle.types.NORMAL then typeNames[n] = name end end
       powers, close = read("src/gen5/power_ups.lua").start({ Gimmicks = Gimmicks, data = power, become = hub.become,
         rules = battle.on, game = game, mod = mod, read = read, require = require, option = on,
         look = function() return mod.options:get("gimmick_look") end,
         idOf = function(n) return registry.bySlot[n] and registry.bySlot[n].id or ids:name("species", n) end,
         baseOf = function(id) return registry.byId[id] and registry.byId[id].baseSpecies or id end,
-        numberOf = speciesNumber, name = function(id) return game.battle:name(speciesNumber(id)) end })
+        numberOf = speciesNumber, types = typeNames, named = function(n) return game.battle:move(n).name end, name = function(id) return game.battle:name(speciesNumber(id)) end })
       mod.events:on("session.ending", close)
       mod.log:info("Black and White preview: %d Mega Evolutions", #power.megas)
     end)
@@ -261,6 +266,9 @@ return function(mod, loadSibling)
       dynamax = true, expCandies = true }
     for name in pairs(mod.exports) do if not KEEP[name] then mod.exports[name] = nil end end
     mod.exports.generation = function() return 5 end
+    -- what exists in a battle only (Mega Evolutions and the like): { { id, slot, baseSpecies }, ... }. The registry
+    -- lists them as species, so whoever picks from it leaves these out.
+    mod.exports.listBattleForms = function() return Species.battleForms(registry) end
   end)
   mod.log:info("Black and White preview: %d species, %d forms", #registry.sorted, #registry.forms)
 end

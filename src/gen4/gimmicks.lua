@@ -1,16 +1,25 @@
--- Mega Evolution and Primal Reversion on the DS games: the items, who can change, what the player picked and
--- a trainer's plan. The rules are the other games' (src/gimmicks/core.lua, data/gimmicks.lua); how a battle is
+-- Mega Evolution, Primal Reversion, Ultra Burst and Z-Moves on the DS games: the items, who can, what the player
+-- picked and a trainer's plan. The rules are the other games' (src/gimmicks/core.lua, data/gimmicks.lua); how a battle is
 -- changed is src/gen4/power_ups.lua's and src/gen5/power_ups.lua's. DEVELOPMENT.md "Mega Evolution on the DS
--- games".
+-- games" and "Z-Moves on the DS games".
 local Gimmicks = {}
 
 -- what the DS games can do so far, in the order R and the button go through
-Gimmicks.KINDS = { "mega" }
+Gimmicks.KINDS = { "mega", "ultra", "z" }
 -- a key item nothing happens with
 local KEY_BASE, HELD_BASE = "LOCK_CAPSULE", "PROTECTOR"
 -- the cartridges have a Red Orb and a Blue Orb of their own, key items nobody can hold
 local IDS = { RED_ORB = "PRIMAL_RED_ORB", BLUE_ORB = "PRIMAL_BLUE_ORB" }
-local FOE_KINDS = { mega = true }
+local FOE_KINDS = { mega = true, z = true }
+-- too long for the Bag's list, or not as its slug has it
+local SHORT = { ULTRANECROZIUM_Z = "Ultranecro. Z", Z_RING = "Z-Ring" }
+
+-- a Z-Move whose name has no room on a button of the moves menu
+local MENU = { SUPERSONIC_SKYSTRIKE = "Skystrike", NEVER_ENDING_NIGHTMARE = "Nightmare",
+  SOUL_STEALING_7_STAR_STRIKE = "7-Star Strike", LIGHT_THAT_BURNS_THE_SKY = "Burns the Sky",
+  SEARING_SUNRAZE_SMASH = "Sunraze Smash", MENACING_MOONRAZE_MAELSTROM = "Moonraze Maelstrom",
+  LETS_SNUGGLE_FOREVER = "Snuggle Forever", SPLINTERED_STORMSHARDS = "Stormshards",
+  CLANGOROUS_SOULBLAZE = "Soulblaze" }
 
 local function title(text)
   return (tostring(text):gsub("(%a)(%a*)", function(a, b) return a:upper() .. b:lower() end))
@@ -24,11 +33,18 @@ function Gimmicks.suffix(form)
 end
 
 -- The items as src/gen4/items.lua registers them. opts: data (data/gimmicks.lua), path (this mod's folder),
--- name(id) (a species as this game writes it), badges (slug -> how many, data/vending.lua's).
+-- name(id) (a species as this game writes it), move(n) (a move's name, by its National number), badges (slug ->
+-- how many, data/vending.lua's).
 function Gimmicks.items(opts)
   local out, whose = {}, {}
   for _, row in ipairs(opts.data.megas) do if row.stone then whose[row.stone] = row.base end end
   for _, row in ipairs(opts.data.primals) do whose[row.orb] = row.base end
+  local function user(id)
+    if id:find("^TAPU_") then return "a Tapu" elseif id == "KOMMO_O" then return "Kommo-o"
+    elseif id == "RAICHU_ALOLA" then return "Alolan " .. opts.name("RAICHU")
+    elseif id == "NECROZMA_ULTRA" then return "Ultra " .. opts.name("NECROZMA") end
+    return opts.name(id)
+  end
   for _, item in ipairs(opts.data.items) do
     local text, base
     if item.id == "MEGA_RING" then
@@ -38,8 +54,15 @@ function Gimmicks.items(opts)
     elseif item.kind == "orb" then
       text = ("A shiny orb full of the power of nature. %s returns to its Primal form when it holds it."):format(opts.name(whose[item.id]))
     end
+    if item.id == "Z_RING" then
+      text, base = "A mysterious ring. It lets a Pokémon holding the right Z-Crystal use a Z-Move once a battle.", KEY_BASE
+    elseif item.kind == "zCrystal" and item.type then
+      text = ("Z-Power in the shape of a crystal. It upgrades one %s-type move of its holder to a Z-Move."):format(title(item.type))
+    elseif item.kind == "zCrystal" then
+      text = ("Z-Power in the shape of a crystal. It upgrades %s to a Z-Move when %s holds it."):format(opts.move(item.move), user(item.users[1]))
+    end
     if text then
-      out[#out + 1] = { id = IDS[item.id] or item.id, slug = item.slug, index = item.index, price = item.price,
+      out[#out + 1] = { id = IDS[item.id] or item.id, slug = item.slug, name = SHORT[item.id], index = item.index, price = item.price,
         base = base or HELD_BASE, description = text, badges = opts.badges[item.slug] or 0,
         image = function()
           local cell = love.image.newImageData(24, 24)
@@ -62,6 +85,8 @@ end
 --   side(b, mon)     1 or 2                                   turn(b)
 --   trainer(b) -> what a planner is told, or nil              place(b, mon) -> its place in its trainer's team
 --   changed(b, mon)  it is a copy of another (Transform)
+--   moves(b, mon) -> its moves, each with an `id`; move(b, move) -> { type = "FIRE", category = "physical",
+--                    "special" or "status", power }          worth(b, mon, z, target) -> a trainer's Z-Move would do something
 function Gimmicks.new(opts)
   local G, Core = { opts = opts }, opts.Core
   local byNumber, byId = {}, {}
@@ -79,7 +104,7 @@ function Gimmicks.new(opts)
       local item = byNumber[opts.heldOf(mon) or 0]
       return item and item.id
     end,
-    knows = opts.knows, gender = opts.gender,
+    knows = opts.knows, gender = opts.gender, moveNational = function(move) return move.id end,
   })
   G.rules = rules
 
@@ -104,7 +129,7 @@ function Gimmicks.new(opts)
   -- ------- a battle's own
   function G.state(b)
     if not b.ndxPower then
-      b.ndxPower = { uses = Core.newUses(), picked = {}, waiting = {}, done = {}, focus = {} }
+      b.ndxPower = { uses = Core.newUses(), picked = {}, waiting = {}, done = {}, focus = {}, armed = {} }
     end
     return b.ndxPower
   end
@@ -136,17 +161,26 @@ function Gimmicks.new(opts)
   function G.can(b, mon, kind)
     if not opts.allowed(b) or opts.changed(b, mon) then return nil end
     local state, mine = G.state(b), opts.mine(b, mon)
-    if state.done[opts.key(b, mon)] then return nil end
+    -- (one that changed may still use a Z-Move, on another turn: Ultra Necrozma's Light That Burns the Sky)
+    if kind ~= "z" and state.done[opts.key(b, mon)] then return nil end
     if not mine then
       local own = opts.side(b, mon) == 2 and plan(b)
       if not (own and own.kind == kind and own.slot == opts.place(b, mon)) then return nil end
     end
     for other, picked in pairs(state.waiting) do if other ~= mon and mine and picked == kind then return nil end end
     if not Core.ready(state.uses, kind, { side = opts.side(b, mon) - 1, player = mine, trainers = not mine,
-        hasKey = G.has, option = opts.option }) then return nil end
+        hasKey = G.has, option = opts.option, key = opts.key(b, mon), turn = opts.turn(b) }) then return nil end
+    if kind == "z" then
+      local moves, any = {}, false
+      for _, move in ipairs(opts.moves(b, mon)) do
+        local z = rules:zMove(mon, move, opts.move(b, move))
+        if z then moves[move.id], any = z, true end
+      end
+      return any and { kind = "z", moves = moves } or nil
+    end
     local row = rules[kind](rules, mon)
     local number = row and opts.numberOf(row.form)
-    return number and { kind = kind, row = row, number = number, form = row.form, item = row.stone } or nil
+    return number and { kind = kind, row = row, number = number, form = row.form, item = row.stone or row.item } or nil
   end
   -- Groudon and Kyogre with their orbs, on either side
   function G.primal(b, mon)
@@ -210,8 +244,54 @@ function Gimmicks.new(opts)
   -- the choice starts over
   function G.reset(b)
     local state = b.ndxPower
+    if state then state.waiting, state.picked, state.armed, state.stale = {}, {}, {}, true end
+  end
+  -- everyone has been asked
+  function G.settled(b)
+    local state = b.ndxPower
     if state then state.waiting, state.picked, state.stale = {}, {}, true end
   end
+
+  -- the Z-Moves of the one that chooses, while they are picked: a move's number -> its Z-Move
+  function G.zShown(b, mon)
+    local state = b.ndxPower
+    if not state or state.picked[mon] ~= "z" then return nil end
+    if state.zFor ~= mon or state.zTurn ~= opts.turn(b) then
+      local change = G.can(b, mon, "z")
+      state.zFor, state.zTurn, state.zMoves = mon, opts.turn(b), change and change.moves or nil
+    end
+    return state.zMoves
+  end
+  -- what a button says for a move that would be the Z-Move z. named(number) -> a move's name
+  function G.zName(z, own, named)
+    if z.status then return "Z-" .. own end
+    return MENU[z.id] or named(z.num)
+  end
+  -- What the move chosen (its number) becomes this turn, for whoever was told to or whose trainer planned it: once
+  -- a turn, before the first move. target: whom a trainer's is meant for.
+  function G.arm(b, mon, id, target)
+    local z = G.arms(b, mon, id, target)
+    if z then G.state(b).armed[mon] = z end
+    return z
+  end
+  -- the same, asked only
+  function G.arms(b, mon, id, target)
+    local state = G.state(b)
+    if state.armed[mon] then return nil end
+    local mine = state.waiting[mon] == "z"
+    local own = not mine and opts.side(b, mon) == 2 and not opts.mine(b, mon) and plan(b)
+    if not mine and not (own and own.kind == "z") then return nil end
+    local change = G.can(b, mon, "z")
+    local z = change and change.moves[id]
+    if not z or own and (z.status or not opts.worth(b, mon, z, target)) then return nil end
+    return z
+  end
+  -- its Z-Move, while it still has the crystal it takes
+  function G.armed(b, mon)
+    local z = b.ndxPower and b.ndxPower.armed[mon]
+    return z and opts.heldOf(mon) == byId[z.crystal].index and z or nil
+  end
+  function G.disarm(b, mon) if b.ndxPower then b.ndxPower.armed[mon] = nil end end
 
   -- ------- the change
   -- What is due before the next move: a list of { mon, change }, in the order of `mons` (the fastest first).
@@ -221,8 +301,8 @@ function Gimmicks.new(opts)
     for _, mon in ipairs(mons) do
       local side, change = opts.side(b, mon), nil
       if side and moving(mon) then
-        if state.waiting[mon] then change = G.can(b, mon, state.waiting[mon])
-        elseif side == 2 and not opts.mine(b, mon) and plan(b) then change = G.can(b, mon, plan(b).kind) end
+        local kind = state.waiting[mon] or side == 2 and not opts.mine(b, mon) and plan(b) and plan(b).kind
+        if kind and kind ~= "z" then change = G.can(b, mon, kind) end
       end
       if change and not sides[side] then
         sides[side] = true
@@ -234,11 +314,15 @@ function Gimmicks.new(opts)
   -- it has happened
   function G.spent(b, mon, change)
     local state = G.state(b)
-    state.done[opts.key(b, mon)], state.waiting[mon], state.stale = change, nil, true
-    if change.kind ~= "primal" then Core.use(state.uses, change.kind, { side = opts.side(b, mon) - 1 }) end
+    if change.kind == "z" then state.armed[mon] = nil else state.done[opts.key(b, mon)] = change end
+    state.waiting[mon], state.stale = nil, true
+    if change.kind ~= "primal" then
+      Core.use(state.uses, change.kind, { side = opts.side(b, mon) - 1, key = opts.key(b, mon), turn = opts.turn(b) })
+    end
   end
   -- a stone or an orb nobody can take from it
   function G.keeps(mon, item)
+    if item.kind == "zCrystal" then return true end
     local base = opts.baseOf(idOf(mon) or "")
     for _, row in ipairs(opts.data.megas) do if row.stone == item.id and row.base == base then return true end end
     for _, row in ipairs(opts.data.primals) do if row.orb == item.id and row.base == base then return true end end
@@ -252,16 +336,57 @@ function Gimmicks.new(opts)
 
   -- the words before a change and after it. who: the Pokémon as a line names it; trainer: its trainer's name
   function G.lines(change, who, trainer)
-    local base = opts.name(change.row.base)
     if change.kind == "primal" then
       return nil, ("%s’s Primal Reversion! It reverted to its primal form!"):format(who)
-    elseif change.row.message == "wish" then
+    elseif change.kind == "ultra" then
+      return ("Bright light is about to burst out of %s!"):format(who),
+        ("%s regained its true power through Ultra Burst!"):format(who)
+    end
+    local base = opts.name(change.row.base)
+    if change.row.message == "wish" then
       return ("%s’s fervent wish has reached %s!"):format(trainer, who),
         ("%s has Mega Evolved into Mega %s!"):format(who, base)
     end
     return ("%s’s %s is reacting to %s’s Mega Ring!"):format(who, title(byId[change.item].slug:gsub("%-", " ")), trainer),
       ("%s has Mega Evolved into Mega %s%s!"):format(who, base, Gimmicks.suffix(change.form))
   end
+
+  -- ------- Z-Power
+  local STATS = { atk = "attack", def = "defense", spa = "specialAttack", spd = "specialDefense", spe = "speed",
+    accuracy = "accuracy", evasion = "evasion" }
+  local ORDER = { "atk", "def", "spa", "spd", "spe", "accuracy", "evasion" }
+  local WORDS = { atk = "Attack", def = "Defense", spa = "Sp. Atk", spd = "Sp. Def", spe = "Speed",
+    accuracy = "accuracy", evasion = "evasiveness" }
+  function G.zLines(who)
+    return ("%s surrounded itself with its Z-Power!"):format(who), ("%s unleashed its full force Z-Move!"):format(who)
+  end
+  -- What the Z-Power of a status move does before the move: does what `how` can and returns the words, or nil.
+  -- how: raise(stat, by) -> it moved, heal() -> it did, ghost() (Curse), focus(), restore() (lowered stats), all -> it did,
+  -- center() (draws the foes' moves), next() (whoever takes its place is healed)
+  function G.zStatus(z, who, how)
+    local row = z.status or {}
+    local effect = row.effect
+    if effect == "curse" then effect = how.ghost() and "heal" or nil end
+    if row.boost then
+      local raised, top = {}, 0
+      for _, key in ipairs(ORDER) do
+        local by = tonumber(row.boost[key]) or 0
+        if by > 0 and how.raise(STATS[key], by) then
+          raised[#raised + 1], top = WORDS[key], math.max(top, by)
+        end
+      end
+      if #raised == 0 then return nil end
+      return ("%s boosted its %s%s using its Z-Power!"):format(who, #raised == 1 and raised[1] or "stats",
+        top >= 3 and " drastically" or top == 2 and " sharply" or "")
+    elseif effect == "heal" then return how.heal() and who .. " restored its HP using its Z-Power!" or nil
+    elseif effect == "crit2" then return how.focus() and who .. " boosted its critical-hit ratio using its Z-Power!" or nil
+    elseif effect == "clearnegativeboost" then
+      return how.restore() and who .. " returned its decreased stats to normal using its Z-Power!" or nil
+    elseif effect == "redirect" then
+      return how.center and how.center() and who .. " became the center of attention using its Z-Power!" or nil
+    elseif effect == "healreplacement" then how.next() end
+  end
+  function G.zHealed(who) return ("The Z-Power healed %s!"):format(who) end
   return G
 end
 

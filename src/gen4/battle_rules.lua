@@ -78,6 +78,8 @@ local function build(hub, E)
   wrap(E.Rules, "attack", function(original)
     return function(user, target, move, random, opts)
       if not hub.on then return original(user, target, move, random, opts) end
+      -- nobody is ahead of a Z-Move with Me First
+      if move.id == 382 and target.volatile.pending and target.volatile.pending.ndxBase then target.volatile.pending = nil end
       hub.typing, hub.breaking = nil, nil
       if type(opts) == "table" and opts.battle then hub.battle = opts.battle end
       local words, id, mon, value = original(user, target, move, random, opts)
@@ -154,7 +156,12 @@ local function build(hub, E)
   wrap(E.Carry, "used", function(original)
     return function(b, user, target, move, failed)
       if hub.on and b then user.volatile.ndxFailed = failed and b.turns or nil end
-      return original(b, user, target, move, failed)
+      original(b, user, target, move, failed)
+      -- after a Z-Move Sketch sees the move it came from, and Copycat fails as after a Copycat
+      if hub.on and move.ndxBase then
+        user.volatile.shown = move.ndxBase
+        if b and b.field then b.field.lastUsed = 383 end
+      end
     end
   end)
   -- the end of a move that throws its target out: the battle has cleared what Roar left by now
@@ -479,7 +486,14 @@ function BattleRules.install(E, on)
     build(hub, E)
   end
   hub.on, hub.battle = on, nil
-  return function() if hub.on == on then hub.on, hub.battle, hub.typing, hub.breaking = nil, nil, nil, nil end end
+  for n in pairs(on.uncalled or {}) do E.Moves.noMetronome[n] = true end
+  for n in pairs(on.uncopied or {}) do E.Moves.noMimic[n] = true end
+  return function()
+    if hub.on ~= on then return end
+    hub.on, hub.battle, hub.typing, hub.breaking = nil, nil, nil, nil
+    for n in pairs(on.uncalled or {}) do E.Moves.noMetronome[n] = nil end
+    for n in pairs(on.uncopied or {}) do E.Moves.noMimic[n] = nil end
+  end
 end
 
 return BattleRules

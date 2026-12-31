@@ -3252,3 +3252,26 @@ The rules, data and pictures are the other games' (`src/gimmicks/`, `data/gimmic
   after the battle, also for one that was caught.
 - Tests: `tests/gen4_gimmicks_test.lua [heartgold|soulsilver]`, `tests/gen5_gimmicks_test.lua [black|white]`; windows
   `tests/drivers/gen4_gimmicks_probe.lua`, `gen5_gimmicks_probe.lua` (the scene goes by the clock: wait in seconds).
+- `exports.listBattleForms()` (DS games only): those 127, `{ id, slot, baseSpecies }`. The engine's registry lists them as
+  species, so a mod that picks from it has to leave them out.
+
+### Z-Moves on the DS games (the same files, and `move_effects.lua` / `moves.lua` of each)
+
+- The 34 Z-Moves are moves of the registry (their National numbers, no learnset names one), registered with their full
+  names. An attack `pierces`: a quarter of its damage through Protect and the like, with the line for it.
+- `G.can(b, mon, "z")` answers `{ moves = { [a move it has] = its Z-Move } }`. What was picked is `waiting` until the turn
+  starts, then `arm`ed for the move chosen; `armed` answers while it still holds the crystal. `spent` once it is said.
+  A Pokémon that changed may still use one, on a later turn.
+- HeartGold: the action itself is changed before the first move (`arm` in power_ups.lua: a Z-Move of its own with the power
+  and category of this one, `alreadySpent`, no `moveSlot`, or the engine puts the old move back), so the order, the
+  targets and the damage are the engine's. `Battle._useMove` does the engine's checks first (`_held`, disobedience), then
+  the Z-Power, the PP of the move it came from, and goes on. Encore, a lost crystal or no PP put the old move back.
+  `b.turns` goes up as a turn begins, so while someone chooses the host counts one more.
+- Black: `Rules.priority` reads the Z-Move, and `Rules.prepare` does `canAct`, `canUse` and the PP by hand and hands the
+  engine the Z-Move as a called move, which skips those.
+- The menu: HeartGold draws a list of stand-ins while `b.moves` is swapped, in the regular font; Black asks `b.move` for the
+  names. `MENU` in gimmicks.lua shortens the names that no button has room for (110 pixels).
+- Black's engine has no Follow Me, so Z-Power that draws the foes' moves does nothing there; it has no Memento, Healing
+  Wish, Lunar Dance or Destiny Bond either ("But it failed!", also without this mod).
+- Tests: `tests/gen4_zmoves_test.lua [heartgold|soulsilver]`, `tests/gen5_zmoves_test.lua [black|white]`; the windows above
+  with `KIND=z`.

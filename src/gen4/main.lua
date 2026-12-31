@@ -19,7 +19,7 @@ return function(mod, loadSibling)
   local CryArt = loadSibling(mod, "src/cry_art.lua")
   local game = mod.game
   -- the options that do something here; the DS games show them in the launcher and under OPTIONS > MODS
-  local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true, gimmick_look = true }
+  local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true, z_moves = true, gimmick_look = true }
   local rows = {}
   for _, row in ipairs(loadSibling(mod, "options.lua") or {}) do
     if WORKING[row.key] then rows[#rows + 1] = row end
@@ -84,7 +84,10 @@ return function(mod, loadSibling)
   if okForms then
     local badgesOf = {}
     for _, machine in ipairs(read("data/vending.lua")) do if machine.id == "power" then badgesOf = machine.badges end end
+    local zNames = {}
+    for _, row in ipairs(read("data/gen12/api/moves.lua")) do zNames[row.n] = row.name end
     for _, item in ipairs(Gimmicks.items({ data = power, path = mod.path, badges = badgesOf,
+      move = function(n) return zNames[n] end,
       name = function(id) return id:gsub("_.*", "") end })) do more[#more + 1] = item end
   end
   if not okMore then mod.log:error("the Gen 4 beta could not start its Dynamax marks and Exp. Candies: %s", tostring(moreErr)) end
@@ -173,12 +176,15 @@ return function(mod, loadSibling)
         keyOf = speciesNumber })
       mod.events:on("session.ending", close)
       mod.log:info("Gen 4 beta: %d form changes", #forms.F.rules)
+      local typeNames = {}
+      for name, n in pairs(engine and engine.types or {}) do if name ~= "FAIRY" or n ~= engine.types.NORMAL then typeNames[n] = name end end
       local okPower, powerErr = pcall(function()
         powers, close = read("src/gen4/power_ups.lua").start({ Gimmicks = Gimmicks, data = power, hub = hub, game = game,
           mod = mod, read = read, option = on, look = function() return mod.options:get("gimmick_look") end,
           idOf = function(n) return registry.bySlot[n] and registry.bySlot[n].id or ids:name("species", n) end,
           baseOf = function(id) return registry.byId[id] and registry.byId[id].baseSpecies or id end,
-          numberOf = speciesNumber,
+          numberOf = speciesNumber, types = typeNames,
+          named = function(n) return Rules.message(game.cart, 750, n) end,
           name = function(id) return Rules.message(game.cart, 237, speciesNumber(id)) or id end })
         mod.events:on("session.ending", close)
         mod.log:info("Gen 4 beta: %d Mega Evolutions", #power.megas)
@@ -246,6 +252,9 @@ return function(mod, loadSibling)
       dynamax = true, expCandies = true }
     for name in pairs(mod.exports) do if not KEEP[name] then mod.exports[name] = nil end end
     mod.exports.generation = function() return 4 end
+    -- what exists in a battle only (Mega Evolutions and the like): { { id, slot, baseSpecies }, ... }. The registry
+    -- lists them as species, so whoever picks from it leaves these out.
+    mod.exports.listBattleForms = function() return Species.battleForms(registry) end
   end
   mod.log:info("Gen 4 beta: %d species, %d forms", #registry.sorted, #registry.forms)
 end

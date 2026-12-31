@@ -26,7 +26,7 @@ for n = 560, 1000 do
   local id = Records.name(game, "move", n)
   if id then ids[id], list[#list + 1] = n, n end
 end
-T.eq(#list, 243, "243 newer moves (the Z-Moves and Ally Switch are not here)")
+T.eq(#list, 277, "243 newer moves (Ally Switch is not here) and 34 Z-Moves")
 do
   local wrong
   for id, n in pairs(ids) do

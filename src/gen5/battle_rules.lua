@@ -235,7 +235,11 @@ local function install(hub, require, build)
     local s = b.stages[target]
     if move.target == 7 or source == target or not s or not s.protect then return end
     local shield = shieldOf(b, target)
-    if entry and entry.lifts or hub.on.abilities and touches(b, source, move) and hub.pierces(b, source, move) then
+    -- a Z-Move: the shield stands again afterwards
+    if entry and entry.pierces then
+      hub.lifted, s.protect = s, nil
+      if hub.act then hub.act.shielded = target end
+    elseif entry and entry.lifts or hub.on.abilities and touches(b, source, move) and hub.pierces(b, source, move) then
       s.protect, s.ndxShield = nil, nil
     elseif shield and shield.attacks and move.category == 0 then hub.lifted, s.protect = s, nil
     elseif shield and touches(b, source, move) then
@@ -407,6 +411,7 @@ local function install(hub, require, build)
       end
       if entry and entry.typed then times = times * entry.typed(factor, function(kind) return K().is(b, target, kind) end) end
       if s.ndxTar and move.kind == FIRE then times = times * 2 end
+      if entry and entry.part then return times == 0 and 0 or 1 end
       return times
     end
   end)
@@ -432,6 +437,7 @@ local function install(hub, require, build)
       if row and row.boosts and row.kind == move.kind then times = times * 1.3 end
       if below == "MISTY" and move.kind == DRAGON or below == "GRASSY" and QUAKES[move.id] then times = times / 2 end
       if (t.ndxOpen or -1) >= b.turn then times = times * 2 end
+      if a.shielded == target then times = times / 4 end
       if (s.ndxTypes or s.ndxType3) and move.id ~= 165 then
         -- the engine gives its species' own types the bonus
         local species, bonus = b.data:personal(source.id, source.form), Rules.ability(b, source) == ADAPTABILITY and 2 or 1.5
@@ -450,6 +456,7 @@ local function install(hub, require, build)
     return function(b, attacker, move, high, roll)
       if live(b) and b.stages[attacker] then
         local entry, sure = entryOf(move), b.stages[attacker].ndxFocus == b.turn
+        if entry and entry.part then return false end
         if sure or entry and (entry.crits or entry.high) then
           local struck, before = hub.struck, roll
           roll = function()
@@ -478,6 +485,10 @@ local function install(hub, require, build)
       if side.ndxVeil and not screened and not FIXED[move.effect] then
         amount = max(1, floor(amount * ((b.format or 0) ~= 0 and 2 / 3 or 0.5)))
       end
+      local entry = entryOf(move)
+      if entry and entry.part then
+        amount = max(1, floor(target.hp * entry.part / (use(b, source, target, move).shielded == target and 4 or 1)))
+      end
       return amount
     end
   end)
@@ -495,6 +506,10 @@ local function install(hub, require, build)
         if touches(b, source, move) then t.ndxTouch = source end
       end
       original(b, source, target, move, damage)
+      if a.shielded == target then
+        a.shielded = nil
+        K().tell(b, K().called(b, target) .. " couldn't fully protect itself and got hurt!")
+      end
       if a.tore then
         a.tore = nil
         K().tell(b, "Aurora Veil wore off!")

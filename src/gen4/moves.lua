@@ -70,6 +70,8 @@ function Moves.plain(text)
   return (text:gsub("%u%u%u+", function(word) return WORDS[word] end):gsub("'", "’"))
 end
 
+-- The Z-Moves have their numbers and names here too, for the lines and pictures of the battle; nobody learns one
+-- (out.list leaves them out), and what makes one is src/gen4/gimmicks.lua's.
 -- opts: cart, ids, moves (the registry), read, log, wrap(text, width) -> lines, types (name -> number,
 -- the FAIRY one included once the game has it), engine (battle_rules.lua's), Effects (move_effects.lua).
 -- Returns { byNumber[n] = id, on = what battle_rules.lua installs }.
@@ -86,7 +88,7 @@ function Moves.install(opts)
 
   local out = { byNumber = {}, list = {} }
   local on = { entries = {}, effects = effects, sound = {}, cartSound = {}, tiring = {}, punch = {}, powder = {}, fixed = {} }
-  local function register(row)
+  local function register(row, z)
     local facts = api[row.n]
     if not facts then return false, "no facts" end
     local native = effects.NATIVE[row.id]
@@ -94,6 +96,7 @@ function Moves.install(opts)
     if not native then
       entry, number, f = effects.entry(row, facts, extra[row.id])
       if not entry then return nil end
+      if z and facts.damageClass ~= "status" then effects.pierces(entry) end
     end
     local kind = opts.types[row.type] and row.type or "NORMAL"
     local class = CLASS[facts.damageClass]
@@ -103,12 +106,12 @@ function Moves.install(opts)
     cart.edits = cart.edits or {}
     cart.edits[RECORDS] = cart.edits[RECORDS] or {}
     local range = AIMED[row.id] or RANGE[facts.target] or 0
-    local power = class == 2 and 0 or math.max(1, math.min(255, row.power))
+    local power = class == 2 and 0 or math.max(1, math.min(255, z and z.power or row.power))
     cart.edits[RECORDS][row.n] = Moves.record(cart:member(RECORDS, base), { effect = number, class = class,
       power = power, type = opts.types[kind], accuracy = row.accuracy or 0, pp = row.pp, target = range,
       priority = row.priority or 0, flags = flagsOf(facts, f and f.flinch) })
     local ok, why = opts.moves:register(row.id, { base = opts.ids:name("move", base), index = row.n,
-      name = facts.name, description = table.concat(text, "\n", 1, math.min(#text, TEXT_ROWS)), type = kind,
+      name = z and z.full:gsub("'", "’") or facts.name, description = table.concat(text, "\n", 1, math.min(#text, TEXT_ROWS)), type = kind,
       power = power, accuracy = row.accuracy or 0, pp = row.pp, priority = row.priority or 0 })
     if not ok then
       cart.edits[RECORDS][row.n] = nil
@@ -117,22 +120,33 @@ function Moves.install(opts)
     if entry then on.entries[row.n] = entry end
     for _, flag in ipairs(facts.flags or {}) do if flag == "sound" then on.sound[row.n] = true end end
     if row.id == "GIGATON_HAMMER" or row.id == "BLOOD_MOON" then on.tiring[row.n] = true end
+    if z then out.z = (out.z or 0) + 1 return true end
     out.byNumber[row.n] = row.id
     out.list[#out.list + 1] = row.n
     return true
   end
+  local zmoves = {}
+  for _, z in ipairs(read("data/gimmicks.lua").zmoves) do zmoves[z.num] = z end
 
   local refused = 0
   for _, row in ipairs(read("data/gen12/moves.lua")) do
-    if row.n > Moves.CART_LAST and not row.zmove then
-      local ok, done, why = pcall(register, row)
+    if row.n > Moves.CART_LAST and (not row.zmove or zmoves[row.n]) then
+      local ok, done, why = pcall(register, row, zmoves[row.n])
       if not ok or done == false then
         refused = refused + 1
         if refused <= 5 then opts.log:warn("Gen 4 beta: move %s: %s", row.id, tostring(ok and why or done)) end
       elseif done == nil then out.left = out.left or {} out.left[#out.left + 1] = row.id end
     end
   end
+  on.uncalled, on.uncopied = {}, {}
   for n, row in pairs(api) do
+    if n > Moves.CART_LAST then
+      local has = {}
+      for _, flag in ipairs(row.flags or {}) do has[flag] = true end
+      -- what Metronome, Assist and Copycat leave alone, and Mimic
+      if not has.metronome or zmoves[n] then on.uncalled[n] = true end
+      if has.failmimic or zmoves[n] then on.uncopied[n] = true end
+    end
     for _, flag in ipairs(row.flags or {}) do if flag == "punch" or flag == "powder" then on[flag][n] = true end end
     if row.minHits and row.minHits == row.maxHits then on.fixed[n] = true end
     if n <= Moves.CART_LAST then

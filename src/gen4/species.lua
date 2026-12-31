@@ -397,4 +397,11 @@ function Species.records(reg, list)
   return out
 end
 
+-- The forms that only last for a battle, in slot order.
+function Species.battleForms(reg)
+  local out = {}
+  for i, row in ipairs(reg.battle) do out[i] = { id = row.id, slot = row.slot, baseSpecies = row.baseSpecies } end
+  return out
+end
+
 return Species

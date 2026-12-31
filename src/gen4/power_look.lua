@@ -3,7 +3,7 @@
 -- battle held while one plays.
 local PowerLook = {}
 
-local SCENE = { mega = "mega", primal = "primal" }
+local SCENE = { mega = "mega", primal = "primal", ultra = "ultra", z = "zmove" }
 
 -- opts: mod, read(path), game, require (another than this file's), look() -> "cutin" | "inplace", picture(species number, mon) -> image,
 -- trainer(foe's trainer) -> image or nil, ground() (draws the battle's ground 256 wide and 192 high, or nil), keys (the
@@ -93,7 +93,7 @@ function PowerLook.new(opts)
     if not scene or opts.look() == "inplace" then return false end
     local ok, handle = pcall(scene.play, { kind = SCENE[change.kind], old = was, new = change.number, mon = mon,
       opposes = foe, wild = foe and not trainer, item = change.item, ring = opts.keys[change.kind],
-      primal = change.primal, type = change.type, trainer = trainer })
+      primal = change.primal, type = change.type, zmove = change.zmove, trainer = trainer })
     if not ok then mod.log:warn("battle scene: %s", tostring(handle)) end
     if not (ok and handle) then return false end
     landed = { handle = handle, run = after }
