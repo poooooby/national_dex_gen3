@@ -128,6 +128,13 @@ return function(mod, loadSibling)
     hub.paint = List.painter({ items = items, cells = read("data/item_icons.lua"), path = mod.path, log = mod.log })
     mod.log:info("Black and White preview: %d evolution items, %d held items", #items.list, #items.held)
   end)
+  part("themed Marts", function()
+    if not items then return end
+    local _, close = read("src/gen4/marts.lua").install({ rule = read("src/gimmick_marts.lua"),
+        towns = read("data/gimmick_marts.lua"), data = read("data/ds_marts.lua"), vending = read("data/vending.lua"),
+        items = items.soldPower, version = game.version, game = game, require = require })
+    mod.events:on("session.ending", close)
+  end)
   local fairy
   part("Fairy type", function()
     local Type = read("src/gen5/fairy.lua")
@@ -243,6 +250,9 @@ return function(mod, loadSibling)
     Gimmicks.watch(charms, { mod = mod, game = game, free = function()
       return game.mode == "field" and not game.script and not game.motion
     end })
+  end)
+  part("breeding and what a battle leaves", function()
+    mod.events:on("session.ending", read("src/gen4/spoils.lua").black({ game = game, require = require, random = math.random, events = mod.events }))
   end)
   part("form changes", function()
     if not items then return end

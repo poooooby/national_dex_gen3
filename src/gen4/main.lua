@@ -124,6 +124,15 @@ return function(mod, loadSibling)
     mod.log:info("Gen 4 beta: %d evolution items, %d held items", #items.list, #items.held)
   end)
   if not okItems then mod.log:error("the Gen 4 beta could not add its items: %s", tostring(itemsErr)) end
+  if okItems then
+    local okTowns, townsErr = pcall(function()
+      local _, close = read("src/gen4/marts.lua").install({ rule = read("src/gimmick_marts.lua"),
+        towns = read("data/gimmick_marts.lua"), data = read("data/ds_marts.lua"), vending = read("data/vending.lua"),
+        items = items.soldPower, version = game.version, game = game, require = require })
+      mod.events:on("session.ending", close)
+    end)
+    if not okTowns then mod.log:error("the Gen 4 beta could not stock the towns' Marts: %s", tostring(townsErr)) end
+  end
   -- the moves before the species, whose learnsets name them
   local engine
   local okMoves, movesErr = pcall(function()
@@ -245,6 +254,7 @@ return function(mod, loadSibling)
         game = game, require = require, generation = 4, count = dex.count })
       mod.events:on("session.ending", close)
       Gimmicks.watch(charms, { mod = mod, game = game, free = function() return game:roaming() end })
+      mod.events:on("session.ending", read("src/gen4/spoils.lua").heartgold({ game = game, require = require, random = math.random }))
     end)
     if not okDex then mod.log:error("the Gen 4 beta could not start its Balls and Charms: %s", tostring(dexErr)) end
   end

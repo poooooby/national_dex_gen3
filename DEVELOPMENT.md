@@ -3384,6 +3384,15 @@ The rules, data and pictures are the other games' (`src/gimmicks/`, `data/gimmic
 The `battle` calls change the battle and **return the words to say, or false**: the DS games say a line by yielding, so the
 caller has to. Test: `tests/ds_exports_test.lua [heartgold|soulsilver|black|white]`.
 
+### What a battle, the Day Care and the Marts give on the DS games
+
+- `src/gen4/spoils.lua` (hub `DSHooks.__ndxSpoils`): Destiny Knot = a wrap of `DSHooks.eggCreated` that decides the six IVs
+  anew (both engines call it with the real Egg and parents); Power items = `Roster.train` / `Rewards.effort` plus 4 more;
+  Black's Pickup and Honey Gather on `battle.ended` after a win (its engine has neither). Test `tests/ds_spoils_test.lua`.
+- `src/gen4/marts.lua` + `data/ds_marts.lua`: the themed Marts. `src/gimmick_marts.lua` decides the shelf (`plan`, `shelf`);
+  Johto and Kanto are data/gimmick_marts.lua's towns, Unova is its own. A store is a map's first clerk (`map`: a Mart, or
+  Black's Pokemon Center) or a counter's number (`clerk`). Test `tests/ds_marts_test.lua` checks each against the cartridge.
+
 ### Bigger PC on the DS games (`src/gen4/big_pc.lua`)
 
 - 42 Boxes in HeartGold (its lists turn six at a time), 40 in Black. The save a game writes is one of its own 18 / 24
