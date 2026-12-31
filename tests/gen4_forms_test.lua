@@ -96,6 +96,69 @@ do
   T.eq(Holding.fixed({ species = slotOf("SILVALLY_DARK") }, item("DARK_MEMORY")), true, "Trick can't take a Memory from it")
   T.eq(Holding.fixed({ species = 143 }, item("DARK_MEMORY")), false, "but from a Snorlax")
 end
+-- ------- a form weighs what it does, for Low Kick and Heavy Slam
+do
+  local wrong
+  for _, row in ipairs(dofile("mods/national_dex_gen3/data/species/forms.lua")) do
+    local n = slotOf(row.id)
+    if n and math.abs(require("src.core.game4.battle.Rules").mon(cart, n, 50, nil, { 33 }, 20).weight - row.weight) > 1 then wrong = wrong or row.id end
+  end
+  T.eq(wrong, nil, "each form's weight")
+end
+
+-- ------- Zygarde completes itself at half HP, for the battle
+do
+  local WHOLE, SNORLAX, SPLASH = slotOf("ZYGARDE_COMPLETE"), 143, 150
+  local wall = { { SNORLAX, 50, { SPLASH } } }
+  local function duel(id, theirs, opts)
+    return H.duel(cart, { { slotOf(id), 50, { SPLASH, 33 } }, { SNORLAX, 50, { SPLASH } } }, theirs or wall, opts)
+  end
+  for _, id in ipairs({ "ZYGARDE", "ZYGARDE_10" }) do
+    local b = duel(id)
+    local record = b.player.party[1]
+    local own, max, speed, defense, weight = b.ally.species, b.ally.maxHp, b.ally.speed, b.ally.defense, b.ally.weight
+    H.turn(b, 1, 1)
+    T.eq(b.ally.species, own, id .. " stays as it is with all its HP")
+    b.ally.hp = math.floor(max / 2)
+    local said, ended = H.turn(b, 1, 1)
+    T.check(ended, "the battle goes on")
+    T.eq(b.ally.species, WHOLE, "Complete at half HP")
+    T.check(said:find("You sense the presence of many! | ZYGARDE transformed into its Complete Forme!", 1, true), "and told (" .. said .. ")")
+    T.check(b.ally.maxHp > max and b.ally.hp == math.floor(max / 2) + b.ally.maxHp - max, "with the HP it gains")
+    T.check(b.ally.speed ~= speed and b.ally.defense >= defense and b.ally.weight > weight, "and its stats")
+    T.check(not H.turn(b, 1, 1):find("presence"), "once")
+    local whole, hp = b.ally.maxHp, b.ally.hp
+    b._decide = function(_, mon) return { user = mon, move = mon.moves[1] } end
+    b:switch(2) H.rest(b)
+    T.eq(b.ally.species, SNORLAX, "it goes back")
+    b:switch(1) H.rest(b)
+    T.eq(b.ally.species .. " " .. b.ally.hp .. "/" .. b.ally.maxHp, WHOLE .. " " .. hp .. "/" .. whole, "and comes out as it left")
+    require("src.mods.Runtime").emit("battle.ended", { battle = b, result = "win" })
+    T.eq(record.species, own, "itself again after the battle")
+    T.eq(record.hp .. "/" .. record.maxHp, math.min(hp, max) .. "/" .. max, "with its own HP, no more than it can have")
+  end
+  local b = duel("ZYGARDE", { { slotOf("ZYGARDE"), 50, { SPLASH } } })
+  b.foe.hp = 5
+  T.check(H.turn(b, 1, 1):find("The foe’s ZYGARDE transformed", 1, true) and b.foe.species == WHOLE, "a foe's does it too")
+  T.eq(b.ally.species, slotOf("ZYGARDE"), "without mine")
+  b = duel("KYUREM")
+  b.ally.hp = 1
+  T.check(not H.turn(b, 1, 1):find("presence"), "nobody else")
+  b = duel("ZYGARDE")
+  b.ally.hp, b.foe.hp = 10, 1
+  T.check(not H.turn(b, 2, 1):find("presence"), "not when the battle is won")
+  b = duel("ZYGARDE", { { slotOf("ZYGARDE"), 50, { SPLASH } }, { SNORLAX, 50, { SPLASH } } }, { double = true })
+  for _, one in ipairs(b:mons()) do one.hp = 20 end
+  local said, ended = H.both(b, { 1, 1 }, { 1, 1 })
+  T.check(ended and select(2, said:gsub("Complete Forme", "")) == 2, "both sides' in a double battle")
+  -- what an older save or a catch brings along
+  p.party, p.box = { mon("ZYGARDE_COMPLETE") }, { mon("ZYGARDE_COMPLETE") }
+  p.party[1].hp = 40
+  forms.loaded(p)
+  T.eq(p.party[1].species .. " " .. p.box[1].species .. " " .. p.party[1].hp, slotOf("ZYGARDE") .. " " .. slotOf("ZYGARDE") .. " 40",
+    "nobody keeps the Complete Forme")
+  p.box = {}
+end
 H.close(game)
 T.eq(Forms.__ndxForms.on, nil, "a session that ends takes the form changes with it")
 T.finish("national_dex_gen3 forms " .. game.version)

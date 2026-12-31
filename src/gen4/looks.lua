@@ -18,7 +18,8 @@ end
 -- lined up with thin spaces, as the cartridge does
 function Looks.pad(text, n) return ("\226\128\137"):rep(math.max(0, n)) .. text end
 
--- the size of an entry, in the cartridge's own banks. A form shows its base's page.
+-- the size of an entry, in the cartridge's own banks: what a battle takes the weight from as well. A form
+-- shows its base's page, but weighs what it does.
 function Looks.words(cart, reg)
   cart.words = cart.words or {}
   local function put(banks, slot, text)
@@ -27,10 +28,12 @@ function Looks.words(cart, reg)
       cart.words[bank][slot] = text
     end
   end
-  for _, row in ipairs(reg.sorted) do
-    local entry = row.dexEntry or {}
-    put(HEIGHT_TEXTS, row.slot, Looks.height(entry.height or 0))
-    put(WEIGHT_TEXTS, row.slot, Looks.weight(entry.weight or 0))
+  for _, list in ipairs({ reg.sorted, reg.forms }) do
+    for _, row in ipairs(list) do
+      local entry = row.dexEntry or row
+      put(HEIGHT_TEXTS, row.slot, Looks.height(entry.height or 0))
+      put(WEIGHT_TEXTS, row.slot, Looks.weight(entry.weight or 0))
+    end
   end
 end
 

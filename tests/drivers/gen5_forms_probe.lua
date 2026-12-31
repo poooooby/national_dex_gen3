@@ -106,6 +106,29 @@ return function(game)
   fight({ foe = mon(143, 50) })
   shot("08_battle")
   b.cursor = 1; press("a"); step(20); shot("08_battle_moves")
+  -- Zygarde at half HP, on both sides
+  b.state, b.mode, b.script, game.script = nil, nil, nil, nil
+  game:scene("field"); step(20)
+  local z = mon("ZYGARDE", 50)
+  z.moves = { { id = 150, pp = 40 } }
+  p.party = { z, kyurem }
+  fight({ species = api.slotOf("ZYGARDE"), level = 50 })
+  b.foe.moves = { { id = 150, pp = 40 } }
+  z.hp, b.foe.hp = math.floor(z.maxHp / 2) - 5, math.floor(b.foe.maxHp / 3)
+  step(20); shot("09_before")
+  b.cursor = 1; press("a"); step(20); press("a")
+  local n = 0
+  while n < 3000 and b.mode ~= "commands" do
+    if b.mode == "moves" or b.mode == "target" then press("a") end
+    step(24); n = n + 24
+    if n % 48 == 0 and n < 1200 then shot(("09_turn_%02d"):format(n / 48)) end
+  end
+  shot("09_after")
+  local whole = api.slotOf("ZYGARDE_COMPLETE")
+  check(z.id == whole and b.foe.id == whole, "both complete themselves")
+  b.cursor = 4; press("a"); n = 0
+  while n < 3000 and game.mode == "battle" do step(24); n = n + 24; if b.mode == "commands" then b.cursor = 4; press("a") end end
+  check(z.id == api.slotOf("ZYGARDE") and z.hp <= z.maxHp, "itself again after the battle (" .. z.id .. ")")
   log("failures: " .. fails)
   love.event.quit(fails)
 end

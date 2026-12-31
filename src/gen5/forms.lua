@@ -16,7 +16,7 @@ function Forms.install(opts)
   local data = game.battle.data
   local Progression, Party = require("src.core.game5.Progression"), require("src.core.game5.Party")
   local Identity, Inventory = require("src.core.game5.Identity"), require("src.core.game5.Inventory")
-  local Storage = require("src.core.game5.Storage")
+  local Storage, Rules = require("src.core.game5.Storage"), require("src.core.game5.battle.Rules")
   local hub = Progression.__ndxForms
   if not hub then
     hub = {}
@@ -50,6 +50,38 @@ function Forms.install(opts)
         return mon
       end
     end)
+    -- Zygarde completes itself as a turn ends, while there is still somebody to fight
+    local function complete(b, mon)
+      local id, s = hub.on.completes(mon.id), b.stages[mon]
+      if not id or mon.hp <= 0 or mon.hp * 2 > mon.maxHp or s and s.transformed then return end
+      local moves = Rules.__ndxMoves and Rules.__ndxMoves.on
+      local name = moves and moves.K.called(b, mon) or b:label(mon)
+      b:say("You sense the presence of many!")
+      local was, max = mon.id, mon.maxHp
+      mon.id = id
+      mon.maxHp = b.data:stat(mon, 1)
+      mon.hp = mon.hp + mon.maxHp - max
+      hub.on.turns(mon, was)
+      if b.audio then b.audio:cry(id) end
+      b:say(name .. " transformed into its Complete Forme!", { kind = "status", target = mon, up = true, changed = true })
+    end
+    wrap(Rules, "tick", function(original)
+      return function(b)
+        original(b)
+        if not hub.on or b.result then return end
+        local sides = (b.format or 0) ~= 0 and { b.allies, b.enemies } or { { b.hero }, { b.foe } }
+        for i, side in ipairs(sides) do
+          local left = false
+          for _, team in ipairs({ side, i == 2 and b.foes or b.p.party }) do
+            for _, mon in ipairs(team) do left = left or not mon.egg and mon.hp > 0 end
+          end
+          if not left then return end
+        end
+        for _, side in ipairs(sides) do
+          for _, mon in ipairs({ unpack(side) }) do complete(b, mon) end
+        end
+      end
+    end)
     Progression.__ndxForms = hub
   end
   local function at(mon, n)
@@ -66,6 +98,11 @@ function Forms.install(opts)
       Progression.refresh(data, mon)
       return true
     end,
+    turn = function(mon, id)
+      mon.id = id
+      if mon.maxHp then mon.maxHp = data:stat(mon, 1) end
+    end,
+    sweep = function(p, visit) for _, box in pairs(p.boxes or {}) do visit(box) end end,
     changed = function(mon) Party.register(game.player, mon) end,
     held = function(mon)
       local item = opts.items.byNumber[mon.item]
@@ -89,11 +126,6 @@ function Forms.install(opts)
       end,
     },
     each = opts.eachMon, receive = function(p, mon) return (Storage.receive(p, mon)) end })
-  local load = forms.loaded
-  function forms.loaded(p)
-    for _, box in pairs(p.boxes or {}) do forms.boxed(box) end
-    load(p)
-  end
   hub.on = forms
   opts.Kept.watch(forms, opts.events, opts.log)
   return forms, function() if hub.on == forms then hub.on = nil end end

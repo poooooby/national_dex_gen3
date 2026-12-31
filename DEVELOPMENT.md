@@ -3074,8 +3074,9 @@ that takes new species).
 - `src/gen4/forms.lua`: data/form_changes.lua by src/forms/core.lua, for HeartGold and Black. `Kept.items` registers the
   Bag items (971-988) that have a form to make here: the cartridge has the Gracidea, and the forms of Rotom, Deoxys and
   Shaymin (`OWN`), so none of theirs. `Kept.rules` keeps the rules a DS game can follow. Zacian's and Zamazenta's
-  battle rule is a kept one here: Crowned for as long as they hold it. Zygarde Complete is out (no Power
-  Construct). `Kept.new` is the core's host. What a form remembers (`formDay`, the `fused` partner) is
+  battle rule is a kept one here: Crowned for as long as they hold it. Zygarde Complete isn't one of its
+  rules: `completes` / `turns` / `settle` in `Kept.new`, see "Black and White" below.
+  `Kept.new` is the core's host. What a form remembers (`formDay`, the `fused` partner) is
   `mod.save`'s `forms`, by personality: a trade, a release or anything else that takes the fused Pokemon out of the
   save leaves the partner there, and `loaded` puts it back in the party or a Box. `Kept.watch` looks at the party every
   fourth step, on map.entered, battle.ended and save.loaded. An item with several forms steps through them; there is no
@@ -3203,6 +3204,13 @@ new species there and nothing else: no moves, items or types. Those are our own 
 - `src/gen5/battle_ui.lua`: badges and chips from a wrap of `Gauge.draw`. A chip follows its stage once the
   message announcing it is printed.
 - Cries: `Looks.cries` (src/gen4/looks.lua) on Black's Audio.
+- Zygarde Complete (both DS games; `Kept.new`'s `completes` / `turns`, and each install's wraps): at half HP or less
+  when a turn ends. HeartGold: `Residual.steps` marks it, `Entry.steps` tells it, with message 721, which is the engine's
+  own change of shape (`Animation.morph`). Black: a wrap of `Rules.tick`. The party's own record has the Complete Forme's
+  number until the battle is over, so that the bench, medicine and a new level go by it; `settleAll` puts it back
+  on battle.ended, the next steps and save.loaded (the Boxes too, for one caught in that Forme), its HP no higher than its own.
+- A form's size: Black takes it in a `dexEntry` without words, HeartGold from its text banks (`Looks.words`). A battle
+  reads the weight there (Low Kick, Heavy Slam).
 - Tests: `tests/gen5_test.lua`, `gen5_items_test.lua`, `gen5_fairy_test.lua`, `gen5_moves_test.lua`,
   `gen5_held_test.lua`, `gen5_dynamax_test.lua`, `gen5_tms_test.lua`, `gen5_forms_test.lua [black|white]` (harness `tests/_gen5.lua`; `H.duel` / `H.turn` play a real battle); windows `tests/drivers/gen5_probe.lua`,
   `gen5_items_probe.lua`, `gen5_fairy_probe.lua`, `gen5_moves_probe.lua`, `gen5_held_probe.lua`, `gen5_dynamax_probe.lua`,

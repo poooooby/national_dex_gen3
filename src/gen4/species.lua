@@ -295,7 +295,9 @@ function Species.install(opts)
       abilities = abilities(row), level1Moves = first, learnset = later, evolutions = {},
       tmhm = known(teach, machines), eggMoves = known(row.eggMoves or {}), itemCommon = false, itemRare = false,
       dexEntry = entry and { kind = Species.title(entry.kind) .. " Pokémon",
-        text = pages(text), height = own.sizes and entry.height or nil, weight = own.sizes and entry.weight or nil } or nil,
+        text = pages(text), height = own.sizes and entry.height or nil, weight = own.sizes and entry.weight or nil }
+        -- a form has no words of its own, but its own size: what a battle takes the weight from
+        or own.sizes and row.weight and { height = row.height, weight = row.weight } or nil,
     })
   end
 

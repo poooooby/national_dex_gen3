@@ -80,6 +80,67 @@ do
   T.check(dealt("SILVALLY_DARK", 94) > 0, "with the Dark Memory's form it does")
 end
 
+-- ------- a form weighs what it does, for Low Kick and Heavy Slam
+do
+  local wrong
+  for _, row in ipairs(dofile("mods/national_dex_gen3/data/species/forms.lua")) do
+    local n = game.mods.exports.national_dex_gen3.slotOf(row.id)
+    if n and math.abs(data:personal(n).weight - row.weight) > 1 then wrong = wrong or row.id end
+  end
+  T.eq(wrong, nil, "each form's weight")
+end
+
+-- ------- Zygarde completes itself at half HP, for the battle
+do
+  local WHOLE, SNORLAX, SPLASH = slotOf("ZYGARDE_COMPLETE"), 143, 150
+  local wall = { { SNORLAX, 50, { SPLASH } } }
+  local Rules = require("src.core.game5.battle.Rules")
+  local function duel(id, theirs, opts)
+    return H.duel(game, { { slotOf(id), 50, { SPLASH, 33 } }, { SNORLAX, 50, { SPLASH } } }, theirs or wall, opts)
+  end
+  for _, id in ipairs({ "ZYGARDE", "ZYGARDE_10" }) do
+    local b = duel(id)
+    local z = b.hero
+    local own, max, speed = z.id, z.maxHp, Rules.stat(b, z, 4)
+    H.turn(b, 1, 1)
+    T.eq(z.id, own, id .. " stays as it is with all its HP")
+    z.hp = math.floor(max / 2)
+    local said, ended = H.turn(b, 1, 1)
+    T.check(ended, "the battle goes on")
+    T.eq(z.id, WHOLE, "Complete at half HP")
+    T.check(said:find("You sense the presence of many! | Zygarde transformed into its Complete Forme!", 1, true), "and told (" .. said .. ")")
+    T.check(z.maxHp > max and z.hp == math.floor(max / 2) + z.maxHp - max, "with the HP it gains")
+    T.check(Rules.stat(b, z, 4) ~= speed, "and its stats")
+    T.check(not H.turn(b, 1, 1):find("presence"), "once")
+    local hp = z.hp
+    require("src.mods.Runtime").emit("battle.ended", { battle = b, result = "win" })
+    T.eq(z.id, own, "itself again after the battle")
+    T.eq(z.hp .. "/" .. z.maxHp, math.min(hp, max) .. "/" .. max, "with its own HP, no more than it can have")
+    T.eq(data:valid(z), true, "and sound")
+  end
+  local b = duel("ZYGARDE", { { slotOf("ZYGARDE"), 50, { SPLASH } } })
+  b.foe.hp = 5
+  local said = H.turn(b, 1, 1):gsub("’", "'")
+  T.check(said:find("The foe's Zygarde transformed", 1, true) and b.foe.id == WHOLE, "a foe's does it too (" .. said .. ")")
+  T.eq(b.hero.id, slotOf("ZYGARDE"), "without mine")
+  b = duel("GIRATINA")
+  b.hero.hp = 1
+  T.check(not H.turn(b, 1, 1):find("presence"), "nobody else")
+  b = duel("ZYGARDE")
+  b.hero.hp, b.foe.hp = 10, 1
+  T.check(not H.turn(b, 2, 1):find("presence"), "not when the battle is won")
+  b = duel("ZYGARDE", { { slotOf("ZYGARDE"), 50, { SPLASH } }, { SNORLAX, 50, { SPLASH } } }, { double = true })
+  b.allies[1].hp, b.enemies[1].hp = 20, 20
+  local both, ended = H.turn(b, { 1, 1 }, { 1, 1 })
+  T.check(ended and select(2, both:gsub("Complete Forme", "")) == 2, "both sides' in a double battle")
+  -- what an older save or a catch brings along
+  p = H.player(game)
+  p.party, p.boxes = { mon("ZYGARDE_COMPLETE") }, { [1] = { [3] = mon("ZYGARDE_COMPLETE") } }
+  forms.loaded(p)
+  T.eq(p.party[1].id .. " " .. p.boxes[1][3].id, slotOf("ZYGARDE") .. " " .. slotOf("ZYGARDE"), "nobody keeps the Complete Forme")
+  T.eq(p.party[1].hp, p.party[1].maxHp, "its HP no higher than its own")
+end
+
 -- ------- a save with a fused one
 H.player(game)
 p = game.player

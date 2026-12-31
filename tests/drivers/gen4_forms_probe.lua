@@ -95,6 +95,44 @@ return function(game)
   require("src.core.game4.Forms").held(game.cart, silvally)
   check(silvally.species == species("SILVALLY_FIRE"), "Silvally with the Fire Memory")
 
+  -- Zygarde at half HP, against a wild one of its kind
+  local Rules = require("src.core.game4.battle.Rules")
+  local z = p.party[1]
+  z.species, z.form, z.moves, z.pp, z.item = species("ZYGARDE"), nil, { 150 }, { ["150"] = 40 }, nil
+  local built = require("src.core.game4.battle.Roster").mon(game.cart, z)
+  z.maxHp, z.hp, p.party = built.maxHp, math.floor(built.maxHp / 2) - 5, { z, p.party[2] }
+  local over
+  game:startBattle(species("ZYGARDE"), 50, function(result) over = result or true end)
+  for i = 1, 300 do if game.battle then break end game:update(1 / 15) if i % 20 == 0 then wait(1) end end
+  local b = game.battle
+  if b then
+    b.random = function(n) return math.ceil(n / 2) end
+    b.foe.hp = math.floor(b.foe.maxHp / 3)
+    local turn, count, last = 0, 0, nil
+    for i = 1, 5000 do
+      game:update(1 / 20)
+      if over then break end
+      if b.phase == "choose" then
+        turn = turn + 1
+        if turn == 1 then
+          shot("08_before")
+          b._decide = function(_, foe) return { user = foe, move = Rules.move(game.cart, 150, {}) } end
+          b:_act(b.ally.moves[1], b.foe)
+        else break end
+      elseif not b.anim and i % 6 == 0 then b:keypressed("z") end
+      if turn == 1 and (b.message ~= last or b.anim and i % 6 == 0) and count < 24 then
+        last, count = b.message, count + 1
+        shot(("08_turn_%02d"):format(count))
+      end
+      if i % 10 == 0 then wait(1) end
+    end
+    shot("08_after")
+    local whole = species("ZYGARDE_COMPLETE")
+    check(b.ally.species == whole and b.foe.species == whole, "both complete themselves")
+    require("src.mods.Runtime").emit("battle.ended", { battle = b, result = "win" })
+    check(z.species == species("ZYGARDE") and z.hp <= z.maxHp, "itself again after the battle")
+    game.battle = nil
+  else check(false, "a battle") end
   log(fails .. " failures")
   love.event.quit(0)
   wait(5)

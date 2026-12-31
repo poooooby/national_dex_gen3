@@ -3,7 +3,10 @@
 -- forms (Shaymin, Rotom, Deoxys, Giratina...) stay with the engine.
 --
 -- Zacian and Zamazenta are in their Crowned forms for as long as they hold the sword or shield, not only in
--- a battle. Zygarde Complete is left out: no Pokémon has Power Construct on these games.
+-- a battle. Zygarde Complete is the one form a battle makes: at half HP or less when a turn ends, with
+-- the HP that Forme has, until the battle is over (no Ability asked for, as on the other games). The Pokémon
+-- of the party has its species number for that long, so the bench, medicine and a new level all go by it;
+-- `settle` puts it back.
 --
 -- What a form needs to remember (the day it began, the Pokémon it is fused with) is kept in this mod's part
 -- of the save by the Pokémon's personality, as src/gen4/dynamax.lua's marks are. A partner whose fused
@@ -63,7 +66,8 @@ end
 
 -- opts: Forms (src/forms/core.lua), data, mod, mixedCase, keyOf(id) -> species number, speciesOf(mon),
 -- setSpecies(mon, number), changed(mon), name(mon), held(mon) -> slug, moves = { knows, forget, learn,
--- replace, moveCount }, player(), each(p, visit) (every Pokémon of a save), receive(p, mon) -> it had room.
+-- replace, moveCount }, turn(mon, number) for a species and its highest HP and nothing else, sweep(p, visit)
+-- (every list of Pokémon in the Boxes), player(), each(p, visit) (every Pokémon of a save), receive(p, mon) -> it had room.
 -- Returns the core's rules and calls, with:
 --   use(slug, ctx)    for the item effects        tick()       the party, now and then
 --   boxed(list)       Pokémon in a Box            leave(mon)   the partner of one that is released
@@ -110,6 +114,37 @@ function Kept.new(opts)
   local kept = {}
   for _, rule in ipairs(F.rules) do if rule.change.item and rule.change.keep then kept[rule.change.item] = true end end
 
+  -- Zygarde Complete. homes: what each one was
+  local BASE, TEN, WHOLE = opts.keyOf("ZYGARDE"), opts.keyOf("ZYGARDE_10"), opts.keyOf("ZYGARDE_COMPLETE")
+  local homes, turned = setmetatable({}, { __mode = "k" }), {}
+  -- the number a species takes, if it is one that completes itself
+  function out.completes(species)
+    return species ~= nil and (species == BASE or species == TEN) and WHOLE or nil
+  end
+  -- mon: the one of the party or a team; nil for a foe that is gone with the battle, unless it was caught
+  function out.turns(mon, was)
+    if mon then
+      homes[mon] = was
+      turned[#turned + 1] = mon
+    end
+    out.dirty = true
+  end
+  local function settle(mon)
+    if not WHOLE or opts.speciesOf(mon) ~= WHOLE then return end
+    local hp = tonumber(mon.hp)
+    opts.turn(mon, homes[mon] or BASE)
+    if hp and mon.maxHp then mon.hp = math.min(hp, mon.maxHp) end
+  end
+  -- once a battle is over, the one that was caught in it too
+  local function settleAll(p, boxes)
+    for _, mon in ipairs(turned) do settle(mon) end
+    for _, mon in ipairs(p.party) do settle(mon) end
+    if boxes or out.dirty then
+      opts.sweep(p, function(list) for _, mon in pairs(list) do if type(mon) == "table" then settle(mon) end end end)
+    end
+    turned, out.dirty = {}, nil
+  end
+
   function out.use(slug, ctx)
     local mon = ctx.target
     if not keyOf(mon) then return "failed", { opts.Forms.NO_EFFECT } end
@@ -125,8 +160,9 @@ function Kept.new(opts)
   end
   function out.tick()
     local p = opts.player()
-    if p and p.party then return F.mute(F.tickAll, p.party) end
-    return 0
+    if not (p and p.party) then return 0 end
+    settleAll(p)
+    return F.mute(F.tickAll, p.party)
   end
   function out.reload()
     local p = opts.player()
@@ -149,6 +185,8 @@ function Kept.new(opts)
     return false
   end
   function out.loaded(p)
+    settleAll(p, true)
+    opts.sweep(p, out.boxed)
     local fused, waiting = {}, false
     for _, row in pairs(store()) do waiting = waiting or type(row) == "table" and row.fused ~= nil end
     if waiting then
@@ -199,6 +237,9 @@ function Kept.install(opts)
   local Evolution, Forms = require("src.core.game4.Evolution"), require("src.core.game4.Forms")
   local Storage, Holding = require("src.core.game4.boxes.Storage"), require("src.core.game4.battle.Holding")
   local Roster, Treat = require("src.core.game4.battle.Roster"), require("src.core.game4.field.Treat")
+  local Entry, Residual = require("src.core.game4.battle.Entry"), require("src.core.game4.battle.Residual")
+  local Data, Stats = require("src.core.game4.battle.Data"), require("src.core.game4.battle.Stats")
+  local Identity = require("src.core.game4.Identity")
   local hub = Forms.__ndxForms
   if not hub then
     hub = {}
@@ -239,6 +280,44 @@ function Kept.install(opts)
     wrap(Holding, "fixed", function(original)
       return function(mon, id) return original(mon, id) or hub.on and hub.on.holds(mon, id) or false end
     end)
+    -- Zygarde completes itself after a turn's end, once nobody is busy, with the engine's own change of shape
+    wrap(Residual, "steps", function(original)
+      return function(b)
+        local steps = original(b)
+        return function()
+          local event = steps()
+          if event == nil and hub.on then
+            for _, mon in ipairs(b:mons()) do
+              mon.volatile.ndxWhole = mon.hp > 0 and mon.hp * 2 <= mon.maxHp and not mon.volatile.original
+                and hub.on.completes(mon.species) or nil
+            end
+          end
+          return event
+        end
+      end
+    end)
+    wrap(Entry, "steps", function(original)
+      return function(b)
+        local steps, waiting = original(b), {}
+        for _, mon in ipairs(hub.on and b:mons() or {}) do
+          if mon.volatile.ndxWhole and mon.hp > 0 then waiting[#waiting + 1] = mon end
+        end
+        if not waiting[1] then return steps end
+        local told = false
+        return function()
+          local mon = waiting[1]
+          if not mon or not hub.on then return steps() end
+          if not told then
+            told = true
+            return { mon = mon, message = { text = "You sense the presence of many!" } }
+          end
+          told = false
+          table.remove(waiting, 1)
+          return { mon = mon, value = hub.complete(b, mon), message = { id = 721, text = (b:isAlly(mon) and "" or
+            b.trainer and "The foe’s " or "The wild ") .. mon.name .. " transformed into its Complete Forme!" } }
+        end
+      end
+    end)
     wrap(Treat, "run", function(original)
       return function(self)
         hub.treat = self
@@ -248,6 +327,20 @@ function Kept.install(opts)
     Forms.__ndxForms = hub
   end
   hub.sync = Roster.sync
+  -- -> what it looked like until now
+  function hub.complete(b, mon)
+    local was, look = mon.species, Forms.look(mon.species, Forms.of(mon))
+    local side, slot = b:position(mon)
+    local record = side == 1 and b:controls(1, slot) == "player" and b:recordAt(1, slot)
+    mon.species, mon.volatile.ndxWhole = mon.volatile.ndxWhole, nil
+    mon.weight = Data.mon(cart, mon.species, 1, nil, {}, 0).weight
+    local hp, max = mon.hp, mon.maxHp
+    Stats.count(cart, mon, mon.ivs or mon.iv, mon.evs, Identity.nature(mon))
+    if mon.tricked then mon.attack, mon.defense = mon.defense, mon.attack end -- Power Trick
+    mon.hp = hp + mon.maxHp - max
+    hub.on.turns(record or nil, was)
+    return look
+  end
   local function forget(record, i)
     local key = tostring(record.moves[i])
     if record.pp then record.pp[key] = nil end
@@ -268,6 +361,11 @@ function Kept.install(opts)
       Evolution.change(cart, game.player, record, species)
       return true
     end,
+    turn = function(record, species)
+      record.species = species
+      if record.maxHp then record.maxHp = Roster.mon(cart, record).maxHp end
+    end,
+    sweep = function(p, visit) visit(p.box or {}) end,
     changed = function(record) Evolution.register(game.player, record.species, record) end,
     held = function(record)
       local item = opts.items.byNumber[record.item]
@@ -312,11 +410,6 @@ function Kept.install(opts)
       Roster.sync(p)
       return true
     end })
-  local load = forms.loaded
-  function forms.loaded(p)
-    forms.boxed(p.box)
-    load(p)
-  end
   function forms.holds(mon, id)
     local item = opts.items.byNumber[id]
     return item ~= nil and item.slug ~= nil and forms.locked({ species = mon.species }, item.slug)

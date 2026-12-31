@@ -181,15 +181,15 @@ What works there:
   Genesect's Drives and the Rusted Sword and Shield to hold, sold with the held items. Deerling and Sawsbuck
   change with the season. The partner of a fused Pokémon is never lost: it stays when you
   release one, and is back the next time you load the game after a trade
+- **Zygarde's Complete Forme** at half HP or less, for the rest of the battle, with its much higher HP
 - **Wild encounters** for them with
   [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns), in a version with its own HeartGold and
   SoulSilver preview
 - **Modern Moves**: #1–493 learn today's level-up moves
 - **Type Badges and Stat Hints** by the HP boxes, in single and double battles
 
-Not there yet: Zygarde's Complete Forme, and every other feature on this page. Only
-Modern Moves, Type Badges and Stat Hints have a setting there, in the launcher or under
-OPTIONS > MODS in the game.
+Not there yet: every other feature on this page. Only Modern Moves, Type Badges and Stat Hints have a
+setting there, in the launcher or under OPTIONS > MODS in the game.
 
 ## 🧪 Black and White (Preview)
 
@@ -223,10 +223,11 @@ What works there:
   fusions, Furfrou's trims, Pikachu's costumes and caps, sold with the evolution items; Silvally's Memories and
   the Rusted Sword and Shield to hold, sold with the held items. The partner of a fused Pokémon is
   never lost: it stays when you release one, and is back the next time you load the game after a trade
+- **Zygarde's Complete Forme** at half HP or less, for the rest of the battle, with its much higher HP
 
 Play without WoobleDex and these items and moves wait in your save until it is back.
 
-Not there yet: Zygarde's Complete Forme.
+Not there yet: every other feature on this page.
 
 ## 📚 Player Guides
 
