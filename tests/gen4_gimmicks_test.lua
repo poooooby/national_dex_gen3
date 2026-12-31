@@ -121,6 +121,17 @@ do
   b.ndxPower = nil
 end
 
+-- ------- one of the cartridge's own other forms: nothing to change, and nothing goes wrong
+do
+  local b = duel({ { 479, 50, { SPLASH } } }, { { 479, 50, { SPLASH } } })
+  b.ally.form, b.foe.form = 2, 2
+  hold(b, b.ally, "CHARIZARDITE_X")
+  T.eq(G.shown(b, b.ally), nil, "a Rotom in another form has nothing")
+  T.eq(G.primal(b, b.foe), nil, "nor a foe's")
+  T.check(not G.keeps(b.ally, G.byNumber[item.CHARIZARDITE_X]), "and no stone is its own")
+  T.check(select(2, H.turn(b, 1, 1)), "the turn ends")
+end
+
 -- ------- its new Speed counts at once, and the setting
 do
   local b = duel({ { GENGAR, 50, { SPLASH } } }, { { 101, 50, { SPLASH } } })   -- Electrode is faster than Gengar

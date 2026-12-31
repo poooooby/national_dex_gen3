@@ -117,6 +117,19 @@ do
   T.eq(b.ndxPower, nil, "and nothing is kept")
 end
 
+-- ------- one of the cartridge's own other forms: nothing to change, and nothing goes wrong
+do
+  local ROTOM = 479
+  local b = duel({ { ROTOM, 50, { SPLASH } }, { SNORLAX, 50, { SPLASH } } }, { { ROTOM, 50, { SPLASH } } })
+  for _, mon in ipairs({ b.p.party[1], b.foe }) do mon.form = 2 end
+  b.hero.item = item.CHARIZARDITE_X
+  T.eq(menu(b), nil, "a Rotom in another form has nothing")
+  T.eq(G.primal(b, b.foe), nil, "nor a foe's")
+  T.check(not G.keeps(b.hero, G.byNumber[item.CHARIZARDITE_X]), "and no stone is its own")
+  b:advance(1)
+  T.check(H.rest(b), "the turn ends")
+end
+
 -- ------- its new Speed counts at once, and the setting
 do
   local b = duel({ { GENGAR, 50, { SPLASH } } }, { { ELECTRODE, 38, { SPLASH } } })

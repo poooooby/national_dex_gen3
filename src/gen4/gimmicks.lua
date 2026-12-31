@@ -67,8 +67,13 @@ function Gimmicks.new(opts)
   local byNumber, byId = {}, {}
   for _, item in ipairs(opts.data.items) do byNumber[item.index], byId[item.id] = item, item end
   G.byNumber, G.byId = byNumber, byId
+  -- (one of the cartridge's own other forms, a Rotom's or a Deoxys', is no species: nil)
+  local function idOf(mon)
+    local number = opts.speciesOf(mon)
+    return number and opts.idOf(number) or nil
+  end
   local rules = Core.new(opts.data, {
-    formId = function(mon) return opts.idOf(opts.speciesOf(mon)) end,
+    formId = idOf,
     baseId = opts.baseOf,
     heldId = function(mon)
       local item = byNumber[opts.heldOf(mon) or 0]
@@ -234,7 +239,7 @@ function Gimmicks.new(opts)
   end
   -- a stone or an orb nobody can take from it
   function G.keeps(mon, item)
-    local base = opts.baseOf(opts.idOf(opts.speciesOf(mon)) or "")
+    local base = opts.baseOf(idOf(mon) or "")
     for _, row in ipairs(opts.data.megas) do if row.stone == item.id and row.base == base then return true end end
     for _, row in ipairs(opts.data.primals) do if row.orb == item.id and row.base == base then return true end end
     return false
