@@ -160,7 +160,8 @@ All of the above, plus:
 ## 🧪 HeartGold and SoulSilver (Preview)
 
 **This is a preview, so expect things to break.** HeartGold and SoulSilver are still taking shape in
-Gen1Recomp, and WoobleDex is updated to keep up. Keep a copy of a save you care about.
+Gen1Recomp, and WoobleDex is updated to keep up. Use Gen1Recomp 0.4.31 or newer for all of it, and keep
+a copy of a save you care about.
 
 What works there:
 - **Every Pokémon from #494 up and 253 forms** with their own stats, types, cries and Pokédex entries,

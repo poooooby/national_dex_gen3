@@ -3256,7 +3256,7 @@ new species there and nothing else: no moves, items or types. Those are our own 
 
 ### Black's own moves and held items (`src/gen5/cart_moves.lua`, `cart_rules.lua`, `cart_items.lua`)
 
-The engine shows every move and item of the cartridge, but has no rule for many: about 120 moves and 45 held items did
+The engine shows every move and item of the cartridge, but has no rule for many: about 125 moves and 70 held items did
 nothing, or only their damage.
 - `cart_moves.lua`: an entry a move, by its number, written as move_effects.lua's. `CartMoves.gaps` asks the engine's own
   source for each effect number, so a move the engine learns leaves our list by itself.

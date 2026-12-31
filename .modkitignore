@@ -337,3 +337,13 @@ tests/drivers/ds_pages_probe.lua
 tests/drivers/ds_training_probe.lua
 tests/drivers/gen4_gimmicks_probe.lua
 tests/drivers/gen5_gimmicks_probe.lua
+tests/drivers/ds_power_order_probe.lua
+tests/drivers/gen4_abilities_probe.lua
+tests/drivers/gen4_ally_switch_probe.lua
+tests/drivers/gen5_abilities_probe.lua
+tests/drivers/gen5_cart_moves_probe.lua
+tests/ds_achievements_test.lua
+tests/gen4_abilities_test.lua
+tests/gen5_abilities_test.lua
+tests/gen5_cart_items_test.lua
+tests/gen5_cart_moves_test.lua

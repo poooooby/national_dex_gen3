@@ -1,28 +1,28 @@
 -- Sharing metadata (25-community-and-ecosystem.md 3.2). Read by tooling and
 -- the manager's detail pane; never by the loader's merge.
 return {
-  summary = "FireRed/LeafGreen/Ruby/Sapphire/Emerald: National Dex #387-1025 as data, for spawn and battle mods.",
+  summary = "Every Pokemon up to #1025 on Red to Emerald, with previews for HeartGold, SoulSilver, Black and White.",
   author = "poooooby",
-  tags = { "content", "dex", "tool", "gen3" },
+  tags = { "content", "dex", "tool", "gen1", "gen2", "gen3", "gen4", "gen5" },
   differences = {
     added = {
-      "species #387-1025 on every Gen 3 game, with stats, Gen 3 typing, learnsets, abilities and evolutions",
-      "TM/HM, move-tutor (where the game has any) and egg-move compatibility for the new species",
-      "evolutions from the cart's own species into new ones where that game has the item (Magnezone, Probopass)",
-      "an evolution gated on an item the running game lacks waits instead of dropping, and activates on its own if another mod ever registers that item",
-      "exports apiVersion / isActive / provider / listSpecies / slotOf / evolutionsOf / setArtProvider",
-      "a FORMS page in the Pokedex for species with alternate forms (the CANCEL tab on Ruby/Sapphire/Emerald, a third page on FireRed/LeafGreen)",
+      "every National Dex species the running game is missing, and its alternate forms, with stats, types, Abilities, learnsets, evolutions and cries",
+      "newer moves, Abilities, held items, evolution items and TMs that work in battle, and the Fairy type",
+      "Mega Evolution, Primal Reversion, Z-Moves, Ultra Burst and Terastallizing",
+      "Type Badges, Stat Hints and Type Hints beside the HP boxes",
+      "a FORMS page in the Pokedex, more PC Boxes and a bigger Bag",
+      "exports for other mods: species, evolutions, forms, power-ups, battle marks and setArtProvider",
     },
     known = {
-      "ships cries, but no battle sprites, Pokedex pictures or party icons: pair with a sprite mod through setArtProvider",
-      "Fairy typing is dropped (Gen 3 has no Fairy type)",
-      "raises Dex.NATIONAL_MAX to 1025, so the National Pokedex list shows #387-1025",
-      "Ruby/Sapphire never had move tutors at all (Emerald and FireRed/LeafGreen added them), so tutor compatibility there is correctly empty, not broken",
-      "held-item + time-of-day evolutions (Happiny, Gligar, Sneasel) need a new engine trigger, not just an item, so no item mod can unlock them",
+      "ships no battle sprites, Pokedex pictures or party icons: pair with a sprite mod",
+      "adds no wild encounters: pair with a spawn mod",
+      "HeartGold, SoulSilver, Black and White are previews: keep a copy of a save you care about",
+      "online play needs the mod turned off",
     },
   },
   credits = {
     { who = "PokéAPI", for_ = "the species data" },
+    { who = "see CREDITS.md", for_ = "cries, item sprites and battle animations" },
   },
-  compat = { engine = ">=0.3.0", modApi = 2 },
+  compat = { engine = ">=0.4.22", modApi = 3 },
 }

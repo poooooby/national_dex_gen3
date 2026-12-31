@@ -5,64 +5,45 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [2.0.0] - Unreleased
+
+WoobleDex comes to the DS games: HeartGold, SoulSilver, Black and White, as previews. They can change and break
+while Gen1Recomp is still building those games, so keep a copy of any save you care about.
+
 ### Added
 
-- **HeartGold and SoulSilver (preview).** Expect breakage while the games themselves take shape in
-  gen1recomp; updates follow. Every Pokémon from #494 up and 253 forms with their own stats, types,
-  cries and Pokédex entries, and a similar Pokémon's picture; 331 moves from later games with their
-  effects; today's level-up moves for #1-493; Type Badges and Stat Hints. WoobleSpawns can put the
-  new Pokémon in the wild. The Fairy type, 28 evolution items (Department Stores in Goldenrod and
-  Celadon) and the evolutions that need them or a special condition work too, and 64 newer held items
-  (Rocky Helmet, Eviolite, the Gems, Booster Energy...) with their effects, sold in the same stores. Every
-  Pokémon has a Dynamax Level and can have the G-Max Factor, with the items that change them, and the
-  Exp. Candies work: Max Raids can give both there. 93 TMs teach the newer moves,
-  sold at the TM counters of the same stores. The items that change a form work: Reveal Glass, DNA Splicers
-  and the other fusions, nectars, trims, costumes, Memories, Drives, the Rusted Sword and Shield. Zygarde
-  takes its Complete Forme at half HP. The new Pokémon have their own Abilities, which work in battle.
-  All 97 Mega Evolutions and Primal Reversion work, with the button, the cut-in scenes and the Mega Ring of
-  the other games; the stones and orbs are sold in the same stores. So do all 34 Z-Moves, the Z-Power of status
-  moves and Ultra Burst, with the Z-Ring and the Z-Crystals, and Terastallizing, with the Tera Orb, the Tera
-  Shards of all 19 types, Tera Blast and the forms of Ogerpon and Terapagos. The forms Abilities make during a
-  battle come and go as on the other games (Aegislash, Mimikyu, Palafin, Wishiwashi, Minior, Morpeko...).
-  Illusion and Commander work, wild Golisopod and Wimpod run, and Zacian's and Zamazenta's Iron Head is
-  Behemoth Blade and Bash. Mints, Bottle Caps, feathers, the Ability Capsule, the Ability Patch and Ash's Cap
-  train a Pokémon as on the other games. The Rotom Catalog and the Grooming Clippers open their pages, and a
-  change of form outside a battle plays its scene. The Dream Ball and the Beast Ball, the four Charms for a
-  fuller Pokédex, what wild Pokémon hold, the looks a Pokémon is born with (Vivillon's patterns, Indeedee...),
-  Register Owned and Type Hints are there too. So are the forms on the Pokédex's FORMS page, the Modern Rules, Move
-  Updates and National Dex settings, and the WOOBLEDEX row under OPTIONS. The PC has 42 Boxes. The towns' Marts sell the
-  power-ups of their theme, a Destiny Knot passes on five IVs, the Power items add 8, and an Egg can inherit a move its father could have
-  learned from a newer TM. The newer moves
-  and Z-Moves play their own animations from the Gen 9 Move Animation Project, and the Power-Up Look setting works. Other mods can
-  read and use the power-ups and their button, forms, Abilities, battle marks, terrain and hazards there.
-- **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
-  Hidden Abilities, cries and Pokédex entries; 243 moves from later games with their effects; today's
-  level-up moves for #1-649; Type Badges and Stat Hints; the Fairy type; and 28 evolution items (Ice
-  Stone, Linking Cord, the Sweets...) sold at Driftveil Market and Shopping Mall Nine. 37 newer held
-  items (Assault Vest, Weakness Policy, Booster Energy...) with their effects, sold at that Mall too. 82
-  TMs for the newer moves, there and in Nimbasa City.
-  Dynamax Levels, the G-Max Factor, the items that change them, the Exp. Candies, the items that change
-  a form and Zygarde's Complete Forme work as on HeartGold. The new Pokémon have their own Abilities, and
-  the older ones gen1recomp lacks there (Intimidate, Speed Boost, Drizzle, Static...) work for everyone. The
-  Pokédex search knows the Fairy type. Mega Evolution and Primal Reversion work as on HeartGold, with the
-  stones at Driftveil Market and Shopping Mall Nine; Z-Moves, Ultra Burst and Terastallizing too, with the
-  crystals and Tera Shards there. Forms during a battle work as on HeartGold, Castform's and Cherrim's included.
-  The newer moves play their own animations. Themed Marts, the Destiny Knot and the Power items too; Pickup and Honey Gather work there.
-  The PC has 40 Boxes, and other mods can use the same parts as on HeartGold.
-  Zoroark's Illusion, which gen1recomp lacks there, works for every Zoroark. Mints, Bottle Caps, the Ability
-  Capsule and Patch, Ash's Cap, the choice pages and the form scenes work as on HeartGold, and so do the Beast
-  Ball, the Charms, what wild Pokémon hold, the looks, Register Owned, Type Hints, the forms in the Pokédex and the
-  settings.
-  About 120 of the game's own moves that gen1recomp doesn't carry out there yet do what they should: Transform,
-  Memento, Healing Wish, Destiny Bond, Follow Me, Attract, Trick, Wish, Sucker Punch, Rollout, Ally Switch,
-  Sky Drop and more. So do about 45 of its held items (the Berries eaten at low HP, the weather rocks, King's Rock, Rocky
-  Helmet, Red Card, Eject Button...), and a sandstorm raises a Rock type's Sp. Def. Eggs inherit moves from newer TMs, and
-  Gimmighoul evolves for 19,980, since the games have no Coin Case.
-  Needs gen1recomp 0.4.31.
+- **HeartGold and SoulSilver (preview).** Best on Gen1Recomp 0.4.31 or later.
+  - **Pokémon:** every one from #494 up and 253 forms, with their own stats, types, Abilities, cries, evolutions and
+    Pokédex entries. They borrow a similar Pokémon's picture until a sprite mod brings theirs. WoobleSpawns can put them
+    in the wild.
+  - **Moves:** 331 from later games with their effects and animations, 93 TMs, and today's level-up moves for #1-493.
+    An Egg can inherit a move its father could have learned from a newer TM.
+  - **Items:** 28 evolution items and 64 held items with their effects, form-change items, training items, Exp. Candies
+    and the Dream and Beast Balls, sold in the Department Stores. The four Charms come as your Pokédex fills up.
+  - **Battles:** the Fairy type, all 97 Mega Evolutions and Primal Reversion, all 34 Z-Moves and Ultra Burst,
+    Terastallizing, forms that change during a battle, Illusion and Commander, and Zygarde's Complete Forme.
+  - **On screen:** Type Badges, Stat Hints and Type Hints, our forms on the Pokédex's FORMS page, and the choice pages and
+    form scenes of the other games.
+  - **The rest:** themed Marts, 42 PC Boxes, looks of their own, what wild Pokémon hold, Dynamax Levels and the G-Max
+    Factor, a Destiny Knot that passes on five IVs, and the Modern Rules, Move Updates and National Dex settings.
+- **Black and White (preview).** Needs Gen1Recomp 0.4.31 or later.
+  - **Pokémon:** every one from #650 up and 244 forms, with all of the above for them.
+  - **Moves and items:** 243 moves from later games, 82 TMs, today's level-up moves for #1-649, 28 evolution items and 37
+    held items, sold at Driftveil Market, Shopping Mall Nine and in Nimbasa City. Gimmighoul evolves for 19,980, since
+    these games have no Coin Case.
+  - **The game's own moves:** more than 120 that Gen1Recomp doesn't carry out there yet do what they should, such as
+    Transform, Memento, Follow Me, Attract, Wish, Sucker Punch, Rollout and Sky Drop.
+  - **The game's own held items:** about 70 do too, such as the Berries eaten at low HP, the weather rocks, King's Rock,
+    Rocky Helmet, Red Card and Eject Button. A sandstorm raises a Rock type's Sp. Def.
+  - **Abilities** Gen1Recomp lacks there work for everyone: Intimidate, Speed Boost, Drizzle, Static, Illusion and more.
+  - **Battles and the rest** as on HeartGold: the Fairy type, Mega Evolution, Z-Moves, Terastallizing, forms, hints,
+    themed Marts and settings, with 40 PC Boxes.
+- **For other mods:** the power-ups and their button, forms, Abilities, battle marks, terrain and hazards can be read and
+  used on the DS games too.
 
 ### Changed
 
-- **Needs gen1recomp 0.4.22 or later** (the first with HeartGold) and mod API 3.
+- **Needs Gen1Recomp 0.4.22 or later.** WoobleDex runs on its mod API 3 on every game.
 - FireRed to Emerald, and the HeartGold, SoulSilver, Black and White previews: new rules for the power-ups.
   - Mega Evolution and Terastallizing come last. A Pokémon that has done either can't use a Z-Move any more;
     use it on an earlier turn. Ultra Necrozma keeps its Z-Move, and so do Primal Groudon and Kyogre.
