@@ -3066,8 +3066,8 @@ that takes new species).
   another, Baton Pass keeps it). Pixel chips only.
 - Modern Moves (`Species.modernLearnset`): #1-493 get today's level-up moves the cartridge has, from
   data/gen12/modern.lua (#1-251) and the species shards (#252-493).
-- Only the options that work are defined there (`WORKING` in src/gen4/main.lua); they are read once a
-  session, since the DS games set options in the launcher.
+- Only the options that work are defined there (`WORKING` in src/gen4/main.lua); a change under
+  OPTIONS > MODS counts at once (`mod.options_changed`).
 - Every wrap is process-wide and passes through once the session ends.
 - Test: `tests/gen4_test.lua [heartgold|soulsilver]` (real loader, save code and cartridge; files in memory). Window:
   `tests/drivers/gen4_probe.lua`, `tests/drivers/gen4_boxes_probe.lua` (HP boxes, singles and doubles).

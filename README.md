@@ -175,7 +175,8 @@ What works there:
 - **Type Badges and Stat Hints** by the HP boxes, in single and double battles
 
 Not there yet: newer held items, TMs, and every other feature on this page. Only
-Modern Moves, Type Badges and Stat Hints have a setting there, and you change it in the launcher.
+Modern Moves, Type Badges and Stat Hints have a setting there, in the launcher or under
+OPTIONS > MODS in the game.
 
 ## 📚 Player Guides
 

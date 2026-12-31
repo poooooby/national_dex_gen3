@@ -222,6 +222,28 @@ local api = game.mods.exports and game.mods.exports.national_dex_gen3
 T.check(api ~= nil, "the exports are there")
 if api then T.eq(api.evolutionsOf("SYLVEON").evolvesFrom.id, "EEVEE", "the API knows Sylveon's family") end
 
+-- ------- the settings, changed in the game
+do
+  local MoveList = require("src.core.game4.MoveList")
+  local function learns(move)
+    for _, row in ipairs(MoveList.learned(cart, species("PIKACHU"))) do
+      if row.move == move or row[2] == move or row.id == move then return true end
+    end
+    return false
+  end
+  local play = ids:id("move", "NUZZLE")
+  T.check(learns(play), "Pikachu learns Nuzzle")
+  game.mods.modOptions = game.mods.modOptions or {}
+  local bucket = game.mods.modOptions.national_dex_gen3 or {}
+  game.mods.modOptions.national_dex_gen3 = bucket
+  local function set(value)
+    bucket.modern_moves = value
+    Runtime.emit("mod.options_changed", { mod = "national_dex_gen3", key = "modern_moves", value = value })
+  end
+  set(false) T.check(not learns(play), "not with Modern Moves off")
+  set(true) T.check(learns(play), "and again with it on")
+end
+
 H.close(game)
 T.eq(Evolution.target(cart, player(mon("MACHOKE", 30)), mon("MACHOKE", 30), 938), nil, "nothing of it is left after the session")
 os.date = date

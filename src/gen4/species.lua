@@ -113,16 +113,19 @@ function Species.modernLearnset(bytes, extra, moveId)
   return table.concat(out)
 end
 
--- edits[file] answers `build(index)` for members nobody has set
+-- edits[file] answers `build(index)` for members nobody has set. Returns a function that forgets
+-- what was built, for when the answer changes.
 local function lazy(cart, path, build)
   cart.edits = cart.edits or {}
   local rows = cart.edits[path] or {}
   cart.edits[path] = rows
-  setmetatable(rows, { __index = function(t, index)
-    local value = type(index) == "number" and build(index) or nil
-    if value then rawset(t, index, value) end
-    return value
+  local built = {}
+  setmetatable(rows, { __index = function(_, index)
+    if type(index) ~= "number" then return nil end
+    if built[index] == nil then built[index] = build(index) or false end
+    return built[index] or nil
   end })
+  return function() built = {} end
 end
 
 local function eachRow(read, folder, visit)
@@ -291,10 +294,17 @@ function Species.install(opts)
   for dex, steps in pairs(cartSteps) do newer(dex, steps) end
   table.sort(reg.sources, function(a, b) return a.slot < b.slot end)
 
-  if opts.modern then
-    lazy(cart, LEARNSETS, function(slot)
-      if modern[slot] then return Species.modernLearnset(cart:archive(LEARNSETS).member(slot), modern[slot], moveId) end
+  do
+    local on = opts.modern
+    local forget = lazy(cart, LEARNSETS, function(slot)
+      if on and modern[slot] then return Species.modernLearnset(cart:archive(LEARNSETS).member(slot), modern[slot], moveId) end
     end)
+    -- the player changed the setting
+    function reg.setModern(value)
+      if on == value then return end
+      on = value
+      forget()
+    end
   end
   return reg
 end

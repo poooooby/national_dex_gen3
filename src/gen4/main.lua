@@ -17,7 +17,7 @@ return function(mod, loadSibling)
   local Badges, Hints = loadSibling(mod, "src/type_badges.lua"), loadSibling(mod, "src/stat_hints.lua")
   local CryArt = loadSibling(mod, "src/cry_art.lua")
   local game = mod.game
-  -- the options that do something here; the DS games set them in the launcher only
+  -- the options that do something here; the DS games show them in the launcher and under OPTIONS > MODS
   local WORKING = { modern_moves = true, type_badges = true, stat_hints = true }
   local rows = {}
   for _, row in ipairs(loadSibling(mod, "options.lua") or {}) do
@@ -40,6 +40,7 @@ return function(mod, loadSibling)
   end
   -- Now, not once every mod is loaded: a mod that loads after this one finds them in the registry.
   local registry
+  local badges, hints = on("type_badges"), on("stat_hints")
   local function read(path) return loadSibling(mod, path) end
   local font = require("src.core.game4.Font").new(game.cart, 1)
   local function wrap(text, width) return font:wrap(text, width) end
@@ -99,8 +100,13 @@ return function(mod, loadSibling)
     end)
     if not okEvos then mod.log:error("the Gen 4 beta could not add its evolutions: %s", tostring(evosErr)) end
   end
+  -- a change under OPTIONS > MODS counts at once
+  mod.events:on("mod.options_changed", function(ev)
+    if ev.mod ~= mod.id then return end
+    badges, hints = on("type_badges"), on("stat_hints")
+    if registry then registry.setModern(on("modern_moves")) end
+  end)
   -- on its own: a battle screen that changed must not take the species with it
-  local badges, hints = on("type_badges"), on("stat_hints")
   local okUi, uiErr = pcall(function()
     mod.events:on("session.ending", BattleUi.install({ Badges = Badges, Hints = Hints, require = require,
       badges = function() return badges end, hints = function() return hints end }))
