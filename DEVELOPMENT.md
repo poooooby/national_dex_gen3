@@ -3305,3 +3305,15 @@ The rules, data and pictures are the other games' (`src/gimmicks/`, `data/gimmic
 - Castform's forms are the cartridge's (`mon.form`): HeartGold's engine changes them, on Black `forecast` does.
 - Test: `tests/ds_battle_forms_test.lua [heartgold|soulsilver|black|white]`; the windows above with `KIND=form`
   (`SPECIES=`).
+
+### Illusion, Commander and the rest (the same files, `src/gen4/illusion.lua`)
+
+- `illusion.lua` lends only looks: `masks[mon]` is whom it looks like, asked by wraps of what draws, names and cries
+  on each engine (the party's screen says who it is). HeartGold has no one place for names, so `mon.name` is the
+  other's until `drop`. `e.unmask` (abilities.lua) takes it off: after a hit, or once the Ability is another.
+- Commander: `ndxCommands` on Tatsugiri, `ndxCommander` on Dondozo; `commanded(b, mon)` asks that both still stand.
+  HeartGold passes it over where a command is asked for; Black "forces" a move that does nothing (`IDLE`).
+- Wild Wimp Out ends the battle; Sheer Force drops what Life Orb costs; Ball Fetch listens to `DSHooks.ballThrown`.
+- Iron Head becomes Behemoth Blade / Bash (`R.arms`) in the battle's copy on HeartGold. Black fights with the party's
+  own records, so `A.disarm` puts the move's number back as it leaves or the battle ends.
+- Test: `tests/ds_last_abilities_test.lua [game]`; the windows with `KIND=form SPECIES=ZOROARK`.

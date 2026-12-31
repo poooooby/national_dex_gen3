@@ -52,6 +52,11 @@ local function build(hub, E, Battle)
     return key and n > CART_LAST and key or nil
   end
   hub.key = ability
+  -- the Dondozo a Tatsugiri commands from inside, as long as both are there
+  local function commanded(b, mon)
+    local dozo = mon and mon.volatile and mon.volatile.ndxCommands
+    if dozo and dozo.hp > 0 and mon.hp > 0 and dozo.volatile.ndxCommander == mon and b:position(dozo) and b:position(mon) then return dozo end
+  end
   local function partner(b, mon) return b and b.sides and b:_partner(mon) or nil end
   local function keyOfPartner(b, mon)
     local other = partner(b, mon)
@@ -320,6 +325,25 @@ local function build(hub, E, Battle)
     end
     function e.leave(me) c.wimp = me end
     function e.item(mon) return mon.holds and Holding.name(c.cart, mon.holds.id) end
+    function e.fetch(mon, item) Holding.give(c.cart, b, mon, item) end
+    function e.mounts(me, other)
+      if other.species ~= hub.on.dondozo or other.volatile.original or other.volatile.ndxCommander or commanded(b, me) then return false end
+      me.volatile.ndxCommands, other.volatile.ndxCommander = other, me
+      return true
+    end
+    function e.rider(me)
+      local one = me.volatile.ndxCommander
+      return one and commanded(b, one) and hub.on.riders[one.species] or nil
+    end
+    -- an illusion ends: between two actions, as its own picture comes out of the other
+    function e.unmask(mon)
+      local mask = hub.on.illusion
+      if not mask or not mask.masks[mon] or not c.shows then return end
+      local look = mask.look(mon)
+      mask.drop(mon)
+      local text = typed(E.called(mon) .. "'s illusion wore off!")
+      c.shows({ words = text, message = { id = 721, text = text }, mon = mon, value = look, old = mon.hp })
+    end
     function e.regrow(me)
       local id = b.ndxAteLast and b.ndxAteLast[record(b, me)]
       if not id or Holding.of(b, me) then return end
@@ -610,7 +634,9 @@ local function build(hub, E, Battle)
         if hidden.doll and hidden.of.hp > 0 then hidden.of.volatile.substitute = hidden.of.volatile.substitute or hidden.doll end
         if hidden.state then for _, name in ipairs(SCREENS) do hidden.state[name] = hidden.state[name] or hidden[name] end end
         local gone = c.wimp
-        if gone and gone.hp > 0 and not opts.more and not b.ndxThrown and not c.a.user.volatile.pivoting and b:_canPivot(gone) then
+        -- (one in the wild runs)
+        if gone and gone.hp > 0 and not opts.more and not b.ndxThrown and not c.a.user.volatile.pivoting
+            and (b:_canPivot(gone) or not b.trainer and not b.double and not b:isAlly(gone)) then
           b.ndxThrown = gone
           b.ndxLeaves = { mon = gone, kind = "eject", move = c.a.move, by = gone == user and target or user }
         end
@@ -795,6 +821,9 @@ local function build(hub, E, Battle)
         R.broken(c.e, target, by)
       end
       if a.damage <= 0 or user == target then return end
+      if target.hp > 0 and R and hub.on.illusion and hub.on.illusion.masks[target] then
+        later(a.battle, function(e) if e.up(target) then e.unmask(target) end end)
+      end
       local q = { id = a.move.id, kind = hub.on.typeNames[a.move.type], class = a.special and "special" or "physical",
         contact = a.move.contact, lost = a.damage, before = target.hp + a.damage, critical = a.critical }
       if q.contact and E.holds(user, "protectivePads") then q.contact = false end
@@ -828,7 +857,69 @@ local function build(hub, E, Battle)
     end
   end)
 
+  -- a move that Sheer Force made stronger costs nothing, and brings nothing
+  wrap(HeldItems, "finish", function(original)
+    return function(a, dealt)
+      if hub.on and a.move and hub.on.added[a.move.id] and ability(a.user) == "SHEER_FORCE" then return end
+      return original(a, dealt)
+    end
+  end)
+  wrap(E.DSHooks, "ballThrown", function(original)
+    return function(b, ball, foe, caught, ...)
+      if hub.on and b.sides and not caught and not b.ndxFetched then
+        b.ndxFetched = true
+        later(b, function(e) hub.on.R.fetches(e, ball) end)
+      end
+      return original(b, ball, foe, caught, ...)
+    end
+  end)
+
+  -- ------- inside a Dondozo: no choice, no action, no hit and no way out
+  wrap(Battle, "_commander", function(original)
+    return function(b, slot)
+      local at = original(b, slot)
+      while at and commanded(b, b:monAt(1, at)) do at = original(b, at) end
+      return at
+    end
+  end)
+  wrap(Battle, "_choose", function(original)
+    return function(b, slot)
+      if slot and b.double and commanded(b, b:monAt(1, slot)) then slot = nil end
+      return original(b, slot)
+    end
+  end)
+  wrap(Battle, "_decide", function(original)
+    return function(b, mon, taken)
+      if commanded(b, mon) then return { user = mon, kind = "ndxCommands" } end
+      return original(b, mon, taken)
+    end
+  end)
+  wrap(E.Carry, "hides", function(original)
+    return function(a) return a.target ~= a.user and a.battle and commanded(a.battle, a.target) ~= nil or original(a) end
+  end)
+  wrap(E.Rules, "trappedBy", function(original)
+    return function(mon, ...)
+      local rider = mon.volatile and mon.volatile.ndxCommander
+      if rider and rider.hp > 0 and rider.volatile.ndxCommands == mon then return true end
+      return original(mon, ...)
+    end
+  end)
+  wrap(E.Animation, "hidden", function(original)
+    return function(b, mon) return commanded(b, mon) ~= nil or original(b, mon) end
+  end)
+
   -- ------- coming out, and whatever happens between two actions
+  -- Iron Head, in the battle's own list of moves
+  local function arm(b, mon)
+    local other = hub.on.arms and hub.on.arms[mon.species]
+    for i, move in ipairs(other and mon.moves or {}) do
+      if other[move.id] then
+        local own = E.Data.move(b.cart, other[move.id], {})
+        own.key, own.maxPP = move.key, move.maxPP
+        mon.moves[i] = own
+      end
+    end
+  end
   local function strongEnds(b, c)
     local strong = b.field.ndxStrong
     if not strong or c.e.anyone(strong.key) then return end
@@ -938,6 +1029,9 @@ local function build(hub, E, Battle)
         end
         for _, mon in ipairs(order) do
           if mon.hp > 0 and b:position(mon) then
+            arm(b, mon)
+            if ability(mon) ~= "ILLUSION" then c.e.unmask(mon) end
+            if b.double then hub.on.R.commands(c.e, mon) end
             spurred(b, c, mon)
             mimics(b, c, mon)
             HeldItems.look(c.like(), mon)
@@ -1148,7 +1242,7 @@ end
 -- E: battle_rules.lua's engine. on: R (ability_rules.lua), own(species) -> { first, second } of a species of
 -- ours, types (name -> number), typeNames (the other way), effects (move_effects.lua), added (moves with an
 -- added effect), reflects (those Magic Bounce sends back), berry(item); later: shapes (R.shapes) and turn
--- (forms.lua's `become`). Returns the function that ends it.
+-- (forms.lua's `become`), arms (R.arms), riders (R.riders), dondozo (its species' number), illusion (illusion.lua's). Returns the function that ends it.
 function A.install(E, on, Battle)
   local hub = E.Abilities.__ndxAbilities
   if not hub then

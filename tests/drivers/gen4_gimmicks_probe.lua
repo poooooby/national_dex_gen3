@@ -63,6 +63,7 @@ return function(game)
   if FORM then
     p.party[1] = mon(os.getenv("SPECIES") or "AEGISLASH", 60)
     p.party[1].moves, p.party[1].pp = { 57, 33 }, { ["57"] = 15, ["33"] = 35 }
+    if os.getenv("SPECIES") == "ZOROARK" then p.party[2] = mon("PIDGEOT", 60) end -- (whom it looks like)
   end
   local function choose()
     for _ = 1, 150 do
@@ -80,9 +81,11 @@ return function(game)
   wait(10) shot("01_button")
   if FORM then
     local was = b.ally.species
+    local masks = os.getenv("SPECIES") == "ZOROARK" and require("src.core.game4.battle.Battle").__ndxIllusion.masks
+    if masks then check(masks[b.ally] ~= nil, "in disguise") end
     key("z", 1)
     for i = 1, 80 do wait(9) shot(("40_form_%02d"):format(i)) if b.phase == "choose" then break end if i % 6 == 0 then key("z", 1) end end
-    check(b.ally.species ~= was, "another form")
+    if masks then check(masks[b.ally] == nil, "found out") else check(b.ally.species ~= was, "another form") end
     log(fails .. " failures")
     love.event.quit(0)
     return wait(5)

@@ -467,15 +467,38 @@ return function(opts)
     elseif not status and not blade then e.form(me, "AEGISLASH_BLADE", "Changed to Blade Forme!", now) end
   end
   function R.spins(id, shape) return id == AURA_WHEEL and shape == "MORPEKO_HANGRY" and "DARK" or nil end
+  local ORDER_UP, FIVE_UP = 856, { attack = 2, defense = 2, spAtk = 2, spDef = 2, speed = 2 }
   -- after its own move has hit
   function R.struck(e, me, id)
     if not e.up(me) then return end
+    local rider = id == ORDER_UP and e.rider(me)
+    if rider and e.stay(me).served ~= e.turn() then
+      e.stay(me).served = e.turn()
+      e.raise(me, { [rider] = 1 }, true)
+    end
     if id == RELIC_SONG and e.stay(me).sang ~= e.turn() then
       e.stay(me).sang = e.turn()
       e.form(me, not e.shape(me) and "MELOETTA_PIROUETTE" or nil, e.called(me) .. " transformed!")
     elseif R.flags.surf[id] and e.key(me) == "GULP_MISSILE" and not e.stay(me).prey then
       local prey = e.hp(me) * 2 > e.max(me) and "CRAMORANT_GULPING" or "CRAMORANT_GORGING"
       if e.form(me, prey, e.called(me) .. " caught something!") then e.stay(me).prey = prey end
+    end
+  end
+  -- Commander: Tatsugiri goes into the mouth of the Dondozo beside it, whichever of them came second
+  function R.commands(e, me)
+    if e.key(me) ~= "COMMANDER" then return end
+    local other = e.partner(me)
+    if not other or not e.up(me) or not e.up(other) or not e.mounts(me, other) then return end
+    e.tell(e.called(me) .. " was swallowed by " .. e.called(other) .. " and became its commander!", me)
+    e.raise(other, FIVE_UP, true)
+  end
+  -- Ball Fetch: the first Ball of a battle that didn't hold
+  function R.fetches(e, item)
+    for _, mon in ipairs(e.out()) do
+      if e.mine(mon) and e.up(mon) and e.key(mon) == "BALL_FETCH" and not e.item(mon) then
+        e.fetch(mon, item)
+        return e.tell(e.called(mon) .. " picked up the " .. (e.item(mon) or "Poké Ball") .. " that was thrown!", mon)
+      end
     end
   end
   -- The part of its HP a hit takes that its disguise or its ice stops; nil for any other hit.
@@ -599,6 +622,29 @@ return function(opts)
           out.byId[row.id], out.byNumber[n] = row, row
         end
       end
+    end
+    return out
+  end
+  -- Iron Head is another move with the rusted sword or shield: a species' number -> { [move] = the other }
+  function R.arms(rules, numberOf)
+    local out = {}
+    for _, rule in ipairs(rules) do
+      local n = rule.swap and numberOf(rule.form)
+      if n then
+        out[n] = {}
+        for _, pair in ipairs(rule.swap) do out[n][pair[1]] = pair[2] end
+      end
+    end
+    return out
+  end
+  -- who gives which stat from inside a Dondozo that uses Order Up
+  local TATSUGIRI = { [""] = "attack", _CURLY_MEGA = "attack", _DROOPY = "defense", _DROOPY_MEGA = "defense",
+    _STRETCHY = "speed", _STRETCHY_MEGA = "speed" }
+  function R.riders(numberOf)
+    local out = {}
+    for form, stat in pairs(TATSUGIRI) do
+      local n = numberOf("TATSUGIRI" .. form)
+      if n then out[n] = stat end
     end
     return out
   end

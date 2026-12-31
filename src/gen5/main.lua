@@ -190,7 +190,15 @@ return function(mod, loadSibling)
     mod.log:info("Black and White preview: %d form changes", #forms.F.rules)
     if not battle then return end
     local abilities = battle.on.abilities
-    if abilities then abilities.shapes, abilities.turn = abilities.R.shapes(changes.rules, speciesNumber), hub.become end
+    if abilities then
+      local R = abilities.R
+      abilities.shapes, abilities.turn = R.shapes(changes.rules, speciesNumber), hub.become
+      abilities.arms, abilities.riders, abilities.dondozo = R.arms(changes.rules, speciesNumber), R.riders(speciesNumber), speciesNumber("DONDOZO")
+      abilities.illusion, close = read("src/gen4/illusion.lua").black(require, {
+        party = function(b, mon) return battle.on.K.party(b, mon) end,
+        has = function(b, mon) return b.ndxField ~= nil and require("src.core.game5.battle.Rules").__ndxMoves.keyOf(b, mon) == "ILLUSION" end })
+      mod.events:on("session.ending", close)
+    end
     part("Mega Evolution", function()
       local typeNames = {}
       for name, n in pairs(battle.types) do if name ~= "FAIRY" or n ~= battle.types.NORMAL then typeNames[n] = name end end

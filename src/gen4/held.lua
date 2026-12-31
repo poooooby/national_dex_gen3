@@ -453,7 +453,8 @@ local function build(hub, E, Battle)
       b.ndxLeaves = nil
       if not way then return original(b, mon, index) end
       if way.mon.hp <= 0 or not b:position(way.mon) then return b:_advance() end
-      if way.kind == "eject" then return b:_pivot(way.mon, way.move, way.by) end
+      -- (in the wild there is nobody to take its place: it runs)
+      if way.kind == "eject" and (b.trainer or b:isAlly(way.mon)) then return b:_pivot(way.mon, way.move, way.by) end
       return original(b, way.mon, index)
     end
   end)

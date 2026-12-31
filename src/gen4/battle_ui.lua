@@ -83,7 +83,9 @@ function BattleUi.install(opts)
         x, y = x - 64 - PAD[side], y - 20
         love.graphics.setColor(1, 1, 1)
         if hub.badges() then
-          local first, second = mon.primary, mon.secondary
+          -- (one in disguise is shown as whom it looks like)
+          local mask = Battle.__ndxIllusion and Battle.__ndxIllusion.masks[mon] or mon
+          local first, second = mask.primary, mask.secondary
           if second == first or second == NONE then second = nil end
           if first == NONE and second then first, second = second, nil end
           if first then hub.drawBadge(first, x + spot.bx, y + spot.by) end

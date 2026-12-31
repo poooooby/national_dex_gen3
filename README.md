@@ -184,6 +184,8 @@ What works there:
   change with the season. The partner of a fused Pokémon is never lost: it stays when you
   release one, and is back the next time you load the game after a trade
 - **Zygarde's Complete Forme** at half HP or less, for the rest of the battle, with its much higher HP
+- **Illusion and Commander**: Zoroark comes out as the last Pokémon of your party until something hits it, and
+  Tatsugiri goes into the mouth of a Dondozo beside it in a double battle
 - **Forms that change during a battle**: Aegislash's stances, Mimikyu's Disguise, Eiscue's Ice Face, Palafin the
   hero, Wishiwashi's school, Minior's Core, hungry Morpeko, Cramorant's catch, Meloetta's Relic Song, Xerneas and
   Terapagos as they come out
@@ -241,6 +243,7 @@ What works there:
   the Rusted Sword and Shield to hold, sold with the held items. The partner of a fused Pokémon is
   never lost: it stays when you release one, and is back the next time you load the game after a trade
 - **Zygarde's Complete Forme** at half HP or less, for the rest of the battle, with its much higher HP
+- **Illusion and Commander**, as on HeartGold: Zoroark and Zorua, yours and your foes', come out in disguise
 - **Forms that change during a battle**, as on HeartGold, and Castform and Cherrim follow the weather
 - **All 97 Mega Evolutions and Primal Reversion**, as on HeartGold. The stones and orbs are sold beside the herbs at
   Driftveil Market and the medicine at Shopping Mall Nine as you earn Badges

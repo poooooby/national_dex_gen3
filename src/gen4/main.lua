@@ -185,7 +185,13 @@ return function(mod, loadSibling)
       mod.events:on("session.ending", close)
       mod.log:info("Gen 4 beta: %d form changes", #forms.F.rules)
       if engine and engine.abilityOn then
-        engine.abilityOn.shapes, engine.abilityOn.turn = engine.abilityRules.shapes(changes.rules, speciesNumber), hub.become
+        local own, R = engine.abilityOn, engine.abilityRules
+        own.shapes, own.turn = R.shapes(changes.rules, speciesNumber), hub.become
+        own.arms, own.riders, own.dondozo = R.arms(changes.rules, speciesNumber), R.riders(speciesNumber), speciesNumber("DONDOZO")
+        own.illusion, close = read("src/gen4/illusion.lua").heartgold(require, { has = function(mon)
+          return engine.Abilities.__ndxAbilities.key(mon) == "ILLUSION"
+        end })
+        mod.events:on("session.ending", close)
       end
       local typeNames = {}
       for name, n in pairs(engine and engine.types or {}) do if name ~= "FAIRY" or n ~= engine.types.NORMAL then typeNames[n] = name end end

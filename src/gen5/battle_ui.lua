@@ -20,7 +20,7 @@ local floor = math.floor
 -- ends it.
 function BattleUi.install(opts)
   local require, Badges, Hints = opts.require, opts.Badges, opts.Hints
-  local Gauge = require("src.core.game5.battle.Gauge")
+  local Gauge, Battle = require("src.core.game5.battle.Gauge"), require("src.core.game5.Battle")
   local hub = Gauge.__ndxBattle
   if not hub then
     if type(Gauge.draw) ~= "function" or type(Gauge.place) ~= "function" then error("no Gauge.draw", 0) end
@@ -64,7 +64,10 @@ function BattleUi.install(opts)
       local spot = BattleUi.SPOTS[(back and "player" or "enemy") .. (many and "2" or "")]
       love.graphics.setColor(1, 1, 1)
       if hub.badges() then
-        local kinds = b.data:personal(mon.id, mon.form)
+        -- (one in disguise is shown as whom it looks like)
+        local illusion = Battle.__ndxIllusion
+        local shown = illusion and illusion.masks[mon] or mon
+        local kinds = b.data:personal(shown.id, shown.form)
         hub.drawBadge(badge(kinds.kind), x + spot.bx, y + spot.by)
         if kinds.secondary ~= kinds.kind then
           hub.drawBadge(badge(kinds.secondary), x + spot.bx + spot.step, y + spot.by + spot.down)

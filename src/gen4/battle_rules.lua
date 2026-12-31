@@ -11,7 +11,7 @@ function BattleRules.engine(require, slotOf, fairy)
   local function battle(name) return require("src.core.game4.battle." .. name) end
   local E = { slotOf = slotOf, FAIRY = fairy, Change = battle("Change") }
   for _, name in ipairs({ "Abilities", "Ailments", "Carry", "Choice", "Damage", "Effects", "Entry", "Field",
-      "HeldItems", "Holding", "Moves", "Order", "Report", "Residual", "Rules", "Stats", "Types", "Wards", "Words" }) do
+      "HeldItems", "Holding", "Animation", "Moves", "Order", "Report", "Residual", "Rules", "Stats", "Types", "Wards", "Words" }) do
     E[name] = battle(name)
   end
   E.Data, E.Lifecycle = battle("Data"), require("src.core.game4.Lifecycle")

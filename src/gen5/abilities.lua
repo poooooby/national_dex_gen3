@@ -27,6 +27,8 @@ local HAZARD = { [112] = true, [249] = true, [266] = true }
 local EXPLODES, ROAR, REST, YAWN, TAILWIND, SOLAR, CRASH = 7, 28, 37, 187, 225, 151, 46
 local STICKY_WEB, MIND_BLOWN = 564, 720
 local SPREAD = { [4] = true, [5] = true, [6] = true, [8] = true }
+-- moves that go by weight, and who changes theirs
+local WEIGHED, METAL = { [196] = true, [291] = true }, { HEAVY_METAL = 2, LIGHT_METAL = 0.5 }
 -- whom a move is for: not a side, the field or its user
 local AIMED = { [0] = true, [2] = true, [3] = true, [4] = true, [5] = true, [8] = true, [9] = true }
 -- moves whose type is their own affair: Struggle, Hidden Power, Weather Ball, Natural Gift, Judgment and
@@ -51,7 +53,8 @@ end
 
 -- The wraps, once in a process, over battle_rules.lua's. hub.on.abilities is there while a session is open:
 -- R, own(species) -> { first, second, hidden }, types / typeNames, added / reflects (sets of move numbers),
--- shapes (R.shapes), turn (forms.lua's `become`).
+-- shapes (R.shapes), turn (forms.lua's `become`), arms (R.arms), riders (R.riders), dondozo (its species'
+-- number), illusion (src/gen4/illusion.lua's).
 function A.build(hub, require, wrap)
   local Rules, Gear = require("src.core.game5.battle.Rules"), require("src.core.game5.battle.Gear")
   local Data, Events = require("src.core.game5.battle.Data"), require("src.core.game5.BattleEvents")
@@ -156,6 +159,12 @@ function A.build(hub, require, wrap)
     local result = fn(...)
     if b.weather == (sky or nil) then b.weather = before end
     return result
+  end
+
+  -- the Dondozo a Tatsugiri commands from inside, as long as both are there
+  local function commanded(b, mon)
+    local dozo = b.stages[mon] and b.stages[mon].ndxCommands
+    if dozo and dozo.hp > 0 and mon.hp > 0 and b.stages[dozo] and b.stages[dozo].ndxCommander == mon and K().out(b, dozo) then return dozo end
   end
 
   -- ------- what the rules can do
@@ -328,7 +337,32 @@ function A.build(hub, require, wrap)
       hand(b, from, mon)
       tell(b, called(b, mon) .. " stole " .. called(b, from) .. "'s " .. b.data.text:get(54, id) .. "!")
     end
-    function e.leave(mon) if not b.switching and K().reserve(b, mon) then b.switching = { mon = mon } end end
+    function e.leave(mon)
+      if b.switching then return end
+      if K().reserve(b, mon) then b.switching = { mon = mon }
+      -- one in the wild runs
+      elseif not b.trainer and (b.format or 0) == 0 and mon == b.foe then b.switching = { mon = mon, forced = true } end
+    end
+    function e.fetch(mon, item) mon.item = item end
+    function e.mounts(mon, other)
+      if (b.format or 0) == 3 or other.id ~= hub.on.abilities.dondozo or b.stages[other].transformed or commanded(b, mon)
+        or b.stages[other].ndxCommander then return false end
+      b.stages[mon].ndxCommands, b.stages[other].ndxCommander = other, mon
+      b.stages[mon].hidden = "shadow"
+      return true
+    end
+    function e.rider(mon)
+      local one = b.stages[mon] and b.stages[mon].ndxCommander
+      return one and commanded(b, one) and hub.on.abilities.riders[one.id] or nil
+    end
+    function e.unmask(mon)
+      local mask = hub.on.abilities.illusion
+      if not mask or not mask.masks[mon] then return end
+      mask.drop(mon)
+      if mon.hp > 0 then
+        b:say((called(b, mon) .. "'s illusion wore off!"):gsub("'", "’"), { kind = "status", target = mon, up = true, changed = true })
+      end
+    end
     function e.item(mon) return (mon.item or 0) ~= 0 and b.data.text:get(54, mon.item) or nil end
     function e.regrow(mon)
       local id = b.ndxAteLast[mon]
@@ -567,6 +601,10 @@ function A.build(hub, require, wrap)
     return function(b, source, target, slot, extra, called_)
       if not live(b) then return original(b, source, target, slot, extra, called_) end
       local s = b.stages[source]
+      if slot and slot.ndxIdle then
+        s.acted = true
+        return nil
+      end
       if extra then
         local drilled = b.stages[target].protect
         local move = original(b, source, target, slot, extra, called_)
@@ -766,6 +804,15 @@ function A.build(hub, require, wrap)
       if mine == "MEGA_SOL" then sky = "sun" end
       local power
       if sky ~= b.weather and (mine == "MEGA_SOL" or clouded(b)) then power = amid(b, sky, original, b, source, target, move, factor)
+      elseif WEIGHED[move.effect] then
+        -- Heavy Metal and Light Metal: the species' row says what it weighs
+        local one, other = b.data:personal(source.id, source.form), b.data:personal(target.id, target.form)
+        local was, theirs_ = one.weight, other.weight
+        if one ~= other then one.weight = max(1, floor(was * (METAL[mine] or 1))) end
+        other.weight = max(1, floor(theirs_ * (METAL[theirs] or 1)))
+        power = original(b, source, target, move, factor)
+        one.weight = was
+        other.weight = theirs_
       else power = original(b, source, target, move, factor) end
       local fallen = 0
       for _, mon in ipairs(K().party(b, source)) do if mon ~= source and not mon.egg and mon.hp <= 0 then fallen = fallen + 1 end end
@@ -869,6 +916,9 @@ function A.build(hub, require, wrap)
       original(b, source, target, oozes and setmetatable({ drain = 0 }, { __index = move }) or move, damage)
       if blocked or damage <= 0 or source == target then return end
       local e = bind(b, target)
+      if on.illusion and on.illusion.masks[target] then
+        if target.hp > 0 then later(b, function(on_) on_.unmask(target) end) else e.unmask(target) end
+      end
       if oozes and source.hp > 0 then e.hurt(source, damage * move.drain / 100, called(b, source) .. " sucked up the liquid ooze!") end
       local q = { id = move.id, kind = on.typeNames[move.kind], class = move.category == 2 and "special" or "physical",
         contact = hub.touches(b, source, move), lost = damage, before = target.hp + damage, critical = critical }
@@ -882,6 +932,45 @@ function A.build(hub, require, wrap)
       R().struck(e, source, move.id)
     end
   end)
+
+  -- a move that Sheer Force made stronger costs nothing
+  wrap(Rules, "finishMove", function(original)
+    return function(b, source, move)
+      if live(b) and b.stages[source] and move and move.category ~= 0 and hub.on.abilities.added[move.id]
+          and keyOf(b, source) == "SHEER_FORCE" then
+        if move.effect == EXPLODES then source.hp = 0 end
+        return Rules.berry(b, source)
+      end
+      return original(b, source, move)
+    end
+  end)
+  wrap(DSHooks, "ballThrown", function(original)
+    return function(b, ball, foe, caught, ...)
+      if live(b) and not caught and not b.ndxFetched then
+        b.ndxFetched = true
+        later(b, function(e) R().fetches(e, ball) end)
+      end
+      return original(b, ball, foe, caught, ...)
+    end
+  end)
+  -- inside a Dondozo it does nothing, and nobody asks it
+  local IDLE = { id = 150, pp = 1, ndxIdle = true }
+  wrap(Rules, "forced", function(original)
+    return function(b, mon)
+      if live(b) and b.stages[mon] and commanded(b, mon) then return IDLE end
+      return original(b, mon)
+    end
+  end)
+  -- Iron Head with the rusted sword or shield, until it leaves or the battle ends
+  local function arm(b, mon)
+    local other = hub.on.abilities.arms and hub.on.abilities.arms[mon.id]
+    for _, slot in ipairs(other and mon.moves or {}) do
+      if other[slot.id] then
+        b.ndxArmed = b.ndxArmed or {}
+        b.ndxArmed[slot], slot.id = slot.id, other[slot.id]
+      end
+    end
+  end
 
   -- ------- between two actions: coming out, and what a changed ability starts
   local function here(b, mon)
@@ -985,6 +1074,10 @@ function A.build(hub, require, wrap)
     end
     for _, mon in ipairs(bySpeed(b)) do
       if b.stages[mon].ndxHere then
+        arm(b, mon)
+        if keyOf(b, mon) ~= "ILLUSION" then bind(b).unmask(mon) end
+        if (b.format or 0) ~= 0 and mon.hp > 0 then R().commands(bind(b), mon) end
+        if b.stages[mon].ndxCommands and not commanded(b, mon) then b.stages[mon].ndxCommands, b.stages[mon].hidden = nil, nil end
         spurred(b, mon)
         mimics(b, mon)
         if mon.hp > 0 then
@@ -1069,6 +1162,7 @@ function A.build(hub, require, wrap)
         elseif key == "NATURAL_CURE" and mon.status then Rules.cure(b, mon) end
       end
       if live(b) and mon and b.stages[mon] then
+        A.disarm(b, mon)
         R().leaves(bind(b), mon)
         if b.ndxCast and b.ndxCast[mon] then mon.form, b.ndxCast[mon] = b.ndxCast[mon][1], nil end
       end
@@ -1096,6 +1190,8 @@ function A.build(hub, require, wrap)
     return function(b, mon)
       if original(b, mon) then return true end
       if not live(b) or not b.stages[mon] or not K().out(b, mon) then return false end
+      local rider = b.stages[mon].ndxCommander
+      if rider and commanded(b, rider) == mon then return true end
       for _, foe in ipairs(foes(b, mon)) do
         local key = keyOf(b, foe)
         if key == "SHADOW_TAG" and keyOf(b, mon) ~= key or key == "ARENA_TRAP" and K().grounded(b, mon)
@@ -1160,12 +1256,20 @@ function A.build(hub, require, wrap)
   end)
 end
 
+function A.disarm(b, mon)
+  for _, slot in ipairs(b.ndxArmed and mon.moves or {}) do
+    if b.ndxArmed[slot] then slot.id, b.ndxArmed[slot] = b.ndxArmed[slot], nil end
+  end
+end
+
 -- The battle is over: what was taken in it goes back, but for what the player took in the wild.
 function A.over(b)
   local taken = b.ndxTaken
   b.ndxTaken = nil
   for mon, was in pairs(b.ndxCast or {}) do mon.form = was[1] end
   b.ndxCast = nil
+  for slot, id in pairs(b.ndxArmed or {}) do slot.id = id end
+  b.ndxArmed, b.ndxFetched, b.ndxLater = nil, nil, nil
   if b.ndxField then b.ndxField.gas, b.ndxField.strong = nil, nil end
   local own = {}
   for _, mon in ipairs(b.p and b.p.party or {}) do own[mon] = true end

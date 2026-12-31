@@ -53,6 +53,8 @@ return function(game)
   end
   local FORM = os.getenv("KIND") == "form"
   if FORM then p.party = { mon(os.getenv("SPECIES") or "AEGISLASH", 60, { 57, 33 }) } end
+  local FOX = FORM and os.getenv("SPECIES") == "ZOROARK"
+  if FOX then p.party[2] = mon("PIDGEOT", 60) end -- (whom it looks like)
   game.player, game.continue = p, nil
   check((G.hand() or {}).id == "MEGA_RING", "the ring")
   if Z then check((G.hand() or {}).id == "Z_RING", "the Z-Ring") end
@@ -83,6 +85,8 @@ return function(game)
   check(b.mode == "moves", "the moves menu")
   if FORM then
     local was = b.hero.id
+    local masks = FOX and require("src.core.game5.Battle").__ndxIllusion.masks
+    if masks then check(masks[b.hero] ~= nil, "in disguise") end
     if game.dualScreen then game:keypressed("f6"); game:keyreleased("f6"); step(8) end
     window("01_before")
     press("a")
@@ -91,7 +95,7 @@ return function(game)
       window(("40_form_%02d"):format(i))
       if b.mode == "commands" then break end
     end
-    check(b.hero.id ~= was, "another form")
+    if masks then check(masks[b.hero] == nil, "found out") else check(b.hero.id ~= was, "another form") end
     log(fails .. " failures")
     return love.event.quit(0)
   end
