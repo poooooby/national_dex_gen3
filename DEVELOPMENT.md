@@ -3101,11 +3101,11 @@ that takes new species).
 ## Black and White (preview)
 
 `src/gen5/`, on the same branch; `main.lua` hands over when `mod.generation == 5`. The engine (0.4.31) takes
-new species there and nothing else: no moves, items or types. Items are our own patch, below.
+new species there and nothing else: no moves, items or types. Items and the Fairy type are our own patches, below.
 
 - `src/gen5/cartridge.lua`: Black's row for `src/gen4/species.lua` (file numbers, text banks, limits, its own
   forms, the learnset format; `Species.HEARTGOLD` is the other one). Same slots as on every game, #650 = 714 up;
-  the engine allows 712-2047. Fairy is Normal, moves past #559 are left out of learnsets, the third ability
+  the engine allows 712-2047. Moves past #559 are left out of learnsets, the third ability
   is the hidden one, names are mixed case and in full where the HP box has 62 pixels for them.
   `Cartridge.when` swaps a newer move an evolution asks for: Rage for Rage Fist, Psybeam for Twin Beam, Take
   Down for Hyper Drill.
@@ -3128,8 +3128,13 @@ new species there and nothing else: no moves, items or types. Items are our own 
     `cart.edits["a/0/2/5"]` from 0x2000 up. A mod may not require `src.core.game4.UiArt` on Black.
   - Counters: `Shops.offer`'s 15 (Driftveil Market's incenses) and 19 (Shopping Mall Nine's vitamins), by Badges
     as the vending machine. Found from the scripts: common event 10110 with the shop in var 0x8000.
+- `src/gen5/fairy.lua`: room for Fairy as type 17 (18 in the shared chart): `Records.types[17]`, its name in text
+  bank 199, its icon as file 51 of `a/0/8/3` (34 + the type; Hoenn's "Cool" there, unused in Unova) in 256
+  colours, since the engine picks a 16-colour bank from lists that end at Dark, and a move button palette
+  (`Controls.movePanel` / `moves`, `BattlePanel.move`; hub `Controls.__ndxFairy`). The matchups, species and moves
+  are `src/gen4/fairy.lua`'s (`known = true`). The Pokédex's search by type has no Fairy.
 - `src/gen5/battle_ui.lua`: badges and chips from a wrap of `Gauge.draw`. A chip follows its stage once the
   message announcing it is printed.
 - Cries: `Looks.cries` (src/gen4/looks.lua) on Black's Audio.
-- Tests: `tests/gen5_test.lua`, `tests/gen5_items_test.lua [black|white]` (harness `tests/_gen5.lua`); windows
-  `tests/drivers/gen5_probe.lua`, `gen5_items_probe.lua`.
+- Tests: `tests/gen5_test.lua`, `gen5_items_test.lua`, `gen5_fairy_test.lua [black|white]` (harness `tests/_gen5.lua`); windows
+  `tests/drivers/gen5_probe.lua`, `gen5_items_probe.lua`, `gen5_fairy_probe.lua`.

@@ -57,7 +57,7 @@ do
     local s = data:personal(slot)
     if #s.learn == 0 or s.learn[1].level > 1 then bad = bad or slot end
     for _, row in ipairs(s.learn) do if row.id < 1 or row.id > 559 then bad = bad or slot end end
-    if s.kind > 16 or s.secondary > 16 or s.abilities[1] < 1 then bad = bad or slot end
+    if s.kind > 17 or s.secondary > 17 or s.abilities[1] < 1 then bad = bad or slot end
     local built = pcall(data.mon, data, slot, 50, 20)
     if not built then bad = bad or slot end
     -- (a form of the cartridge's own species has that one's page)
@@ -81,7 +81,7 @@ do
   T.check(hidden > 100, hidden .. " species have a hidden ability")
 end
 T.eq(content.pokemon:get("MR_RIME").name .. " " .. content.pokemon:get("JANGMO_O").name, "Mr. Rime Jangmo-o", "names as Black writes them")
-T.eq(table.concat(content.pokemon:get("SYLVEON").types, " "), "NORMAL", "Fairy counts as Normal")
+T.eq(table.concat(content.pokemon:get("SYLVEON").types, " "), "FAIRY", "Sylveon is Fairy")
 T.eq(table.concat(data:personal(714).effort, ""), "001000", "its effort values")
 T.eq(text:get(260, 714) .. " " .. text:get(245, 714), "Spiny Nut Pokémon 1'04\"", "its Pokedex page")
 
@@ -98,7 +98,12 @@ end
 do
   local wrong
   for _, path in ipairs({ "a/0/1/6", "a/1/2/3" }) do
-    for n = 1, 649 do if game.cart:member(path, n) ~= vanilla:member(path, n) then wrong = wrong or path .. " " .. n end end
+    for n = 1, 649 do
+      local now, was = game.cart:member(path, n), vanilla:member(path, n)
+      -- (the types are gen5_fairy_test's)
+      if path == "a/0/1/6" then now, was = now:sub(1, 6) .. now:sub(9), was:sub(1, 6) .. was:sub(9) end
+      if now ~= was then wrong = wrong or path .. " " .. n end
+    end
   end
   T.eq(wrong, nil, "its own Pokemon keep their stats and Egg moves")
 end

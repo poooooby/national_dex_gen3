@@ -294,3 +294,5 @@ tests/gen4_held_test.lua
 tests/gen4_moves_test.lua
 tests/gen5_test.lua
 tests/gimmicks_scene_test.lua
+tests/gen5_fairy_test.lua
+tests/drivers/gen5_fairy_probe.lua

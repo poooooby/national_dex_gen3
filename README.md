@@ -197,11 +197,13 @@ What works there:
   for older Pokémon (Sylveon, Annihilape, Farigiraf...)
 - **Modern Moves**: #1–649 learn today's level-up moves, out of the 559 these games have
 - **Type Badges and Stat Hints** by the HP boxes, in single and double battles
+- **The Fairy type**, with today's matchups, its own icon and move buttons: Clefable, Gardevoir and the rest
+  are Fairy, and Dragon moves do nothing to them
 - **28 evolution items** from later games (Ice Stone, the Sweets, Linking Cord...), sold with the incenses at
   Driftveil Market and with the vitamins at Shopping Mall Nine as you earn Badges. The Linking Cord evolves
   Pokémon that need a trade. Play without WoobleDex and these items wait in your save until it is back
 
-Not there yet: moves, held items and the Fairy type from later games (Fairy Pokémon count as Normal).
+Not there yet: moves and held items from later games.
 
 ## 📚 Player Guides
 

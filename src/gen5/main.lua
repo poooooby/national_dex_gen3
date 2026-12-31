@@ -1,7 +1,7 @@
 -- Black and White (preview), on mod API 3. main.lua hands over here before anything of the other games
 -- loads. The species, their evolutions and the public calls are HeartGold's own files (src/gen4/) with
--- Black's numbers (cartridge.lua). The engine takes no new moves or types on Black, so its own 559
--- moves are the ones learned and Fairy counts as Normal; new items come through items.lua's patch. DEVELOPMENT.md "Black and White".
+-- Black's numbers (cartridge.lua). The engine takes no new moves on Black, so its own 559 moves
+-- are the ones learned; new items and the Fairy type come through patches of ours (items.lua, fairy.lua). DEVELOPMENT.md "Black and White".
 return function(mod, loadSibling)
   local function read(path) return loadSibling(mod, path) end
   local Species, Cartridge = read("src/gen4/species.lua"), read("src/gen5/cartridge.lua")
@@ -54,12 +54,21 @@ return function(mod, loadSibling)
     hub.paint = List.painter({ items = items, cells = read("data/item_icons.lua"), path = mod.path, log = mod.log })
     mod.log:info("Black and White preview: %d evolution items", #items.list)
   end)
+  local fairy
+  part("Fairy type", function()
+    local Type = read("src/gen5/fairy.lua")
+    mod.events:on("session.ending", Type.open({ game = game, require = require, tiles = read("src/gen5/items.lua").tiles })
+      or function() end)
+    fairy = read("src/gen4/fairy.lua").install({ content = mod.content, ids = ids, data = read("data/types.lua"),
+      last = Cartridge.last, path = mod.path, known = true, log = mod.log })
+  end)
   local registry
   local ok = part("species", function()
     local Font = require("src.core.game5.Font")
     local font, small = Font.new(game.cart), Font.new(game.cart, 2)
     registry = Species.install({ cartridge = Cartridge, cart = game.cart, ids = ids,
       machines = Cartridge.machines(game.cart), itemNames = itemNames, pokemon = mod.content.pokemon,
+      fairy = fairy ~= nil,
       modern = on("modern_moves"), log = mod.log, read = read,
       -- the HP box has 64 pixels up to the gender sign
       fits = function(name) return small:width(name) <= 62 end,

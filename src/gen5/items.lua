@@ -124,31 +124,33 @@ local function file(magic, section, body)
   local size = 8 + #body
   return magic .. u16(0xfeff) .. u16(0x0100) .. u32(16 + size) .. u16(16) .. u16(1) .. section .. u32(size) .. body
 end
--- A picture as this game keeps its own: tiles of 8 x 8 with a byte a dot, and a palette whose first is clear.
-function Items.encode(picture)
-  local width, height = picture:getDimensions()
-  local index, colours, dots = {}, { u16(0) }, {}
+-- A file of tiles of 8 x 8 in 256 colours: at(x, y) is a dot's place in the palette, where 0 is clear.
+function Items.tiles(at, width, height)
+  local dots = {}
   for y = 0, height - 8, 8 do
     for x = 0, width - 8, 8 do
-      for dot = 0, 63 do
-        local r, g, b, a = picture:getPixel(x + dot % 8, y + floor(dot / 8))
-        local n = 0
-        if a >= 0.5 then
-          local value = floor(r * 31 + 0.5) + 32 * floor(g * 31 + 0.5) + 1024 * floor(b * 31 + 0.5)
-          n = index[value]
-          if not n then
-            n = math.min(#colours, 255)
-            index[value] = n
-            colours[n + 1] = u16(value)
-          end
-        end
-        dots[#dots + 1] = string.char(n)
-      end
+      for dot = 0, 63 do dots[#dots + 1] = string.char(at(x + dot % 8, y + floor(dot / 8))) end
     end
   end
-  local tiles, palette = table.concat(dots), table.concat(colours)
-  return file("RGCN", "RAHC", u16(height / 8) .. u16(width / 8) .. u32(4) .. u32(0) .. u32(0) .. u32(#tiles) .. u32(24) .. tiles),
-    file("RLCN", "TTLP", u32(4) .. u32(0) .. u32(#palette) .. u32(16) .. palette)
+  return file("RGCN", "RAHC", u16(height / 8) .. u16(width / 8) .. u32(4) .. u32(0) .. u32(0) .. u32(#dots) .. u32(24)
+    .. table.concat(dots))
+end
+-- A picture as this game keeps its own: the tiles and their palette.
+function Items.encode(picture)
+  local width, height = picture:getDimensions()
+  local index, colours = {}, { u16(0) }
+  local tiles = Items.tiles(function(x, y)
+    local r, g, b, a = picture:getPixel(x, y)
+    if a < 0.5 then return 0 end
+    local value = floor(r * 31 + 0.5) + 32 * floor(g * 31 + 0.5) + 1024 * floor(b * 31 + 0.5)
+    if not index[value] then
+      index[value] = math.min(#colours, 255)
+      colours[index[value] + 1] = u16(value)
+    end
+    return index[value]
+  end, width, height)
+  local palette = table.concat(colours)
+  return tiles, file("RLCN", "TTLP", u32(4) .. u32(0) .. u32(#palette) .. u32(16) .. palette)
 end
 
 local function install(require, hub)
