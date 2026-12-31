@@ -5,14 +5,14 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
-## [2.0.0] - Unreleased
+## [2.0.0] - 2026-12-31
 
-WoobleDex comes to the DS games: HeartGold, SoulSilver, Black and White, as previews. They can change and break
+WoobleDex comes to the DS games: HeartGold, SoulSilver, Black and White, in beta. They can change and break
 while Gen1Recomp is still building those games, so keep a copy of any save you care about.
 
 ### Added
 
-- **HeartGold and SoulSilver (preview).** Best on Gen1Recomp 0.4.31 or later.
+- **HeartGold and SoulSilver (beta).** Best on Gen1Recomp 0.4.31 or later.
   - **Pokémon:** every one from #494 up and 253 forms, with their own stats, types, Abilities, cries, evolutions and
     Pokédex entries. They borrow a similar Pokémon's picture until a sprite mod brings theirs. WoobleSpawns can put them
     in the wild.
@@ -26,7 +26,7 @@ while Gen1Recomp is still building those games, so keep a copy of any save you c
     form scenes of the other games.
   - **The rest:** themed Marts, 42 PC Boxes, looks of their own, what wild Pokémon hold, Dynamax Levels and the G-Max
     Factor, a Destiny Knot that passes on five IVs, and the Modern Rules, Move Updates and National Dex settings.
-- **Black and White (preview).** Needs Gen1Recomp 0.4.31 or later.
+- **Black and White (beta).** Needs Gen1Recomp 0.4.31 or later.
   - **Pokémon:** every one from #650 up and 244 forms, with all of the above for them.
   - **Moves and items:** 243 moves from later games, 82 TMs, today's level-up moves for #1-649, 28 evolution items and 37
     held items, sold at Driftveil Market, Shopping Mall Nine and in Nimbasa City. Gimmighoul evolves for 19,980, since
@@ -44,7 +44,7 @@ while Gen1Recomp is still building those games, so keep a copy of any save you c
 ### Changed
 
 - **Needs Gen1Recomp 0.4.22 or later.** WoobleDex runs on its mod API 3 on every game.
-- FireRed to Emerald, and the HeartGold, SoulSilver, Black and White previews: new rules for the power-ups.
+- FireRed to Emerald, and the HeartGold, SoulSilver, Black and White betas: new rules for the power-ups.
   - Mega Evolution and Terastallizing come last. A Pokémon that has done either can't use a Z-Move any more;
     use it on an earlier turn. Ultra Necrozma keeps its Z-Move, and so do Primal Groudon and Kyogre.
   - In a double battle each of your two places has its own Mega Evolution, Z-Move and so on, so both of your

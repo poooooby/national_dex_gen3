@@ -1,4 +1,4 @@
--- Saves from the first builds of the Gen 4 preview. The engine took no species of a mod then, so ours
+-- Saves from the first builds of the Gen 4 beta. The engine took no species of a mod then, so ours
 -- waited in modData.national_dex_gen3.gen4 while the file was written. The engine keeps them itself
 -- since 0.4.27: this moves what such a save still holds into the party, the Boxes and the Pokedex.
 local Saves = {}

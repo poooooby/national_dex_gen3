@@ -1,7 +1,7 @@
 -- Standalone: luajit mods/national_dex_gen3/tests/gen5_test.lua [black|white]
 -- (from the gen1recomp root; needs that game imported under its own folder).
 --
--- The Black and White preview on the engine's real loader, cartridge object and save code.
+-- The Black and White beta on the engine's real loader, cartridge object and save code.
 package.path = "./?.lua;./?/init.lua;" .. package.path
 love = setmetatable({}, { __index = require("tests.love_stub") })
 local T = require("tests.modkit")

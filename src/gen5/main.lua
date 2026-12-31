@@ -1,4 +1,4 @@
--- Black and White (preview), on mod API 3. main.lua hands over here before anything of the other games
+-- Black and White (beta), on mod API 3. main.lua hands over here before anything of the other games
 -- loads. The species, their evolutions and the public calls are HeartGold's own files (src/gen4/) with
 -- Black's numbers (cartridge.lua). The engine takes new species on Black and nothing else: new items, the
 -- Fairy type and new moves come through patches of ours (items.lua, fairy.lua, moves.lua with
@@ -23,7 +23,7 @@ return function(mod, loadSibling)
   local function on(key) return mod.options:get(key) ~= false end
   local powers -- (the power-ups, once the session has them)
   if not (Species and Cartridge and game and game.cart) then
-    mod.log:error("the Black and White preview could not start")
+    mod.log:error("the Black and White beta could not start")
     return
   end
   local okEngine, Records = pcall(function()
@@ -32,7 +32,7 @@ return function(mod, loadSibling)
     return require("src.world.game5.Records")
   end)
   if not okEngine then
-    mod.log:error("the Black and White preview needs a newer engine: %s", tostring(Records))
+    mod.log:error("the Black and White beta needs a newer engine: %s", tostring(Records))
     return
   end
   local badges, hints, typeHints = on("type_badges"), on("stat_hints"), on("type_hints")
@@ -40,7 +40,7 @@ return function(mod, loadSibling)
   -- a part that fails must not take the others with it
   local function part(what, run)
     local ok, err = pcall(run)
-    if not ok then mod.log:error("the Black and White preview has no %s: %s", what, tostring(err)) end
+    if not ok then mod.log:error("the Black and White beta has no %s: %s", what, tostring(err)) end
     return ok
   end
 
@@ -126,7 +126,7 @@ return function(mod, loadSibling)
       vending = read("data/vending.lua"), wrap = function(text, width) return font:wrap(text, width) end, log = mod.log })
     hub.sold, hub.soldHeld, hub.soldPower, itemsHub = items.sold, items.soldHeld, items.soldPower, hub
     hub.paint = List.painter({ items = items, cells = read("data/item_icons.lua"), path = mod.path, log = mod.log })
-    mod.log:info("Black and White preview: %d evolution items, %d held items", #items.list, #items.held)
+    mod.log:info("Black and White beta: %d evolution items, %d held items", #items.list, #items.held)
   end)
   part("themed Marts", function()
     if not items then return end
@@ -177,7 +177,7 @@ return function(mod, loadSibling)
       for n, entry in pairs(entries) do moves.on.entries[n] = moves.on.entries[n] or entry end
       moves.on.cart = true
       mod.events:on("battle.ended", function() require("src.core.game5.battle.Rules").__ndxMoves.over(game.battle) end)
-      if left > 0 then mod.log:info("Black and White preview: %d of the cartridge's moves are the engine's by now", left) end
+      if left > 0 then mod.log:info("Black and White beta: %d of the cartridge's moves are the engine's by now", left) end
     end)
     local okLook, lookErr = pcall(function()
       local player, close = read("src/gen4/ess_anims.lua").black({ Core = read("src/ess_core.lua"), data = read("data/ess_anims.lua"), read = read, mod = mod,
@@ -185,7 +185,7 @@ return function(mod, loadSibling)
       K.anims = player
       mod.events:on("session.ending", close)
     end)
-    if not okLook then mod.log:error("the Black and White preview could not start its move animations: %s", tostring(lookErr)) end
+    if not okLook then mod.log:error("the Black and White beta could not start its move animations: %s", tostring(lookErr)) end
     if items then
       K.held = Held.new({ K = K, rows = read("data/held_items.lua"), byNumber = items.byNumber, types = types,
         sound = moves.on.sound, punch = moves.on.punch, powder = moves.on.powder, paradox = read("src/gen4/paradox.lua"),
@@ -203,7 +203,7 @@ return function(mod, loadSibling)
     end, Abilities.build))
     K.floats = require("src.core.game5.battle.Rules").__ndxMoves.floats
     battle = { Abilities = Abilities, on = moves.on, types = types }
-    mod.log:info("Black and White preview: %d moves", #moves.list)
+    mod.log:info("Black and White beta: %d moves", #moves.list)
   end)
   local ok = part("species", function()
     local Font = require("src.core.game5.Font")
@@ -290,7 +290,7 @@ return function(mod, loadSibling)
       looks = read("data/form_looks.lua"), more = function(visit) if boxes then boxes.each(visit) end end })
     mod.events:on("session.ending", close)
     forms.pick = pick
-    mod.log:info("Black and White preview: %d form changes", #forms.F.rules)
+    mod.log:info("Black and White beta: %d form changes", #forms.F.rules)
     if not battle then return end
     local abilities = battle.on.abilities
     if abilities then
@@ -317,7 +317,7 @@ return function(mod, loadSibling)
       if battle.on.abilities then
         for form, stat in pairs(power.tera.aspect) do battle.on.abilities.R.aspects[speciesNumber(form)] = stat end
       end
-      mod.log:info("Black and White preview: %d Mega Evolutions", #power.megas)
+      mod.log:info("Black and White beta: %d Mega Evolutions", #power.megas)
     end)
   end)
   part("TMs", function()
@@ -331,7 +331,7 @@ return function(mod, loadSibling)
       wrap = function(text, width) return font:wrap(text, width) end, log = mod.log })
     mod.events:on("session.ending", close)
     itemsHub.soldTms = tms.list
-    mod.log:info("Black and White preview: %d TMs", #tms.list)
+    mod.log:info("Black and White beta: %d TMs", #tms.list)
   end)
   part("cries", function()
     local CryArt, Looks = read("src/cry_art.lua"), read("src/gen4/looks.lua")
@@ -361,7 +361,7 @@ return function(mod, loadSibling)
       end,
       cord = itemNames.LINKINGCORD and ids:id("item", itemNames.LINKINGCORD),
       Conditional = Conditional, events = mod.events, require = require, log = mod.log }))
-    mod.log:info("Black and White preview: %d conditional evolutions", #evos.steps)
+    mod.log:info("Black and White beta: %d conditional evolutions", #evos.steps)
   end)
   -- after the evolutions, so that a candy is asked first whether there is one
   part("Exp. Candies", function()
@@ -442,5 +442,5 @@ return function(mod, loadSibling)
       data = read("data/achievements.lua"), all = read("data/species/forms.lua"), reg = registry,
       last = Cartridge.last, key = require("src.core.game5.Species").key, game = game })
   end)
-  mod.log:info("Black and White preview: %d species, %d forms", #registry.sorted, #registry.forms)
+  mod.log:info("Black and White beta: %d species, %d forms", #registry.sorted, #registry.forms)
 end

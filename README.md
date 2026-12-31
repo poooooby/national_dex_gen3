@@ -9,8 +9,8 @@ Sapphire and Emerald.*
 
 A mod for [Gen1Recomp](https://github.com/bryanthaboi/gen1recomp) that adds every Pokémon each game
 is missing, up to Pecharunt, with today's moves, abilities, items and types to go with them.
-**HeartGold and SoulSilver** run as an early [preview](#-heartgold-and-soulsilver-preview), and so do
-**[Black and White](#-black-and-white-preview)**.
+**HeartGold and SoulSilver** are in [beta](#-heartgold-and-soulsilver-beta), and so are
+**[Black and White](#-black-and-white-beta)**.
 
 ## 📖 The WoobleDex Pokédex
 
@@ -157,9 +157,9 @@ All of the above, plus:
 - 📈 **Separate Sp. Atk and Sp. Def** in Red, Blue and Yellow
 - ♂️ **Gender, shinies, held items and breeding** in Red, Blue and Yellow
 
-## 🧪 HeartGold and SoulSilver (Preview)
+## 🧪 HeartGold and SoulSilver (Beta)
 
-**This is a preview, so expect things to break.** HeartGold and SoulSilver are still taking shape in
+**This is a beta, so expect things to break.** HeartGold and SoulSilver are still taking shape in
 Gen1Recomp, and WoobleDex is updated to keep up. Use Gen1Recomp 0.4.31 or newer for all of it, and keep
 a copy of a save you care about.
 
@@ -211,8 +211,7 @@ What works there:
   Stellar included, and shines in its crystal pattern. The Summary shows the Tera Type, and 50 Tera Shards of a type,
   sold beside the stones, change it. Tera Blast, Ogerpon's masks and Terapagos's Stellar Form work too
 - **Wild encounters** for them with
-  [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns), in a version with its own HeartGold and
-  SoulSilver preview
+  [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns) 1.0.0 or newer
 - **Modern Moves**: #1–493 learn today's level-up moves
 - **Type Badges, Stat Hints and Type Hints** by the HP boxes, in single and double battles
 - **Forms in the Pokédex**: regional forms, Megas, costumes and the rest on the game's own FORMS page, with what each
@@ -230,9 +229,9 @@ stores and Marts sell what the vending machines sell elsewhere, and there are no
 of item by itself, and the game has its own day and night. The settings are in the launcher and under OPTIONS >
 WOOBLEDEX in the game.
 
-## 🧪 Black and White (Preview)
+## 🧪 Black and White (Beta)
 
-**An even earlier preview.** It needs Gen1Recomp 0.4.31 or newer. Keep a copy of a save you care about.
+**An even earlier beta.** It needs Gen1Recomp 0.4.31 or newer. Keep a copy of a save you care about.
 
 What works there:
 - **Every Pokémon from #650 up and 244 forms** with their own stats, types, Hidden Abilities, cries and

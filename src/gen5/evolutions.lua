@@ -145,7 +145,7 @@ function Evolutions.install(opts)
   local function on(name, run)
     opts.events:on(name, function(ev)
       local ok, err = pcall(run, ev)
-      if not ok then opts.log:warn("Gen 5 preview: %s: %s", name, tostring(err)) end
+      if not ok then opts.log:warn("Gen 5 beta: %s: %s", name, tostring(err)) end
     end)
   end
   on("battle.started", function()

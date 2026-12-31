@@ -338,7 +338,7 @@ SaveCheck.prepare(game.cart, again)
 good, reason = SaveCheck.check(game.cart, again, world)
 T.check(good, "and it can be saved (" .. tostring(reason) .. ")")
 
--- a save of the preview's first builds, which kept ours in the mod's own part of it
+-- a save of the beta's first builds, which kept ours in the mod's own part of it
 local old = player(game.cart, { mon(game.cart, 25, 20) }, { mon(game.cart, 19, 4, { pcSlot = 40 }) })
 local function put(list, index, species, extra)
   local record = mon(game.cart, species, 10, extra)
@@ -347,7 +347,7 @@ local function put(list, index, species, extra)
 end
 old.modData.national_dex_gen3 = { gen4 = { dex = { caught = { SNIVY = true } }, mons = { put("party", 1, 559),
   put("box", 1, 558, { pcSlot = 40 }), { list = "party", index = 1, id = "FUTUREMON", record = { level = 5, moves = { 33 } } } } } }
-T.eq(SaveData.save(old), true, "an old preview save is there")
+T.eq(SaveData.save(old), true, "an old beta save is there")
 local back = continue()
 T.eq(back and #back.party .. "/" .. back.party[1].species .. "/" .. #back.box .. "/" .. back.box[2].species, "2/559/2/558", "its Snivy is in the party and its Victini in a Box")
 T.eq(back and back.caught["559"], true, "and in the Pokedex")

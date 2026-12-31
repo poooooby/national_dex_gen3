@@ -377,7 +377,7 @@ function Moves.install(opts)
       local ok, done, why = pcall(register, row, zmoves[row.n])
       if not ok or done == false then
         refused = refused + 1
-        if refused <= 5 then opts.log:warn("Black and White preview: move %s: %s", row.id, tostring(ok and why or done)) end
+        if refused <= 5 then opts.log:warn("Black and White beta: move %s: %s", row.id, tostring(ok and why or done)) end
       elseif done == nil then out.left[#out.left + 1] = row.id end
     end
   end

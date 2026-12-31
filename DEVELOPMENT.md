@@ -3039,7 +3039,7 @@ Count refusals over a whole suite run too.
 ## HeartGold and SoulSilver (beta)
 
 Branch `gen4-beta`. One mod for every game: the engine runs only API 3 mods on the DS games, so the
-manifest is API 3 and the whole mod runs on it (previous section). A preview: it may break along the way,
+manifest is API 3 and the whole mod runs on it (previous section). A beta: it may break along the way,
 Red to Emerald may not. Needs engine 0.4.31 for all of it (`Species.FIRST` in the entry asks for 0.4.27, the first
 that takes new species).
 
@@ -3131,7 +3131,7 @@ that takes new species).
   terrains, rooms, guards, landing hazards, end of turn, forced switches), one hub per process
   (`Rules.__ndxMoves`), on only while a session is open. `Rules` re-exports other modules' functions under
   names of its own: `wrap` replaces those too. Expanding Force hits one foe in doubles.
-- `src/gen4/saves.lua`: only moves what the preview's first builds kept in
+- `src/gen4/saves.lua`: only moves what the beta's first builds kept in
   `modData.national_dex_gen3.gen4` into the save, on `save.loading`. The engine keeps our Pokemon
   itself: without the mod they wait in `save.orphaned` and return to the Boxes, and it sets a Hall of
   Fame with one of ours aside until the mod is back.
@@ -3157,7 +3157,7 @@ that takes new species).
   `partyIndex`, `ev.move` has `num`, and nothing of the engine's own (no ability, effect or drain). Look the live
   ones up by those. An event test needs `b.game = game`, or the engine sends nothing.
 
-## Black and White (preview)
+## Black and White (beta)
 
 `src/gen5/`, on the same branch; `main.lua` hands over when `mod.generation == 5`. The engine (0.4.31) takes
 new species there and nothing else: no moves, items or types. Those are our own patches, below.

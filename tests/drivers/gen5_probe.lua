@@ -1,4 +1,4 @@
--- Driver: the Black and White preview in a real window. Chespin, Greninja and Alolan Vulpix in the
+-- Driver: the Black and White beta in a real window. Chespin, Greninja and Alolan Vulpix in the
 -- party; a wild Chandelure and a wild Hawlucha; the party, Summary, Pokedex and Box screens; an evolution.
 --   SHOT_DIR=<dir> POKEPORT_VERSION=black \
 --   POKEPORT_DRIVER=mods/national_dex_gen3/tests/drivers/gen5_probe.lua love .

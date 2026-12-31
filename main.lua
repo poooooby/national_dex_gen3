@@ -1393,7 +1393,7 @@ return function(mod)
     if Gen4 then return Gen4(mod, loadSibling) end
     return
   end
-  -- Black and White (preview): theirs is src/gen5/main.lua
+  -- Black and White (beta): theirs is src/gen5/main.lua
   if mod.generation == 5 then
     local Gen5 = loadSibling(mod, "src/gen5/main.lua")
     if Gen5 then return Gen5(mod, loadSibling) end

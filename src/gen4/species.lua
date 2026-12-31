@@ -330,7 +330,7 @@ function Species.install(opts)
   local refused = 0
   local function refuse(row, why)
     refused = refused + 1
-    if refused <= 5 then opts.log:warn("DS preview: %s: %s", row.id, tostring(why)) end
+    if refused <= 5 then opts.log:warn("DS beta: %s: %s", row.id, tostring(why)) end
   end
   for _, list in ipairs({ reg.sorted, reg.forms, reg.battle }) do
     for i = #list, 1, -1 do

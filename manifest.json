@@ -29,7 +29,7 @@
     "national_dex"
   ],
   "options_schema": "options.lua",
-  "description": "Every National Dex Pokemon your game is missing, up to #1025, with alternate forms, evolutions, cries, modern moves, abilities, held items and TMs that work in battle, the Fairy type, Mega Evolution, Z-Moves and Terastallizing. For Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and Emerald, with early previews for HeartGold, SoulSilver, Black and White. A framework, not an art pack: species sprites come from sprite mods such as WoobleSpritePack.",
+  "description": "Every National Dex Pokemon your game is missing, up to #1025, with alternate forms, evolutions, cries, modern moves, abilities, held items and TMs that work in battle, the Fairy type, Mega Evolution, Z-Moves and Terastallizing. For Red, Blue, Yellow, Gold, Silver, Crystal, FireRed, LeafGreen, Ruby, Sapphire and Emerald, with HeartGold, SoulSilver, Black and White in beta. A framework, not an art pack: species sprites come from sprite mods such as WoobleSpritePack.",
   "github": "poooooby/national_dex_gen3",
   "dependency_sources": {
     "g9-battle-sprites-gen3": "https://github.com/poooooby/g9-battle-sprites-gen3",

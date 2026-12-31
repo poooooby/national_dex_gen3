@@ -1,7 +1,7 @@
 -- Sharing metadata (25-community-and-ecosystem.md 3.2). Read by tooling and
 -- the manager's detail pane; never by the loader's merge.
 return {
-  summary = "Every Pokemon up to #1025 on Red to Emerald, with previews for HeartGold, SoulSilver, Black and White.",
+  summary = "Every Pokemon up to #1025 on Red to Emerald, with a beta of HeartGold, SoulSilver, Black and White.",
   author = "poooooby",
   tags = { "content", "dex", "tool", "gen1", "gen2", "gen3", "gen4", "gen5" },
   differences = {
@@ -16,7 +16,7 @@ return {
     known = {
       "ships no battle sprites, Pokedex pictures or party icons: pair with a sprite mod",
       "adds no wild encounters: pair with a spawn mod",
-      "HeartGold, SoulSilver, Black and White are previews: keep a copy of a save you care about",
+      "HeartGold, SoulSilver, Black and White are in beta: keep a copy of a save you care about",
       "online play needs the mod turned off",
     },
   },
