@@ -47,7 +47,7 @@ return function(mod, loadSibling)
   local ids, itemNames, items = Ids.of(game.cart), {}, nil
   for _, id in pairs(ids.names.item) do itemNames[(id:gsub("_", ""))] = id end
   local fairy = Fairy.install({ content = mod.content, ids = ids, data = read("data/types.lua"),
-    last = Species.CART_LAST, path = mod.path, log = mod.log })
+    last = Species.HEARTGOLD.last, path = mod.path, log = mod.log })
   local okItems, itemsErr = pcall(function()
     items = Items.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
       vending = read("data/vending.lua"), wrap = wrap, log = mod.log })
@@ -70,7 +70,7 @@ return function(mod, loadSibling)
   end)
   if not okMoves then mod.log:error("the Gen 4 beta could not add its moves: %s", tostring(movesErr)) end
   local ok, err = pcall(function()
-    registry = Species.install({ cart = game.cart, ids = ids, machines = Machines,
+    registry = Species.install({ cartridge = Species.HEARTGOLD, cart = game.cart, ids = ids, machines = Machines,
       fairy = fairy ~= nil, itemNames = itemNames,
       pokemon = mod.content.pokemon, modern = on("modern_moves"), log = mod.log,
       read = read, wrap = wrap,
@@ -91,7 +91,7 @@ return function(mod, loadSibling)
         plain = registry.plain, Conditional = Conditional, log = mod.log,
         slotOf = function(id) return registry.byId[id] and registry.byId[id].slot or ids:id("species", id) end,
         cartRows = function(slot)
-          if slot > Species.CART_LAST then return {} end
+          if slot > Species.HEARTGOLD.last then return {} end
           return mod.content.pokemon:get(ids:name("species", slot)).evolutions
         end })
       mod.events:on("session.ending", Evolutions.install({ evos = evos, game = game, item = item,

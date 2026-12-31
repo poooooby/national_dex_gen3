@@ -1,0 +1,107 @@
+-- Black and White (preview), on mod API 3. main.lua hands over here before anything of the other games
+-- loads. The species, their evolutions and the public calls are HeartGold's own files (src/gen4/) with
+-- Black's numbers (cartridge.lua). The engine takes no new moves, items or types on Black, so its own
+-- 559 moves are the ones learned and Fairy counts as Normal. DEVELOPMENT.md "Black and White".
+return function(mod, loadSibling)
+  local function read(path) return loadSibling(mod, path) end
+  local Species, Cartridge = read("src/gen4/species.lua"), read("src/gen5/cartridge.lua")
+  local game = mod.game
+  -- the options that do something here
+  local WORKING = { modern_moves = true, type_badges = true, stat_hints = true }
+  local rows = {}
+  for _, row in ipairs(read("options.lua") or {}) do if WORKING[row.key] then rows[#rows + 1] = row end end
+  pcall(function() mod.options:define(rows) end)
+  local function on(key) return mod.options:get(key) ~= false end
+  if not (Species and Cartridge and game and game.cart) then
+    mod.log:error("the Black and White preview could not start")
+    return
+  end
+  local okEngine, Records = pcall(function()
+    -- the engine that takes new species there, 0.4.31
+    if not require("src.core.game5.Species").FIRST then error("it takes no new species", 0) end
+    return require("src.world.game5.Records")
+  end)
+  if not okEngine then
+    mod.log:error("the Black and White preview needs a newer engine: %s", tostring(Records))
+    return
+  end
+  local badges, hints = on("type_badges"), on("stat_hints")
+  -- a part that fails must not take the others with it
+  local function part(what, run)
+    local ok, err = pcall(run)
+    if not ok then mod.log:error("the Black and White preview has no %s: %s", what, tostring(err)) end
+    return ok
+  end
+
+  local ids, itemNames = {}, {}
+  function ids:name(kind, n) return Records.name(game, kind, n) end
+  function ids:id(kind, id) return Records.number(game, kind, id) end
+  for n = 1, 626 do
+    local id = ids:name("item", n)
+    if id then itemNames[(id:gsub("_", ""))] = itemNames[(id:gsub("_", ""))] or id end
+  end
+  local registry
+  local ok = part("species", function()
+    local Font = require("src.core.game5.Font")
+    local font, small = Font.new(game.cart), Font.new(game.cart, 2)
+    registry = Species.install({ cartridge = Cartridge, cart = game.cart, ids = ids,
+      machines = Cartridge.machines(game.cart), itemNames = itemNames, pokemon = mod.content.pokemon,
+      modern = on("modern_moves"), log = mod.log, read = read,
+      -- the HP box has 64 pixels up to the gender sign
+      fits = function(name) return small:width(name) <= 62 end,
+      wrap = function(text, width) return font:wrap(text, width) end,
+      message = function(bank, line) return game.text:get(bank, line) end })
+  end)
+  if not ok then return end
+  part("cries", function()
+    local CryArt, Looks = read("src/cry_art.lua"), read("src/gen4/looks.lua")
+    local Audio = require("src.core.game5.Audio")
+    local hub = Audio.__ndxLooks
+    if not hub then
+      hub = {}
+      Looks.cries(Audio, hub, 0.85)
+      Audio.__ndxLooks = hub
+    end
+    hub.reg, hub.pack = registry, CryArt.pack(mod, read)
+    mod.events:on("session.ending", function() if hub.reg == registry then hub.reg, hub.pack = nil, nil end end)
+  end)
+  part("evolutions", function()
+    local Conditional = read("src/conditional_evos.lua")
+    local evos = read("src/gen4/evolutions.lua").register({ content = mod.content, reg = registry,
+      sources = registry.sources, plain = registry.plain, Conditional = Conditional, log = mod.log,
+      when = Cartridge.when, slotOf = function(id) return registry.byId[id] and registry.byId[id].slot or ids:id("species", id) end,
+      cartRows = function(slot)
+        if slot > Cartridge.last then return {} end
+        return mod.content.pokemon:get(ids:name("species", slot)).evolutions
+      end })
+    mod.events:on("session.ending", read("src/gen5/evolutions.lua").install({ evos = evos, game = game,
+      item = function(slug)
+        local id = itemNames[(slug:upper():gsub("%W", ""))]
+        return id and ids:id("item", id)
+      end,
+      Conditional = Conditional, events = mod.events, require = require, log = mod.log }))
+    mod.log:info("Black and White preview: %d conditional evolutions", #evos.steps)
+  end)
+  -- a change of the settings counts at once
+  mod.events:on("mod.options_changed", function(ev)
+    if ev.mod ~= mod.id then return end
+    badges, hints = on("type_badges"), on("stat_hints")
+    registry.setModern(on("modern_moves"))
+    for id in pairs(game.battle.data.species) do game.battle.data.species[id] = nil end
+  end)
+  part("type badges or Stat Hints", function()
+    mod.events:on("session.ending", read("src/gen5/battle_ui.lua").install({ require = require,
+      Badges = read("src/type_badges.lua"), Hints = read("src/stat_hints.lua"),
+      badges = function() return badges end, hints = function() return hints end }))
+  end)
+  part("API", function()
+    read("src/api.lua")(mod, { species = Species.records(registry, registry.sorted),
+      forms = Species.records(registry, registry.forms), bridges = Species.bridges(registry) })
+    -- the calls that have nothing behind them here (a caller tests by presence)
+    local KEEP = { apiVersion = true, isActive = true, provider = true, listSpecies = true, slotOf = true,
+      idOfSlot = true, baseDexOf = true, listForms = true, formsOf = true, evolutionsOf = true }
+    for name in pairs(mod.exports) do if not KEEP[name] then mod.exports[name] = nil end end
+    mod.exports.generation = function() return 5 end
+  end)
+  mod.log:info("Black and White preview: %d species, %d forms", #registry.sorted, #registry.forms)
+end

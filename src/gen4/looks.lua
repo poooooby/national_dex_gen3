@@ -40,6 +40,47 @@ local function wrap(module, name, build)
   module[name] = build(original)
 end
 
+-- An Audio's cry(): ours have a sound of their own. hub.reg / hub.pack are set while a session is open;
+-- gain is how loud the engine plays a cry beside its own sounds.
+function Looks.cries(Audio, hub, gain)
+  -- a form without a cry of its own has its base's
+  local function soundOf(row)
+    if not hub.pack then return nil end
+    if hub.pack.has(row.slot) then return hub.pack.sound(row.slot) end
+    local base = row.baseSpecies and hub.reg.byId[row.baseSpecies]
+    return base and hub.pack.sound(base.slot)
+  end
+  wrap(Audio, "cry", function(original)
+    return function(self, species, pattern, level, side)
+      local row = hub.reg and hub.reg.bySlot[species]
+      if not row or not self.archive or self.paused or self.sfxGain == 0 then
+        return original(self, species, pattern, level, side)
+      end
+      local sound = soundOf(row)
+      if not sound then return original(self, species, pattern, level, side) end
+      local key = "ndxcry" .. species
+      local source = self.effects[key]
+      if not source then
+        source = love.audio.newSource(sound, "static")
+        self.effects[key], self.durations[key] = source, sound:getDuration()
+      end
+      if self.lastCry and self.voices[self.lastCry] then
+        self.lastCry:stop()
+        self.voices[self.lastCry] = nil
+      end
+      source:stop()
+      source:setVolume(self.sfxGain * gain)
+      -- the cartridge lowers a fainted or weak Pokemon's cry
+      local pitch = (pattern == true or pattern == "faint" or pattern == "weak") and 0.85 or 1
+      source:setPitch(pitch)
+      if source:play() == false then return false end
+      self.lastCry = source
+      self.voices[source] = self.elapsed + self.durations[key] / pitch
+      return true
+    end
+  end)
+end
+
 -- pack: src/cry_art.lua's (sound(slot) -> SoundData), or nil. Returns a function that ends it.
 function Looks.install(reg, pack, require, log)
   local Audio = require("src.core.game4.Audio")
@@ -47,55 +88,17 @@ function Looks.install(reg, pack, require, log)
   if not hub then
     hub = {}
     Audio.__ndxLooks = hub
-    local function ours(species) return hub.reg and hub.reg.bySlot[species] end
-    -- a form without a cry of its own has its base's
-    local function soundOf(row)
-      if not hub.pack then return nil end
-      if hub.pack.has(row.slot) then return hub.pack.sound(row.slot) end
-      local base = row.baseSpecies and hub.reg.byId[row.baseSpecies]
-      return base and hub.pack.sound(base.slot)
-    end
     local function seam(what, install)
       local ok, err = pcall(install)
       if not ok then log:warn("Gen 4 beta: %s: %s", what, tostring(err)) end
     end
 
-    seam("cries", function()
-      wrap(Audio, "cry", function(original)
-        return function(self, species, pattern, level, side)
-          local row = ours(species)
-          if not row or not self.archive or self.paused or self.sfxGain == 0 then
-            return original(self, species, pattern, level, side)
-          end
-          local sound = soundOf(row)
-          if not sound then return original(self, species, pattern, level, side) end
-          local key = "ndxcry" .. species
-          local source = self.effects[key]
-          if not source then
-            source = love.audio.newSource(sound, "static")
-            self.effects[key], self.durations[key] = source, sound:getDuration()
-          end
-          if self.lastCry and self.voices[self.lastCry] then
-            self.lastCry:stop()
-            self.voices[self.lastCry] = nil
-          end
-          source:stop()
-          source:setVolume(self.sfxGain)
-          -- the cartridge lowers a fainted or weak Pokemon's cry
-          local pitch = (pattern == true or pattern == "faint" or pattern == "weak") and 0.85 or 1
-          source:setPitch(pitch)
-          if source:play() == false then return false end
-          self.lastCry = source
-          self.voices[source] = self.elapsed + self.durations[key] / pitch
-          return true
-        end
-      end)
-    end)
+    seam("cries", function() Looks.cries(Audio, hub, 1) end)
 
     seam("sizes", function()
       wrap(require("src.core.game4.dex.Data"), "measure", function(original)
         return function(self, name, species)
-          local row = ours(species)
+          local row = hub.reg and hub.reg.bySlot[species]
           local entry = row and (row.dexEntry or (hub.reg.byId[row.baseSpecies or ""] or {}).dexEntry)
           return entry and entry[name] or original(self, name, species)
         end

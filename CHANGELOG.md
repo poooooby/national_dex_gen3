@@ -14,6 +14,9 @@ All notable changes to this mod are documented here, in
   new Pokémon in the wild. The Fairy type, 28 evolution items (Department Stores in Goldenrod and
   Celadon) and the evolutions that need them or a special condition work too. Newer held items and
   TMs are not there yet.
+- **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
+  Hidden Abilities, cries and Pokédex entries; today's level-up moves for #1-649; Type Badges and Stat
+  Hints. Needs gen1recomp 0.4.31. Moves, items and the Fairy type of later games are not there yet.
 
 ### Changed
 

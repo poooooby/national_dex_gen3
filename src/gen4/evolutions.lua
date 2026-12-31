@@ -19,7 +19,7 @@ local function clock() return os.date("*t").hour end
 
 -- opts: content, reg (species.lua's: idOf, byId, bySlot, sorted, forms), sources (rows { slot, evolutions } of
 -- the cartridge's own), plain(steps) -> the rows the cartridge can carry out itself (Species.evolutions),
--- item(slug) -> number, Conditional (src/conditional_evos.lua), slotOf(id), log.
+-- item(slug) -> number, when(conditions) -> the ones this cartridge can meet, Conditional (src/conditional_evos.lua), slotOf(id), log.
 -- Registers everything; returns { groups, steps, overflow, sourceOf }.
 function Evolutions.register(opts)
   local reg, Conditional = opts.reg, opts.Conditional
@@ -31,7 +31,8 @@ function Evolutions.register(opts)
       for _, step in ipairs(row.evolutions or {}) do
         local target = reg.idOf(step)
         if target then
-          steps[#steps + 1] = { method = step.method, level = step.level, when = step.when, item = step.item,
+          steps[#steps + 1] = { method = step.method, level = step.level,
+            when = opts.when and opts.when(step.when) or step.when, item = step.item,
             gender = step.gender, target = target, targetSlot = opts.slotOf(target), step = step }
         end
       end
@@ -88,6 +89,7 @@ function Evolutions.install(opts)
   local Conditional, groups = opts.Conditional, evos.groups
   local Evolution = require("src.core.game4.Evolution")
   local Roster = require("src.core.game4.battle.Roster")
+  local Rules = require("src.core.game4.battle.Rules")
   local ItemList, Field = require("src.core.game4.ItemList"), require("src.core.game4.battle.Field")
   -- the step a Pokemon is about to evolve by: what it uses up goes once it has
   local chosen = setmetatable({}, { __mode = "k" })
@@ -206,11 +208,12 @@ function Evolutions.install(opts)
       if not ok then opts.log:warn("Gen 4 beta: %s: %s", name, tostring(err)) end
     end)
   end
-  local function mine(b, mon)
-    local side, slot = b:position(mon)
-    if side ~= 1 then return nil end
-    local record = b.player.party[b:indexAt(1, slot)]
-    return record, record and needs[record.species]
+  -- an event has copies of the battler and the move: the live ones go by its place and number
+  local function mine(ev)
+    if ev.user.side ~= "player" then return nil end
+    local b = ev.battle
+    local record = b.player.party[ev.user.partyIndex or 0]
+    return record, record and needs[record.species], b.double and b.allies[ev.user.id / 2 + 1] or b.ally
   end
   on("battle.started", function()
     for _, record in ipairs(game.player and game.player.party or {}) do
@@ -231,14 +234,14 @@ function Evolutions.install(opts)
     end
   end)
   on("battle.damage_dealt", function(ev)
-    local record, need = mine(ev.battle, ev.user)
+    local record, need, mon = mine(ev)
     if not need then return end
     if need.crits and ev.crit then
       local done = counted(record)
       done.crits = (done.crits or 0) + 1
     end
-    local part = need.recoil and RECOIL[ev.move.effect]
-    if part and ev.user.ability ~= ROCK_HEAD and ev.user.ability ~= MAGIC_GUARD then
+    local part = need.recoil and RECOIL[Rules.move(game.cart, ev.move.num, {}).effect]
+    if part and mon and mon.ability ~= ROCK_HEAD and mon.ability ~= MAGIC_GUARD then
       local done = counted(record)
       done.recoil = (done.recoil or 0) + math.max(1, math.floor(ev.damage / part))
     end

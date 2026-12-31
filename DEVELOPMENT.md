@@ -3076,3 +3076,26 @@ that takes new species).
 - Moves: `tests/gen4_moves_test.lua [heartgold|soulsilver]` (every move, both sides, singles and doubles; harness
   `tests/_gen4.lua`). Window: `tests/drivers/gen4_moves_probe.lua` (`PART=1/2`, `ONLY=`, `SHOTS=`).
 - When running tests side by side give each worker its own engine folder: they share files.
+- Under API 3 `battle.move_used` and `battle.damage_dealt` hand over copies: `ev.user` has `side`, `id` and
+  `partyIndex`, `ev.move` has `num`, and nothing of the engine's own (no ability, effect or drain). Look the live
+  ones up by those. An event test needs `b.game = game`, or the engine sends nothing.
+
+## Black and White (preview)
+
+`src/gen5/`, on the same branch; `main.lua` hands over when `mod.generation == 5`. The engine (0.4.31) takes
+new species there and nothing else: no moves, items or types.
+
+- `src/gen5/cartridge.lua`: Black's row for `src/gen4/species.lua` (file numbers, text banks, limits, its own
+  forms, the learnset format; `Species.HEARTGOLD` is the other one). Same slots as on every game, #650 = 714 up;
+  the engine allows 712-2047. Fairy is Normal, moves past #559 are left out of learnsets, the third ability
+  is the hidden one, names are mixed case and in full where the HP box has 62 pixels for them.
+  `Cartridge.when` swaps a newer move an evolution asks for: Rage for Rage Fist, Psybeam for Twin Beam, Take
+  Down for Hyper Drill.
+- `src/gen5/evolutions.lua`: the running side of the conditional evolutions; `src/gen4/evolutions.lua`
+  registers them. Wraps `Progression.target` / `transform` and `Breeding.create` (hub `Progression.__ndx`).
+  Black's battles use the party's own records, so the counters go straight on them. Steps that need an item Black
+  lacks, or Coins, never hold.
+- `src/gen5/battle_ui.lua`: badges and chips from a wrap of `Gauge.draw`. A chip follows its stage once the
+  message announcing it is printed.
+- Cries: `Looks.cries` (src/gen4/looks.lua) on Black's Audio.
+- Test: `tests/gen5_test.lua [black|white]` (harness `tests/_gen5.lua`); window `tests/drivers/gen5_probe.lua`.

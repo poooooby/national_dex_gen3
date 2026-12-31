@@ -207,6 +207,20 @@ do -- in a real battle
   T.check(ok and not before and b.player.party[1].ndx.uses[889] == 1, "a Rage Fist counts " .. tostring(err or ""))
 end
 
+do -- recoil and critical hits, too
+  local b = H.duel(cart, { { species("BASCULIN_WHITE_STRIPED"), 60, { 36 } } }, { { species("SNORLAX"), 60, { 150 } } })
+  game.player, game.battle, b.game = b.player, b, game
+  H.turn(b, 1, 1)
+  local done = b.player.party[1].ndx
+  T.check(done and (done.recoil or 0) > 0, "Take Down's recoil counts (" .. tostring(done and done.recoil) .. ")")
+  b = H.duel(cart, { { species("FARFETCHD_GALAR"), 60, { 163 } } }, { { species("SNORLAX"), 90, { 150 } } },
+    { random = function() return 1 end })
+  game.player, game.battle, b.game = b.player, b, game
+  H.turn(b, 1, 1)
+  done = b.player.party[1].ndx
+  T.eq(done and done.crits, 1, "and a critical hit")
+end
+
 -- ------- all of them have somewhere to go
 do
   local lost = {}

@@ -1378,6 +1378,12 @@ return function(mod)
     if Gen4 then return Gen4(mod, loadSibling) end
     return
   end
+  -- Black and White (preview): theirs is src/gen5/main.lua
+  if mod.generation == 5 then
+    local Gen5 = loadSibling(mod, "src/gen5/main.lua")
+    if Gen5 then return Gen5(mod, loadSibling) end
+    return
+  end
   -- Red to Emerald: API 3, with the few services it can't carry named in src/api3.lua
   local Api3 = loadSibling(mod, "src/api3.lua")
   if not Api3 then return end

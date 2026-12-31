@@ -9,7 +9,8 @@ Sapphire and Emerald.*
 
 A mod for [Gen1Recomp](https://github.com/bryanthaboi/gen1recomp) that adds every Pokémon each game
 is missing, up to Pecharunt, with today's moves, abilities, items and types to go with them.
-**HeartGold and SoulSilver** run as an early [preview](#-heartgold-and-soulsilver-preview).
+**HeartGold and SoulSilver** run as an early [preview](#-heartgold-and-soulsilver-preview), and so do
+**[Black and White](#-black-and-white-preview)**.
 
 ## 📖 The WoobleDex Pokédex
 
@@ -177,6 +178,22 @@ What works there:
 Not there yet: newer held items, TMs, and every other feature on this page. Only
 Modern Moves, Type Badges and Stat Hints have a setting there, in the launcher or under
 OPTIONS > MODS in the game.
+
+## 🧪 Black and White (Preview)
+
+**An even earlier preview.** It needs Gen1Recomp 0.4.31 or newer. Keep a copy of a save you care about.
+
+What works there:
+- **Every Pokémon from #650 up and 244 forms** with their own stats, types, Hidden Abilities, cries and
+  Pokédex entries, kept safely in your save, the PC and the Day Care. They borrow a similar Pokémon's
+  picture
+- **Their evolutions** by level, friendship, time of day, known move, recoil and the rest, and new ones
+  for older Pokémon (Sylveon, Annihilape, Farigiraf...)
+- **Modern Moves**: #1–649 learn today's level-up moves, out of the 559 these games have
+- **Type Badges and Stat Hints** by the HP boxes, in single and double battles
+
+Not there yet: moves, items and the Fairy type from later games (Fairy Pokémon count as Normal). An
+evolution that needs a newer item, such as the Ice Stone or the Sweets, can't happen yet.
 
 ## 📚 Player Guides
 
