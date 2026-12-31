@@ -244,6 +244,13 @@ function Species.install(opts)
     end
     return out
   end
+  -- species number -> its hidden Ability, the cartridge's own too
+  function reg.hidden(R)
+    return function(slot)
+      local _, _, hidden = R.own(more(reg.bySlot[slot] or { dex = slot }).abilities)
+      return hidden
+    end
+  end
   local function known(list, allowed)
     local out, seen = {}, {}
     for _, n in ipairs(list) do

@@ -104,8 +104,8 @@ do
   local eight = sold(15, 8)
   T.eq(list[1], 314, "Driftveil's incenses come first")
   T.check(four > 0 and four < eight, four .. " of ours with 4 Badges, " .. eight .. " with all")
-  T.eq(eight, 42, "which is every one, and the 14 that change a form")
-  T.eq((sold(19, 8)), 42, "at Shopping Mall Nine too")
+  T.eq(eight, 44, "which is every one, the 14 that change a form, the Ability Patch and Ash's Cap")
+  T.eq((sold(19, 8)), 44, "at Shopping Mall Nine too")
   T.eq((sold(255, 8)) + (sold(3, 8)) + (sold(18, 8)), 0, "and nowhere else")
   -- the Mega Stones (gen5_gimmicks_test.lua): the Market's herbs and that Mall's medicine
   local evolves, stray = {}, nil

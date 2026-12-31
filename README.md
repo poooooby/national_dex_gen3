@@ -182,7 +182,10 @@ What works there:
   fusions, Furfrou's trims, Pikachu's costumes and caps, sold with the evolution items; Silvally's Memories,
   Genesect's Drives and the Rusted Sword and Shield to hold, sold with the held items. Deerling and Sawsbuck
   change with the season. The partner of a fused Pokémon is never lost: it stays when you
-  release one, and is back the next time you load the game after a trade
+  release one, and is back the next time you load the game after a trade. The Rotom Catalog and the Grooming
+  Clippers open their own pages to choose from, and every change plays its scene
+- **Training items**: Mints, Bottle Caps, feathers, the Ability Capsule and the Ability Patch for a Hidden Ability,
+  sold with the held items, more with each Badge. Ash's Cap gives a Greninja its Battle Bond
 - **Zygarde's Complete Forme** at half HP or less, for the rest of the battle, with its much higher HP
 - **Illusion and Commander**: Zoroark comes out as the last Pokémon of your party until something hits it, and
   Tatsugiri goes into the mouth of a Dondozo beside it in a double battle
@@ -242,6 +245,7 @@ What works there:
   fusions, Furfrou's trims, Pikachu's costumes and caps, sold with the evolution items; Silvally's Memories and
   the Rusted Sword and Shield to hold, sold with the held items. The partner of a fused Pokémon is
   never lost: it stays when you release one, and is back the next time you load the game after a trade
+- **Training items**, choice pages and form scenes, as on HeartGold. The game's own Wings stand in for the feathers
 - **Zygarde's Complete Forme** at half HP or less, for the rest of the battle, with its much higher HP
 - **Illusion and Commander**, as on HeartGold: Zoroark and Zorua, yours and your foes', come out in disguise
 - **Forms that change during a battle**, as on HeartGold, and Castform and Cherrim follow the weather

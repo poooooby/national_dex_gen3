@@ -429,40 +429,15 @@ function PowerUps.start(opts)
   host.idOf, host.baseOf, host.numberOf, host.name = opts.idOf, opts.baseOf, opts.numberOf, opts.name
   host.types, host.tera, host.setTera, host.nameOf = opts.types, opts.tera, opts.setTera, opts.nameOf
   local G = opts.Gimmicks.new(host)
-  local DSArt, Art = require("src.mods.DSArt"), require("src.core.game5.battle.Art")
-  local art
-  -- a picture of ours, `size` pixels wide and high
-  local function canvas(size, draw)
-    local g = love.graphics
-    local out = g.newCanvas(size, size, { dpiscale = 1 })
-    g.push("all")
-    g.reset()
-    g.setCanvas(out)
-    g.clear(0, 0, 0, 0)
-    local ok, err = pcall(draw)
-    g.pop()
-    if not ok then error(err, 0) end
-    out:setFilter("nearest", "nearest")
-    return out
-  end
-  local function pictures()
-    art = game.battle.view and game.battle.view.art or art or Art.new(game.cart)
-    return art
-  end
+  local Art = require("src.core.game5.battle.Art")
+  local pictures = opts.read("src/gen5/pictures.lua").new(game, require)
   local look, close = opts.read("src/gen4/power_look.lua").new({ mod = mod, read = opts.read, game = game, require = require,
     scale = 0.5, look = opts.look, keys = host.Core.KEY, data = opts.data,
-    picture = function(species, mon)
-      local path, owner = DSArt.sprite(species, false, "battle", nil, mon.shiny)
-      local own = path and DSArt.image(path, owner)
-      if own then return own.image end
-      return canvas(96, function()
-        pictures():still({ id = species, gender = mon.gender, shiny = mon.shiny, level = mon.level }, 48, 48, 1, false)
-      end)
-    end,
+    picture = pictures.pokemon,
     trainer = function(trainer)
       local id = "class" .. tostring(trainer.class)
       if not Art.hasTrainer(game.cart, id) then return nil end
-      return canvas(96, function() pictures():sprite(id, 48, 96, 1, 1, false, true) end)
+      return pictures.canvas(96, function() pictures.art():sprite(id, 48, 96, 1, 1, false, true) end)
     end,
     ground = function()
       local b = game.battle

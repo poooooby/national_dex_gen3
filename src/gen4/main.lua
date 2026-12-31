@@ -96,6 +96,13 @@ return function(mod, loadSibling)
       end,
       name = function(id) return id:gsub("_.*", "") end })) do more[#more + 1] = item end
   end
+  -- the training items, the same way
+  local Training, trainingData, training = read("src/gen4/training.lua"), read("data/training.lua"), nil
+  local okTraining, trainingErr = pcall(function()
+    for _, item in ipairs(Training.items({ data = trainingData, forms = changes, vending = read("data/vending.lua"),
+      effects = mod.content.item_effects, path = mod.path,
+      use = function(item, ctx) return training.use(item, ctx) end })) do more[#more + 1] = item end
+  end)
   if not okMore then mod.log:error("the Gen 4 beta could not start its Dynamax marks and Exp. Candies: %s", tostring(moreErr)) end
   local okItems, itemsErr = pcall(function()
     items = Items.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
@@ -175,6 +182,27 @@ return function(mod, loadSibling)
     end)
     if not okAbilities then mod.log:error("the Gen 4 beta could not start the newer abilities: %s", tostring(abilitiesErr)) end
   end
+  local pick
+  if ok and items and okTraining then
+    okTraining, trainingErr = pcall(function()
+      local Portrait, close = require("src.core.game4.battle.Portrait"), nil
+      pick, close = read("src/gen4/pick.lua").new({ mod = mod, read = read, game = game, require = require, generation = 4,
+        picture = function(species, mon)
+          return Portrait.get(game.cart, species, false, 1, mon and mon.gender == 1 or false,
+            mon ~= nil and require("src.core.game4.battle.Shiny").of(game.player, mon), "battle", mon)
+        end,
+        cry = function(species) if game.audio then game.audio:cry(species) end end,
+        sound = function() require("src.core.game4.field.Sound").effect(game, 1510) end })
+      mod.events:on("session.ending", close)
+      local R = engine and engine.abilityRules
+      training, close = Training.heartgold({ Core = read("src/training/core.lua"), mod = mod, forms = changes, pick = pick,
+        game = game, name = monName, require = require, R = R, hidden = R and registry.hidden(R) or function() end,
+        numberOf = speciesNumber })
+      mod.events:on("session.ending", close)
+      mod.events:on("save.loaded", function() if game.player then training.loaded(game.player) end end)
+    end)
+  end
+  if not okTraining then mod.log:error("the Gen 4 beta could not start its training items: %s", tostring(trainingErr)) end
   if ok and items and okForms then
     okForms, formsErr = pcall(function()
       local close, hub, battle = nil, nil, {}
@@ -183,6 +211,7 @@ return function(mod, loadSibling)
         name = monName, items = items, events = mod.events, require = require, log = mod.log, battle = battle,
         keyOf = speciesNumber })
       mod.events:on("session.ending", close)
+      forms.pick = pick
       mod.log:info("Gen 4 beta: %d form changes", #forms.F.rules)
       if engine and engine.abilityOn then
         local own, R = engine.abilityOn, engine.abilityRules

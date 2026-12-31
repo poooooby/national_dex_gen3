@@ -25,7 +25,9 @@ All notable changes to this mod are documented here, in
   Shards of all 19 types, Tera Blast and the forms of Ogerpon and Terapagos. The forms Abilities make during a
   battle come and go as on the other games (Aegislash, Mimikyu, Palafin, Wishiwashi, Minior, Morpeko...).
   Illusion and Commander work, wild Golisopod and Wimpod run, and Zacian's and Zamazenta's Iron Head is
-  Behemoth Blade and Bash.
+  Behemoth Blade and Bash. Mints, Bottle Caps, feathers, the Ability Capsule, the Ability Patch and Ash's Cap
+  train a Pokémon as on the other games. The Rotom Catalog and the Grooming Clippers open their pages, and a
+  change of form outside a battle plays its scene.
 - **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
   Hidden Abilities, cries and Pokédex entries; 243 moves from later games with their effects; today's
   level-up moves for #1-649; Type Badges and Stat Hints; the Fairy type; and 28 evolution items (Ice
@@ -38,7 +40,8 @@ All notable changes to this mod are documented here, in
   Pokédex search knows the Fairy type. Mega Evolution and Primal Reversion work as on HeartGold, with the
   stones at Driftveil Market and Shopping Mall Nine; Z-Moves, Ultra Burst and Terastallizing too, with the
   crystals and Tera Shards there. Forms during a battle work as on HeartGold, Castform's and Cherrim's included.
-  Zoroark's Illusion, which gen1recomp lacks there, works for every Zoroark.
+  Zoroark's Illusion, which gen1recomp lacks there, works for every Zoroark. Mints, Bottle Caps, the Ability
+  Capsule and Patch, Ash's Cap, the choice pages and the form scenes work as on HeartGold.
   Needs gen1recomp 0.4.31.
 
 ### Changed

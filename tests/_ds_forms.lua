@@ -31,7 +31,7 @@ return function(G)
       or record.description:find("POK") then wrong = wrong or id end
   end
   T.eq(wrong, nil, "each item with its number, price and words")
-  for _, id in ipairs({ "ROTOM_CATALOG", "SPACE_METEORITE", "ABILITY_PATCH", "ASHS_CAP" }) do
+  for _, id in ipairs({ "ROTOM_CATALOG", "SPACE_METEORITE" }) do
     T.eq(content.items:get(id), nil, id .. " has nothing to do here")
   end
 

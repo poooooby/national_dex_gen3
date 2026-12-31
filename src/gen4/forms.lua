@@ -152,12 +152,34 @@ function Kept.new(opts)
     turned, out.dirty = {}, nil
   end
 
+  -- pick: src/gen4/pick.lua's, where the player chooses among several looks
+  local function choose(mon, slug, spec)
+    local options = {}
+    for _, c in ipairs(F.choices(mon, slug) or {}) do
+      options[#options + 1] = { label = c.rule and (c.rule.label or c.rule.form) or spec.base or "Its own form",
+        note = c.rule and c.rule.note or spec.baseNote, current = c.current, rule = c.rule,
+        page = c.rule and c.rule.page or spec.basePage, key = c.rule and c.rule.formKey or F.baseKeyOf(mon) }
+    end
+    if not options[1] then return false end
+    return out.pick.list({ title = spec.title, style = spec.style, heading = spec.heading, kicker = spec.kicker,
+      folio = spec.folio, mon = mon, options = options })
+  end
   function out.use(slug, ctx)
     local mon = ctx.target
     if not keyOf(mon) then return "failed", { opts.Forms.NO_EFFECT } end
-    local ok, text = F.use(mon, slug, { party = ctx.game.player.party })
+    local was, item, ok, text, shown, taken = opts.speciesOf(mon), F.items[slug] or {}, nil, nil, false, nil
+    if out.pick and item.choose then shown, taken = choose(mon, slug, item.choose) end
+    if shown then
+      if not taken or taken.current then return "failed", { "It stays as it is." } end
+      ok, text = F.choose(mon, slug, taken.rule)
+    else ok, text = F.use(mon, slug, { party = ctx.game.player.party }) end
     if not ok then return "failed", { opts.mixedCase and text:find("^It needs") and Kept.plain(text) or text } end
     if out.used then out.used(ctx, mon) end
+    local now = opts.speciesOf(mon)
+    if out.pick and now ~= was then
+      local rule = F.byForm[now]
+      out.pick.show(was, now, rule or F.byForm[was], rule ~= nil, { mon = mon, cry = now })
+    end
     return kept[slug] and "kept" or "consumed", { text }
   end
   -- a row with nothing left in it goes

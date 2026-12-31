@@ -3317,3 +3317,14 @@ The rules, data and pictures are the other games' (`src/gimmicks/`, `data/gimmic
 - Iron Head becomes Behemoth Blade / Bash (`R.arms`) in the battle's copy on HeartGold. Black fights with the party's
   own records, so `A.disarm` puts the move's number back as it leaves or the battle ends.
 - Test: `tests/ds_last_abilities_test.lua [game]`; the windows with `KIND=form SPECIES=ZOROARK`.
+
+### Training items, choice pages and scenes on the DS games (`src/gen4/training.lua`, `pick.lua`)
+
+- The marks (`{ mint, trained, abilitySlot, hiddenAbility, specialAbility }`) are in `mod.save` `training` by the
+  Pokémon's personality; nothing it was born with is written. HeartGold reads them in `Stats.count` and `Roster.mon`,
+  Black in `Data.stat` and `Gear.ability` (`Training.hub`, installed before anything of ours wraps those two).
+- Black has a place of its own for the Ability (`abilitySlot` 1-3) and its own Wings, so neither is a mark there.
+- `pick.lua` opens src/forms/scene.lua's list and scenes from an item's `use`, which both engines run in a coroutine:
+  it yields until the choice is made. The game hears no buttons meanwhile (`Input.__ndxPick`). Black's script is resumed
+  from the `Input.step` wrap. With no window or no coroutine it answers false and the first choice is taken.
+- Test: `tests/ds_training_test.lua [heartgold|soulsilver|black|white]`, driver `tests/drivers/ds_training_probe.lua`.

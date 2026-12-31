@@ -90,6 +90,14 @@ return function(mod, loadSibling)
       end,
       name = function(id) return Gimmicks.title((id:gsub("_.*", ""))) end })) do more[#more + 1] = item end
   end)
+  -- the training items, the same way (the feathers are the cartridge's own)
+  local Training, training, pick = read("src/gen4/training.lua"), nil, nil
+  part("training items", function()
+    Training.hub(require)
+    for _, item in ipairs(Training.items({ data = read("data/training.lua"), forms = changes, vending = read("data/vending.lua"),
+      effects = mod.content.item_effects, path = mod.path, skip = { feather = true },
+      use = function(item, ctx) return training.use(item, ctx) end })) do more[#more + 1] = item end
+  end)
   local Held = read("src/gen5/held.lua")
   part("newer items", function()
     local List = read("src/gen4/items.lua")
@@ -177,16 +185,30 @@ return function(mod, loadSibling)
     for id in pairs(game.battle.data.species) do game.battle.data.species[id] = nil end
     mod.events:on("battle.ended", function() Abilities.over(game.battle) end)
   end)
+  local function speciesNumber(id) return registry.byId[id] and registry.byId[id].slot or ids:id("species", id) end
+  part("training", function()
+    if not items then return end
+    local close
+    local picture = read("src/gen5/pictures.lua").new(game, require)
+    pick, close = read("src/gen4/pick.lua").new({ mod = mod, read = read, game = game, require = require, generation = 5,
+      picture = picture.pokemon, cry = function(species) if game.audio then game.audio:cry(species) end end })
+    mod.events:on("session.ending", close)
+    training, close = Training.black({ Core = read("src/training/core.lua"), mod = mod, forms = changes, pick = pick, game = game,
+      name = function(mon) return game.battle:label(mon) end, require = require, numberOf = speciesNumber,
+      R = battle and battle.on.abilities and battle.on.abilities.R, each = read("src/gen5/items.lua").eachMon })
+    mod.events:on("session.ending", close)
+    mod.events:on("save.loaded", function() if game.player then training.loaded(game.player) end end)
+  end)
   part("form changes", function()
     if not items then return end
     local close, hub
-    local function speciesNumber(id) return registry.byId[id] and registry.byId[id].slot or ids:id("species", id) end
     local own = {}
     for _, row in ipairs(registry.battle) do own[row.slot] = speciesNumber(row.baseSpecies) end
     forms, close, hub = read("src/gen5/forms.lua").install({ Kept = Kept, Forms = read("src/forms/core.lua"), data = changes,
       mod = mod, game = game, items = items, eachMon = read("src/gen5/items.lua").eachMon, events = mod.events,
       require = require, log = mod.log, battle = own, keyOf = speciesNumber })
     mod.events:on("session.ending", close)
+    forms.pick = pick
     mod.log:info("Black and White preview: %d form changes", #forms.F.rules)
     if not battle then return end
     local abilities = battle.on.abilities
