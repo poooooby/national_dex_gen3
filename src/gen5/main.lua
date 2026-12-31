@@ -165,6 +165,20 @@ return function(mod, loadSibling)
       types = types, entry = effects.entry, facts = read("src/gen4/move_facts.lua"), look = read("src/gen4/moves.lua").look,
       plain = read("src/gen4/moves.lua").plain })
     moves.on.K, moves.on.effects = K, effects
+    -- the cartridge's own moves and items that the engine shows but doesn't do
+    local CartRules, CartItems, CartMoves = read("src/gen5/cart_rules.lua"), read("src/gen5/cart_items.lua"), read("src/gen5/cart_moves.lua")
+    part("the cartridge's own moves", function()
+      CartRules.extend(K, { require = require, battle = function() return game.battle end, snatch = moves.on.snatch, gravity = moves.on.gravity,
+        isFixed = function(key) local on = moves.on.abilities return on ~= nil and key ~= nil and on.R.FIXED[key] == true end })
+      CartItems.extend(K)
+      local entries, left = CartMoves.gaps(CartMoves.entries(K, effects, { count = Moves.LAST,
+          known = function(n) return n <= Moves.LAST or moves.byNumber[n] ~= nil end, sharp = CartMoves.sharp(game.cart, Moves.LAST) }),
+        function(n) return game.battle:move(n).effect end, CartMoves.source(require))
+      for n, entry in pairs(entries) do moves.on.entries[n] = moves.on.entries[n] or entry end
+      moves.on.cart = true
+      mod.events:on("battle.ended", function() require("src.core.game5.battle.Rules").__ndxMoves.over(game.battle) end)
+      if left > 0 then mod.log:info("Black and White preview: %d of the cartridge's moves are the engine's by now", left) end
+    end)
     local okLook, lookErr = pcall(function()
       local player, close = read("src/gen4/ess_anims.lua").black({ Core = read("src/ess_core.lua"), data = read("data/ess_anims.lua"), read = read, mod = mod,
         log = mod.log, game = game, require = require, byNumber = moves.byNumber, zmoves = read("data/gimmicks.lua").zmoves })
@@ -182,7 +196,11 @@ return function(mod, loadSibling)
       moves.on.held = K.held
     end
     local Abilities = read("src/gen5/abilities.lua")
-    mod.events:on("session.ending", BattleRules.install(require, moves.on, Held.build, Abilities.build))
+    mod.events:on("session.ending", BattleRules.install(require, moves.on, function(hub, need, wrap)
+      Held.build(hub, need, wrap)
+      CartRules.build(hub, need, wrap)
+      CartItems.build(hub, need, wrap)
+    end, Abilities.build))
     K.floats = require("src.core.game5.battle.Rules").__ndxMoves.floats
     battle = { Abilities = Abilities, on = moves.on, types = types }
     mod.log:info("Black and White preview: %d moves", #moves.list)

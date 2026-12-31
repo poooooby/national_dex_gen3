@@ -38,7 +38,11 @@ function BattleRules.questions(opts)
   function K.called(b, mon)
     return ((mon == b.hero or b.used[mon]) and "" or BEFORE[b.trainer and 2 or 1]) .. b:label(mon)
   end
-  function K.tell(b, text) b:say((text:gsub("'", "’"))) end
+  -- ("The foe's Lapras", but "... for the foe's Lapras")
+  function K.tell(b, text)
+    text = text:gsub("([^%.!%?]) The (foe's )", "%1 the %2"):gsub("([^%.!%?]) The (wild )", "%1 the %2")
+    b:say((text:gsub("'", "’")))
+  end
   function K.allied(b, one, other) return Rules.side(b, one) == Rules.side(b, other) end
   function K.against(b, mon) return Rules.side(b, mon) == b.sides[1] and b.sides[2] or b.sides[1] end
   function K.everyone(b)
@@ -70,9 +74,18 @@ function BattleRules.questions(opts)
   end
   function K.types(b, mon)
     local s = b.stages[mon]
-    if s and s.ndxTypes then return s.ndxTypes end
-    local species = b.data:personal(mon.id, mon.form)
-    return { species.kind, species.secondary or species.kind }
+    local own = s and s.ndxTypes
+    if not own then
+      local species = b.data:personal(mon.id, mon.form)
+      own = { species.kind, species.secondary or species.kind }
+    end
+    -- Roost: on the ground until the turn is over
+    if s and s.ndxRoost == b.turn and (own[1] == FLYING or own[2] == FLYING) and not K.tera(b, mon) then
+      local first, second = own[1] ~= FLYING and own[1] or own[2], own[2] ~= FLYING and own[2] or own[1]
+      if first == FLYING then first, second = 0, 0 end
+      return { first, second }
+    end
+    return own
   end
   function K.is(b, mon, kind)
     local own, s = K.types(b, mon), b.stages[mon]
@@ -89,7 +102,7 @@ function BattleRules.questions(opts)
   function K.terrain(b) local now = b.ndxField and b.ndxField.terrain return now and now.kind end
   function K.grounded(b, mon)
     local s = b.stages[mon]
-    if s.ndxGrounded or s.rooted or mon.item == IRON_BALL then return true end
+    if s.ndxGrounded or s.rooted or mon.item == IRON_BALL or b.ndxField and b.ndxField.gravity then return true end
     return not (K.is(b, mon, FLYING) or Rules.ability(b, mon) == LEVITATE or K.floats and K.floats(b, mon) or mon.item == AIR_BALLOON or s.magnet)
   end
   -- the move it still has to use this turn
@@ -101,6 +114,21 @@ function BattleRules.questions(opts)
   end
   -- the newer held items (held.lua's Held.new), when there are any
   function K.holds(b, mon, kind) return K.held and K.held.has(b, mon, kind) end
+  function K.partner(b, mon)
+    for _, other in ipairs(K.team(b, mon)) do if other ~= mon then return other end end
+  end
+  function K.foes(b, mon)
+    local out = {}
+    for _, other in ipairs(K.everyone(b)) do if not K.allied(b, mon, other) then out[#out + 1] = other end end
+    return out
+  end
+  -- the ability it has right now, as the rules of the newer ones name it (abilities.lua), and the hub of all this
+  function K.hub() return Rules.__ndxMoves end
+  function K.key(b, mon, attacker)
+    local hub = Rules.__ndxMoves
+    return hub and hub.on and hub.on.abilities and hub.keyOf(b, mon, attacker) or nil
+  end
+  function K.itemName(b, id) return b.data.text:get(54, id) end
   -- the weather as mon feels it
   function K.weather(b, mon)
     local now = b.weather
@@ -112,6 +140,11 @@ function BattleRules.questions(opts)
     if mon.hp <= 0 or (id < 149 or id > 212) and not (K.held and K.held.berry(id)) then return false end
     local effect, amount = Rules.held(b, mon)
     mon.item, b.ndxAte[mon], b.ndxAteLast[mon] = nil, (b.ndxAte[mon] or 0) + 1, id
+    if K.feed then
+      K.tell(b, K.called(b, mon) .. " ate its " .. b.data.text:get(54, id) .. "!")
+      K.feed(b, mon, id)
+      return true
+    end
     K.tell(b, K.called(b, mon) .. " ate its " .. b.data.text:get(54, id) .. "!")
     if effect == 1 or effect == 13 then Rules.heal(b, mon, effect == 1 and amount or mon.maxHp * amount / 100) end
     if mon.status and (effect == 12 or effect == 4 + min(5, mon.status)) then Rules.cure(b, mon) end
@@ -222,6 +255,7 @@ local function install(hub, require, build)
     local s = b.stages[a.source]
     if not a.landed and a.move.category ~= 0 and s and not blocked then s.ndxFailed = b.turn end
     if a.entry and a.entry.done and not (blocked and not a.landed) and s then a.entry.done(a) end
+    if hub.finished and s then hub.finished(a) end
     if hub.on.held then hub.on.held.over(b, a) end
   end
   local function touches(b, source, move)
@@ -267,6 +301,7 @@ local function install(hub, require, build)
     local who = Rules.side(b, source) == b.sides[1] and 0 or b.trainer and 2 or 1
     b:say(b:msg(13, 3 * move.id + who, b:label(source)))
   end
+  hub.announce = announce
   local function refuse(b, source, move, words)
     announce(b, source, move)
     if words then K().tell(b, words) else b:say(b:msg(15, 71)) end
@@ -279,7 +314,7 @@ local function install(hub, require, build)
       local s = b.stages[source]
       if extra then
         local move = original(b, source, target, slot, extra, called)
-        if not move then return nil end
+        if not move or hub.act and hub.act.entry and hub.act.entry.once then return nil end
         if hub.act then hub.act.target = target end
         local words = move.category == 0 and barred(b, source, target, move)
         if words then K().tell(b, words) return nil end
@@ -287,6 +322,10 @@ local function install(hub, require, build)
         return move
       end
       finish(b)
+      if hub.gone and hub.gone(b, source) then
+        s.acted = true
+        return nil
+      end
       s.ndxUses = (s.ndxUses or 0) + 1
       local charging, resting = s.charge, s.recharge
       local first = slot and not called and not charging and not resting and b:move(slot.id)
@@ -295,7 +334,9 @@ local function install(hub, require, build)
       local quick = entry and entry.instant and entry.instant({ b = b, source = source, target = target, move = first })
         and Rules.canUse(b, source, slot)
       if quick then s.charge = { move = first, slot = slot } end
+      if hub.starts and not called then hub.starts(b, source, slot, first) end
       local move = original(b, source, target, slot, extra, called)
+      if hub.began and not called then hub.began(b, source, slot, move) end
       if not move then
         if s.charge and not charging then
           if entry and entry.charging and s.charge.move == first then
@@ -312,8 +353,8 @@ local function install(hub, require, build)
       s.ndxAim = target
       -- its own copy: what this use makes of it stays here
       local kind = (s.ndxElectrified == b.turn or move.kind == NORMAL and b.ndxField.deluge == b.turn) and ELECTRIC or nil
-      if entry or kind then move = setmetatable({ kind = kind }, { __index = move }) end
-      local a = { b = b, source = source, target = target, move = move, entry = entry }
+      if entry or kind or hub.ready then move = setmetatable({ kind = kind }, { __index = move }) end
+      local a = { b = b, source = source, target = target, move = move, entry = entry, slot = slot, called = called ~= nil }
       s.action, hub.act = move, a
       local function stop(quiet)
         s.action, hub.act, hub.breaking, s.ndxFailed = nil, nil, nil, not quiet and b.turn or s.ndxFailed
@@ -321,6 +362,7 @@ local function install(hub, require, build)
       if entry and entry.before then
         local result = entry.before(a)
         if result == true then announce(b, source, move) stop(true) return nil end
+        if type(result) == "function" then announce(b, source, move) result() stop(true) return nil end
         if result ~= nil then refuse(b, source, move, result) stop() return nil end
       end
       if move.kind == FIRE and s.ndxPowder == b.turn then
@@ -336,6 +378,11 @@ local function install(hub, require, build)
         if move.category ~= 0 then stop() end
         return nil
       end
+      if hub.snatched and move.category == 0 and hub.snatched(a) then
+        stop(true)
+        return nil
+      end
+      if hub.ready then hub.ready(a) end
       if entry and entry.breaks then hub.breaking = source end
       meet(b, source, target, move, entry)
       return move
@@ -351,7 +398,7 @@ local function install(hub, require, build)
   wrap(Events, "turnStarted", function(original)
     return function(b, queue, ...)
       if live(b) then
-        b.ndxActions = {}
+        b.ndxActions, b.ndxQueue, b.ndxBegan = {}, queue, b.turn
         for _, action in ipairs(queue) do if action.source then b.ndxActions[action.source] = action end end
       end
       return original(b, queue, ...)
@@ -388,13 +435,13 @@ local function install(hub, require, build)
       if not s then return original(b, move, target, source) end
       -- the Stellar type is as good against every type, and better against whoever has Terastallized
       if move.ndxStellar then return K().tera(b, target) and 2 or 1 end
-      local entry, types = entryOf(move), s.ndxTypes
+      local entry, types = entryOf(move), s.ndxTypes or s.ndxRoost == b.turn and K().types(b, target) or nil
       local function factor(kind)
         return as(b, target, types, original, b, kind == move.kind and move or setmetatable({ kind = kind }, { __index = move }),
           target, source)
       end
       local times
-      if move.kind == GROUND and (s.ndxGrounded or entry and entry.fells) then
+      if move.kind == GROUND and (s.ndxGrounded or b.ndxField.gravity or entry and entry.fells) then
         -- nothing holds it off the ground
         local own = K().types(b, target)
         local first, second = own[1] ~= FLYING and own[1] or own[2], own[2] ~= FLYING and own[2] or own[1]
@@ -416,7 +463,7 @@ local function install(hub, require, build)
         if not ok then error(result, 0) end
         times = times * result
       end
-      if entry and entry.typed then times = times * entry.typed(factor, function(kind) return K().is(b, target, kind) end) end
+      if entry and entry.typed then times = times * entry.typed(factor, function(kind) return K().is(b, target, kind) end, b, source) end
       if s.ndxTar and move.kind == FIRE then times = times * 2 end
       if entry and entry.part then return times == 0 and 0 or 1 end
       return times
@@ -469,15 +516,16 @@ local function install(hub, require, build)
       if live(b) and b.stages[attacker] then
         local entry, sure = entryOf(move), b.stages[attacker].ndxFocus == b.turn
         if entry and entry.part then return false end
-        if sure or entry and (entry.crits or entry.high) then
-          local struck, before = hub.struck, roll
+        local struck, more = hub.struck, hub.sharp and hub.sharp(b, attacker) or 0
+        if struck and Rules.side(b, struck).ndxLucky then roll = function() return false end
+        elseif sure or more > 0 or entry and (entry.crits or entry.high) then
           roll = function()
             local own = struck and Rules.ability(b, struck)
             if own == STURDY_CRIT or own == SHELL_ARMOR or b.kind == "tutorial" then return false end
-            if sure or entry.crits then return true end
-            return dice(high and 2 or 8) == 1
+            if sure or entry and entry.crits then return true end
+            local steps = (high and 2 or 0) + (entry and entry.high and 1 or 0) + more
+            return dice(steps > 3 and 2 or ({ 8, 4, 3 })[steps]) == 1
           end
-          high = high or before == nil
         end
       end
       return original(b, attacker, move, high, roll)
@@ -498,6 +546,7 @@ local function install(hub, require, build)
         amount = max(1, floor(amount * ((b.format or 0) ~= 0 and 2 / 3 or 0.5)))
       end
       local entry = entryOf(move)
+      if entry and entry.damage then amount = entry.damage(use(b, source, target, move), amount) end
       if entry and entry.part then
         amount = max(1, floor(target.hp * entry.part / (use(b, source, target, move).shielded == target and 4 or 1)))
       end
@@ -665,6 +714,7 @@ local function install(hub, require, build)
       b.ndxField = hub.on and {} or nil
       b.ndxHits, b.ndxAte = setmetatable({}, { __mode = "k" }), setmetatable({}, { __mode = "k" })
       b.ndxAteLast, b.ndxOnce, b.ndxLater, b.ndxTaken = setmetatable({}, { __mode = "k" }), nil, nil, nil
+      b.ndxHad, b.ndxQueue, b.ndxBegan = setmetatable({}, { __mode = "k" }), nil, nil
     end
   end)
   wrap(Rules, "enter", function(original)
@@ -746,6 +796,7 @@ function BattleRules.install(require, on, build, over)
   hub.on, hub.battle, hub.act, hub.focus = on, nil, nil, nil
   return function()
     if hub.on ~= on then return end
+    if hub.over and on.K and on.K.battle then hub.over(on.K.battle()) end
     hub.on, hub.battle, hub.act, hub.focus, hub.lifted, hub.blocked, hub.breaking, hub.struck = nil, nil, nil, nil, nil, nil, nil, nil
   end
 end

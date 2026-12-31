@@ -360,7 +360,8 @@ return function(K)
   -- ------- two turns, or a rest
   moves.SOLAR_BLADE = { effect = 151 }
   rules.PHANTOM_FORCE = { effect = 272, lifts = true }
-  moves.RAGING_FURY = { effect = 27 }
+  -- a rage of two or three turns (cart_rules.lua's), after which it is confused
+  moves.RAGING_FURY = { effect = 27, locks = function() return dice(2, 3) end, tires = true }
   rules.GEOMANCY = status(function(a)
     shift(a, a.source, { specialAttack = 2, specialDefense = 2, speed = 2 })
   end, { effect = 39, target = 7 })
@@ -645,6 +646,11 @@ return function(K)
     field(a).terrain = { kind = "PSYCHIC", turns = K.holds(a.b, a.source, "terrainExtender") and 8 or 5 }
     tell(a.b, M.TERRAINS.PSYCHIC.on)
   end }
+
+  -- what cart_moves.lua's are made of
+  M.tools = { me = me, them = them, state = state, covered = covered, guarded = guarded, lose = lose, heal = heal, team = team,
+    shift = shift, nudge = nudge, status = status, cure = cure, double = double, fixed = fixed, leaves = leaves, half = half,
+    UNSHARED = UNSHARED, formType = formType }
 
   -- the ones whose `before` says what type they have, which a type hint asks too
   M.TYPED = { REVELATION_DANCE = true, TERRAIN_PULSE = true, TERA_BLAST = true, TERA_STARSTORM = true, IVY_CUDGEL = true,

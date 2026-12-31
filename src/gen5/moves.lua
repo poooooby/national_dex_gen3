@@ -332,7 +332,7 @@ function Moves.install(opts)
   cart.edits[RECORDS] = cart.edits[RECORDS] or {}
 
   local out = { byNumber = {}, list = {}, left = {} }
-  local on = { entries = {}, sound = {}, contact = {}, punch = {}, powder = {} }
+  local on = { entries = {}, sound = {}, contact = {}, punch = {}, powder = {}, snatch = {}, gravity = {} }
   -- the name in full where the buttons have room, else closed up, as this game has SolarBeam
   local function named(name)
     name = name:gsub("'", "’")

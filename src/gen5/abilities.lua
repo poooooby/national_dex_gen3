@@ -11,7 +11,7 @@ local A = {}
 local floor, max, min = math.floor, math.max, math.min
 
 local GROUND, ROCK, FLYING, GHOST, FIRE, ELECTRIC, ICE, DARK = 4, 5, 2, 7, 9, 12, 14, 16
-local KLUTZ, CONTRARY = 103, 126
+local KLUTZ, CONTRARY, FLOAT_STONE = 103, 126, 539
 local CHERRIM = 421
 local INDEX = { attack = 2, defense = 3, speed = 4, spAtk = 5, spDef = 6, accuracy = 7, evasion = 8 }
 local WHICH = { attack = 1, defense = 2, spAtk = 3, spDef = 4, speed = 5, accuracy = 6, evasion = 7 }
@@ -46,8 +46,6 @@ end
 -- ... and in part. R: ability_rules.lua's, this game's own copy
 function A.trim(R)
   R.GUARD.DRY_SKIN = nil
-  -- there is no Transform there
-  R.ENTRY.IMPOSTER = nil
   return R
 end
 
@@ -178,13 +176,14 @@ function A.build(hub, require, wrap)
     end
     return any
   end
-  local function feed(b, mon, id)
+  local function simple(b, mon, id)
     local item = b.data:item(id)
     local effect, amount = item and item.effect, item and item.amount or 0
     if effect == 1 or effect == 13 then Rules.heal(b, mon, effect == 1 and amount or mon.maxHp * amount / 100) end
     if mon.status and (effect == 12 or effect == 4 + min(5, mon.status)) then Rules.cure(b, mon) end
     if effect == 11 or effect == 12 then b.stages[mon].confused = nil end
   end
+  local function feed(b, mon, id) return (K().feed or simple)(b, mon, id) end
   -- who had what before somebody took it: put right when the battle ends
   local function remember(b, mon)
     b.ndxTaken = b.ndxTaken or {}
@@ -261,6 +260,7 @@ function A.build(hub, require, wrap)
       if b.weather == kind or b.ndxField.strong and b.ndxField.strong.weather then return end
       -- without a number of turns it stays, as everything the cartridge's own bring (but by Modern Rules)
       turns = turns or Rules.__ndxModern and Rules.__ndxModern.lasts(b)
+      if turns and me and K().skyTurns then turns = K().skyTurns(b, me, kind, turns) end
       b.weather, b.weatherTurns, b.fieldWeather = kind, turns, not turns and kind or nil
       tell(b, text)
     end
@@ -380,6 +380,11 @@ function A.build(hub, require, wrap)
       feed(b, mon, id)
     end
     function e.turn() return b.turn end
+    -- Imposter: whoever stands opposite
+    function e.transform(mon)
+      local foe = foes(b, mon)[1]
+      if foe and K().transform and K().transform(b, mon, foe) then tell(b, called(b, mon) .. " transformed into " .. b:label(foe) .. "!") end
+    end
     function e.grown(mon) return mon.level end
     function e.pid(mon) return mon.pid end
     function e.crystal(mon) return K().tera(b, mon) ~= nil end
@@ -413,7 +418,7 @@ function A.build(hub, require, wrap)
     end
     return e
   end
-  hub.bind = bind
+  hub.bind, hub.hand, hub.remember, hub.sees, hub.partner = bind, hand, remember, weather, partner
 
   -- ------- stats
   wrap(Rules, "change", function(original)
@@ -672,14 +677,17 @@ function A.build(hub, require, wrap)
     end
     local key = keyOf(b, target, source)
     if status and on.reflects[move.id] and not b.ndxBounced then
-      local by = key == "MAGIC_BOUNCE" and target ~= source and target or nil
+      -- Magic Coat does the same for a turn
+      local function sends(mon) return keyOf(b, mon, source) == "MAGIC_BOUNCE" or b.stages[mon].ndxCoat == b.turn end
+      local by = target ~= source and move.target ~= 7 and sends(target) and target or nil
       if HAZARD[move.effect] or move.id == STICKY_WEB then
         by = nil
-        for _, foe in ipairs(foes(b, source)) do if not by and keyOf(b, foe, source) == "MAGIC_BOUNCE" then by = foe end end
+        for _, foe in ipairs(foes(b, source)) do if not by and sends(foe) then by = foe end end
       end
       if by and not b.stages[by].hidden then
         return function()
-          tell(b, called(b, source) .. "'s " .. move.name .. " was bounced back by Magic Bounce!")
+          tell(b, called(b, source) .. "'s " .. move.name .. (keyOf(b, by, source) == "MAGIC_BOUNCE" and " was bounced back by Magic Bounce!"
+            or " was bounced back by Magic Coat!"))
           b.ndxBounced = true
           b:call(by, source, move.id)
           b.ndxBounced = nil
@@ -688,6 +696,13 @@ function A.build(hub, require, wrap)
     end
     if target == source or move.target == 7 then return end
     local foe = not K().allied(b, source, target)
+    local side = Rules.side(b, target)
+    if side.ndxWide == b.turn and SPREAD[move.target] and not status then
+      return says("Wide Guard protected " .. called(b, target) .. "!")
+    end
+    if side.ndxQuick == b.turn and foe and AIMED[move.target] and hub.priority(b, source, move) > 0 and not (hub.act and hub.act.entry and hub.act.entry.lifts) then
+      return says("Quick Guard protected " .. called(b, target) .. "!")
+    end
     if status and foe and keyOf(b, source) == "PRANKSTER" and K().is(b, target, DARK) and AIMED[move.target] then
       return function() b:notify(target, 210) end
     end
@@ -809,8 +824,14 @@ function A.build(hub, require, wrap)
         -- Heavy Metal and Light Metal: the species' row says what it weighs
         local one, other = b.data:personal(source.id, source.form), b.data:personal(target.id, target.form)
         local was, theirs_ = one.weight, other.weight
-        if one ~= other then one.weight = max(1, floor(was * (METAL[mine] or 1))) end
-        other.weight = max(1, floor(theirs_ * (METAL[theirs] or 1)))
+        local function weighs(mon, state, row, key)
+          local own = state.ndxWeight or row.weight
+          own = own * (METAL[key] or 1) * (mon.item == FLOAT_STONE and Rules.held(b, mon) ~= 0 and 0.5 or 1) - (state.ndxLight or 0)
+          return max(1, floor(own))
+        end
+        local heavy, light = weighs(source, s, one, mine), weighs(target, t, other, theirs)
+        if one ~= other then one.weight = heavy end
+        other.weight = light
         power = original(b, source, target, move, factor)
         one.weight = was
         other.weight = theirs_
@@ -917,7 +938,7 @@ function A.build(hub, require, wrap)
       original(b, source, target, oozes and setmetatable({ drain = 0 }, { __index = move }) or move, damage)
       if blocked or damage <= 0 or source == target then return end
       local e = bind(b, target)
-      if on.illusion and on.illusion.masks[target] then
+      if on.illusion and on.illusion.masks[target] and not b.stages[target].transformed then
         if target.hp > 0 then later(b, function(on_) on_.unmask(target) end) else e.unmask(target) end
       end
       if oozes and source.hp > 0 then e.hurt(source, damage * move.drain / 100, called(b, source) .. " sucked up the liquid ooze!") end
@@ -1076,7 +1097,7 @@ function A.build(hub, require, wrap)
     for _, mon in ipairs(bySpeed(b)) do
       if b.stages[mon].ndxHere then
         arm(b, mon)
-        if keyOf(b, mon) ~= "ILLUSION" then bind(b).unmask(mon) end
+        if keyOf(b, mon) ~= "ILLUSION" and not b.stages[mon].transformed then bind(b).unmask(mon) end
         if (b.format or 0) ~= 0 and mon.hp > 0 then R().commands(bind(b), mon) end
         if b.stages[mon].ndxCommands and not commanded(b, mon) then b.stages[mon].ndxCommands, b.stages[mon].hidden = nil, nil end
         spurred(b, mon)
@@ -1157,6 +1178,7 @@ function A.build(hub, require, wrap)
   end)
   wrap(Events, "leaving", function(original)
     return function(b, mon)
+      if live(b) and mon and hub.chase then hub.chase(b, mon) end
       if live(b) and mon and mon.hp > 0 and b.stages[mon] then
         local key = keyOf(b, mon)
         if key == "REGENERATOR" then mon.hp = min(mon.maxHp, mon.hp + floor(mon.maxHp / 3))
@@ -1175,8 +1197,12 @@ function A.build(hub, require, wrap)
   wrap(Rules, "residual", function(original)
     return function(b, mon)
       if not live(b) then return original(b, mon) end
+      -- (alone against one the engine keeps a flinch to itself: whoever hasn't had its turn by now)
+      for _, one in ipairs(b.ndxSteady ~= b.turn and b.ndxActions and K().everyone(b) or {}) do
+        if keyOf(b, one) == "STEADFAST" and K().waits(b, one) then raise(b, one, { speed = 1 }) end
+      end
+      b.ndxSteady = b.turn
       local s, key = b.stages[mon], keyOf(b, mon)
-      if key == "STEADFAST" and mon.hp > 0 and b.ndxActions and K().waits(b, mon) then raise(b, mon, { speed = 1 }) end
       if s.yawn == 1 and shuns(b, mon, "sleep") then s.yawn = nil end
       local safe = clouded(b) or b.weather == "hail" and (key == "SLUSH_RUSH" or key == "ICE_FACE")
       if safe and (b.weather == "sand" or b.weather == "hail") then amid(b, nil, original, b, mon) else original(b, mon) end
@@ -1189,6 +1215,7 @@ function A.build(hub, require, wrap)
   -- ------- what can be chosen
   wrap(Rules, "trapped", function(original)
     return function(b, mon)
+      if live(b) and hub.sheds and hub.sheds(b, mon) then return false end
       if original(b, mon) then return true end
       if not live(b) or not b.stages[mon] or not K().out(b, mon) then return false end
       local rider = b.stages[mon].ndxCommander

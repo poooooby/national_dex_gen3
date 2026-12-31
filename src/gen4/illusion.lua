@@ -188,7 +188,8 @@ function I.black(require, on)
       end
     end)
     wrap(Battle, "label", function(original)
-      return function(b, mon) return original(b, not plain and masks[mon] or mon) end
+      -- (one that has transformed keeps its name)
+      return function(b, mon) return original(b, not plain and masks[mon] and not masks[mon].ndxCopy and masks[mon] or mon) end
     end)
     for _, name in ipairs({ "pose", "shadow", "sprite", "lean", "still" }) do
       wrap(Art, name, function(original)

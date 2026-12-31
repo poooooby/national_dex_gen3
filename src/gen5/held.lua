@@ -34,7 +34,7 @@ function Held.new(opts)
   -- the effect of what mon holds, if it is of that kind and can be used
   function H.has(b, mon, kind)
     local effect = H.row(mon)
-    if effect and (not kind or effect.kind == kind) and Rules.ability(b, mon) ~= KLUTZ then return effect end
+    if effect and (not kind or effect.kind == kind) and Rules.ability(b, mon) ~= KLUTZ and not (K.barren and K.barren(b, mon)) then return effect end
   end
   local has = H.has
   function H.berry(id) return rows[id] ~= nil and rows[id].berry end
