@@ -3032,8 +3032,18 @@ that takes new species).
   in the registry: they are written in the bytes the record starts from (`cart.edits`). `Species.records`
   feeds src/api.lua (`KEEP` in src/gen4/main.lua). Everything in the entry runs at load, so a mod loading
   after this one sees them.
-  Missing: conditional evolutions and those by our own items, Fairy (Normal for now), moves past #467
-  (left out of learnsets).
+  Missing: conditional evolutions and those by our own items, Fairy (Normal for now). A learnset entry
+  has nine bits for the move, so a move from 512 up is written as move 0 with its number in the next word.
+- `src/gen4/moves.lua`: 330 moves past #467 through `mod.content.moves:register`, before the species. The
+  index a save holds is the National move number and never changes. `base` is the cartridge move whose
+  animation it plays (`LOOKS`, else by type and power). Range, flags, category, effect number and chance
+  have no field that fits every move: they are written in the bytes the record starts from
+  (`cart.edits["a/0/1/1"]`). Not registered: Z-Moves and Ally Switch.
+- `src/gen4/move_effects.lua`: what each does. `M.NATIVE` run on an effect number the cartridge has; the rest
+  are entries for the engine's move rules. `src/gen4/battle_rules.lua` holds the wraps they need (shields,
+  terrains, rooms, guards, landing hazards, end of turn, forced switches), one hub per process
+  (`Rules.__ndxMoves`), on only while a session is open. `Rules` re-exports other modules' functions under
+  names of its own: `wrap` replaces those too. Expanding Force hits one foe in doubles.
 - `src/gen4/saves.lua`: only moves what the preview's first builds kept in
   `modData.national_dex_gen3.gen4` into the save, on `save.loading`. The engine keeps our Pokemon
   itself: without the mod they wait in `save.orphaned` and return to the Boxes, and it sets a Hall of
@@ -3051,4 +3061,6 @@ that takes new species).
 - Every wrap is process-wide and passes through once the session ends.
 - Test: `tests/gen4_test.lua [heartgold|soulsilver]` (real loader, save code and cartridge; files in memory). Window:
   `tests/drivers/gen4_probe.lua`, `tests/drivers/gen4_boxes_probe.lua` (HP boxes, singles and doubles).
+- Moves: `tests/gen4_moves_test.lua [heartgold|soulsilver]` (every move, both sides, singles and doubles; harness
+  `tests/_gen4.lua`). Window: `tests/drivers/gen4_moves_probe.lua` (`PART=1/2`, `ONLY=`, `SHOTS=`).
 - When running tests side by side give each worker its own engine folder: they share files.

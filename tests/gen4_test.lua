@@ -126,28 +126,24 @@ end
 
 -- ------- Modern Moves
 do
+  local MoveList = require("src.core.game4.MoveList")
   local function level(slot, move)
-    local bytes = game.cart:member("a/0/3/3", slot)
-    for i = 1, #bytes - 1, 2 do
-      local entry = bytes:byte(i) + 256 * bytes:byte(i + 1)
-      if entry == 65535 then return nil end
-      if entry % 512 == move then return math.floor(entry / 512) end
-    end
+    for _, row in ipairs(MoveList.learned(game.cart, slot)) do if row[2] == move then return row[1] end end
   end
   T.eq(level(7, 55), 3, "Squirtle learns Water Gun at 3, as today")
   local wrong
   for slot = 1, 493 do
-    local own, merged = game.cart:archive("a/0/3/3").member(slot), game.cart:member("a/0/3/3", slot)
-    local last, count = 0, 0
-    for i = 1, #merged - 1, 2 do
-      local entry = merged:byte(i) + 256 * merged:byte(i + 1)
-      if entry == 65535 then count = -count break end
-      if math.floor(entry / 512) < last or entry % 512 > 467 or entry % 512 == 0 then wrong = wrong or slot end
-      last, count = math.floor(entry / 512), count + 1
+    local own, last = #game.cart:archive("a/0/3/3").member(slot), 0
+    local rows = MoveList.learned(game.cart, slot)
+    for _, row in ipairs(rows) do
+      if row[1] < last or not MoveList.known(row[2]) then wrong = wrong or slot end
+      last = row[1]
     end
-    if count >= 0 or #merged < #own - 2 then wrong = wrong or slot end
+    if #rows * 2 < own - 4 then wrong = wrong or slot end
     if not pcall(Roster.mon, game.cart, { species = slot, level = 60, pid = slot }) then wrong = wrong or slot end
   end
+  T.eq(level(6, 542), nil, "Charizard has no Hurricane by level")
+  T.check(level(37, 511) == nil and level(282, 585) ~= nil, "Gardevoir learns Moonblast by level")
   T.eq(wrong, nil, "all 493 have an ordered list the game can read")
 end
 

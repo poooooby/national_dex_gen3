@@ -1,8 +1,14 @@
 -- HeartGold and SoulSilver (beta), on mod API 3. main.lua hands over here before anything of the
 -- other games loads; none of it runs on a DS game. DEVELOPMENT.md "HeartGold and SoulSilver".
+-- the types by the cartridge's numbers; 9 is its "???"
+local TYPES = { [0] = "NORMAL", "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST", "STEEL",
+  [10] = "FIRE", [11] = "WATER", [12] = "GRASS", [13] = "ELECTRIC", [14] = "PSYCHIC", [15] = "ICE", [16] = "DRAGON",
+  [17] = "DARK" }
 return function(mod, loadSibling)
   local Species = loadSibling(mod, "src/gen4/species.lua")
   local Saves = loadSibling(mod, "src/gen4/saves.lua")
+  local Moves, MoveEffects = loadSibling(mod, "src/gen4/moves.lua"), loadSibling(mod, "src/gen4/move_effects.lua")
+  local BattleRules = loadSibling(mod, "src/gen4/battle_rules.lua")
   local Looks = loadSibling(mod, "src/gen4/looks.lua")
   local Api = loadSibling(mod, "src/api.lua")
   local BattleUi = loadSibling(mod, "src/gen4/battle_ui.lua")
@@ -32,10 +38,25 @@ return function(mod, loadSibling)
   end
   -- Now, not once every mod is loaded: a mod that loads after this one finds them in the registry.
   local registry
+  local function read(path) return loadSibling(mod, path) end
+  local font = require("src.core.game4.Font").new(game.cart, 1)
+  local function wrap(text, width) return font:wrap(text, width) end
+  -- the moves first: the species' learnsets name them
+  local okMoves, movesErr = pcall(function()
+    local types = {}
+    for n, name in pairs(TYPES) do types[name] = n end
+    local engine = BattleRules.engine(require, function(id) return registry and registry.byId[id] and registry.byId[id].slot end,
+      types.FAIRY or types.NORMAL)
+    local moves = Moves.install({ cart = game.cart, ids = Ids.of(game.cart), moves = mod.content.moves, read = read,
+      log = mod.log, wrap = wrap, types = types, engine = engine, Effects = MoveEffects })
+    mod.events:on("session.ending", BattleRules.install(engine, moves.on))
+    mod.log:info("Gen 4 beta: %d moves", #moves.list)
+  end)
+  if not okMoves then mod.log:error("the Gen 4 beta could not add its moves: %s", tostring(movesErr)) end
   local ok, err = pcall(function()
     registry = Species.install({ cart = game.cart, ids = Ids.of(game.cart), machines = Machines,
       pokemon = mod.content.pokemon, modern = on("modern_moves"), log = mod.log,
-      read = function(path) return loadSibling(mod, path) end,
+      read = read, wrap = wrap,
       message = function(bank, line) return Rules.message(game.cart, bank, line) end })
     mod.events:on("save.loading", function(ev) Saves.migrate(ev.raw, registry) end)
     Looks.words(game.cart, registry)

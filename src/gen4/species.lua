@@ -6,7 +6,7 @@
 -- starters of Generation X and the forms at theirs). It never changes.
 local Species = {}
 
-Species.CART_LAST, Species.MOVE_LAST = 493, 467
+Species.CART_LAST = 493
 
 local PERSONAL, LEARNSETS = "a/0/0/2", "a/0/3/3"
 local NAMES, ABILITIES = 237, 720
@@ -41,11 +41,11 @@ function Species.types(types)
   return out
 end
 
--- level-up moves the cartridge has; nobody is left without a level-1 move
+-- level-up moves this game has, ours included; nobody is left without a level-1 move
 function Species.moves(learnset, moveId)
   local first, later = {}, {}
   for _, step in ipairs(learnset) do
-    local id = step[2] <= Species.MOVE_LAST and moveId(step[2])
+    local id = moveId(step[2])
     if id and step[1] <= 1 then first[#first + 1] = id
     elseif id then later[#later + 1] = { level = step[1], move = id } end
   end
@@ -73,21 +73,28 @@ function Species.evolutions(row, idOf, itemId)
   return out
 end
 
--- Modern Moves: a cartridge Pokemon's own list with today's moves added, those the cartridge has. A
--- move in both comes at the earlier level; its own rows stay first at a level.
-function Species.modernLearnset(bytes, extra)
-  local rows, at = {}, {}
-  for i = 1, #bytes - 1, 2 do
+-- Modern Moves: a cartridge Pokemon's own list with today's moves added, those moveId knows. A
+-- move in both comes at the earlier level; its own rows stay first at a level. An entry has 9 bits
+-- for the move: a larger number follows an entry for move 0 (the engine's MoveList.learned).
+function Species.modernLearnset(bytes, extra, moveId)
+  local rows, at, i = {}, {}, 1
+  while i < #bytes do
     local entry = bytes:byte(i) + 256 * bytes:byte(i + 1)
     if entry == 65535 then break end
-    local row = { level = floor(entry / 512), move = entry % 512, order = #rows }
+    local move = entry % 512
+    if move == 0 and i + 3 <= #bytes then
+      i = i + 2
+      move = bytes:byte(i) + 256 * bytes:byte(i + 1)
+    end
+    local row = { level = floor(entry / 512), move = move, order = #rows }
     rows[#rows + 1] = row
     at[row.move] = at[row.move] or row
+    i = i + 2
   end
   for _, step in ipairs(extra) do
     local level, move = math.max(1, step[1]), step[2]
     if at[move] then at[move].level = math.min(at[move].level, level)
-    elseif move <= Species.MOVE_LAST then
+    elseif moveId(move) then
       at[move] = { level = level, move = move, order = #rows }
       rows[#rows + 1] = at[move]
     end
@@ -97,7 +104,10 @@ function Species.modernLearnset(bytes, extra)
     return a.order < b.order
   end)
   local out = {}
-  for i, row in ipairs(rows) do out[i] = u16(row.level * 512 + row.move) end
+  for _, row in ipairs(rows) do
+    out[#out + 1] = u16(row.level * 512 + (row.move < 512 and row.move or 0))
+    if row.move >= 512 then out[#out + 1] = u16(row.move) end
+  end
   out[#out + 1] = u16(65535)
   if #out % 2 == 1 then out[#out + 1] = u16(0) end
   return table.concat(out)
@@ -124,7 +134,7 @@ local function eachRow(read, folder, visit)
 end
 
 -- opts: cart, ids (the engine's table of names), machines (the moves its machines teach), pokemon (the
--- registry), read(path) -> table, message(bank, line) -> text, modern (Modern Moves on), log.
+-- registry), read(path) -> table, wrap(text, width) -> lines, message(bank, line) -> text, modern (Modern Moves on), log.
 -- Returns bySlot[slot], byId[id], byDex[dex] = row, and `sorted` / `forms`, the lists of them.
 function Species.install(opts)
   local cart, ids, message, read = opts.cart, opts.ids, opts.message, opts.read
@@ -184,7 +194,7 @@ function Species.install(opts)
   local function known(list, allowed)
     local out, seen = {}, {}
     for _, n in ipairs(list) do
-      local id = n <= Species.MOVE_LAST and (not allowed or allowed[n]) and not seen[n] and moveId(n)
+      local id = (not allowed or allowed[n]) and not seen[n] and moveId(n)
       if id then out[#out + 1], seen[n] = id, true end
     end
     return out
@@ -203,6 +213,11 @@ function Species.install(opts)
   end
   reg.idOf = idOf
 
+  -- the entry's box has three lines
+  local function pages(text)
+    local lines = opts.wrap((tostring(text or ""):gsub("%s+", " ")), 222)
+    return table.concat(lines, "\n", 1, math.min(#lines, 3))
+  end
   local function register(row)
     -- what the record leaves out is its stand-in's; a form of the cartridge's own has that one
     local base = row.baseSpecies and row.baseDex <= Species.CART_LAST and row.baseDex
@@ -233,7 +248,7 @@ function Species.install(opts)
       abilities = abilities(row), level1Moves = first, learnset = later, evolutions = {},
       tmhm = known(teach, machines), eggMoves = known(row.eggMoves or {}), itemCommon = false, itemRare = false,
       dexEntry = entry and { kind = entry.kind:lower():gsub("^%l", string.upper) .. " Pokémon",
-        text = (tostring(text or ""):gsub("%s+", " ")) } or nil,
+        text = pages(text) } or nil,
     })
   end
 
@@ -267,7 +282,7 @@ function Species.install(opts)
 
   if opts.modern then
     lazy(cart, LEARNSETS, function(slot)
-      if modern[slot] then return Species.modernLearnset(cart:archive(LEARNSETS).member(slot), modern[slot]) end
+      if modern[slot] then return Species.modernLearnset(cart:archive(LEARNSETS).member(slot), modern[slot], moveId) end
     end)
   end
   return reg

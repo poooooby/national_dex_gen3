@@ -160,16 +160,18 @@ All of the above, plus:
 Gen1Recomp, and WoobleDex is updated to keep up. Keep a copy of a save you care about.
 
 What works there:
-- **Pokémon #494–935** with their own stats, types, cries and Pokédex entries, kept safely in your
-  save, the PC and the Day Care. They borrow a similar Pokémon's picture
+- **Every Pokémon from #494 up and 253 forms** with their own stats, types, cries and Pokédex entries,
+  kept safely in your save, the PC and the Day Care. They borrow a similar Pokémon's picture
+- **330 moves from later games** with their own power, type and effects. They play the animation of a
+  similar move
 - **Wild encounters** for them with
   [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns), in a version with its own HeartGold and
   SoulSilver preview
-- **Modern Moves**: #1–493 learn today's level-up moves, out of those HeartGold has
+- **Modern Moves**: #1–493 learn today's level-up moves
 - **Type Badges and Stat Hints** by the HP boxes, in single and double battles
 
-Not there yet: Pokémon from #936 on, forms, the Fairy type,
-newer moves, items, TMs, evolutions other than by level, and every other feature on this page. Only
+Not there yet: the Fairy type (those Pokémon and moves count as Normal), items, TMs, evolutions with
+a special condition or a newer item, and every other feature on this page. Only
 Modern Moves, Type Badges and Stat Hints have a setting there, and you change it in the launcher.
 
 ## 📚 Player Guides

@@ -8,10 +8,10 @@ All notable changes to this mod are documented here, in
 ### Added
 
 - **HeartGold and SoulSilver (preview).** Expect breakage while the games themselves take shape in
-  gen1recomp; updates follow. Pokémon #494-935 with their own stats, types, cries and Pokédex
-  entries, and a similar Pokémon's picture; today's level-up moves for #1-493; Type Badges and Stat
-  Hints. WoobleSpawns can put the new Pokémon in the wild. Forms, newer moves, the Fairy type, items
-  and TMs are not there yet.
+  gen1recomp; updates follow. Every Pokémon from #494 up and 253 forms with their own stats, types,
+  cries and Pokédex entries, and a similar Pokémon's picture; 330 moves from later games with their
+  effects; today's level-up moves for #1-493; Type Badges and Stat Hints. WoobleSpawns can put the
+  new Pokémon in the wild. The Fairy type, items and TMs are not there yet.
 
 ### Changed
 
