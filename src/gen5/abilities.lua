@@ -293,6 +293,7 @@ function A.build(hub, require, wrap)
       return any
     end
     function e.become(mon, kind)
+      if K().tera(b, mon) then return end
       local n = hub.on.abilities.types[kind]
       K().become(b, mon, n, n)
       tell(b, called(b, mon) .. " transformed into the " .. K().typeName(b, n) .. " type!")
@@ -571,7 +572,7 @@ function A.build(hub, require, wrap)
       a.breaks = breaks(b, source)
       a.added = a.added or move.category ~= 0 and hub.on.abilities.added[move.id]
       a.drilled = up and not b.stages[target].protect and key == "PIERCING_DRILL"
-      if (key == "PROTEAN" or key == "LIBERO") and move.id ~= 165 and not s.ndxChanged
+      if (key == "PROTEAN" or key == "LIBERO") and move.id ~= 165 and not s.ndxChanged and not K().tera(b, source)
           and not (K().types(b, source)[1] == move.kind and K().types(b, source)[2] == move.kind) then
         s.ndxChanged = true
         bind(b).become(source, hub.on.abilities.typeNames[move.kind])
@@ -885,6 +886,7 @@ function A.build(hub, require, wrap)
   end
   local function mimics(b, mon)
     local s, now = b.stages[mon], K().terrain(b)
+    if K().tera(b, mon) then return end
     local kind = keyOf(b, mon) == "MIMICRY" and now and TERRAIN_TYPES[now] or nil
     if kind == s.ndxMimics then return end
     if kind then bind(b).become(mon, kind)

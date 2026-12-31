@@ -441,6 +441,12 @@ return function(opts)
   for key, row in pairs(R.STRONG) do
     R.ENTRY[key] = function(e, me) e.strong(me, key, row) end
   end
+  -- Ogerpon's masks; `aspects`: the species number of a form -> the stat it raises
+  R.aspects = {}
+  function R.ENTRY.EMBODY_ASPECT(e, me)
+    local stat = R.aspects[type(me.id) == "number" and me.id or me.species]
+    if stat then e.raise(me, { [stat] = 1 }, true) end
+  end
   -- what an ability does before anybody else's
   R.EARLY = set("NEUTRALIZING_GAS TRACE")
 

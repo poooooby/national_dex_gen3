@@ -1,18 +1,19 @@
--- Mega Evolution, Primal Reversion, Ultra Burst and Z-Moves on the DS games: the items, who can, what the player
+-- Mega Evolution, Primal Reversion, Ultra Burst, Z-Moves and Terastallization on the DS games: the items, who can, what the player
 -- picked and a trainer's plan. The rules are the other games' (src/gimmicks/core.lua, data/gimmicks.lua); how a battle is
 -- changed is src/gen4/power_ups.lua's and src/gen5/power_ups.lua's. DEVELOPMENT.md "Mega Evolution on the DS
--- games" and "Z-Moves on the DS games".
+-- games", "Z-Moves on the DS games" and "Terastallization on the DS games".
 local Gimmicks = {}
 
 -- what the DS games can do so far, in the order R and the button go through
-Gimmicks.KINDS = { "mega", "ultra", "z" }
+Gimmicks.KINDS = { "mega", "ultra", "z", "tera" }
 -- a key item nothing happens with
 local KEY_BASE, HELD_BASE = "LOCK_CAPSULE", "PROTECTOR"
 -- the cartridges have a Red Orb and a Blue Orb of their own, key items nobody can hold
 local IDS = { RED_ORB = "PRIMAL_RED_ORB", BLUE_ORB = "PRIMAL_BLUE_ORB" }
-local FOE_KINDS = { mega = true, z = true }
+local FOE_KINDS = { mega = true, z = true, tera = true }
 -- too long for the Bag's list, or not as its slug has it
-local SHORT = { ULTRANECROZIUM_Z = "Ultranecro. Z", Z_RING = "Z-Ring" }
+local SHORT = { ULTRANECROZIUM_Z = "Ultranecro. Z", Z_RING = "Z-Ring", ELECTRIC_SHARD = "Electr. Shard",
+  FIGHTING_SHARD = "Fight. Shard" }
 
 -- a Z-Move whose name has no room on a button of the moves menu
 local MENU = { SUPERSONIC_SKYSTRIKE = "Skystrike", NEVER_ENDING_NIGHTMARE = "Nightmare",
@@ -34,7 +35,7 @@ end
 
 -- The items as src/gen4/items.lua registers them. opts: data (data/gimmicks.lua), path (this mod's folder),
 -- name(id) (a species as this game writes it), move(n) (a move's name, by its National number), badges (slug ->
--- how many, data/vending.lua's).
+-- how many, data/vending.lua's), effects (the registry of item effects) and shard(item, ctx) (a Tera Shard is used).
 function Gimmicks.items(opts)
   local out, whose = {}, {}
   for _, row in ipairs(opts.data.megas) do if row.stone then whose[row.stone] = row.base end end
@@ -61,8 +62,17 @@ function Gimmicks.items(opts)
     elseif item.kind == "zCrystal" then
       text = ("Z-Power in the shape of a crystal. It upgrades %s to a Z-Move when %s holds it."):format(opts.move(item.move), user(item.users[1]))
     end
+    local effect
+    if item.id == "TERA_ORB" then
+      text, base = "An orb that stores Terastal energy. It lets one Pokémon a battle Terastallize.", KEY_BASE
+    elseif item.kind == "teraShard" then
+      text = ("A shard of a crystal. %d of them change a Pokémon’s Tera Type to %s."):format(opts.data.tera.shardsNeeded, title(item.type))
+      effect = item.id
+      opts.effects:register(item.id, { use = function(ctx) return opts.shard(item, ctx) end,
+        needsTarget = true, field = true, battle = false })
+    end
     if text then
-      out[#out + 1] = { id = IDS[item.id] or item.id, slug = item.slug, name = SHORT[item.id], index = item.index, price = item.price,
+      out[#out + 1] = { effect = effect, id = IDS[item.id] or item.id, slug = item.slug, name = SHORT[item.id], index = item.index, price = item.price,
         base = base or HELD_BASE, description = text, badges = opts.badges[item.slug] or 0,
         image = function()
           local cell = love.image.newImageData(24, 24)
@@ -85,10 +95,14 @@ end
 --   side(b, mon)     1 or 2                                   turn(b)
 --   trainer(b) -> what a planner is told, or nil              place(b, mon) -> its place in its trainer's team
 --   changed(b, mon)  it is a copy of another (Transform)
+--   ownTypes(mon) -> the names of its species' types          seed(mon) -> a number that stays its own
+--   tera(mon) -> the Tera Type Tera Shards gave it, or nil; setTera(mon, type) -> it was kept
 --   moves(b, mon) -> its moves, each with an `id`; move(b, move) -> { type = "FIRE", category = "physical",
 --                    "special" or "status", power }          worth(b, mon, z, target) -> a trainer's Z-Move would do something
 function Gimmicks.new(opts)
   local G, Core = { opts = opts }, opts.Core
+  local TERA = {}
+  for _, name in ipairs(opts.data.tera.types) do TERA[name] = true end
   local byNumber, byId = {}, {}
   for _, item in ipairs(opts.data.items) do byNumber[item.index], byId[item.id] = item, item end
   G.byNumber, G.byId = byNumber, byId
@@ -150,7 +164,7 @@ function Gimmicks.new(opts)
         local ok, answer = pcall(planner, told)
         if not ok then opts.log:warn("trainer planner: %s", tostring(answer))
         elseif type(answer) == "table" and tonumber(answer.slot) and G.foeAllowed(answer.kind) then
-          state.plan = { kind = answer.kind, slot = tonumber(answer.slot) }
+          state.plan = { kind = answer.kind, slot = tonumber(answer.slot), teraType = TERA[answer.teraType] and answer.teraType or nil }
         end
       end
     end
@@ -163,8 +177,9 @@ function Gimmicks.new(opts)
     local state, mine = G.state(b), opts.mine(b, mon)
     -- (one that changed may still use a Z-Move, on another turn: Ultra Necrozma's Light That Burns the Sky)
     if kind ~= "z" and state.done[opts.key(b, mon)] then return nil end
+    local own
     if not mine then
-      local own = opts.side(b, mon) == 2 and plan(b)
+      own = opts.side(b, mon) == 2 and plan(b)
       if not (own and own.kind == kind and own.slot == opts.place(b, mon)) then return nil end
     end
     for other, picked in pairs(state.waiting) do if other ~= mon and mine and picked == kind then return nil end end
@@ -177,6 +192,11 @@ function Gimmicks.new(opts)
         if z then moves[move.id], any = z, true end
       end
       return any and { kind = "z", moves = moves } or nil
+    end
+    if kind == "tera" then
+      local form = rules:teraForm(mon)
+      return { kind = "tera", type = G.teraType(mon, own and own.teraType), form = form,
+        number = form and opts.numberOf(form) or nil }
     end
     local row = rules[kind](rules, mon)
     local number = row and opts.numberOf(row.form)
@@ -196,7 +216,7 @@ function Gimmicks.new(opts)
     for _, kind in ipairs(G.kinds or Gimmicks.KINDS) do if G.can(b, mon, kind) then out[#out + 1] = kind end end
     return out
   end
-  -- what the button shows while a Pokémon chooses -> kind, it is picked, more than one. Asked every frame,
+  -- what the button shows while a Pokémon chooses -> kind, it is picked, more than one, its Tera Type. Asked every frame,
   -- so it is worked out once a turn.
   function G.shown(b, mon)
     local state = G.state(b)
@@ -204,12 +224,13 @@ function Gimmicks.new(opts)
     if state.shownFor ~= mon or state.shownTurn ~= turn or state.stale then
       state.shownFor, state.shownTurn, state.stale = mon, turn, nil
       state.offers = offers(b, mon)
+      state.teraType = G.teraType(mon)
     end
     local list = state.offers
     if #list == 0 then return nil end
-    if state.picked[mon] then return state.picked[mon], true, #list > 1 end
-    for _, kind in ipairs(list) do if kind == state.focus[mon] then return kind, false, #list > 1 end end
-    return list[1], false, #list > 1
+    if state.picked[mon] then return state.picked[mon], true, #list > 1, state.teraType end
+    for _, kind in ipairs(list) do if kind == state.focus[mon] then return kind, false, #list > 1, state.teraType end end
+    return list[1], false, #list > 1, state.teraType
   end
   -- R, or a tap on it: on or off
   function G.toggle(b, mon)
@@ -320,6 +341,46 @@ function Gimmicks.new(opts)
       Core.use(state.uses, change.kind, { side = opts.side(b, mon) - 1, key = opts.key(b, mon), turn = opts.turn(b) })
     end
   end
+
+  -- ------- Terastallization
+  -- Its Tera Type: its species' own (Ogerpon, Terapagos), what Tera Shards made it, or one of its species' types.
+  -- planned: a trainer mod's
+  function G.teraType(mon, planned)
+    local fixed = rules:teraFixed(mon)
+    if planned and not fixed then return planned end
+    return rules:teraType(mon, opts.ownTypes(mon), opts.seed(mon), not fixed and opts.tera(mon) or nil)
+  end
+  -- the change of one that has Terastallized, or nil
+  function G.tera(b, mon)
+    local change = b.ndxPower and b.ndxPower.done[opts.key(b, mon)]
+    return change and change.kind == "tera" and change or nil
+  end
+  -- It Terastallizes. own: the names of its types until now
+  function G.terastallize(mon, change, own)
+    change.own, change.spent, change.always = own, {}, opts.baseOf(idOf(mon) or "") == "TERAPAGOS"
+  end
+  -- The bonus of its move of a type ("STELLAR": its Tera Blast), in place of the usual one
+  function G.teraStab(b, change, kind, adaptable)
+    local stellar, now = change.type == "STELLAR", opts.turn(b)
+    return Core.stab(kind, { types = change.own, tera = change.type, adaptability = adaptable and not stellar,
+      stellarFresh = stellar and (change.always or (change.spent[kind] or now) == now) })
+  end
+  -- such a move has hit: the Stellar type strengthens each type for one turn
+  function G.teraSpent(b, change, kind)
+    if change.type == "STELLAR" then change.spent[kind] = change.spent[kind] or opts.turn(b) end
+  end
+  -- A Tera Shard is used on one. have: how many the Bag holds; take(n): n more of them go.
+  function G.useShard(mon, item, have, take)
+    local none = "It won’t have any effect."
+    if type(mon) ~= "table" or mon.egg then return "failed", { none } end
+    local ok, why = rules:useShard(mon, item.type, have, G.teraType(mon))
+    if why == "few" then
+      return "failed", { ("It takes %d Tera Shards of a type to change a Tera Type."):format(opts.data.tera.shardsNeeded) }
+    elseif not ok or not opts.setTera(mon, item.type) then return "failed", { none } end
+    take(opts.data.tera.shardsNeeded - 1)
+    return "consumed", { ("%s’s Tera Type is now %s!"):format(opts.nameOf(mon), title(item.type)) }
+  end
+
   -- a stone or an orb nobody can take from it
   function G.keeps(mon, item)
     if item.kind == "zCrystal" then return true end
@@ -341,6 +402,8 @@ function Gimmicks.new(opts)
     elseif change.kind == "ultra" then
       return ("Bright light is about to burst out of %s!"):format(who),
         ("%s regained its true power through Ultra Burst!"):format(who)
+    elseif change.kind == "tera" then
+      return nil, ("%s Terastallized into the %s-type!"):format(who, title(change.type))
     end
     local base = opts.name(change.row.base)
     if change.row.message == "wish" then

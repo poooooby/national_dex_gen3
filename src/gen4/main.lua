@@ -19,13 +19,14 @@ return function(mod, loadSibling)
   local CryArt = loadSibling(mod, "src/cry_art.lua")
   local game = mod.game
   -- the options that do something here; the DS games show them in the launcher and under OPTIONS > MODS
-  local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true, z_moves = true, gimmick_look = true }
+  local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true, z_moves = true, terastal = true, gimmick_look = true }
   local rows = {}
   for _, row in ipairs(loadSibling(mod, "options.lua") or {}) do
     if WORKING[row.key] then rows[#rows + 1] = row end
   end
   pcall(function() mod.options:define(rows) end)
   local function on(key) return mod.options:get(key) ~= false end
+  local powers -- (the power-ups, once the session has them)
   if not (Species and Saves and Looks and game and game.cart) then
     mod.log:error("the Gen 4 beta could not start")
     return
@@ -70,7 +71,8 @@ return function(mod, loadSibling)
     for _, item in ipairs(Candies.items(ExpCandies)) do more[#more + 1] = item end
     mod.events:on("session.ending", Candies.install({ list = ExpCandies.LIST, require = require, name = monName }))
     mod.events:on("session.ending", Marks.install(dynamax, { require = require, path = mod.path,
-      Look = read("src/dynamax_summary.lua") }))
+      Look = read("src/dynamax_summary.lua"),
+      tera = function(record, x, y) if powers and on("terastal") then powers.teraIcon(record, x, y) end end }))
   end)
   -- the items that change a form; what they do is known once the species are
   local Kept, changes, forms = read("src/gen4/forms.lua"), read("data/form_changes.lua"), nil
@@ -79,7 +81,7 @@ return function(mod, loadSibling)
       use = function(slug, ctx) return forms.use(slug, ctx) end })) do more[#more + 1] = item end
   end)
   -- the Mega Stones and what goes with them
-  local Gimmicks, power, powers = read("src/gen4/gimmicks.lua"), read("data/gimmicks.lua"), nil
+  local Gimmicks, power = read("src/gen4/gimmicks.lua"), read("data/gimmicks.lua")
   local function speciesNumber(id) return registry.byId[id] and registry.byId[id].slot or ids:id("species", id) end
   if okForms then
     local badgesOf = {}
@@ -87,7 +89,11 @@ return function(mod, loadSibling)
     local zNames = {}
     for _, row in ipairs(read("data/gen12/api/moves.lua")) do zNames[row.n] = row.name end
     for _, item in ipairs(Gimmicks.items({ data = power, path = mod.path, badges = badgesOf,
-      move = function(n) return zNames[n] end,
+      move = function(n) return zNames[n] end, effects = mod.content.item_effects,
+      shard = function(item, ctx)
+        local p, Bag = ctx.game.player, require("src.core.game4.Inventory")
+        return powers.useShard(ctx.target, item, Bag.count(p, item.index), function(n) Bag.remove(p, item.index, n) end)
+      end,
       name = function(id) return id:gsub("_.*", "") end })) do more[#more + 1] = item end
   end
   if not okMore then mod.log:error("the Gen 4 beta could not start its Dynamax marks and Exp. Candies: %s", tostring(moreErr)) end
@@ -155,6 +161,7 @@ return function(mod, loadSibling)
       local rows, facts = read("data/gen12/api/moves.lua"), read("data/abilities.lua")
       local R = read("src/gen4/ability_rules.lua")({ api = read("data/gen12/api/abilities.lua"), defs = facts.defs,
         moves = rows, flags = read("data/move_flags.lua"), native = {} })
+      engine.abilityRules = R
       for n, key in pairs(R.key) do if n <= Species.HEARTGOLD.abilities then R.native[key] = true end end
       Abilities.words(game.cart, R, { 720, 722 }, Species.HEARTGOLD.abilities, wrap, 240)
       local own = registry.abilities(R)
@@ -183,10 +190,14 @@ return function(mod, loadSibling)
           mod = mod, read = read, option = on, look = function() return mod.options:get("gimmick_look") end,
           idOf = function(n) return registry.bySlot[n] and registry.bySlot[n].id or ids:name("species", n) end,
           baseOf = function(id) return registry.byId[id] and registry.byId[id].baseSpecies or id end,
-          numberOf = speciesNumber, types = typeNames,
+          numberOf = speciesNumber, types = typeNames, nameOf = monName, tera = dynamax.tera, setTera = dynamax.setTera,
+          typeNumber = function(name) return engine.types[name] end,
           named = function(n) return Rules.message(game.cart, 750, n) end,
           name = function(id) return Rules.message(game.cart, 237, speciesNumber(id)) or id end })
         mod.events:on("session.ending", close)
+        for form, stat in pairs(power.tera.aspect) do
+          engine.abilityRules.aspects[speciesNumber(form)] = stat
+        end
         mod.log:info("Gen 4 beta: %d Mega Evolutions", #power.megas)
       end)
       if not okPower then mod.log:error("the Gen 4 beta could not start Mega Evolution: %s", tostring(powerErr)) end

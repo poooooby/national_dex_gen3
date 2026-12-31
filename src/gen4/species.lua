@@ -239,6 +239,8 @@ function Species.install(opts)
     for slot, row in pairs(reg.bySlot) do
       local one, two, hidden = R.own(more(row).abilities)
       if one or hidden then out[slot] = { one or hidden, two, hidden } end
+      -- (PokeAPI has these with the Ability from before they Terastallized)
+      if row.id:find("^OGERPON.*_TERA$") then out[slot] = { R.number.EMBODY_ASPECT } end
     end
     return out
   end

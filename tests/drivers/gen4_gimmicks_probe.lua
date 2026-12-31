@@ -1,5 +1,6 @@
 -- Driver: Mega Evolution in a real HeartGold / SoulSilver window: the button in the moves menu (by R and by a
 -- tap), the cut-in, the form afterwards, and Primal Reversion on a wild Kyogre's side. Shots in SHOT_DIR.
+-- KIND=tera: Terastallization (TYPE=, else WATER; SPECIES=, else CHARIZARD).
 -- KIND=z: a Z-Move instead (the names in the menu, the cut-in, the move), and Z-Splash.
 return function(game)
   local dir = os.getenv("SHOT_DIR") or "."
@@ -48,6 +49,15 @@ return function(game)
     p.party[1].pp = { ["53"] = 15, ["19"] = 15, ["33"] = 35, ["261"] = 15 }
     check((G.hand() or {}).id == "Z_RING", "the Z-Ring")
   end
+  local TERA = os.getenv("KIND") == "tera"
+  if TERA then
+    p.party[1] = mon(os.getenv("SPECIES") or "CHARIZARD", 60)
+    p.party[1].moves = { 851, 19, 33, 55 }
+    p.party[1].pp = { ["851"] = 10, ["19"] = 15, ["33"] = 35, ["55"] = 25 }
+    G.opts.setTera(p.party[1], os.getenv("TYPE") or "WATER")
+    G.hand()
+    check((G.hand() or {}).id == "TERA_ORB", "the Tera Orb")
+  end
   local function choose()
     for _ = 1, 150 do
       local b = game.battle
@@ -58,7 +68,7 @@ return function(game)
     for _ = 1, 6 do if b.menu == "moves" then break end key("z", 20) end
     return b
   end
-  check(pcall(function() game:startBattle(382, Z and 60 or 40, function() end) end), "a battle")
+  check(pcall(function() game:startBattle(TERA and 143 or 382, (Z or TERA) and 60 or 40, function() end) end), "a battle")
   local b = choose()
   check(b.menu == "moves", "the moves menu")
   wait(10) shot("01_button")
@@ -72,8 +82,15 @@ return function(game)
   key("z", 1)
   for i = 1, 40 do wait(8) shot(("10_scene_%02d"):format(i)) if b.phase == "choose" then break end end
   for i = 1, 4 do key("z", 40) shot("20_after_" .. i) end
-  if Z then check(b.ndxPower.uses[0].z, "the Z-Move happened")
+  if TERA then check(b.ally.ndxTera ~= nil, "it Terastallized")
+  elseif Z then check(b.ndxPower.uses[0].z, "the Z-Move happened")
   else check(b.ally.species == ids:id("species", "CHARIZARD_MEGA_X"), "Mega Charizard X") end
+  if TERA then
+    -- a move of its own seen from its start to its end
+    b:_act(b.ally.moves[1], b.foe)
+    for i = 1, 24 do wait(9) shot(("25_move_%02d"):format(i)) if b.phase == "choose" then break end end
+    for _ = 1, 4 do key("z", 40) end
+  end
   b = choose()
   shot("30_mega_menu")
   log(fails .. " failures")

@@ -78,7 +78,10 @@ function BattleRules.questions(opts)
     local own, s = K.types(b, mon), b.stages[mon]
     return own[1] == kind or own[2] == kind or s ~= nil and s.ndxType3 == kind
   end
+  -- the change of one that has Terastallized (power_ups.lua's), or nil
+  function K.tera(b, mon) return b.ndxPower and K.teraOf and K.teraOf(b, mon) or nil end
   function K.become(b, mon, first, second)
+    if K.tera(b, mon) then return end
     b.stages[mon].ndxTypes, b.stages[mon].ndxType3 = { first, second }, nil
   end
   function K.typeName(b, kind) return b.data.text:get(TYPE_NAMES, kind) end
@@ -381,6 +384,8 @@ local function install(hub, require, build)
     return function(b, move, target, source)
       local s = live(b) and b.stages[target]
       if not s then return original(b, move, target, source) end
+      -- the Stellar type is as good against every type, and better against whoever has Terastallized
+      if move.ndxStellar then return K().tera(b, target) and 2 or 1 end
       local entry, types = entryOf(move), s.ndxTypes
       local function factor(kind)
         return as(b, target, types, original, b, kind == move.kind and move or setmetatable({ kind = kind }, { __index = move }),
@@ -438,7 +443,12 @@ local function install(hub, require, build)
       if below == "MISTY" and move.kind == DRAGON or below == "GRASSY" and QUAKES[move.id] then times = times / 2 end
       if (t.ndxOpen or -1) >= b.turn then times = times * 2 end
       if a.shielded == target then times = times / 4 end
-      if (s.ndxTypes or s.ndxType3) and move.id ~= 165 then
+      local tera = K().tera(b, source)
+      if tera and move.id ~= 165 then
+        local species, bonus = b.data:personal(source.id, source.form), Rules.ability(b, source) == ADAPTABILITY and 2 or 1.5
+        local had = species.kind == move.kind or species.secondary == move.kind
+        times = times * K().teraBonus(b, source, tera, move) / (had and bonus or 1)
+      elseif (s.ndxTypes or s.ndxType3) and move.id ~= 165 then
         -- the engine gives its species' own types the bonus
         local species, bonus = b.data:personal(source.id, source.form), Rules.ability(b, source) == ADAPTABILITY and 2 or 1.5
         local had, has = species.kind == move.kind or species.secondary == move.kind, K().is(b, source, move.kind)

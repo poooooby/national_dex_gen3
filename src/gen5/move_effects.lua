@@ -125,7 +125,24 @@ return function(K)
   -- whichever of the two would hurt more
   local function stronger(a) return Rules.stat(a.b, a.source, 2) > Rules.stat(a.b, a.source, 5) end
   moves.PHOTON_GEYSER = { before = function(a) if stronger(a) then a.move.category = 1 end end, breaks = true }
-  moves.TERA_BLAST = { before = moves.PHOTON_GEYSER.before }
+  -- Of one that has Terastallized (power_ups.lua). An attack of the Stellar type: battle_rules.lua's `multiplier`.
+  local function stellar(a) a.move.ndxStellar, a.move.kind = true, NORMAL end
+  moves.TERA_BLAST = { before = function(a)
+    local tera = K.tera(a.b, a.source)
+    if stronger(a) then a.move.category = 1 end
+    if tera and tera.number then a.move.kind = tera.number
+    elseif tera then
+      stellar(a)
+      a.move.power = 100
+    end
+  end, done = function(a)
+    if a.landed and a.move.ndxStellar then nudge(a, a.source, { attack = -1, specialAttack = -1 }) end
+  end }
+  moves.TERA_STARSTORM = { before = function(a)
+    if a.source.id ~= K.slotOf("TERAPAGOS_STELLAR") then return end
+    if stronger(a) then a.move.category = 1 end
+    stellar(a)
+  end }
   moves.SHELL_SIDE_ARM = { before = function(a)
     local function against(own, other) return Rules.stat(a.b, a.source, own) / max(1, Rules.stat(a.b, a.target, other)) end
     if against(2, 3) > against(5, 6) then a.move.category = 1 end
@@ -166,7 +183,7 @@ return function(K)
   local function spends(kind, words)
     return { before = function(a) if not is(a.b, a.source, kind) then return false end end,
       done = function(a)
-        if not a.landed then return end
+        if not a.landed or K.tera(a.b, a.source) then return end
         local own = K.types(a.b, a.source)
         local other = own[1] ~= kind and own[1] or own[2] ~= kind and own[2] or NORMAL
         K.become(a.b, a.source, other, other)
@@ -189,7 +206,8 @@ return function(K)
     end
     return entry
   end
-  moves.IVY_CUDGEL = formType({ OGERPON_WELLSPRING_MASK = WATER, OGERPON_HEARTHFLAME_MASK = FIRE, OGERPON_CORNERSTONE_MASK = ROCK })
+  moves.IVY_CUDGEL = formType({ OGERPON_WELLSPRING_MASK = WATER, OGERPON_HEARTHFLAME_MASK = FIRE, OGERPON_CORNERSTONE_MASK = ROCK,
+    OGERPON_WELLSPRING_MASK_TERA = WATER, OGERPON_HEARTHFLAME_MASK_TERA = FIRE, OGERPON_CORNERSTONE_MASK_TERA = ROCK })
   local memories = { SILVALLY_FAIRY = FAIRY }
   for kind, name in ipairs({ "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST", "STEEL", "FIRE", "WATER",
     "GRASS", "ELECTRIC", "PSYCHIC", "ICE", "DRAGON", "DARK" }) do memories["SILVALLY_" .. name] = kind end
@@ -198,7 +216,7 @@ return function(K)
     TAUROS_PALDEA_AQUA_BREED = WATER }, { effect = 186 })
   moves.PSYCHIC_FANGS = { effect = 186 }
   -- Multitype keeps Arceus' type
-  local function fixed(a, mon) return Rules.ability(a.b, mon) == 121 end
+  local function fixed(a, mon) return Rules.ability(a.b, mon) == 121 or K.tera(a.b, mon) ~= nil end
   rules.MAGIC_POWDER = status(function(a)
     local own = K.types(a.b, a.target)
     if covered(a) or fixed(a, a.target) or own[1] == PSYCHIC and own[2] == PSYCHIC then return false end

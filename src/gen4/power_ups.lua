@@ -1,5 +1,5 @@
 -- HeartGold / SoulSilver battles with src/gen4/gimmicks.lua: the button in the moves menu, the change before the
--- first move of the turn, and the Z-Moves. The Pokémon becomes the form by src/gen4/forms.lua's `become`.
+-- first move of the turn, the Z-Moves, and a Terastallized Pokémon's types and attacks. The Pokémon becomes the form by src/gen4/forms.lua's `become`.
 local PowerUps = {}
 
 -- the button in the moves menu: on the bar that says CANCEL, left of the word, and CYCLE right of it
@@ -12,12 +12,13 @@ local function wrap(module, name, build)
 end
 
 local CLASS = { [0] = "physical", "special", "status" }
+local TERA_BLAST = 851
 
 -- What gimmicks.lua asks of a battle. opts: game, types (number -> name).
 function PowerUps.host(opts)
   local game = opts.game
   local Types = require("src.core.game4.battle.Types")
-  local Inventory = require("src.core.game4.Inventory")
+  local Inventory, Forms = require("src.core.game4.Inventory"), require("src.core.game4.Forms")
   local function record(b, mon)
     local side, slot = b:position(mon)
     return side == 1 and b:controls(1, slot) == "player" and b:recordAt(1, slot) or nil, side, slot
@@ -58,18 +59,26 @@ function PowerUps.host(opts)
       return t and { trainerId = t.id, trainerClass = t.class, className = t.title, name = t.name,
         double = b.double and true or false } or nil
     end,
+    ownTypes = function(mon)
+      local data = game.cart:member("a/0/0/2", Forms.index(mon.species, mon.form))
+      return { opts.types[data:byte(7)], opts.types[data:byte(8)] }
+    end,
+    seed = function(mon) return mon.pid or 0 end,
     place = function(b, mon)
   for i, other in ipairs(b.trainer and b.trainer.party or {}) do if other == mon then return i end end
     end,
   }
 end
 
--- opts: G (gimmicks.lua's), hub (forms.lua's), look (power_look.lua's), named(number) -> a move's name, game, log. Returns a function that ends it.
+-- opts: G (gimmicks.lua's), hub (forms.lua's), look (power_look.lua's), typeNumber(name), named(number) -> a move's name, game, log. Returns a function that ends it.
 function PowerUps.install(opts)
   local Battle, View = require("src.core.game4.battle.Battle"), require("src.core.game4.battle.View")
   local DSHooks, Holding = require("src.mods.DSHooks"), require("src.core.game4.battle.Holding")
   local Rules, Abilities = require("src.core.game4.battle.Rules"), require("src.core.game4.battle.Abilities")
-  local Animation = require("src.core.game4.battle.Animation")
+  local Animation, Motion = require("src.core.game4.battle.Animation"), require("src.core.game4.battle.MotionView")
+  local Damage, Effects = require("src.core.game4.battle.Damage"), require("src.core.game4.battle.Effects")
+  local Show = require("src.core.game4.battle.anim.Show")
+  local Types, Forms = require("src.core.game4.battle.Types"), require("src.core.game4.Forms")
   local hub = Battle.__ndxPower
   if not hub then
     hub = {}
@@ -133,23 +142,24 @@ function PowerUps.install(opts)
     wrap(View, "draw", function(original)
       return function(b)
         local mon = hub.chooser(b)
-        local own, shown = b.moves, mon and hub.on.labels(b, mon)
+        local own, shown, plain = b.moves, nil, nil
+        if mon then shown, plain = hub.on.labels(b, mon) end
         local ui, bold = b.ui, b.ui and b.ui.bold
         -- (their names are longer than the bold letters have room for)
         if shown then
           b.moves = shown
-          if ui then ui.bold = ui.normal end
+          if ui and not plain then ui.bold = ui.normal end
         end
         local drawn, why = pcall(original, b)
         b.moves = own
         if ui then ui.bold = bold end
         if not drawn then error(why, 0) end
-        local kind, on, more = nil, nil, nil
-        if mon then kind, on, more = hub.on.G.shown(b, mon) end
+        local kind, on, more, tera = nil, nil, nil, nil
+        if mon then kind, on, more, tera = hub.on.G.shown(b, mon) end
         if not kind then return end
         local game = b.game
         if game and game.dualScreen then game:screen(2) end
-        local ok, err = pcall(hub.on.look.button, kind, on, more, PowerUps.BUTTON)
+        local ok, err = pcall(hub.on.look.button, kind, on, more, PowerUps.BUTTON, tera)
         if game and game.dualScreen then game:screen(1) end
         if not ok and not hub.told then
           hub.told = true
@@ -160,6 +170,78 @@ function PowerUps.install(opts)
     -- a stone or an orb stays with whom it can change
     wrap(Holding, "fixed", function(original)
       return function(mon, id) return original(mon, id) or hub.on ~= nil and hub.on.fixed(mon, id) end
+    end)
+    -- ------- Terastallization
+    -- (its shadow is drawn about another middle)
+    local function body(quad, _, _, _, _, ox, oy) return quad ~= nil or ox == 40 and oy == 40 end
+    wrap(Motion, "battler", function(original)
+      return function(g, b, mon)
+        local tera = hub.on and mon and mon.ndxTera
+        if not tera or mon.volatile.substitute then return original(g, b, mon) end
+        return hub.on.look.over(tera.type, body, original, g, b, mon)
+      end
+    end)
+    wrap(Show, "picture", function(original)
+      return function(show, pic, index)
+        local image = original(show, pic, index)
+        if not hub.on or type(pic) == "table" and pic.mode == 2 then return image end
+        local at = show.battlers[type(pic) ~= "table" and pic or pic.mode == 0 and pic.target or pic.battler]
+        local tera = at and at.mon and at.mon.ndxTera
+        return tera and hub.on.look.glowing(tera.type, image, at.mon) or image
+      end
+    end)
+    -- a party member that comes back in is made from its record
+    wrap(Battle, "put", function(original)
+      return function(self, side, slot, mon, index)
+        original(self, side, slot, mon, index)
+        if hub.on and self.ndxPower and mon and not mon.ndxTera then hub.on.again(self, mon) end
+      end
+    end)
+    wrap(Damage, "ready", function(original)
+      return function(a)
+        local ok, words, id, mon, value = original(a)
+        local tera = hub.on and a.user.ndxTera
+        if ok and tera and a.power < 60 and a.move.key and a.move.type == tera.number
+            and not (a.effect and (a.effect.power or a.effect.hits or a.effect.damage)) then
+          a.power = hub.on.G.opts.Core.teraPower(a.power, tera.type, tera.type, { priority = a.move.priority })
+        end
+        return ok, words, id, mon, value
+      end
+    end)
+    wrap(Damage, "roll", function(original)
+      return function(a)
+        local damage = original(a)
+        local tera = hub.on and a.user.ndxTera
+        -- (the computer works the types of an estimate out by itself, with a stand-in without any)
+        if not tera or damage <= 0 or not a.move.key or a.effect and a.effect.damage or a.user.primary < 0 then return damage end
+        return hub.on.bonus(a, tera, damage)
+      end
+    end)
+    -- its type stays: Color Change, Conversion and Conversion 2; and a copy of it has its types from before
+    wrap(Abilities, "touched", function(original)
+      return function(a)
+        if hub.on and a.target.ndxTera and Abilities.of(a.target) == Abilities.COLOR_CHANGE then return end
+        return original(a)
+      end
+    end)
+    for _, number in ipairs({ 30, 93 }) do
+      wrap(assert(Effects.of({ effect = number })), "status", function(original)
+        return function(a)
+          if hub.on and a.user.ndxTera then return "Failed.", 796 end
+          return original(a)
+        end
+      end)
+    end
+    wrap(assert(Effects.of({ effect = 57 })), "status", function(original)
+      return function(a)
+        local words, id, mon, value = original(a)
+        if hub.on and id ~= 796 then
+          local user, theirs = a.user, a.target.ndxTera
+          if user.ndxTera then hub.on.types(user, user.ndxTera)
+          elseif theirs then user.primary, user.secondary = theirs.from[1], theirs.from[2] end
+        end
+        return words, id, mon, value
+      end
     end)
     Battle.__ndxPower = hub
   end
@@ -174,7 +256,8 @@ function PowerUps.install(opts)
   -- while the Z-Moves are picked the menu shows them, in moves of its own
   function on.labels(b, mon)
     local z = G.zShown(b, mon)
-    if not z or b.ally ~= mon then return nil end
+    if b.ally ~= mon then return nil end
+    if not z then return on.blast(mon), true end
     if on.labelled ~= z then
       on.labelled, on.list = z, {}
       for i, move in ipairs(mon.moves) do
@@ -187,7 +270,54 @@ function PowerUps.install(opts)
     end
     return on.list
   end
+  -- the type its Tera Blast has by now
+  function on.blast(mon)
+    local tera = mon.ndxTera
+    if not (tera and tera.number) then return nil end
+    if not tera.menu then
+      tera.menu = {}
+      for i, move in ipairs(mon.moves) do
+        tera.menu[i] = move.id == TERA_BLAST and setmetatable({ type = tera.number }, { __index = move }) or move
+      end
+    end
+    for i, move in ipairs(mon.moves) do
+      if (tera.menu[i] or {}).id ~= move.id then tera.menu = nil return nil end
+    end
+    return tera.menu
+  end
   function on.label(z, move) return G.zName(z, move.name, opts.named) end
+  -- ------- Terastallization
+  -- (a Stellar one keeps its types)
+  function on.types(mon, tera)
+    if tera.number then mon.primary, mon.secondary = tera.number, tera.number end
+    mon.volatile.ndxType3 = nil
+  end
+  function on.again(b, mon)
+    local tera = G.tera(b, mon)
+    if not tera then return end
+    mon.ndxTera = tera
+    on.types(mon, tera)
+  end
+  local function terastallize(b, mon, row)
+    local v = mon.volatile
+    local old = Forms.look(mon.species, Forms.of(mon))
+    if row.number then old = forms.become(b, mon, row.number) end
+    local from = v.born or { mon.primary, mon.secondary }
+    v.born = nil
+    row.from, row.number = from, opts.typeNumber(row.type)
+    G.terastallize(mon, row, { G.opts.types[from[1]], G.opts.types[from[2]] })
+    on.again(b, mon)
+    return old
+  end
+  function on.bonus(a, tera, damage)
+    local kind = a.ndxStellar and "STELLAR" or G.opts.types[a.move.type]
+    if not kind then return damage end
+    local adaptable = Abilities.of(a.user) == Abilities.ADAPTABILITY
+    local usual = not Types.is(a.user, a.move.type) and 1 or adaptable and 2 or 1.5
+    local now = G.teraStab(a.battle, tera, kind, adaptable)
+    if not a.estimate then G.teraSpent(a.battle, tera, kind) end
+    return math.max(1, math.floor(damage * now / usual))
+  end
   -- those who move are in a new order: the Speed of the form counts at once
   local function reorder(b)
     if b.double then return b:_reorder() end
@@ -221,7 +351,8 @@ function PowerUps.install(opts)
       G.spent(b, mon, row)
       local was = mon.species
       local function turn()
-        local old = forms.become(b, mon, row.number)
+        local old
+        if row.kind == "tera" then old = terastallize(b, mon, row) else old = forms.become(b, mon, row.number) end
         if last then reorder(b) end
         return old
       end
@@ -230,6 +361,7 @@ function PowerUps.install(opts)
       end
       local old = turn()
       if b.animated and b.audio then b.audio:cry(mon.species) end
+      if row.kind == "tera" and mon.species == was then return { mon = mon, message = { text = after } } end
       return { mon = mon, value = old, message = { id = 721, text = after } }
     end
   end
@@ -374,7 +506,8 @@ function PowerUps.install(opts)
 end
 
 -- The controller, its look and the wraps. opts: Gimmicks (gimmicks.lua), data (data/gimmicks.lua), hub
--- (forms.lua's), game, mod, read, option(key), look(), types (number -> name), named(number) -> a move's name,
+-- (forms.lua's), game, mod, read, option(key), look(), types (number -> name), typeNumber(name), named(number) -> a move's name,
+-- tera(mon) / setTera(mon, type) (dynamax.lua's), nameOf(mon),
 -- and gimmicks.lua's idOf, baseOf, numberOf, name.
 -- Returns the controller and a function that ends it.
 function PowerUps.start(opts)
@@ -382,6 +515,7 @@ function PowerUps.start(opts)
   local host = PowerUps.host({ game = game, types = opts.types })
   host.Core, host.data, host.option, host.log = opts.read("src/gimmicks/core.lua"), opts.data, opts.option, mod.log
   host.idOf, host.baseOf, host.numberOf, host.name = opts.idOf, opts.baseOf, opts.numberOf, opts.name
+  host.types, host.tera, host.setTera, host.nameOf = opts.types, opts.tera, opts.setTera, opts.nameOf
   local G = opts.Gimmicks.new(host)
   local Portrait, Trainer = require("src.core.game4.battle.Portrait"), require("src.core.game4.battle.Trainer")
   local look, close = opts.read("src/gen4/power_look.lua").new({ mod = mod, read = opts.read, game = game,
@@ -407,11 +541,12 @@ function PowerUps.start(opts)
       if field then love.graphics.draw(field.scene) end
       return field ~= nil
     end })
-  local done = PowerUps.install({ G = G, hub = opts.hub, look = look, named = opts.named, game = game, log = mod.log })
+  local done = PowerUps.install({ G = G, hub = opts.hub, look = look, named = opts.named, typeNumber = opts.typeNumber, game = game, log = mod.log })
   function G.mark(b, mon, x, y)
     local kind, what = G.markOf(b, mon)
     if kind then look.mark(kind, what, x, y, 12) end
   end
+  function G.teraIcon(mon, x, y) look.teraIcon(G.teraType(mon), x, y, 12) end
   opts.Gimmicks.watch(G, { mod = mod, game = game, free = function() return game:roaming() end })
   return G, function() done(); close() end
 end

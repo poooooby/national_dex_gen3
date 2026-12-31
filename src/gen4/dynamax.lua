@@ -62,6 +62,9 @@ function Marks.new(opts)
     if not mark(mon, "factor", on and true or nil) then return nil end
     return on and true or false
   end
+  -- the Tera Type Tera Shards gave it, kept with them
+  function Dx.tera(mon) local row = marks(mon) return row and row.tera or nil end
+  function Dx.setTera(mon, kind) return mark(mon, "tera", kind) end
   return Dx
 end
 
@@ -95,7 +98,8 @@ end
 
 -- The Summary's upper screen: the gauge on the Trainer Memo's page, and the Dynamax icon of one that
 -- Gigantamaxes in the corner of its picture on every page. Look: src/dynamax_summary.lua.
-Marks.GAUGE, Marks.ICON = { 93, 172 }, { 162, 132 }
+Marks.GAUGE, Marks.ICON, Marks.TERA = { 93, 172 }, { 162, 132 }, { 162, 146 }
+-- opts.tera(record, x, y): draws the icon of its Tera Type
 function Marks.install(Dx, opts)
   local Page = opts.require("src.core.game4.summary.Page")
   local hub = Page.__ndxDynamax
@@ -115,8 +119,10 @@ function Marks.install(Dx, opts)
   local ink = { 0.25, 0.25, 0.3 }
   local function draw(self)
     local record = self.record
-    if self.mon.egg or not Dx.canDynamax(record) then return end
+    if self.mon.egg then return end
     local g = love.graphics
+    if opts.tera then opts.tera(record, Marks.TERA[1], Marks.TERA[2]) end
+    if not Dx.canDynamax(record) then return end
     if Dx.canGigantamax(record) then Look.drawIcon(g, Marks.ICON[1], Marks.ICON[2]) end
     -- (the Shiny Leaves of a Pokémon that has them are in its place)
     if self.page == 0 and (record.shinyLeaves or 0) == 0 then

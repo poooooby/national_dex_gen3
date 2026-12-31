@@ -21,7 +21,8 @@ All notable changes to this mod are documented here, in
   takes its Complete Forme at half HP. The new Pokémon have their own Abilities, which work in battle.
   All 97 Mega Evolutions and Primal Reversion work, with the button, the cut-in scenes and the Mega Ring of
   the other games; the stones and orbs are sold in the same stores. So do all 34 Z-Moves, the Z-Power of status
-  moves and Ultra Burst, with the Z-Ring and the Z-Crystals.
+  moves and Ultra Burst, with the Z-Ring and the Z-Crystals, and Terastallizing, with the Tera Orb, the Tera
+  Shards of all 19 types, Tera Blast and the forms of Ogerpon and Terapagos.
 - **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
   Hidden Abilities, cries and Pokédex entries; 243 moves from later games with their effects; today's
   level-up moves for #1-649; Type Badges and Stat Hints; the Fairy type; and 28 evolution items (Ice
@@ -32,7 +33,8 @@ All notable changes to this mod are documented here, in
   a form and Zygarde's Complete Forme work as on HeartGold. The new Pokémon have their own Abilities, and
   the older ones gen1recomp lacks there (Intimidate, Speed Boost, Drizzle, Static...) work for everyone. The
   Pokédex search knows the Fairy type. Mega Evolution and Primal Reversion work as on HeartGold, with the
-  stones at Driftveil Market and Shopping Mall Nine; Z-Moves and Ultra Burst too, with the crystals there.
+  stones at Driftveil Market and Shopping Mall Nine; Z-Moves, Ultra Burst and Terastallizing too, with the
+  crystals and Tera Shards there.
   Needs gen1recomp 0.4.31.
 
 ### Changed

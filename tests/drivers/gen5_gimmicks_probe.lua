@@ -1,5 +1,6 @@
 -- Driver: Mega Evolution on Black and White in a real window: the button in the moves menu on one screen and on
 -- two, the cut-in, the form afterwards, and Primal Reversion. KIND=z: a Z-Move, then a Z-Splash instead.
+-- KIND=tera: Terastallization (TYPE=, else WATER; SPECIES=, else CHARIZARD).
 --   SHOT_DIR=<dir> POKEPORT_VERSION=black \
 --   POKEPORT_DRIVER=mods/national_dex_gen3/tests/drivers/gen5_gimmicks_probe.lua love .
 return function(game)
@@ -44,9 +45,18 @@ return function(game)
     p.party = { mon("CHARIZARD", 60, { 53, 19, 33, 261 }), mon("SNORLAX", 60, { 150, 33 }) }
     p.party[1].item, p.party[2].item = item("FIRIUM_Z"), item("NORMALIUM_Z")
   end
+  local TERA = os.getenv("KIND") == "tera"
+  if TERA then
+    p.party = { mon(os.getenv("SPECIES") or "CHARIZARD", 60, { 851, 19, 33, 55 }), mon("SNORLAX", 60, { 150, 33 }) }
+    G.opts.setTera(p.party[1], os.getenv("TYPE") or "WATER")
+  end
   game.player, game.continue = p, nil
   check((G.hand() or {}).id == "MEGA_RING", "the ring")
   if Z then check((G.hand() or {}).id == "Z_RING", "the Z-Ring") end
+  if TERA then
+    G.hand()
+    check((G.hand() or {}).id == "TERA_ORB", "the Tera Orb")
+  end
   game:scene("field"); step(30)
   local Input = require("src.core.Input")
   local function fight(options)
@@ -64,7 +74,7 @@ return function(game)
     end)
     coroutine.yield(); coroutine.yield()
   end
-  fight({ species = 143, level = Z and 90 or 40 })
+  fight({ species = 143, level = Z and 90 or TERA and 55 or 40 })
   b.showCursor = true
   press("a"); step(30)
   check(b.mode == "moves", "the moves menu")
@@ -92,8 +102,8 @@ return function(game)
     while b.mode ~= "commands" and love.timer.getTime() < till do coroutine.yield() end
   end
   rest()
-  if Z then
-    check(b.ndxPower.uses[0].z, "the Z-Move happened")
+  if Z or TERA then
+    check(b.ndxPower.uses[0][Z and "z" or "tera"], "it happened")
     window("20_after")
     log(fails .. " failures")
     return love.event.quit(0)

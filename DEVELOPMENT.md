@@ -3275,3 +3275,19 @@ The rules, data and pictures are the other games' (`src/gimmicks/`, `data/gimmic
   Wish, Lunar Dance or Destiny Bond either ("But it failed!", also without this mod).
 - Tests: `tests/gen4_zmoves_test.lua [heartgold|soulsilver]`, `tests/gen5_zmoves_test.lua [black|white]`; the windows above
   with `KIND=z`.
+
+### Terastallization on the DS games (the same files)
+
+- `G.teraType(mon, planned)`: Ogerpon's and Terapagos's own type first, then a trainer mod's plan, the type a shard gave
+  (`Dx.setTera`, kept with the Dynamax marks), else one of its own types by its personality. `G.tera(b, mon)` is the
+  change of one that has Terastallized, `G.teraStab` its bonus (Stellar once a type, Terapagos always).
+- HeartGold: `mon.ndxTera` (`.number` nil for Stellar, `.from` the types it had) and `mon.primary` / `secondary`. Black:
+  `row.kinds` / `row.number` on `b.stages[mon]`. Whatever changes types (Soak, Protean, Color Change, Conversion,
+  Transform, Mimicry) leaves such a Pokémon alone. A Stellar Tera Blast is a Normal-type move marked `ndxStellar`.
+- The pattern: `L.over` catches the one `love.graphics.draw` of the battler's picture, and only on the canvas
+  the battle is drawn on: a sprite mod puts its picture together meanwhile and keeps it, so a pattern laid there would
+  stay in it. HeartGold's move animations get a copy of the picture with the pattern in it (`L.glowing`).
+- PokéAPI gives Ogerpon's `*_TERA` forms their old Abilities: `reg.abilities` in src/gen4/species.lua says Embody Aspect.
+- Tera Starstorm hits one foe in a double battle.
+- Tests: `tests/gen4_tera_test.lua [heartgold|soulsilver]`, `tests/gen5_tera_test.lua [black|white]`; the windows above with
+  `KIND=tera` (`TYPE=`, `SPECIES=`), and the Summary's icon in `gen4_dynamax_probe.lua` / `gen5_dynamax_probe.lua`.

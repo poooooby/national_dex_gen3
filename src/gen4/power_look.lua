@@ -3,7 +3,10 @@
 -- battle held while one plays.
 local PowerLook = {}
 
-local SCENE = { mega = "mega", primal = "primal", ultra = "ultra", z = "zmove" }
+local SCENE = { mega = "mega", primal = "primal", ultra = "ultra", z = "zmove", tera = "tera" }
+-- the rows of the Tera Types in the button's and the icon's pictures
+local TERA_ORDER = { "NORMAL", "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST", "STEEL", "MYSTERY", "FIRE", "WATER",
+  "GRASS", "ELECTRIC", "PSYCHIC", "ICE", "DRAGON", "DARK", "FAIRY", "STELLAR" }
 
 -- opts: mod, read(path), game, require (another than this file's), look() -> "cutin" | "inplace", picture(species number, mon) -> image,
 -- trainer(foe's trainer) -> image or nil, ground() (draws the battle's ground 256 wide and 192 high, or nil), keys (the
@@ -25,7 +28,9 @@ function PowerLook.new(opts)
   -- the button's module draws with what its own game hands it
   local own = ui._state
   own.fx, own.image, own.keys, own.pages = fx, image, keys, {}
-  own.G = { TERA_ROW = {}, heldOf = function() end, markOf = function(mark) return mark.kind, mark.what end }
+  local rows = {}
+  for i, name in ipairs(TERA_ORDER) do rows[name] = i - 1 end
+  own.G = { TERA_ROW = rows, heldOf = function() end, markOf = function(mark) return mark.kind, mark.what end }
 
   -- ------- the button
   -- spot: { x, y, h, cycle } of the button in the moves menu, in the DS's own pixels; CYCLE ends at `cycle`.
@@ -43,6 +48,69 @@ function PowerLook.new(opts)
   function L.mark(kind, what, x, y, size)
     mark.kind, mark.what = kind, what
     ui.drawMark(mark, x, y, size)
+  end
+  function L.teraIcon(kind, x, y, size) return ui.drawTeraIcon(kind, x, y, size) end
+  -- A battler that has Terastallized, drawn by paint(...): the pattern of its Tera Type goes over its picture.
+  -- isIt(quad, x, y, sx, sy, ox, oy): which of the calls of love.graphics.draw draws the picture.
+  local Pattern = read("src/gimmicks/pattern.lua")
+  local glow, brush = Pattern.new(mod.log), {}
+  function brush.draw(img, x, y, r, sx, sy, ox, oy)
+    if not brush.quad then return brush.real(img, x, y, r, sx, sy, ox, oy) end
+    return brush.real(img, brush.quad, x, y, r, sx, sy, ox - brush.qx, oy - brush.qy)
+  end
+  -- (one with a stencil comes in a new table each time)
+  local function canvas()
+    local on = love.graphics.getCanvas()
+    while type(on) == "table" do on = on[1] end
+    return on
+  end
+  local function catch(img, ...)
+    brush.real(img, ...)
+    -- (a sprite mod may put its picture together meanwhile, on a canvas of its own, and keep it)
+    if canvas() ~= brush.canvas then return end
+    local quad, x, y, r, sx, sy, ox, oy = nil, ...
+    if type(x) ~= "number" then quad, x, y, r, sx, sy, ox, oy = ... end
+    if (r or 0) ~= 0 or not brush.isIt(quad, x, y, sx, sy, ox, oy) then return end
+    brush.quad, brush.qx, brush.qy = quad, 0, 0
+    if quad then brush.qx, brush.qy = quad:getViewport() end
+    glow:over(brush.draw, img, x, y, sx or 1, sy or sx or 1, (ox or 0) + brush.qx, (oy or 0) + brush.qy, brush.cell, brush.page, 1)
+  end
+  function L.over(kind, isIt, paint, ...)
+    local g = love.graphics
+    local cell = fx.cells and glow:cellOf(fx.cells, kind)
+    if not cell then return paint(...) end
+    local page = ui.pageOf(cell.page)
+    if not page or g.draw == catch then return paint(...) end
+    brush.real, brush.isIt, brush.cell, brush.page, brush.canvas = g.draw, isIt, cell, page, canvas()
+    glow:tick(love.timer.getTime())
+    g.draw = catch
+    local ok, err = pcall(paint, ...)
+    g.draw = brush.real
+    if not ok then error(err, 0) end
+  end
+  -- The same as a picture of its own, for a move's animation, which draws it in ways of its own. who: whose
+  local copies = setmetatable({}, { __mode = "k" })
+  function L.glowing(kind, img, who)
+    local g = love.graphics
+    local cell = fx.cells and glow:cellOf(fx.cells, kind)
+    local page = cell and ui.pageOf(cell.page)
+    if not page then return img end
+    local w, h = img:getDimensions()
+    local out = copies[who]
+    if not out or out:getWidth() ~= w or out:getHeight() ~= h then
+      out = g.newCanvas(w, h, { dpiscale = 1 })
+      out:setFilter("nearest", "nearest")
+      copies[who] = out
+    end
+    glow:tick(love.timer.getTime())
+    g.push("all")
+    g.reset()
+    g.setCanvas(out)
+    g.clear(0, 0, 0, 0)
+    g.draw(img)
+    glow:over(g.draw, img, 0, 0, 1, 1, 0, 0, cell, page, 1)
+    g.pop()
+    return out
   end
   -- what is under a tap, in the DS's own pixels: "toggle", "cycle" or nil
   function L.hit(x, y)
@@ -91,7 +159,7 @@ function PowerLook.new(opts)
   local landed
   function L.play(change, mon, was, foe, trainer, after)
     if not scene or opts.look() == "inplace" then return false end
-    local ok, handle = pcall(scene.play, { kind = SCENE[change.kind], old = was, new = change.number, mon = mon,
+    local ok, handle = pcall(scene.play, { kind = SCENE[change.kind], old = was, new = change.number or was, mon = mon,
       opposes = foe, wild = foe and not trainer, item = change.item, ring = opts.keys[change.kind],
       primal = change.primal, type = change.type, zmove = change.zmove, trainer = trainer })
     if not ok then mod.log:warn("battle scene: %s", tostring(handle)) end

@@ -45,7 +45,7 @@ return function(E)
     return other and { a.user, other } or { a.user }
   end
   local function waits(a, mon) return mon.volatile.pending ~= nil end
-  local function bound(mon) return mon.ability == Abilities.MULTITYPE or mon.holds ~= nil and mon.holds.id == 112 end
+  local function bound(mon) return mon.ndxTera ~= nil or mon.ability == Abilities.MULTITYPE or mon.holds ~= nil and mon.holds.id == 112 end
   -- once for a use of the move, whoever and however often it hits
   local function once(a, key)
     local tally = a.user.volatile.tally
@@ -74,6 +74,7 @@ return function(E)
   local function terrain(a) local t = field(a).ndxTerrain; return t and t.kind end
   M.terrain = terrain
   local function types(mon, first, second)
+    if mon.ndxTera then return end
     mon.volatile.born = mon.volatile.born or { mon.primary, mon.secondary }
     mon.primary, mon.secondary, mon.volatile.ndxType3 = first, second or first, nil
   end
@@ -341,8 +342,27 @@ return function(E)
       end
     end
   end
-  M.moves.TERA_BLAST = { before = M.moves.PHOTON_GEYSER.before }
-  M.moves.IVY_CUDGEL = { before = formType({ OGERPON_WELLSPRING_MASK = 11, OGERPON_HEARTHFLAME_MASK = 10, OGERPON_CORNERSTONE_MASK = 5 }) }
+  -- Of one that has Terastallized (src/gen4/power_ups.lua: `ndxTera`, whose `number` the Stellar type lacks). An
+  -- attack of the Stellar type is as good against every type, and better against whoever has Terastallized.
+  local STELLAR = 9
+  local function stellar(a, power)
+    a.ndxStellar = true
+    turned(a, { type = STELLAR, power = power, category = stronger(a) and 0 or 1 })
+  end
+  local function typed(a) return a.ndxStellar and a.target.ndxTera and 2 or 1 end
+  M.moves.TERA_BLAST = { typed = typed, before = function(a)
+    local tera = a.user.ndxTera
+    if tera and not tera.number then return stellar(a, 100) end
+    if tera then turned(a, { type = tera.number }) end
+    if stronger(a) then turned(a, { category = 0 }) end
+  end, hit = function(a)
+    if a.ndxStellar and once(a, "ndxDrained") then nudge(a, a.user, { attack = -1, specialAttack = -1 }) end
+  end }
+  M.moves.TERA_STARSTORM = { typed = typed, before = function(a)
+    if a.user.species == E.slotOf("TERAPAGOS_STELLAR") then stellar(a) end
+  end }
+  M.moves.IVY_CUDGEL = { before = formType({ OGERPON_WELLSPRING_MASK = 11, OGERPON_HEARTHFLAME_MASK = 10, OGERPON_CORNERSTONE_MASK = 5,
+    OGERPON_WELLSPRING_MASK_TERA = 11, OGERPON_HEARTHFLAME_MASK_TERA = 10, OGERPON_CORNERSTONE_MASK_TERA = 5 }) }
   local memories = { SILVALLY_FAIRY = E.FAIRY }
   for kind, name in pairs({ "FIGHTING", "FLYING", "POISON", "GROUND", "ROCK", "BUG", "GHOST", "STEEL", [10] = "FIRE",
     [11] = "WATER", [12] = "GRASS", [13] = "ELECTRIC", [14] = "PSYCHIC", [15] = "ICE", [16] = "DRAGON", [17] = "DARK" }) do

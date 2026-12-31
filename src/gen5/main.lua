@@ -9,11 +9,12 @@ return function(mod, loadSibling)
   local game = mod.game
   -- the options that do something here
   local WORKING = { modern_moves = true, type_badges = true, stat_hints = true, megas = true,
-    z_moves = true, gimmick_look = true }
+    z_moves = true, terastal = true, gimmick_look = true }
   local rows = {}
   for _, row in ipairs(read("options.lua") or {}) do if WORKING[row.key] then rows[#rows + 1] = row end end
   pcall(function() mod.options:define(rows) end)
   local function on(key) return mod.options:get(key) ~= false end
+  local powers -- (the power-ups, once the session has them)
   if not (Species and Cartridge and game and game.cart) then
     mod.log:error("the Black and White preview could not start")
     return
@@ -63,7 +64,8 @@ return function(mod, loadSibling)
     end
     for _, item in ipairs(Candies.items(ExpCandies)) do list[#list + 1] = item end
     mod.events:on("session.ending", read("src/gen5/summary.lua").install({ Dynamax = own, path = mod.path,
-      Look = read("src/dynamax_summary.lua"), require = require }))
+      Look = read("src/dynamax_summary.lua"), require = require,
+      tera = function(mon, x, y) if powers and on("terastal") then powers.teraIcon(mon, x, y) end end }))
     more, dynamax = list, own
   end)
   -- the items that change a form; what they do is known once the species are
@@ -74,14 +76,18 @@ return function(mod, loadSibling)
     for _, item in ipairs(list) do more[#more + 1] = item end
   end)
   -- the Mega Stones and what goes with them
-  local Gimmicks, power, powers = read("src/gen4/gimmicks.lua"), read("data/gimmicks.lua"), nil
+  local Gimmicks, power = read("src/gen4/gimmicks.lua"), read("data/gimmicks.lua")
   part("Mega Stones", function()
     local badgesOf = {}
     for _, machine in ipairs(read("data/vending.lua")) do if machine.id == "power" then badgesOf = machine.badges end end
     local zNames = {}
     for _, row in ipairs(read("data/gen12/api/moves.lua")) do zNames[row.n] = row.name end
     for _, item in ipairs(Gimmicks.items({ data = power, path = mod.path, badges = badgesOf,
-      move = function(n) return zNames[n] end,
+      move = function(n) return zNames[n] end, effects = mod.content.item_effects,
+      shard = function(item, ctx)
+        local p, Bag = ctx.game.player, require("src.core.game5.Inventory")
+        return powers.useShard(ctx.target, item, Bag.count(p, item.index), function(n) Bag.remove(p, item.index, n) end)
+      end,
       name = function(id) return Gimmicks.title((id:gsub("_.*", ""))) end })) do more[#more + 1] = item end
   end)
   local Held = read("src/gen5/held.lua")
@@ -191,8 +197,13 @@ return function(mod, loadSibling)
         look = function() return mod.options:get("gimmick_look") end,
         idOf = function(n) return registry.bySlot[n] and registry.bySlot[n].id or ids:name("species", n) end,
         baseOf = function(id) return registry.byId[id] and registry.byId[id].baseSpecies or id end,
-        numberOf = speciesNumber, types = typeNames, named = function(n) return game.battle:move(n).name end, name = function(id) return game.battle:name(speciesNumber(id)) end })
+        numberOf = speciesNumber, types = typeNames, nameOf = function(mon) return game.battle:label(mon) end,
+        tera = dynamax.tera, setTera = dynamax.setTera, typeNumber = function(name) return battle.types[name] end,
+        named = function(n) return game.battle:move(n).name end, name = function(id) return game.battle:name(speciesNumber(id)) end })
       mod.events:on("session.ending", close)
+      if battle.on.abilities then
+        for form, stat in pairs(power.tera.aspect) do battle.on.abilities.R.aspects[speciesNumber(form)] = stat end
+      end
       mod.log:info("Black and White preview: %d Mega Evolutions", #power.megas)
     end)
   end)

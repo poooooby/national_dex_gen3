@@ -281,6 +281,7 @@ local function build(hub, E, Battle)
       end
     end
     function e.become(mon, kind)
+      if mon.ndxTera then return end
       local n = hub.on.types[kind]
       mon.volatile.born = mon.volatile.born or { mon.primary, mon.secondary }
       mon.primary, mon.secondary, mon.volatile.ndxType3 = n, n, nil
@@ -448,7 +449,7 @@ local function build(hub, E, Battle)
     local user, move = a.user, a.move
     if key ~= "PROTEAN" and key ~= "LIBERO" or not move.key or move.type < 0 or move.type == 9 then return end
     local stay = c.e.stay(user)
-    if stay.changed or user.primary == move.type and user.secondary == move.type then return end
+    if stay.changed or user.ndxTera or user.primary == move.type and user.secondary == move.type then return end
     stay.changed = true
     c.e.become(user, hub.on.typeNames[move.type])
   end
@@ -804,6 +805,7 @@ local function build(hub, E, Battle)
   end
   local function mimics(b, c, mon)
     local v = mon.volatile
+    if mon.ndxTera then return end
     local kind = ability(mon) == "MIMICRY" and b.field.ndxTerrain and TERRAIN_TYPES[b.field.ndxTerrain.kind] or nil
     if kind == v.ndxMimics then return end
     if kind then c.e.become(mon, kind)

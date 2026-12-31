@@ -2,9 +2,9 @@
 -- Memo (whose longest text fills its page); on the lower the Dynamax icon of one that Gigantamaxes, by its
 -- picture. Look: src/dynamax_summary.lua.
 local Marks = {}
-Marks.GAUGE, Marks.ICON = { 33, 31 }, { 188, 122 }
+Marks.GAUGE, Marks.ICON, Marks.TERA = { 33, 31 }, { 188, 122 }, { 174, 122 }
 
--- opts: Dynamax (src/gen4/dynamax.lua's Marks.new), Look, path, require. Returns a function that ends it.
+-- opts: Dynamax (src/gen4/dynamax.lua's Marks.new), Look, path, require, tera(mon, x, y) (draws the icon of its Tera Type). Returns a function that ends it.
 function Marks.install(opts)
   local View = opts.require("src.core.game5.menu.SummaryView")
   local Dx, Look = opts.Dynamax, opts.Look
@@ -36,6 +36,10 @@ function Marks.install(opts)
   end
   local function draw(g)
     local s = g.service
+    if opts.tera and s and s.mon and not s.mon.egg and not s.reading and not s.learn then
+      opts.tera(s.mon, Marks.TERA[1], Marks.TERA[2])
+      love.graphics.setColor(1, 1, 1, 1)
+    end
     if not shown(s) or s.reading or s.learn or not Dx.canGigantamax(s.mon) then return end
     Look.drawIcon(love.graphics, Marks.ICON[1], Marks.ICON[2])
     love.graphics.setColor(1, 1, 1, 1)

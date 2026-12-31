@@ -15,6 +15,11 @@ local function wrap(module, name, build)
 end
 
 local CLASS = { [0] = "status", "physical", "special" }
+local ADAPTABILITY, TERA_BLAST = 91, 851
+-- the effects of attacks that hit more than once, or whose power the battle works out
+local MANY = {}
+for _, effect in ipairs({ 29, 44, 77, 104, 154, 99, 117, 119, 121, 123, 151, 169, 171, 185, 190, 196, 203, 217, 219, 221, 230,
+  231, 235, 237, 245, 283, 291, 293, 305, 310, 317 }) do MANY[effect] = true end
 
 -- What gimmicks.lua asks of a battle. opts: game, types (number -> name), require.
 function PowerUps.host(opts)
@@ -58,6 +63,11 @@ function PowerUps.host(opts)
       return { trainerId = t.id, trainerClass = t.class, className = class, name = name,
         double = (b.format or 0) ~= 0 }
     end,
+    ownTypes = function(mon)
+      local species = game.battle.data:personal(mon.id, mon.form)
+      return { opts.types[species.kind], opts.types[species.secondary or species.kind] }
+    end,
+    seed = function(mon) return mon.personality or mon.pid or 0 end,
     place = function(b, mon)
       for i, other in ipairs(b.opponent and b.opponent.party or {}) do if other == mon then return i end end
     end,
@@ -71,6 +81,7 @@ function PowerUps.install(opts)
   local Battle, Controls = require("src.core.game5.Battle"), require("src.core.game5.battle.Controls")
   local Events, Rules = require("src.core.game5.BattleEvents"), require("src.core.game5.battle.Rules")
   local DSHooks, Input = require("src.mods.DSHooks"), require("src.core.Input")
+  local Art = require("src.core.game5.battle.Art")
   local hub = Battle.__ndxPower
   if not hub then
     hub = {}
@@ -137,21 +148,23 @@ function PowerUps.install(opts)
       return function(self, b, dual)
         local mon = hub.chooser(b)
         local names = mon and hub.on.G.zShown(b, mon)
-        if names then
-          -- while the Z-Moves are picked the menu shows them
+        local tera = mon and not names and hub.on.G.tera(b, mon)
+        if names or tera and tera.number then
+          -- while the Z-Moves are picked the menu shows them; and the type its Tera Blast has by now
           local own = rawget(b, "move")
           b.move = function(self, id)
-            local row, z = (own or Battle.move)(self, id), names[id]
+            local row, z = (own or Battle.move)(self, id), names and names[id]
+            if not names and id == TERA_BLAST then return setmetatable({ kind = tera.number }, { __index = row }) end
             return z and setmetatable({ name = hub.on.label(row, z) }, { __index = row }) or row
           end
           local drawn, why = pcall(original, self, b, dual)
           b.move = own
           if not drawn then error(why, 0) end
         else original(self, b, dual) end
-        local kind, on, more = nil, nil, nil
-        if mon then kind, on, more = hub.on.G.shown(b, mon) end
+        local kind, on, more, tera = nil, nil, nil, nil
+        if mon then kind, on, more, tera = hub.on.G.shown(b, mon) end
         if not kind then return end
-        local ok, err = pcall(hub.on.look.button, kind, on, more, hub.spot(b, dual))
+        local ok, err = pcall(hub.on.look.button, kind, on, more, hub.spot(b, dual), tera)
         if not ok and not hub.told then
           hub.told = true
           hub.on.log:warn("the button of Mega Evolution: %s", tostring(err))
@@ -194,6 +207,46 @@ function PowerUps.install(opts)
         if s.last == own.move then s.last = b:move(slot.id) end
         if b.lastMove == own.move then b.lastMove = setmetatable({ effect = 242 }, { __index = own.move }) end
         return move
+      end
+    end)
+    -- ------- Terastallization
+    -- (its shadow is black)
+    local function body() return (love.graphics.getColor()) > 0 end
+    wrap(Art, "sprite", function(original)
+      return function(self, mon, ...)
+        local b = hub.on and type(mon) == "table" and hub.on.b
+        local tera = b and b.view and b.view.art == self and b.stages and b.stages[mon] and hub.on.G.tera(b, mon)
+        if not tera or b.stages[mon].substitute then return original(self, mon, ...) end
+        return hub.on.look.over(tera.type, body, original, self, mon, ...)
+      end
+    end)
+    -- it comes back with its Tera Type, before what lies on the ground
+    wrap(Rules, "enter", function(original)
+      return function(b, mon)
+        local tera = hub.on and hub.on.G.tera(b, mon)
+        if tera then b.stages[mon].ndxTypes = tera.kinds end
+        return original(b, mon)
+      end
+    end)
+    wrap(Rules, "afterHit", function(original)
+      return function(b, source, target, move, damage)
+        local tera = hub.on and source ~= target and damage > 0 and hub.on.G.tera(b, source)
+        if tera then hub.on.G.teraSpent(b, tera, move.ndxStellar and "STELLAR" or hub.on.G.opts.types[move.kind] or "") end
+        return original(b, source, target, move, damage)
+      end
+    end)
+    -- the least power of its attacks of that type
+    wrap(Rules, "power", function(original)
+      return function(b, source, target, move, factor)
+        local tera = hub.on and hub.on.G.tera(b, source)
+        local power = move.power
+        if not (tera and power > 1 and power < 60 and move.kind == tera.number and not MANY[move.effect]
+            and not hub.on.varies(move)) then return original(b, source, target, move, factor) end
+        local own = rawget(move, "power")
+        move.power = hub.on.G.opts.Core.teraPower(power, tera.type, tera.type, { priority = move.priority })
+        local result = original(b, source, target, move, factor)
+        move.power = own
+        return result
       end
     end)
     wrap(Battle, "begin", function(original)
@@ -260,13 +313,32 @@ function PowerUps.install(opts)
     end
     b:say(after)
   end
+  local K = opts.rules.K
+  K.teraOf = G.tera
+  function K.teraBonus(b, mon, tera, move)
+    return G.teraStab(b, tera, move.ndxStellar and "STELLAR" or G.opts.types[move.kind], Rules.ability(b, mon) == ADAPTABILITY)
+  end
+  -- whether the power of a move is worked out in battle
+  function on.varies(move)
+    local entry = opts.rules.entries[move.id]
+    return entry ~= nil and (entry.power or entry.hits) ~= nil
+  end
+  local function terastallize(b, mon, row)
+    local names = G.opts.types
+    if row.number then opts.become(b, mon, row.number) end
+    local own = K.types(b, mon)
+    row.number = opts.typeNumber(row.type)
+    row.kinds = row.number and { row.number, row.number } or { own[1], own[2] }
+    G.terastallize(mon, row, { names[own[1]], names[own[2]] })
+    b.stages[mon].ndxTypes, b.stages[mon].ndxType3 = row.kinds, nil
+  end
   local function change(b, mon, row)
     local before, after = G.lines(row, who(b, mon), trainerOf(b, mon))
     if before then b:say(before) end
     local foe = G.opts.side(b, mon) == 2
     local function turn()
+      if row.kind == "tera" then terastallize(b, mon, row) else opts.become(b, mon, row.number) end
       G.spent(b, mon, row)
-      opts.become(b, mon, row.number)
     end
     if look.play(row, mon, mon.id, foe, foe and b.opponent or nil, turn) then
       wait(b)
@@ -338,6 +410,7 @@ function PowerUps.install(opts)
       end, function(action) return b.used[action.source] == true end)
     end
   end
+  on.b = game.battle
   hub.on = on
   return function()
     if hub.on == on then hub.on = nil end
@@ -354,6 +427,7 @@ function PowerUps.start(opts)
   local host = PowerUps.host({ game = game, types = opts.types, require = require })
   host.Core, host.data, host.option, host.log = opts.read("src/gimmicks/core.lua"), opts.data, opts.option, mod.log
   host.idOf, host.baseOf, host.numberOf, host.name = opts.idOf, opts.baseOf, opts.numberOf, opts.name
+  host.types, host.tera, host.setTera, host.nameOf = opts.types, opts.tera, opts.setTera, opts.nameOf
   local G = opts.Gimmicks.new(host)
   local DSArt, Art = require("src.mods.DSArt"), require("src.core.game5.battle.Art")
   local art
@@ -396,12 +470,13 @@ function PowerUps.start(opts)
       b.view.art:background(b, b.age, require("src.core.game5.battle.Motion").camera(b, false))
       return true
     end })
-  local done = PowerUps.install({ G = G, named = opts.named, become = opts.become, rules = opts.rules, look = look, game = game,
+  local done = PowerUps.install({ G = G, named = opts.named, become = opts.become, typeNumber = opts.typeNumber, rules = opts.rules, look = look, game = game,
     require = require, log = mod.log })
   function G.mark(b, mon, x, y)
     local kind, what = G.markOf(b, mon)
     if kind then look.mark(kind, what, x, y, 12) end
   end
+  function G.teraIcon(mon, x, y) look.teraIcon(G.teraType(mon), x, y, 12) end
   mod.events:on("battle.ended", function() G.over(game.battle) end)
   opts.Gimmicks.watch(G, { mod = mod, game = game, free = function()
     return game.mode == "field" and not game.script and not game.motion
