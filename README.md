@@ -207,10 +207,13 @@ What works there:
 - **35 held items** from later games with their effects: Assault Vest, Weakness Policy, Heavy-Duty Boots,
   Loaded Dice, the terrain seeds, Fairy Gem and more, sold beside the X Attack at Shopping Mall Nine as you
   earn Badges
+- **Dynamax Levels and the G-Max Factor**, shown in the Summary, for Max Raids to use. Dynamax Candy, Max
+  Mushrooms and Max Honey raise and change them, and are sold at the same counter
+- **Exp. Candies** XS to XL, with their levels, moves and evolutions
 
 Play without WoobleDex and these items and moves wait in your save until it is back.
 
-Not there yet: Booster Energy, the Adrenaline Orb, TMs for the new moves, Dynamax Levels and items that change a form.
+Not there yet: Booster Energy, the Adrenaline Orb, TMs for the new moves and items that change a form.
 
 ## 📚 Player Guides
 

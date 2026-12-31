@@ -3153,9 +3153,16 @@ new species there and nothing else: no moves, items or types. Those are our own 
   Intimidate does nothing. `Held.build` wraps the engine's questions before battle_rules.lua does, on the same hub;
   `Held.new` (`K.held`, `hub.on.held`) is what battle_rules.lua asks at its moments. An item used up while damage
   is worked out (the Gem, the Roseli Berry) is told after the hit. A forced switch is `b.switching = { mon = mon }`.
+- Dynamax marks: `src/gen4/dynamax.lua`'s `Marks.new` / `items` (by personality, in `mod.save`; `speciesOf` reads
+  Black's `id`), drawn by `src/gen5/summary.lua` (wraps of `SummaryView.upper` / `draw`, which the Summary keeps under
+  its own names too). `exports.dynamax` and `exports.expCandies` as on Gen 3. Sold at counter 13.
+- `src/gen5/exp_candies.lua`: the candies' base is the Rare Candy, so the Bag plays its steps: wraps of
+  `Inventory.use` (the points), `Evolution.moves` (the moves of every level gained, by one swapped answer of
+  `data:personal`) and `Progression.target` (no new level, no evolution). Installed after the evolutions, whose
+  own wrap of `target` never asks the one inside it when it has an answer.
 - `src/gen5/battle_ui.lua`: badges and chips from a wrap of `Gauge.draw`. A chip follows its stage once the
   message announcing it is printed.
 - Cries: `Looks.cries` (src/gen4/looks.lua) on Black's Audio.
 - Tests: `tests/gen5_test.lua`, `gen5_items_test.lua`, `gen5_fairy_test.lua`, `gen5_moves_test.lua`,
-  `gen5_held_test.lua [black|white]` (harness `tests/_gen5.lua`; `H.duel` / `H.turn` play a real battle); windows `tests/drivers/gen5_probe.lua`,
-  `gen5_items_probe.lua`, `gen5_fairy_probe.lua`, `gen5_moves_probe.lua`, `gen5_held_probe.lua`.
+  `gen5_held_test.lua`, `gen5_dynamax_test.lua [black|white]` (harness `tests/_gen5.lua`; `H.duel` / `H.turn` play a real battle); windows `tests/drivers/gen5_probe.lua`,
+  `gen5_items_probe.lua`, `gen5_fairy_probe.lua`, `gen5_moves_probe.lua`, `gen5_held_probe.lua`, `gen5_dynamax_probe.lua`.

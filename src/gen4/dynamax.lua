@@ -14,12 +14,12 @@ local NAMES = { DYNAMAX_CANDY = "DynamaxCandy", MAX_MUSHROOMS = "MaxMushrooms", 
   DYNAMAX_CRYSTAL = "DynmxCrystal" }
 
 -- opts: Dynamax (src/dynamax.lua), data (data/dynamax.lua), mod, row(slot) -> { id, baseDex, form? } of a
--- species of ours | nil, name(record) -> what it is called
+-- species of ours | nil, name(record) -> what it is called, speciesOf(record) (else its `species`)
 function Marks.new(opts)
   local mod = opts.mod
   -- src/dynamax.lua asks the Gen 3 engine about a Pokémon: the same questions, answered here
   local pokemon = {
-    speciesOf = function(mon) return mon.species end,
+    speciesOf = opts.speciesOf or function(mon) return mon.species end,
     national = function(slot) local row = opts.row(slot) return row and row.baseDex or slot end,
     displayMonName = opts.name,
     isEgg = function(mon) return mon.egg == true end,

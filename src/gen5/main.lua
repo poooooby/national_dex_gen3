@@ -42,7 +42,29 @@ return function(mod, loadSibling)
     if id then itemNames[(id:gsub("_", ""))] = itemNames[(id:gsub("_", ""))] or id end
   end
   -- the items the cartridge lacks, before the species whose evolutions name them
-  local items
+  local items, registry
+  -- the Dynamax marks and items, and the Exp. Candies: what Max Raids gives
+  local more, dynamax, ExpCandies = {}, nil, read("src/exp_candies.lua")
+  part("Dynamax marks", function()
+    local Marks, Candies = read("src/gen4/dynamax.lua"), read("src/gen4/exp_candies.lua")
+    local list, own = {}, nil
+    own = Marks.new({ Dynamax = read("src/dynamax.lua"), data = read("data/dynamax.lua"), mod = mod,
+      name = function(mon) return game.battle:label(mon) end,
+      speciesOf = function(mon) return type(mon.id) == "number" and mon.id or mon.species end,
+      row = function(slot)
+        local row = registry and registry.bySlot[slot]
+        return row and { id = row.id, baseDex = row.baseDex or row.dex, form = row.baseSpecies ~= nil }
+      end })
+    for _, item in ipairs(Marks.items(own, { Inventory = require("src.core.game5.Inventory"),
+      effects = mod.content.item_effects, path = mod.path })) do
+      item.sold = item.id ~= "DYNAMAX_CRYSTAL"
+      list[#list + 1] = item
+    end
+    for _, item in ipairs(Candies.items(ExpCandies)) do list[#list + 1] = item end
+    mod.events:on("session.ending", read("src/gen5/summary.lua").install({ Dynamax = own, path = mod.path,
+      Look = read("src/dynamax_summary.lua"), require = require }))
+    more, dynamax = list, own
+  end)
   local Held = read("src/gen5/held.lua")
   part("newer items", function()
     local List = read("src/gen4/items.lua")
@@ -52,7 +74,7 @@ return function(mod, loadSibling)
     mod.events:on("session.ending", close)
     local font = require("src.core.game5.Font").new(game.cart)
     items = List.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
-      held = read("data/held_items.lua"), idle = Held.IDLE,
+      held = read("data/held_items.lua"), idle = Held.IDLE, more = more,
       vending = read("data/vending.lua"), wrap = function(text, width) return font:wrap(text, width) end, log = mod.log })
     hub.sold, hub.soldHeld = items.sold, items.soldHeld
     hub.paint = List.painter({ items = items, cells = read("data/item_icons.lua"), path = mod.path, log = mod.log })
@@ -66,7 +88,6 @@ return function(mod, loadSibling)
     fairy = read("src/gen4/fairy.lua").install({ content = mod.content, ids = ids, data = read("data/types.lua"),
       last = Cartridge.last, path = mod.path, known = true, log = mod.log })
   end)
-  local registry
   -- the moves before the species, whose learnsets name them
   part("newer moves", function()
     local Moves, BattleRules = read("src/gen5/moves.lua"), read("src/gen5/battle_rules.lua")
@@ -142,6 +163,10 @@ return function(mod, loadSibling)
       Conditional = Conditional, events = mod.events, require = require, log = mod.log }))
     mod.log:info("Black and White preview: %d conditional evolutions", #evos.steps)
   end)
+  -- after the evolutions, so that a candy is asked first whether there is one
+  part("Exp. Candies", function()
+    mod.events:on("session.ending", read("src/gen5/exp_candies.lua").install({ list = ExpCandies.LIST, require = require }))
+  end)
   -- a change of the settings counts at once
   mod.events:on("mod.options_changed", function(ev)
     if ev.mod ~= mod.id then return end
@@ -156,10 +181,12 @@ return function(mod, loadSibling)
   end)
   part("API", function()
     read("src/api.lua")(mod, { species = Species.records(registry, registry.sorted),
-      forms = Species.records(registry, registry.forms), bridges = Species.bridges(registry) })
+      forms = Species.records(registry, registry.forms), bridges = Species.bridges(registry), dynamax = dynamax })
+    mod.exports.expCandies = items and #items.more > 0 and ExpCandies.ids or nil
     -- the calls that have nothing behind them here (a caller tests by presence)
     local KEEP = { apiVersion = true, isActive = true, provider = true, listSpecies = true, slotOf = true,
-      idOfSlot = true, baseDexOf = true, listForms = true, formsOf = true, evolutionsOf = true }
+      idOfSlot = true, baseDexOf = true, listForms = true, formsOf = true, evolutionsOf = true,
+      dynamax = true, expCandies = true }
     for name in pairs(mod.exports) do if not KEEP[name] then mod.exports[name] = nil end end
     mod.exports.generation = function() return 5 end
   end)
