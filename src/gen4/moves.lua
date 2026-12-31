@@ -35,6 +35,13 @@ local PLAIN = { NORMAL = { 33, 129, 14 }, FIGHTING = { 2, 280, 339 }, FLYING = {
   ELECTRIC = { 9, 85, 268 }, PSYCHIC = { 93, 94, 347 }, ICE = { 8, 58, 54 }, DRAGON = { 337, 225, 349 },
   DARK = { 44, 185, 259 }, FAIRY = { 1, 129, 186 } }
 
+-- The cartridge move whose animation a newer one has. borrowed: src/anims.lua's choice, class: 0 physical, 1 special, 2 status.
+function Moves.look(row, number, borrowed, class)
+  local base = TWO_TURNS[number] or LOOKS[row.id] or borrowed
+  if not base or UNFIT[base] and not TWO_TURNS[number] then base = PLAIN[row.type][class + 1] end
+  return base
+end
+
 local floor = math.floor
 local function u16(n) return string.char(n % 256, floor(n / 256) % 256) end
 
@@ -79,8 +86,7 @@ function Moves.install(opts)
     end
     local kind = opts.types[row.type] and row.type or "NORMAL"
     local class = CLASS[facts.damageClass]
-    local base = TWO_TURNS[number] or LOOKS[row.id] or look[row.id]
-    if not base or UNFIT[base] and not TWO_TURNS[number] then base = PLAIN[row.type][class + 1] end
+    local base = Moves.look(row, number, look[row.id], class)
     local text = opts.wrap((row.desc or ""):gsub("<NEXT>", " "), TEXT_WIDTH)
     -- target and flags have no field in a record: they are in the bytes the registry starts from
     cart.edits = cart.edits or {}

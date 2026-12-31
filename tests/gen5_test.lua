@@ -56,7 +56,7 @@ do
   for _, slot in ipairs(Species.list()) do
     local s = data:personal(slot)
     if #s.learn == 0 or s.learn[1].level > 1 then bad = bad or slot end
-    for _, row in ipairs(s.learn) do if row.id < 1 or row.id > 559 then bad = bad or slot end end
+    for _, row in ipairs(s.learn) do if row.id < 1 or row.id > 559 and not require("src.world.game5.Records").name(game, "move", row.id) then bad = bad or slot end end
     if s.kind > 17 or s.secondary > 17 or s.abilities[1] < 1 then bad = bad or slot end
     local built = pcall(data.mon, data, slot, 50, 20)
     if not built then bad = bad or slot end
@@ -118,7 +118,7 @@ do
   for slot = 1, 649 do
     local last = 0
     for _, row in ipairs(data:personal(slot).learn) do
-      if row.level < last or row.id > 559 then wrong = wrong or slot end
+      if row.level < last then wrong = wrong or slot end
       last = row.level
     end
   end

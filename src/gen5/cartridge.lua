@@ -34,12 +34,15 @@ function Cartridge.encode(rows)
   return table.concat(out)
 end
 
--- An evolution that asks for a newer move asks for one Black has: Rage for Rage Fist, as on Red to
--- Crystal, and Psybeam / Take Down for Twin Beam / Hyper Drill (tools/form_list.py's own stand-ins).
+-- An evolution that asks for a newer move also takes one the cartridge has: Rage for Rage Fist, as on Red
+-- to Crystal, and Psybeam / Take Down for Twin Beam / Hyper Drill (tools/form_list.py's own stand-ins).
 local MOVES = { [889] = 99, [888] = 60, [887] = 36 }
 local function known(list)
   local out = {}
-  for i, n in ipairs(type(list) == "table" and list or { list }) do out[i] = MOVES[n] or n end
+  for _, n in ipairs(type(list) == "table" and list or { list }) do
+    out[#out + 1] = n
+    out[#out + 1] = MOVES[n]
+  end
   return out
 end
 function Cartridge.when(when)

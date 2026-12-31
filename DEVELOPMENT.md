@@ -3101,14 +3101,14 @@ that takes new species).
 ## Black and White (preview)
 
 `src/gen5/`, on the same branch; `main.lua` hands over when `mod.generation == 5`. The engine (0.4.31) takes
-new species there and nothing else: no moves, items or types. Items and the Fairy type are our own patches, below.
+new species there and nothing else: no moves, items or types. Those are our own patches, below.
 
 - `src/gen5/cartridge.lua`: Black's row for `src/gen4/species.lua` (file numbers, text banks, limits, its own
   forms, the learnset format; `Species.HEARTGOLD` is the other one). Same slots as on every game, #650 = 714 up;
-  the engine allows 712-2047. Moves past #559 are left out of learnsets, the third ability
+  the engine allows 712-2047. The third ability
   is the hidden one, names are mixed case and in full where the HP box has 62 pixels for them.
-  `Cartridge.when` swaps a newer move an evolution asks for: Rage for Rage Fist, Psybeam for Twin Beam, Take
-  Down for Hyper Drill.
+  `Cartridge.when` lets a cartridge move count beside the newer one an evolution asks for: Rage for Rage
+  Fist, Psybeam for Twin Beam, Take Down for Hyper Drill.
 - `src/gen5/evolutions.lua`: the running side of the conditional evolutions; `src/gen4/evolutions.lua`
   registers them. Wraps `Progression.target` / `transform` and `Breeding.create` (hub `Progression.__ndx`).
   Black's battles use the party's own records, so the counters go straight on them. Steps that need Coins
@@ -3133,8 +3133,23 @@ new species there and nothing else: no moves, items or types. Items and the Fair
   colours, since the engine picks a 16-colour bank from lists that end at Dark, and a move button palette
   (`Controls.movePanel` / `moves`, `BattlePanel.move`; hub `Controls.__ndxFairy`). The matchups, species and moves
   are `src/gen4/fairy.lua`'s (`known = true`). The Pokédex's search by type has no Fairy.
+- `src/gen5/moves.lua`: 243 newer moves (no Z-Moves, no Ally Switch), numbered by National number, through
+  `add` / `drop` / `ids` given to the engine's `moves` codec (hub `Content.moves.__ndxMoves`; nothing with an
+  engine that has `add`). `Moves.record` writes the 36 bytes this game keeps for a move, which the engine plays
+  by itself: ailment, flinch, drain, recoil, number of hits, the target's stats. The animation and sound are the base's
+  (`cart.words.moveAnims`); `data/gen12/api/moves.lua`, `src/gen4/move_facts.lua` and `Moves.look` (src/gen4/moves.lua) are shared.
+  - **Saves.** The engine refuses a move past #559. While it writes, ours are in `mon.ndxMoves` with their
+    places, and Tackle stands in for a Pokémon that knows nothing else (`Moves.park` / `unpark`); a Hall of Fame entry, which
+    allows no extra field, has its list in `modData.national_dex_gen3.fame`.
+- `src/gen5/move_effects.lua`: what the bytes can't say, an entry a move (the header lists its functions).
+  `src/gen5/battle_rules.lua`: calls them, and has terrains, shields and changed types count for every move (hub
+  `Rules.__ndxMoves`). State is on `b.stages[mon].ndx*`, `Rules.side(b, mon).ndx*` and `b.ndxField`, never on the
+  Pokémon. A line on the screen suspends the battle's coroutine: never say one while a value waits to be put
+  back or inside a damage calculation. In a single battle `target` is the foe even for a move on the user;
+  `move.target == 7` tells.
 - `src/gen5/battle_ui.lua`: badges and chips from a wrap of `Gauge.draw`. A chip follows its stage once the
   message announcing it is printed.
 - Cries: `Looks.cries` (src/gen4/looks.lua) on Black's Audio.
-- Tests: `tests/gen5_test.lua`, `gen5_items_test.lua`, `gen5_fairy_test.lua [black|white]` (harness `tests/_gen5.lua`); windows
-  `tests/drivers/gen5_probe.lua`, `gen5_items_probe.lua`, `gen5_fairy_probe.lua`.
+- Tests: `tests/gen5_test.lua`, `gen5_items_test.lua`, `gen5_fairy_test.lua`, `gen5_moves_test.lua [black|white]` (harness
+  `tests/_gen5.lua`; `H.duel` / `H.turn` play a real battle); windows `tests/drivers/gen5_probe.lua`,
+  `gen5_items_probe.lua`, `gen5_fairy_probe.lua`, `gen5_moves_probe.lua`.

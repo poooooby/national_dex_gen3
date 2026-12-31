@@ -62,8 +62,10 @@ Items.eachMon = eachMon
 
 -- Puts our items where the engine's own checks don't look. Returns what puts them back.
 function Items.park(hub, p)
-  local data = type(p.modData) == "table" and p.modData or nil
-  if not data then return function() end end
+  -- never written without them: the engine would call that save damaged
+  local own = p.modData
+  local data = type(own) == "table" and own or {}
+  p.modData = data
   local bucket = data[hub.owner]
   if type(bucket) ~= "table" then bucket = {}; data[hub.owner] = bucket end
   -- one whose mod is off stays as it was parked
@@ -87,6 +89,7 @@ function Items.park(hub, p)
     bagBack(p, kept)
     for _, row in ipairs(held) do row[1].item, row[1].ndxItem = row[2], nil end
     bucket.bag = before
+    p.modData = own
   end
 end
 

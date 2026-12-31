@@ -88,6 +88,7 @@ return function(mod, loadSibling)
     types.FAIRY = fairy
     local engine = BattleRules.engine(require, function(id) return registry and registry.byId[id] and registry.byId[id].slot end,
       types.FAIRY or types.NORMAL)
+    engine.facts = read("src/gen4/move_facts.lua")
     local moves = Moves.install({ cart = game.cart, ids = ids, moves = mod.content.moves, read = read,
       log = mod.log, wrap = wrap, types = types, engine = engine, Effects = MoveEffects })
     mod.events:on("session.ending", BattleRules.install(engine, moves.on))

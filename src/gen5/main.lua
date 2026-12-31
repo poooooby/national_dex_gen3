@@ -1,7 +1,8 @@
 -- Black and White (preview), on mod API 3. main.lua hands over here before anything of the other games
 -- loads. The species, their evolutions and the public calls are HeartGold's own files (src/gen4/) with
--- Black's numbers (cartridge.lua). The engine takes no new moves on Black, so its own 559 moves
--- are the ones learned; new items and the Fairy type come through patches of ours (items.lua, fairy.lua). DEVELOPMENT.md "Black and White".
+-- Black's numbers (cartridge.lua). The engine takes new species on Black and nothing else: new items, the
+-- Fairy type and new moves come through patches of ours (items.lua, fairy.lua, moves.lua with
+-- move_effects.lua and battle_rules.lua). DEVELOPMENT.md "Black and White".
 return function(mod, loadSibling)
   local function read(path) return loadSibling(mod, path) end
   local Species, Cartridge = read("src/gen4/species.lua"), read("src/gen5/cartridge.lua")
@@ -63,6 +64,29 @@ return function(mod, loadSibling)
       last = Cartridge.last, path = mod.path, known = true, log = mod.log })
   end)
   local registry
+  -- the moves before the species, whose learnsets name them
+  part("newer moves", function()
+    local Moves, BattleRules = read("src/gen5/moves.lua"), read("src/gen5/battle_rules.lua")
+    local hub, close = Moves.open({ owner = mod.id, game = game, events = mod.events, require = require,
+      eachMon = read("src/gen5/items.lua").eachMon })
+    if not hub then return end
+    mod.events:on("session.ending", close)
+    local types = {}
+    for n, name in pairs(Records.types) do types[name] = n end
+    if not fairy then types.FAIRY = nil end
+    local Font = require("src.core.game5.Font")
+    local font, small = Font.new(game.cart), Font.new(game.cart, 2)
+    local K = BattleRules.questions({ require = require, fairy = types.FAIRY or types.NORMAL,
+      STAT = Moves.STAT, STATS = Moves.STATS,
+      slotOf = function(id) return registry and registry.byId[id] and registry.byId[id].slot end })
+    local effects = read("src/gen5/move_effects.lua")(K)
+    local moves = Moves.install({ cart = game.cart, ids = ids, moves = mod.content.moves, read = read, log = mod.log,
+      wrap = function(text, width) return font:wrap(text, width) end, width = function(text) return small:width(text) end,
+      types = types, entry = effects.entry, facts = read("src/gen4/move_facts.lua"), look = read("src/gen4/moves.lua").look })
+    moves.on.K, moves.on.effects = K, effects
+    mod.events:on("session.ending", BattleRules.install(require, moves.on))
+    mod.log:info("Black and White preview: %d moves", #moves.list)
+  end)
   local ok = part("species", function()
     local Font = require("src.core.game5.Font")
     local font, small = Font.new(game.cart), Font.new(game.cart, 2)
