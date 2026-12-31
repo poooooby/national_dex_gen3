@@ -160,4 +160,20 @@ function H.turn(b, mine, theirs, aims)
   return table.concat(out, " | "), fine
 end
 
+-- My number i of the party comes in while the foe uses its first move. Returns the lines.
+function H.swap(b, i)
+  b.said, b.plan = {}, {}
+  b:advance(3)
+  if b.mode == "party" then b:advance(i) end
+  H.rest(b)
+  local out = {}
+  for n, line in ipairs(b.said) do out[n] = line:gsub("%s+", " ") end
+  return table.concat(out, " | ")
+end
+
+-- the battle is over
+function H.over(b)
+  require("src.mods.Runtime").emit("battle.ended", { battle = b, result = "win" })
+end
+
 return H

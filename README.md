@@ -184,6 +184,9 @@ What works there:
   change with the season. The partner of a fused Pokémon is never lost: it stays when you
   release one, and is back the next time you load the game after a trade
 - **Zygarde's Complete Forme** at half HP or less, for the rest of the battle, with its much higher HP
+- **Forms that change during a battle**: Aegislash's stances, Mimikyu's Disguise, Eiscue's Ice Face, Palafin the
+  hero, Wishiwashi's school, Minior's Core, hungry Morpeko, Cramorant's catch, Meloetta's Relic Song, Xerneas and
+  Terapagos as they come out
 - **All 97 Mega Evolutions**: the Mega Ring comes with your second Badge, and the stones are sold beside the held
   items. Press R or tap the button in the moves menu, then pick a move. A cut-in plays, as on the other games
 - **Primal Reversion** for Kyogre and Groudon as soon as they come out with their orb
@@ -238,6 +241,7 @@ What works there:
   the Rusted Sword and Shield to hold, sold with the held items. The partner of a fused Pokémon is
   never lost: it stays when you release one, and is back the next time you load the game after a trade
 - **Zygarde's Complete Forme** at half HP or less, for the rest of the battle, with its much higher HP
+- **Forms that change during a battle**, as on HeartGold, and Castform and Cherrim follow the weather
 - **All 97 Mega Evolutions and Primal Reversion**, as on HeartGold. The stones and orbs are sold beside the herbs at
   Driftveil Market and the medicine at Shopping Mall Nine as you earn Badges
 - **All 34 Z-Moves and Ultra Burst**, as on HeartGold, with the Z-Crystals beside the stones

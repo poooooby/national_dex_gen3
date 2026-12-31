@@ -1,6 +1,7 @@
 -- Driver: Mega Evolution on Black and White in a real window: the button in the moves menu on one screen and on
 -- two, the cut-in, the form afterwards, and Primal Reversion. KIND=z: a Z-Move, then a Z-Splash instead.
 -- KIND=tera: Terastallization (TYPE=, else WATER; SPECIES=, else CHARIZARD).
+-- KIND=form: a form its Ability makes (SPECIES=, else AEGISLASH): it attacks once, and is hit.
 --   SHOT_DIR=<dir> POKEPORT_VERSION=black \
 --   POKEPORT_DRIVER=mods/national_dex_gen3/tests/drivers/gen5_gimmicks_probe.lua love .
 return function(game)
@@ -50,6 +51,8 @@ return function(game)
     p.party = { mon(os.getenv("SPECIES") or "CHARIZARD", 60, { 851, 19, 33, 55 }), mon("SNORLAX", 60, { 150, 33 }) }
     G.opts.setTera(p.party[1], os.getenv("TYPE") or "WATER")
   end
+  local FORM = os.getenv("KIND") == "form"
+  if FORM then p.party = { mon(os.getenv("SPECIES") or "AEGISLASH", 60, { 57, 33 }) } end
   game.player, game.continue = p, nil
   check((G.hand() or {}).id == "MEGA_RING", "the ring")
   if Z then check((G.hand() or {}).id == "Z_RING", "the Z-Ring") end
@@ -78,6 +81,20 @@ return function(game)
   b.showCursor = true
   press("a"); step(30)
   check(b.mode == "moves", "the moves menu")
+  if FORM then
+    local was = b.hero.id
+    if game.dualScreen then game:keypressed("f6"); game:keyreleased("f6"); step(8) end
+    window("01_before")
+    press("a")
+    for i = 1, 99 do
+      for _ = 1, 12 do coroutine.yield() end
+      window(("40_form_%02d"):format(i))
+      if b.mode == "commands" then break end
+    end
+    check(b.hero.id ~= was, "another form")
+    log(fails .. " failures")
+    return love.event.quit(0)
+  end
   local function screens() game:keypressed("f6"); game:keyreleased("f6"); step(8) end
   if not game.dualScreen then screens() end
   window("01_two_screens")

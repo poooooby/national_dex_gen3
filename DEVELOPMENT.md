@@ -3291,3 +3291,17 @@ The rules, data and pictures are the other games' (`src/gimmicks/`, `data/gimmic
 - Tera Starstorm hits one foe in a double battle.
 - Tests: `tests/gen4_tera_test.lua [heartgold|soulsilver]`, `tests/gen5_tera_test.lua [black|white]`; the windows above with
   `KIND=tera` (`TYPE=`, `SPECIES=`), and the Summary's icon in `gen4_dynamax_probe.lua` / `gen5_dynamax_probe.lua`.
+
+### Forms during a battle on the DS games (`src/gen4/ability_rules.lua`, `abilities.lua` of each)
+
+- When a form comes and goes is in ability_rules.lua, once for both engines: `R.readies` (before a move: Stance Change),
+  `R.soaks` / `R.broken` (Disguise, Ice Face: a `DSHooks.damage` wrap says what the hit takes instead), `R.struck` (after
+  one: Gulp Missile, Relic Song), `R.comes`, `R.leaves` (Zero to Hero) and the entries in `R.ENTRY` / `R.ENDS`.
+- `R.shapes` reads data/form_changes.lua: scope `active` ends as the Pokémon leaves (`e.slip`), `battle` lasts
+  (forms.lua's `settleAll` ends it). Only Terapagos takes the form's Ability and HP (`whole`).
+- `e.form(mon, id, text)`: Black changes it on the spot. HeartGold works a whole attack out before it shows any of it, so
+  a change asked for in one waits in `b.ndxLater` for the next `Entry.steps`, where message 721 dissolves the picture;
+  Stance Change comes ahead of its move there, or during it (`now`) when something may still stop the move.
+- Castform's forms are the cartridge's (`mon.form`): HeartGold's engine changes them, on Black `forecast` does.
+- Test: `tests/ds_battle_forms_test.lua [heartgold|soulsilver|black|white]`; the windows above with `KIND=form`
+  (`SPECIES=`).

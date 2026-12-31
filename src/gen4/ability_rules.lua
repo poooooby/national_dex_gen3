@@ -113,9 +113,10 @@ return function(opts)
     HADRON_ENGINE = function(q) return q.class == "special" and q.under == "ELECTRIC" and 4 / 3 end,
     SNIPER = function(q) return q.critical and 1.5 end,
     HUSTLE = function(q) return q.class == "physical" and 1.5 end,
+    FLOWER_GIFT = function(q) return q.class == "physical" and q.weather == "sun" and 1.5 end,
   }
   R.CHEER = { STEELY_SPIRIT = kind("STEEL", 1.5), POWER_SPOT = function() return 1.3 end,
-    BATTERY = function(q) return q.class == "special" and 1.3 end }
+    BATTERY = function(q) return q.class == "special" and 1.3 end, FLOWER_GIFT = R.POWER.FLOWER_GIFT }
   R.GUARD = {
     MULTISCALE = function(q) return q.full and 0.5 end, SHADOW_SHIELD = function(q) return q.full and 0.5 end,
     TERA_SHELL = function(q) return q.full and q.times >= 1 and 0.5 / q.times end,
@@ -128,6 +129,7 @@ return function(opts)
     HEATPROOF = kind("FIRE", 0.5), THICK_FAT = function(q) return (q.kind == "FIRE" or q.kind == "ICE") and 0.5 end,
     DRY_SKIN = kind("FIRE", 1.25),
     GRASS_PELT = function(q) return q.class == "physical" and q.below == "GRASSY" and 2 / 3 end,
+    FLOWER_GIFT = function(q) return q.class == "special" and q.weather == "sun" and 2 / 3 end,
     AURA_GUARD = function(q) return q.contact and 0.5 end,
   }
   -- native: the keys the engine sees to by itself
@@ -150,6 +152,7 @@ return function(opts)
   end
   function R.guard(q)
     return ask(R.GUARD, q.target, q) * (q.guard == "FRIEND_GUARD" and 0.75 or 1)
+      * (q.guard == "FLOWER_GIFT" and ask(R.GUARD, q.guard, q) or 1)
   end
 
   -- ------- before a move
@@ -198,11 +201,12 @@ return function(opts)
     if key == "GOOD_AS_GOLD" and m.status and m.aimed then return key end
     if key == "TELEPATHY" and not m.foe and not m.status then return key end
   end
-  -- What keeps a condition off (poison, toxic, burn, paralyze, sleep, freeze). grass: it is a Grass type.
+  -- What keeps a condition off (poison, toxic, burn, paralyze, sleep, freeze). grass: it is a Grass type;
+  -- hale: it has more than half its HP.
   local AWAKE = set("INSOMNIA VITAL_SPIRIT")
-  function R.shuns(key, partner, condition, grass)
+  function R.shuns(key, partner, condition, grass, hale)
     if condition == "confusion" or condition == "love" then return key == "OWN_TEMPO" and condition == "confusion" and key or nil end
-    if key == "PURIFYING_SALT" or key == "COMATOSE" then return key end
+    if key == "PURIFYING_SALT" or key == "COMATOSE" or key == "SHIELDS_DOWN" and hale then return key end
     if condition == "burn" and (key == "WATER_BUBBLE" or key == "THERMAL_EXCHANGE") then return key end
     if condition == "sleep" and AWAKE[key] and not native[key] then return key end
     for _, one in ipairs({ key or false, partner or false }) do
@@ -297,13 +301,14 @@ return function(opts)
     WIMP_OUT = function(e, me, by, q) if crossed(me, q, e.hp(me), e.max(me)) then e.leave(me) end end,
     COLOR_CHANGE = function(e, me, by, q) e.become(me, q.kind) end,
     GULP_MISSILE = function(e, me, by)
-      if not e.stay(me).prey then return end
+      local prey = e.stay(me).prey
+      if not prey then return end
       e.stay(me).prey = nil
-      e.form(me, nil)
-      if e.up(by) and e.key(by) ~= "MAGIC_GUARD" then
-        e.hurt(by, e.max(by) / 4, e.called(by) .. " was hit by the prey!")
-        if e.up(by) then e.raise(by, { defense = -1 }, me) end
-      end
+      e.form(me, nil, e.called(me) .. " spat out its catch!")
+      if not e.up(by) then return end
+      if e.key(by) ~= "MAGIC_GUARD" then e.hurt(by, e.max(by) / 4, e.called(by) .. " was hit by the prey!") end
+      if not e.up(by) then return end
+      if prey == "CRAMORANT_GORGING" then e.ail(by, "paralyze", me) else e.raise(by, { defense = -1 }, me) end
     end,
   }
   R.STRUCK.EMERGENCY_EXIT = R.STRUCK.WIMP_OUT
@@ -336,6 +341,7 @@ return function(opts)
   -- it has knocked somebody out
   R.FELLS = { MOXIE = proud("attack"), CHILLING_NEIGH = proud("attack"), AS_ONE_GLASTRIER = proud("attack"),
     GRIM_NEIGH = proud("spAtk"), AS_ONE_SPECTRIER = proud("spAtk"), BEAST_BOOST = best, EELEVATE = best }
+  function R.FELLS.BATTLE_BOND(e, me) e.form(me, "GRENINJA_ASH", e.called(me) .. " became Ash-Greninja!") end
   -- somebody else has fainted: `one`, and whether it was its partner
   R.FALLEN = {
     SOUL_HEART = proud("spAtk"),
@@ -447,6 +453,88 @@ return function(opts)
     local stat = R.aspects[type(me.id) == "number" and me.id or me.species]
     if stat then e.raise(me, { [stat] = 1 }, true) end
   end
+
+  -- ------- the forms of a battle (data/form_changes.lua). e.shape(mon): the id of the one it is in, or nil.
+  -- e.form(mon, id, text, now): it takes one that belongs to its species (nil: its own again), and says whether
+  -- it can; now: in the middle of a move. e.slip(mon, id): the same unseen, as it leaves.
+  local KINGS_SHIELD, RELIC_SONG, AURA_WHEEL = 588, 547, 783
+  -- before its own move. now: during it
+  function R.readies(e, me, id, status, now)
+    if e.key(me) ~= "STANCE_CHANGE" then return end
+    local blade = e.shape(me) == "AEGISLASH_BLADE"
+    if id == KINGS_SHIELD then
+      if blade then e.form(me, nil, "Changed to Shield Forme!", now) end
+    elseif not status and not blade then e.form(me, "AEGISLASH_BLADE", "Changed to Blade Forme!", now) end
+  end
+  function R.spins(id, shape) return id == AURA_WHEEL and shape == "MORPEKO_HANGRY" and "DARK" or nil end
+  -- after its own move has hit
+  function R.struck(e, me, id)
+    if not e.up(me) then return end
+    if id == RELIC_SONG and e.stay(me).sang ~= e.turn() then
+      e.stay(me).sang = e.turn()
+      e.form(me, not e.shape(me) and "MELOETTA_PIROUETTE" or nil, e.called(me) .. " transformed!")
+    elseif R.flags.surf[id] and e.key(me) == "GULP_MISSILE" and not e.stay(me).prey then
+      local prey = e.hp(me) * 2 > e.max(me) and "CRAMORANT_GULPING" or "CRAMORANT_GORGING"
+      if e.form(me, prey, e.called(me) .. " caught something!") then e.stay(me).prey = prey end
+    end
+  end
+  -- The part of its HP a hit takes that its disguise or its ice stops; nil for any other hit.
+  function R.soaks(e, me, key, physical)
+    if key == "DISGUISE" and not e.battle(me).busted and e.takes(me, "MIMIKYU_BUSTED") then return 1 / 8 end
+    if key == "ICE_FACE" and physical and not e.battle(me).noice and e.takes(me, "EISCUE_NOICE") then return 0 end
+  end
+  -- ... after which
+  function R.broken(e, me, key)
+    if key == "DISGUISE" then
+      e.battle(me).busted = true
+      e.tell("Its disguise served it as a decoy!", me)
+      e.form(me, "MIMIKYU_BUSTED", e.called(me) .. "'s disguise was busted!")
+    else
+      e.battle(me).noice = true
+      e.form(me, "EISCUE_NOICE", e.called(me) .. "'s Ice Face broke!")
+    end
+  end
+  local function whether(want, id, on, off)
+    return function(e, me)
+      local wants, has = want(e, me), e.shape(me) ~= nil
+      if wants == has then return end
+      local form = type(id) == "function" and id(e, me) or id
+      e.form(me, wants and form or nil, (wants and on or off):gsub("%%s", function() return e.called(me) end))
+    end
+  end
+  local CORES = { [0] = "MINIOR_RED", "MINIOR_ORANGE", "MINIOR_YELLOW", "MINIOR_GREEN", "MINIOR_BLUE", "MINIOR_INDIGO", "MINIOR_VIOLET" }
+  local function halved(e, me) return e.hp(me) * 2 <= e.max(me) end
+  -- the ones that go by its HP
+  R.ENTRY.SCHOOLING = whether(function(e, me) return e.grown(me) >= 20 and e.hp(me) * 4 > e.max(me) end,
+    "WISHIWASHI_SCHOOL", "%s formed a school!", "%s stopped schooling!")
+  R.ENTRY.SHIELDS_DOWN = whether(halved, function(e, me) return CORES[math.floor((e.pid(me) or 0) / 65536) % 65536 % 7] end,
+    "Shields Down activated!", "Shields Down deactivated!")
+  R.zen = whether(halved, function(e, me) return e.takes(me, "DARMANITAN_ZEN") and "DARMANITAN_ZEN" or "DARMANITAN_GALAR_ZEN" end,
+    "%s transformed into Zen Mode!", "%s left Zen Mode!")
+  -- hail puts the ice back
+  function R.ENTRY.ICE_FACE(e, me)
+    if not e.battle(me).noice or e.sees(me) ~= "hail" then return end
+    e.battle(me).noice = nil
+    e.form(me, nil, e.called(me) .. "'s Ice Face was restored!")
+  end
+  function R.ENTRY.ZERO_TO_HERO(e, me)
+    if not e.battle(me).hero then return end
+    e.battle(me).hero = nil
+    e.tell(e.called(me) .. " underwent a heroic transformation!", me)
+  end
+  function R.ENTRY.TERA_SHIFT(e, me)
+    e.form(me, "TERAPAGOS_TERASTAL", e.called(me) .. " transformed into its Terastal Form!")
+  end
+  -- Cherrim, where the engine has nothing for it
+  R.blooms = whether(function(e, me) return e.key(me) == "FLOWER_GIFT" and e.sees(me) == "sun" end, "CHERRIM_SUNSHINE",
+    "%s transformed!", "%s transformed!")
+  -- as it comes out, whatever its ability
+  function R.comes(e, me) e.form(me, "XERNEAS_ACTIVE", e.called(me) .. " entered Active Mode!") end
+  function R.leaves(e, me)
+    e.slip(me)
+    if e.key(me) == "ZERO_TO_HERO" and e.up(me) and e.slip(me, "PALAFIN_HERO") then e.battle(me).hero = true end
+  end
+
   -- what an ability does before anybody else's
   R.EARLY = set("NEUTRALIZING_GAS TRACE")
 
@@ -493,6 +581,33 @@ return function(opts)
     end,
     HARVEST = function(e, me) if e.sees(me) == "sun" or e.random(2) == 1 then e.regrow(me) end end,
     CUD_CHEW = function(e, me) e.chew(me) end,
+    SCHOOLING = R.ENTRY.SCHOOLING, SHIELDS_DOWN = R.ENTRY.SHIELDS_DOWN, ICE_FACE = R.ENTRY.ICE_FACE, ZEN_MODE = R.zen,
+    HUNGER_SWITCH = function(e, me)
+      if not e.crystal(me) then e.form(me, not e.shape(me) and "MORPEKO_HANGRY" or nil, e.called(me) .. " transformed!") end
+    end,
   }
+  -- The forms a battle makes, by their ids and by the numbers of their species. rules: data/form_changes.lua's;
+  -- numberOf(id) -> a species' number, or nil
+  function R.shapes(rules, numberOf)
+    local out = { byId = {}, byNumber = {} }
+    for _, rule in ipairs(rules) do
+      local change = rule.change or {}
+      if rule.scope ~= "kept" and rule.scope and not change.held and rule.base ~= "ZYGARDE" then
+        local n, base = numberOf(rule.form), numberOf(rule.base)
+        if n and base then
+          local row = { id = rule.form, n = n, base = base, lasts = rule.scope == "battle", whole = rule.hp }
+          out.byId[row.id], out.byNumber[n] = row, row
+        end
+      end
+    end
+    return out
+  end
+  -- the number `species` becomes for a form's id (nil: its own again), if it can
+  function R.takes(shapes, species, id)
+    local now = shapes and shapes.byNumber[species]
+    if not id then return now and now.base or nil end
+    local row = shapes and shapes.byId[id]
+    if row and row.n ~= species and row.base == (now and now.base or species) then return row.n, row end
+  end
   return R
 end

@@ -102,6 +102,12 @@ local function build(hub, E, Battle)
     end
   end)
 
+  -- what waits until the attack that goes on is over
+  local function later(b, fn)
+    b.ndxLater = b.ndxLater or {}
+    table.insert(b.ndxLater, fn)
+  end
+
   -- ------- stats
   local function statName(c, stat) return E.Data.statName(c.cart, stat) end
   local function shift(c, mon, stat, by, source, copied)
@@ -329,7 +335,48 @@ local function build(hub, E, Battle)
       local data = Holding.data(c.cart, eaten.id)
       HeldItems.feel(c.like(), me, eaten.id, data.eaten, data.amount)
     end
-    function e.form() end
+    function e.turn() return b.turns end
+    function e.grown(mon) return mon.level end
+    function e.pid(mon) return mon.pid end
+    function e.crystal(mon) return mon.ndxTera ~= nil end
+    -- the forms of a battle. on.turn: forms.lua's `become`
+    local function takes(mon, id)
+      if mon.volatile.original or not hub.on.turn then return nil end
+      return hub.on.R.takes(hub.on.shapes, mon.species, id)
+    end
+    local function turn(mon, n)
+      local row = hub.on.shapes.byNumber[n] or hub.on.shapes.byNumber[mon.species]
+      return hub.on.turn(b, mon, n, not row.whole and "ability" or nil)
+    end
+    function e.takes(mon, id) return takes(mon, id) ~= nil end
+    function e.shape(mon)
+      local row = not mon.volatile.original and hub.on.shapes and hub.on.shapes.byNumber[mon.species]
+      return row and row.id or nil
+    end
+    function e.form(mon, id, text, now)
+      local n = mon.hp > 0 and takes(mon, id)
+      if not n then return false end
+      if c.shows then
+        -- between two actions the picture dissolves into the next
+        text = typed(text)
+        local look = turn(mon, n)
+        c.shows({ words = text, message = { id = 721, text = text }, mon = mon, value = look, old = mon.hp })
+      elseif now then
+        turn(mon, n)
+        c.say(text, mon)
+      else
+        later(b, function(other) if other.up(mon) then other.form(mon, id, text) end end)
+      end
+      return true
+    end
+    function e.slip(mon, id)
+      local n, row = takes(mon, id), hub.on.shapes and hub.on.shapes.byNumber[mon.species]
+      if not n or not id and row.lasts then return false end
+      turn(mon, n)
+      local kept = record(b, mon)
+      kept.species, kept.maxHp = mon.species, mon.maxHp
+      return true
+    end
     c.e = e
     return c
   end
@@ -361,6 +408,7 @@ local function build(hub, E, Battle)
       if mon then seen[mon] = mon.hp end
       emit(event)
     end
+    if who == "mon" then c.shows = emit end
     -- what an item asks of an attack
     function c.like()
       return { battle = b, random = b.random, opts = { cart = b.cart }, say = function(words, id, mon, value)
@@ -506,7 +554,10 @@ local function build(hub, E, Battle)
         if kind and on.types[kind] then turned(a, { type = on.types[kind], power = floor(a.move.power * times) }) end
       end
       if key == "LONG_REACH" and a.move.contact then turned(a, { contact = false }) end
+      local spun = R.spins(a.move.id, c.e.shape(user))
+      if spun then turned(a, { type = on.types[spun] }) end
       become(c, a, key)
+      R.readies(c.e, user, a.move.id, status, true)
 
       local own = a.effect
       local over = setmetatable({}, { __index = own })
@@ -613,6 +664,19 @@ local function build(hub, E, Battle)
       return original(a)
     end
   end)
+  -- Disguise and Ice Face: what the hit takes instead
+  wrap(E.DSHooks, "damage", function(original)
+    return function(b, user, target, move, roll)
+      local c = hub.on and b and b.sides and hub.now
+      local key = c and c.a and target ~= user and not target.volatile.substitute and ability(target, user)
+      local part = key and hub.on.R.soaks(c.e, target, key, c.a.special == false)
+      if not part then return original(b, user, target, move, roll) end
+      local damage, critical, times = original(b, user, target, move, roll)
+      if damage <= 0 then return damage, critical, times end
+      c.soaked = key
+      return part > 0 and max(1, floor(target.maxHp * part)) or 0, false, 1
+    end
+  end)
   -- a moment in which the target counts as found out
   local function seen(user, target, ask)
     if not (user and hub.on) or ability(user) ~= "MINDS_EYE" or target.volatile.identified then return ask() end
@@ -691,7 +755,7 @@ local function build(hub, E, Battle)
         mon.primary, mon.secondary = first, second
       end
       if id then return id end
-      local by = hub.on.R.shuns(ability(mon, user), keyOfPartner(moving.battle, mon), kind, Types.is(mon, 12))
+      local by = hub.on.R.shuns(ability(mon, user), keyOfPartner(moving.battle, mon), kind, Types.is(mon, 12), mon.hp * 2 > mon.maxHp)
       return by and (by == ability(mon) and PREVENTED[kind] or 796) or nil
     end
   end)
@@ -719,16 +783,17 @@ local function build(hub, E, Battle)
   end)
 
   -- ------- after a hit
-  local function later(b, fn)
-    b.ndxLater = b.ndxLater or {}
-    table.insert(b.ndxLater, fn)
-  end
   wrap(Abilities, "touched", function(original)
     return function(a)
       local c = hub.on and hub.now
       if not c then return original(a) end
       a.say(original(a))
       local user, target, R = a.user, a.target, hub.on.R
+      if c.soaked then
+        local by = c.soaked
+        c.soaked = nil
+        R.broken(c.e, target, by)
+      end
       if a.damage <= 0 or user == target then return end
       local q = { id = a.move.id, kind = hub.on.typeNames[a.move.type], class = a.special and "special" or "physical",
         contact = a.move.contact, lost = a.damage, before = target.hp + a.damage, critical = a.critical }
@@ -742,6 +807,7 @@ local function build(hub, E, Battle)
       if fn and Abilities.of(target, user) ~= Abilities.SHIELD_DUST and not E.holds(target, "covertCloak") then fn(c.e, user, target, q) end
       fn = mine and target.hp <= 0 and R.FELLS[mine]
       if fn then later(a.battle, function(e) if e.up(user) then fn(e, user) end end) end
+      R.struck(c.e, user, a.move.id)
     end
   end)
   wrap(E.Lifecycle, "fainted", function(original)
@@ -864,13 +930,26 @@ local function build(hub, E, Battle)
           if type(message) == "table" and message.id == 662 then intimidated(c, event, coroutine.yield) else coroutine.yield(event) end
         end
         local order = #b:mons() > 1 and b:_bySpeed() or b:mons()
-        for _, mon in ipairs(order) do if mon.hp > 0 and b:position(mon) then enters(b, c, mon) end end
+        for _, mon in ipairs(order) do
+          if mon.hp > 0 and b:position(mon) then
+            hub.on.R.comes(c.e, mon)
+            enters(b, c, mon)
+          end
+        end
         for _, mon in ipairs(order) do
           if mon.hp > 0 and b:position(mon) then
             spurred(b, c, mon)
             mimics(b, c, mon)
             HeldItems.look(c.like(), mon)
           end
+        end
+        -- Stance Change comes ahead of the move, if nothing may keep it from being used
+        local action = b.actions and b.actions[1]
+        local user = action and action.move and not action.kind and action.user
+        local v = user and user.volatile
+        if user and user.hp > 0 and b:position(user) and (not user.status or user.status == "burn" or Ailments.poisoned(user))
+            and not (v.flinch or v.infatuated or (v.confused or 0) > 0) then
+          hub.on.R.readies(c.e, user, action.move.id, action.move.category == 2)
         end
       end)
     end
@@ -914,6 +993,7 @@ local function build(hub, E, Battle)
         local kept = side == 1 and b:recordAt(1, slot)
         if kept then kept.hp = mon.hp end
       end
+      if hub.on and b:position(mon) then hub.on.R.leaves(between(b, function() end, "mon").e, mon) end
       return original(b, mon)
     end
   end)
@@ -1067,7 +1147,8 @@ end
 
 -- E: battle_rules.lua's engine. on: R (ability_rules.lua), own(species) -> { first, second } of a species of
 -- ours, types (name -> number), typeNames (the other way), effects (move_effects.lua), added (moves with an
--- added effect), reflects (those Magic Bounce sends back), berry(item). Returns the function that ends it.
+-- added effect), reflects (those Magic Bounce sends back), berry(item); later: shapes (R.shapes) and turn
+-- (forms.lua's `become`). Returns the function that ends it.
 function A.install(E, on, Battle)
   local hub = E.Abilities.__ndxAbilities
   if not hub then

@@ -189,6 +189,8 @@ return function(mod, loadSibling)
     mod.events:on("session.ending", close)
     mod.log:info("Black and White preview: %d form changes", #forms.F.rules)
     if not battle then return end
+    local abilities = battle.on.abilities
+    if abilities then abilities.shapes, abilities.turn = abilities.R.shapes(changes.rules, speciesNumber), hub.become end
     part("Mega Evolution", function()
       local typeNames = {}
       for name, n in pairs(battle.types) do if name ~= "FAIRY" or n ~= battle.types.NORMAL then typeNames[n] = name end end

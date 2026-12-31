@@ -12,6 +12,7 @@ local floor, max, min = math.floor, math.max, math.min
 
 local GROUND, ROCK, FLYING, GHOST, FIRE, ELECTRIC, ICE, DARK = 4, 5, 2, 7, 9, 12, 14, 16
 local KLUTZ, CONTRARY = 103, 126
+local CHERRIM = 421
 local INDEX = { attack = 2, defense = 3, speed = 4, spAtk = 5, spDef = 6, accuracy = 7, evasion = 8 }
 local WHICH = { attack = 1, defense = 2, spAtk = 3, spDef = 4, speed = 5, accuracy = 6, evasion = 7 }
 local STATS = { "attack", "defense", "spAtk", "spDef", "speed", "accuracy", "evasion" } -- by WHICH
@@ -49,7 +50,8 @@ function A.trim(R)
 end
 
 -- The wraps, once in a process, over battle_rules.lua's. hub.on.abilities is there while a session is open:
--- R, own(species) -> { first, second, hidden }, types / typeNames, added / reflects (sets of move numbers).
+-- R, own(species) -> { first, second, hidden }, types / typeNames, added / reflects (sets of move numbers),
+-- shapes (R.shapes), turn (forms.lua's `become`).
 function A.build(hub, require, wrap)
   local Rules, Gear = require("src.core.game5.battle.Rules"), require("src.core.game5.battle.Gear")
   local Data, Events = require("src.core.game5.battle.Data"), require("src.core.game5.BattleEvents")
@@ -342,7 +344,38 @@ function A.build(hub, require, wrap)
       s.ndxChew = nil
       feed(b, mon, id)
     end
-    function e.form() end
+    function e.turn() return b.turn end
+    function e.grown(mon) return mon.level end
+    function e.pid(mon) return mon.pid end
+    function e.crystal(mon) return K().tera(b, mon) ~= nil end
+    -- the forms of a battle
+    local on = hub.on.abilities
+    local function takes(mon, id)
+      if not on.turn or not b.stages[mon] or b.stages[mon].transformed then return nil end
+      return R().takes(on.shapes, mon.id, id)
+    end
+    local function turn(mon, n)
+      local row = on.shapes.byNumber[n] or on.shapes.byNumber[mon.id]
+      on.turn(b, mon, n, not row.whole)
+    end
+    function e.takes(mon, id) return takes(mon, id) ~= nil end
+    function e.shape(mon)
+      local row = on.shapes and on.shapes.byNumber[mon.id]
+      return row and row.id or nil
+    end
+    function e.form(mon, id, text)
+      local n = mon.hp > 0 and takes(mon, id)
+      if not n then return false end
+      turn(mon, n)
+      b:say((text:gsub("'", "’")), { kind = "status", target = mon, up = true, changed = true })
+      return true
+    end
+    function e.slip(mon, id)
+      local n, row = takes(mon, id), on.shapes and on.shapes.byNumber[mon.id]
+      if not n or not id and row.lasts then return false end
+      turn(mon, n)
+      return true
+    end
     return e
   end
   hub.bind = bind
@@ -409,7 +442,7 @@ function A.build(hub, require, wrap)
   local function shuns(b, mon, name, source)
     local key = keyOf(b, mon, source)
     if key == "LEAF_GUARD" and name ~= "confusion" and weather(b, mon) == "sun" then return key end
-    return R().shuns(key, keyOfPartner(b, mon, source), name, K().is(b, mon, 11))
+    return R().shuns(key, keyOfPartner(b, mon, source), name, K().is(b, mon, 11), mon.hp * 2 > mon.maxHp)
   end
   -- fn() while neither Poison nor Steel is in the way
   local function corroding(b, mon, name, source, fn, ...)
@@ -508,6 +541,8 @@ function A.build(hub, require, wrap)
           set("power", floor(move.power * times))
         end
       end
+      local spun = R().spins(move.id, bind(b).shape(source))
+      if spun then set("kind", on.types[spun]) end
       if key == "SHEER_FORCE" and on.added[move.id] then
         a.added, a.sheer = true, true
         set("ailment", 0)
@@ -577,6 +612,7 @@ function A.build(hub, require, wrap)
         s.ndxChanged = true
         bind(b).become(source, hub.on.abilities.typeNames[move.kind])
       end
+      R().readies(bind(b), source, move.id, move.category == 0)
       return move
     end
   end)
@@ -803,10 +839,29 @@ function A.build(hub, require, wrap)
     end
   end)
 
+  -- Disguise and Ice Face: what the hit takes instead
+  wrap(DSHooks, "damage", function(original)
+    return function(b, source, target, move, roll)
+      local t = live(b) and source ~= target and b.stages[target]
+      local key = t and (not t.substitute or keyOf(b, source) == "INFILTRATOR") and keyOf(b, target, source)
+      local part = key and R().soaks(bind(b), target, key, move.category == 1)
+      local damage, critical, times = original(b, source, target, move, roll)
+      if not part or damage <= 0 then return damage, critical, times end
+      t.ndxSoaked = key
+      return part > 0 and max(1, floor(target.maxHp * part)) or 0, false, 1
+    end
+  end)
+
   -- ------- after a hit
   wrap(Rules, "afterHit", function(original)
     return function(b, source, target, move, damage)
       if not live(b) then return original(b, source, target, move, damage) end
+      local soaked = b.stages[target].ndxSoaked
+      if soaked then
+        b.stages[target].ndxSoaked = nil
+        original(b, source, target, move, damage)
+        return R().broken(bind(b, target), target, soaked)
+      end
       local on, blocked = hub.on.abilities, b.stages[target].subHit
       local mine, theirs = keyOf(b, source), keyOf(b, target)
       local critical = b.stages[target].ndxCrit
@@ -824,6 +879,7 @@ function A.build(hub, require, wrap)
       if fn and not hub.cloaked(b, target) then fn(e, source, target, q) end
       fn = mine and target.hp <= 0 and R().FELLS[mine]
       if fn then later(b, function(on_) if on_.up(source) then fn(on_, source) end end) end
+      R().struck(e, source, move.id)
     end
   end)
 
@@ -896,11 +952,28 @@ function A.build(hub, require, wrap)
     end
     s.ndxMimics = kind
   end
+  -- Castform's are the cartridge's own forms
+  local CASTFORM, SKIES = 351, { sun = { 1, "FIRE" }, rain = { 2, "WATER" }, hail = { 3, "ICE" } }
+  local function forecast(b, mon)
+    if mon.id ~= CASTFORM or b.stages[mon].transformed then return end
+    local sky = keyOf(b, mon) == "FORECAST" and SKIES[weather(b, mon)] or nil
+    local form = sky and sky[1] or 0
+    if (mon.form or 0) == form then return end
+    b.ndxCast = b.ndxCast or {}
+    if not b.ndxCast[mon] then b.ndxCast[mon] = { mon.form } end
+    mon.form = form > 0 and form or nil
+    if not K().tera(b, mon) then
+      local n = hub.on.abilities.types[sky and sky[2] or "NORMAL"]
+      K().become(b, mon, n, n)
+    end
+    b:say(called(b, mon) .. " transformed!", { kind = "status", target = mon, up = true, changed = true })
+  end
   local function between(b)
     for _, mon in ipairs(bySpeed(b)) do
       if mon.hp > 0 and b.stages[mon] then
         -- (Groudon and Kyogre change before their Ability shows)
         if hub.on.arrives and here(b, mon) then hub.on.arrives(b, mon) end
+        if here(b, mon) then R().comes(bind(b), mon) end
         enters(b, mon)
       end
     end
@@ -914,6 +987,10 @@ function A.build(hub, require, wrap)
       if b.stages[mon].ndxHere then
         spurred(b, mon)
         mimics(b, mon)
+        if mon.hp > 0 then
+          forecast(b, mon)
+          if mon.id == CHERRIM or bind(b).shape(mon) == "CHERRIM_SUNSHINE" then R().blooms(bind(b), mon) end
+        end
       end
     end
   end
@@ -990,6 +1067,10 @@ function A.build(hub, require, wrap)
         local key = keyOf(b, mon)
         if key == "REGENERATOR" then mon.hp = min(mon.maxHp, mon.hp + floor(mon.maxHp / 3))
         elseif key == "NATURAL_CURE" and mon.status then Rules.cure(b, mon) end
+      end
+      if live(b) and mon and b.stages[mon] then
+        R().leaves(bind(b), mon)
+        if b.ndxCast and b.ndxCast[mon] then mon.form, b.ndxCast[mon] = b.ndxCast[mon][1], nil end
       end
       return original(b, mon)
     end
@@ -1083,6 +1164,8 @@ end
 function A.over(b)
   local taken = b.ndxTaken
   b.ndxTaken = nil
+  for mon, was in pairs(b.ndxCast or {}) do mon.form = was[1] end
+  b.ndxCast = nil
   if b.ndxField then b.ndxField.gas, b.ndxField.strong = nil, nil end
   local own = {}
   for _, mon in ipairs(b.p and b.p.party or {}) do own[mon] = true end

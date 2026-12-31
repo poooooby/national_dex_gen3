@@ -1,6 +1,7 @@
 -- Driver: Mega Evolution in a real HeartGold / SoulSilver window: the button in the moves menu (by R and by a
 -- tap), the cut-in, the form afterwards, and Primal Reversion on a wild Kyogre's side. Shots in SHOT_DIR.
 -- KIND=tera: Terastallization (TYPE=, else WATER; SPECIES=, else CHARIZARD).
+-- KIND=form: a form its Ability makes instead (SPECIES=, else AEGISLASH): it attacks once, and is hit.
 -- KIND=z: a Z-Move instead (the names in the menu, the cut-in, the move), and Z-Splash.
 return function(game)
   local dir = os.getenv("SHOT_DIR") or "."
@@ -58,6 +59,11 @@ return function(game)
     G.hand()
     check((G.hand() or {}).id == "TERA_ORB", "the Tera Orb")
   end
+  local FORM = os.getenv("KIND") == "form"
+  if FORM then
+    p.party[1] = mon(os.getenv("SPECIES") or "AEGISLASH", 60)
+    p.party[1].moves, p.party[1].pp = { 57, 33 }, { ["57"] = 15, ["33"] = 35 }
+  end
   local function choose()
     for _ = 1, 150 do
       local b = game.battle
@@ -68,10 +74,19 @@ return function(game)
     for _ = 1, 6 do if b.menu == "moves" then break end key("z", 20) end
     return b
   end
-  check(pcall(function() game:startBattle(TERA and 143 or 382, (Z or TERA) and 60 or 40, function() end) end), "a battle")
+  check(pcall(function() game:startBattle((TERA or FORM) and 143 or 382, (Z or TERA) and 60 or FORM and 45 or 40, function() end) end), "a battle")
   local b = choose()
   check(b.menu == "moves", "the moves menu")
   wait(10) shot("01_button")
+  if FORM then
+    local was = b.ally.species
+    key("z", 1)
+    for i = 1, 80 do wait(9) shot(("40_form_%02d"):format(i)) if b.phase == "choose" then break end if i % 6 == 0 then key("z", 1) end end
+    check(b.ally.species ~= was, "another form")
+    log(fails .. " failures")
+    love.event.quit(0)
+    return wait(5)
+  end
   key("e", 20)
   check(select(2, G.shown(b, b.ally)) == true, "R picks it")
   shot("02_picked")

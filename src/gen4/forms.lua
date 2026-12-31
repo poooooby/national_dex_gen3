@@ -134,13 +134,12 @@ function Kept.new(opts)
     out.dirty = true
   end
   local function settle(mon)
-    local base = battle[opts.speciesOf(mon)]
+    local base, home = battle[opts.speciesOf(mon)], homes[mon]
+    homes[mon] = nil
     if not base then return end
     local hp = tonumber(mon.hp)
-    local home = homes[mon]
     if home then mon.ability = home.ability end
     opts.turn(mon, home and home.species or base)
-    homes[mon] = nil
     if hp and mon.maxHp then mon.hp = math.min(hp, mon.maxHp) end
   end
   -- once a battle is over, the one that was caught in it too
@@ -335,16 +334,18 @@ function Kept.install(opts)
   function hub.who(b, mon)
     return (b:isAlly(mon) and "" or b.trainer and "The foe’s " or "The wild ") .. mon.name
   end
-  -- mon: one in a battle, which becomes `species` for the rest of it. keeps: it keeps its types and Ability.
-  -- -> what it looked like until now
+  -- mon: one in a battle, which becomes `species` for the rest of it. keeps: it keeps its types and Ability,
+  -- or "ability", only that. -> what it looked like until now
   function hub.become(b, mon, species, keeps)
     local was, look = mon.species, Forms.look(mon.species, Forms.of(mon))
     local side, slot = b:position(mon)
     local record = side == 1 and b:controls(1, slot) == "player" and b:recordAt(1, slot)
     local fresh = Data.mon(cart, species, 1, nil, {}, 0)
     mon.species, mon.form, mon.weight = species, nil, fresh.weight
+    if keeps ~= true and not mon.ndxTera then
+      mon.primary, mon.secondary, mon.volatile.born = fresh.primary, fresh.secondary, nil
+    end
     if not keeps then
-      mon.primary, mon.secondary = fresh.primary, fresh.secondary
       mon.ability, mon.secondAbility = fresh.ability, fresh.secondAbility
       mon.volatile.known, mon.volatile.ndxEntered = nil, nil
     end

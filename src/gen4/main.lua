@@ -167,10 +167,11 @@ return function(mod, loadSibling)
       local own = registry.abilities(R)
       local names = {}
       for name, n in pairs(engine.types) do if n ~= engine.types.NORMAL or name == "NORMAL" then names[n] = name end end
-      mod.events:on("session.ending", Abilities.install(engine, { R = R, own = function(slot) return own[slot] end,
+      engine.abilityOn = { R = R, own = function(slot) return own[slot] end,
         types = engine.types, typeNames = names, effects = engine.effects, added = Abilities.added(rows),
         reflects = Abilities.flagged(rows, "reflectable"),
-        berry = function(id) return engine.berries[id] == true end }, require("src.core.game4.battle.Battle")))
+        berry = function(id) return engine.berries[id] == true end }
+      mod.events:on("session.ending", Abilities.install(engine, engine.abilityOn, require("src.core.game4.battle.Battle")))
     end)
     if not okAbilities then mod.log:error("the Gen 4 beta could not start the newer abilities: %s", tostring(abilitiesErr)) end
   end
@@ -183,6 +184,9 @@ return function(mod, loadSibling)
         keyOf = speciesNumber })
       mod.events:on("session.ending", close)
       mod.log:info("Gen 4 beta: %d form changes", #forms.F.rules)
+      if engine and engine.abilityOn then
+        engine.abilityOn.shapes, engine.abilityOn.turn = engine.abilityRules.shapes(changes.rules, speciesNumber), hub.become
+      end
       local typeNames = {}
       for name, n in pairs(engine and engine.types or {}) do if name ~= "FAIRY" or n ~= engine.types.NORMAL then typeNames[n] = name end end
       local okPower, powerErr = pcall(function()

@@ -116,6 +116,24 @@ function H.turn(b, i, j)
   return table.concat(out, " | "), ended
 end
 
+-- My number i of the party comes in while the foe uses its first move. Returns the lines.
+function H.swap(b, i)
+  b.said = {}
+  b._decide = function(_, mon) return { user = mon, move = mon.moves[1] } end
+  b:switch(i)
+  H.rest(b)
+  local out = {}
+  for n, line in ipairs(b.said) do out[n] = tostring(line):gsub("%s+", " ") end
+  return table.concat(out, " | ")
+end
+
+-- the battle is over
+function H.over(b, game)
+  if b._save then b:_save() end
+  game.player = b.player
+  require("src.mods.Runtime").emit("battle.ended", { battle = b, result = "win" })
+end
+
 -- The same in a double battle: what my two do and what theirs do, by move number.
 function H.both(b, mine, theirs, aims)
   b.said = {}
