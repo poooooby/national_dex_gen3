@@ -1,7 +1,7 @@
 -- Black and White (preview), on mod API 3. main.lua hands over here before anything of the other games
 -- loads. The species, their evolutions and the public calls are HeartGold's own files (src/gen4/) with
--- Black's numbers (cartridge.lua). The engine takes no new moves, items or types on Black, so its own
--- 559 moves are the ones learned and Fairy counts as Normal. DEVELOPMENT.md "Black and White".
+-- Black's numbers (cartridge.lua). The engine takes no new moves or types on Black, so its own 559
+-- moves are the ones learned and Fairy counts as Normal; new items come through items.lua's patch. DEVELOPMENT.md "Black and White".
 return function(mod, loadSibling)
   local function read(path) return loadSibling(mod, path) end
   local Species, Cartridge = read("src/gen4/species.lua"), read("src/gen5/cartridge.lua")
@@ -40,6 +40,20 @@ return function(mod, loadSibling)
     local id = ids:name("item", n)
     if id then itemNames[(id:gsub("_", ""))] = itemNames[(id:gsub("_", ""))] or id end
   end
+  -- the evolution items the cartridge lacks, before the species whose evolutions name them
+  part("evolution items", function()
+    local List = read("src/gen4/items.lua")
+    local hub, close = read("src/gen5/items.lua").open({ owner = mod.id, game = game, events = mod.events,
+      require = require })
+    if not hub then return end
+    mod.events:on("session.ending", close)
+    local font = require("src.core.game5.Font").new(game.cart)
+    local items = List.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
+      vending = read("data/vending.lua"), wrap = function(text, width) return font:wrap(text, width) end, log = mod.log })
+    hub.sold = items.sold
+    hub.paint = List.painter({ items = items, cells = read("data/item_icons.lua"), path = mod.path, log = mod.log })
+    mod.log:info("Black and White preview: %d evolution items", #items.list)
+  end)
   local registry
   local ok = part("species", function()
     local Font = require("src.core.game5.Font")
@@ -79,6 +93,7 @@ return function(mod, loadSibling)
         local id = itemNames[(slug:upper():gsub("%W", ""))]
         return id and ids:id("item", id)
       end,
+      cord = itemNames.LINKINGCORD and ids:id("item", itemNames.LINKINGCORD),
       Conditional = Conditional, events = mod.events, require = require, log = mod.log }))
     mod.log:info("Black and White preview: %d conditional evolutions", #evos.steps)
   end)

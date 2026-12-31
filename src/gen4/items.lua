@@ -96,6 +96,44 @@ local function wrap(module, name, build)
   module[name] = build(original)
 end
 
+-- The pictures of register's items, 24 x 24 in the middle of 32 x 32. opts: items, cells, path, log.
+-- Returns id -> ImageData (nil where there is nothing to draw with).
+function Items.painter(opts)
+  local atlases = {}
+  return function(id)
+    local item = opts.items.byNumber[id]
+    local held, image = item.icon, item.image
+    local cell = held and { x = held % 16 * 24, y = floor(held / 16) * 24 } or opts.cells.cells[id]
+    if not ((cell or image) and love and love.image and love.graphics) then return nil end
+    local size = opts.cells.size
+    local data, margin = love.image.newImageData(32, 32), (32 - size) / 2
+    if image then data:paste(image(), margin, margin, 0, 0, size, size)
+    else
+      local name = held and "held_icons" or "icons"
+      atlases[name] = atlases[name] or love.image.newImageData(opts.path .. "/assets/items/" .. name .. ".png")
+      data:paste(atlases[name], margin, margin, cell.x, cell.y, size, size)
+    end
+    return data
+  end
+end
+
+-- The same as pictures to draw: id -> image, or false.
+function Items.pictures(opts)
+  local images, paint = {}, Items.painter(opts)
+  return function(id)
+    if images[id] ~= nil then return images[id] end
+    images[id] = false
+    local ok, err = pcall(function()
+      local data = paint(id)
+      if not data then return end
+      images[id] = love.graphics.newImage(data)
+      images[id]:setFilter("nearest", "nearest")
+    end)
+    if not ok then opts.log:warn("Gen 4 beta: item pictures: %s", tostring(err)) end
+    return images[id]
+  end
+end
+
 -- opts: items (register's), cells (data/item_icons.lua), path (this mod's folder), require, log.
 -- Returns a function that ends it.
 function Items.install(opts)
@@ -123,29 +161,7 @@ function Items.install(opts)
       end
     end)
   end
-  local images, atlases = {}, {}
-  hub.items = opts.items
-  function hub.icon(id)
-    if images[id] ~= nil then return images[id] end
-    images[id] = false
-    local held, image = opts.items.byNumber[id].icon, opts.items.byNumber[id].image
-    local cell = held and { x = held % 16 * 24, y = floor(held / 16) * 24 } or opts.cells.cells[id]
-    if not ((cell or image) and love and love.image and love.graphics) then return false end
-    local ok, err = pcall(function()
-      local size = opts.cells.size
-      local data, margin = love.image.newImageData(32, 32), (32 - size) / 2
-      if image then data:paste(image(), margin, margin, 0, 0, size, size)
-      else
-        local name = held and "held_icons" or "icons"
-        atlases[name] = atlases[name] or love.image.newImageData(opts.path .. "/assets/items/" .. name .. ".png")
-        data:paste(atlases[name], margin, margin, cell.x, cell.y, size, size)
-      end
-      images[id] = love.graphics.newImage(data)
-      images[id]:setFilter("nearest", "nearest")
-    end)
-    if not ok then opts.log:warn("Gen 4 beta: item pictures: %s", tostring(err)) end
-    return images[id]
-  end
+  hub.items, hub.icon = opts.items, Items.pictures(opts)
   return function() if hub.items == opts.items then hub.items, hub.icon = nil, nil end end
 end
 

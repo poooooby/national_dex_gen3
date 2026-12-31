@@ -3101,7 +3101,7 @@ that takes new species).
 ## Black and White (preview)
 
 `src/gen5/`, on the same branch; `main.lua` hands over when `mod.generation == 5`. The engine (0.4.31) takes
-new species there and nothing else: no moves, items or types.
+new species there and nothing else: no moves, items or types. Items are our own patch, below.
 
 - `src/gen5/cartridge.lua`: Black's row for `src/gen4/species.lua` (file numbers, text banks, limits, its own
   forms, the learnset format; `Species.HEARTGOLD` is the other one). Same slots as on every game, #650 = 714 up;
@@ -3111,9 +3111,25 @@ new species there and nothing else: no moves, items or types.
   Down for Hyper Drill.
 - `src/gen5/evolutions.lua`: the running side of the conditional evolutions; `src/gen4/evolutions.lua`
   registers them. Wraps `Progression.target` / `transform` and `Breeding.create` (hub `Progression.__ndx`).
-  Black's battles use the party's own records, so the counters go straight on them. Steps that need an item Black
-  lacks, or Coins, never hold.
+  Black's battles use the party's own records, so the counters go straight on them. Steps that need Coins
+  never hold. The Linking Cord takes the first trade evolution of the cartridge's rows (`hub.traded`).
+- `src/gen5/items.lua`: new items, which the engine refuses on Black (`cartridge has no room`), patched in at
+  run time. `Items.open` gives the engine's `items` codec `add` / `drop` / `ids`, so
+  `mod.content.items:register` works as on HeartGold (`base`, `index` 627-4095); with an engine that has
+  `add` it does nothing. Hub `Content.items.__ndxItems`; ended on `session.ending`.
+  - Wraps, all public functions: `Records.lookup/name/number`, `Species.member/line` (an added number reads its
+    base's record and lines), `Inventory.info/add/remove/list/icon`, `Shops.offer`, `Data.valid`,
+    `Profile.valid`, `Persistence.write`, `DSContent.fields`.
+  - **Saves.** The engine refuses a save with an item past #626, with or without us. While it writes, our Bag
+    items are in `modData.national_dex_gen3.bag` and a held one is `mon.ndxItem` (`Items.park`); `save.loaded`
+    puts them back (`Items.unpark`). A Pokémon given another item while the mod was off keeps it, and ours goes
+    to the Bag. Never write one of our numbers into the engine's fields by another way.
+  - Pictures are files the game's own reader takes: `Items.encode` makes 256-colour tiles and a palette, kept in
+    `cart.edits["a/0/2/5"]` from 0x2000 up. A mod may not require `src.core.game4.UiArt` on Black.
+  - Counters: `Shops.offer`'s 15 (Driftveil Market's incenses) and 19 (Shopping Mall Nine's vitamins), by Badges
+    as the vending machine. Found from the scripts: common event 10110 with the shop in var 0x8000.
 - `src/gen5/battle_ui.lua`: badges and chips from a wrap of `Gauge.draw`. A chip follows its stage once the
   message announcing it is printed.
 - Cries: `Looks.cries` (src/gen4/looks.lua) on Black's Audio.
-- Test: `tests/gen5_test.lua [black|white]` (harness `tests/_gen5.lua`); window `tests/drivers/gen5_probe.lua`.
+- Tests: `tests/gen5_test.lua`, `tests/gen5_items_test.lua [black|white]` (harness `tests/_gen5.lua`); windows
+  `tests/drivers/gen5_probe.lua`, `gen5_items_probe.lua`.

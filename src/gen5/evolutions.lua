@@ -1,24 +1,37 @@
 -- The conditional evolutions on Black and White. What is registered is src/gen4/evolutions.lua's; this
 -- is the running side: what a Pokemon holds, knows and has done, read from Black's own records.
 --
--- Nothing here brings the evolution items of later games: the engine takes no new items on Black yet,
--- so an evolution that needs one waits (reg.waiting in main.lua counts them).
+-- The items an evolution asks for are the cartridge's and items.lua's; one that needs Coins waits.
 local Evolutions = {}
 
 local FRIENDSHIP, LEVEL, EVERSTONE = 220, 4, 229
 local ROCK_HEAD, MAGIC_GUARD = 69, 98
 
--- opts: evos (register's), game, item(slug) -> number, Conditional, events, require, log.
+-- opts: evos (register's), game, item(slug) -> number, cord (the Linking Cord's number), Conditional,
+-- events, require, log.
 -- Returns a function that ends it.
 function Evolutions.install(opts)
   local require, evos, game = opts.require, opts.evos, opts.game
   local Conditional, groups = opts.Conditional, evos.groups
   local Progression = require("src.core.game5.Progression")
   local Gear = require("src.core.game5.battle.Gear")
+  local Species = require("src.core.game5.Species")
   local Breeding, Clock = require("src.core.game5.Breeding"), require("src.core.game5.Clock")
   -- the step a Pokemon is about to evolve by: what it uses up goes once it has
   local chosen = setmetatable({}, { __mode = "k" })
   local hub = Progression.__ndx
+  -- the Linking Cord does what a trade would: the first of the trade evolutions that would happen
+  local TRADE, TRADE_ITEM, TRADE_SPECIES = 5, 6, 7
+  local function traded(mon)
+    local bytes = game.cart:member("a/0/1/9", mon.id)
+    for at = 1, 37, 6 do
+      local a, b, c, d, e, f = bytes:byte(at, at + 5)
+      if not f then break end
+      local method, slot = a + 256 * b, e + 256 * f
+      if (method == TRADE or method == TRADE_SPECIES or method == TRADE_ITEM and c + 256 * d == mon.item)
+        and Species.known(slot) then return { id = slot, method = method, trigger = "item" } end
+    end
+  end
 
   local function rain()
     local ok, weather = pcall(function() return require("src.core.game5.field.Weather").battle(game) end)
@@ -63,6 +76,7 @@ function Evolutions.install(opts)
     Progression.__ndx = hub
     local target, transform, create = Progression.target, Progression.transform, Breeding.create
     function Progression.target(data, p, mon, context)
+      if hub.cord and context.item == hub.cord then return not mon.egg and hub.traded(mon) or nil end
       if hub.target and context.level and not mon.egg then
         local slot = hub.target(mon)
         if slot then return { id = slot, method = LEVEL, trigger = "level" } end
@@ -85,7 +99,7 @@ function Evolutions.install(opts)
       return unpack(out, 2)
     end
   end
-  hub.sourceOf = evos.sourceOf
+  hub.sourceOf, hub.cord, hub.traded = evos.sourceOf, opts.cord, traded
   function hub.target(mon)
     chosen[mon] = nil
     local overflow = evos.overflow[mon.id]
@@ -172,7 +186,7 @@ function Evolutions.install(opts)
   end)
   return function()
     evos.check = nil
-    if hub.sourceOf == evos.sourceOf then hub.sourceOf, hub.target, hub.before = nil, nil, nil end
+    if hub.sourceOf == evos.sourceOf then hub.sourceOf, hub.target, hub.before, hub.cord, hub.traded = nil, nil, nil, nil, nil end
   end
 end
 

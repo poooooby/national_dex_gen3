@@ -18,7 +18,9 @@ All notable changes to this mod are documented here, in
   Exp. Candies work: Max Raids can give both there. TMs are not there yet.
 - **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
   Hidden Abilities, cries and Pokédex entries; today's level-up moves for #1-649; Type Badges and Stat
-  Hints. Needs gen1recomp 0.4.31. Moves, items and the Fairy type of later games are not there yet.
+  Hints; and 28 evolution items (Ice Stone, Linking Cord, the Sweets...) sold at Driftveil Market and
+  Shopping Mall Nine. Needs gen1recomp 0.4.31. Moves, held items and the Fairy type of later games are not
+  there yet.
 
 ### Changed
 
