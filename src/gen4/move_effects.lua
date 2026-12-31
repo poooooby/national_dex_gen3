@@ -659,7 +659,7 @@ return function(E)
   for kind, row in pairs(M.TERRAINS) do
     rules[kind .. "_TERRAIN"] = status(function(a, line)
       if terrain(a) == kind then return false end
-      field(a).ndxTerrain = { kind = kind, turns = 5 }
+      field(a).ndxTerrain = { kind = kind, turns = E.holds and E.holds(a.user, "terrainExtender") and 8 or 5 }
       line(row.on)
     end)
   end

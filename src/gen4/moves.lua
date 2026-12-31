@@ -67,7 +67,7 @@ function Moves.install(opts)
   for id, donor in pairs(anims and anims.looks or {}) do look[id] = donor end
 
   local out = { byNumber = {}, list = {} }
-  local on = { entries = {}, effects = effects, sound = {}, cartSound = {}, tiring = {} }
+  local on = { entries = {}, effects = effects, sound = {}, cartSound = {}, tiring = {}, punch = {}, powder = {}, fixed = {} }
   local function register(row)
     local facts = api[row.n]
     if not facts then return false, "no facts" end
@@ -116,6 +116,8 @@ function Moves.install(opts)
     end
   end
   for n, row in pairs(api) do
+    for _, flag in ipairs(row.flags or {}) do if flag == "punch" or flag == "powder" then on[flag][n] = true end end
+    if row.minHits and row.minHits == row.maxHits then on.fixed[n] = true end
     if n <= Moves.CART_LAST then
       for _, flag in ipairs(row.flags or {}) do if flag == "sound" then on.cartSound[n] = true end end
     end

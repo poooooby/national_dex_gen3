@@ -8,7 +8,7 @@ return function(mod, loadSibling)
   local Species = loadSibling(mod, "src/gen4/species.lua")
   local Saves = loadSibling(mod, "src/gen4/saves.lua")
   local Moves, MoveEffects = loadSibling(mod, "src/gen4/moves.lua"), loadSibling(mod, "src/gen4/move_effects.lua")
-  local BattleRules = loadSibling(mod, "src/gen4/battle_rules.lua")
+  local BattleRules, Held = loadSibling(mod, "src/gen4/battle_rules.lua"), loadSibling(mod, "src/gen4/held.lua")
   local Looks = loadSibling(mod, "src/gen4/looks.lua")
   local Fairy, Items = loadSibling(mod, "src/gen4/fairy.lua"), loadSibling(mod, "src/gen4/items.lua")
   local Evolutions = loadSibling(mod, "src/gen4/evolutions.lua")
@@ -50,10 +50,11 @@ return function(mod, loadSibling)
     last = Species.HEARTGOLD.last, path = mod.path, log = mod.log })
   local okItems, itemsErr = pcall(function()
     items = Items.register({ items = mod.content.items, names = itemNames, rows = read("data/items.lua"),
+      held = read("data/held_items.lua"),
       vending = read("data/vending.lua"), wrap = wrap, log = mod.log })
     mod.events:on("session.ending", Items.install({ items = items, cells = read("data/item_icons.lua"),
       path = mod.path, require = require, log = mod.log }))
-    mod.log:info("Gen 4 beta: %d evolution items", #items.list)
+    mod.log:info("Gen 4 beta: %d evolution items, %d held items", #items.list, #items.held)
   end)
   if not okItems then mod.log:error("the Gen 4 beta could not add its items: %s", tostring(itemsErr)) end
   -- the moves before the species, whose learnsets name them
@@ -67,6 +68,25 @@ return function(mod, loadSibling)
       log = mod.log, wrap = wrap, types = types, engine = engine, Effects = MoveEffects })
     mod.events:on("session.ending", BattleRules.install(engine, moves.on))
     mod.log:info("Gen 4 beta: %d moves", #moves.list)
+    if not items then return end
+    local on, rows, evolving = moves.on, Held.rows(read("data/held_items.lua"), items), {}
+    local okHeld, heldErr = pcall(Held.install, engine, { byNumber = rows, types = types, effects = on.effects,
+      ours = moves.byNumber, punch = on.punch, powder = on.powder, fixed = on.fixed,
+      sound = function(n) return on.sound[n] or on.cartSound[n] end,
+      dexOf = function(slot) return registry and registry.bySlot[slot] and registry.bySlot[slot].baseDex or slot end,
+      -- whether a species can still evolve: a row of the engine's list with a method
+      evolves = function(slot)
+        if evolving[slot] == nil then
+          evolving[slot] = false
+          local data = game.cart:member("a/0/3/4", slot)
+          for at = 1, math.min(#data, 42) - 5, 6 do
+            if data:byte(at) + data:byte(at + 1) > 0 and data:byte(at + 4) + data:byte(at + 5) > 0 then evolving[slot] = true end
+          end
+        end
+        return evolving[slot]
+      end }, require("src.core.game4.battle.Battle"))
+    if okHeld then mod.events:on("session.ending", heldErr)
+    else mod.log:error("the Gen 4 beta could not start its held items: %s", tostring(heldErr)) end
   end)
   if not okMoves then mod.log:error("the Gen 4 beta could not add its moves: %s", tostring(movesErr)) end
   local ok, err = pcall(function()

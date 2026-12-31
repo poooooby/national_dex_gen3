@@ -169,13 +169,16 @@ What works there:
 - **Their evolutions**: by level, friendship, time of day, held item, known move and the rest, and new
   ones for older Pokémon (Sylveon, Kleavor, Ursaluna, Annihilape...). A Linking Cord stands in for a trade
 - **28 evolution items** at the Department Stores in Goldenrod and Celadon, more with each Badge
+- **63 modern held items** with their effects: Rocky Helmet, Eviolite, Assault Vest, Eject Button, the
+  Gems, the terrain Seeds and more. The same stores sell them where they sell Protein and Iron
 - **Wild encounters** for them with
   [WoobleSpawns](https://github.com/poooooby/g1r_modern_spawns), in a version with its own HeartGold and
   SoulSilver preview
 - **Modern Moves**: #1–493 learn today's level-up moves
 - **Type Badges and Stat Hints** by the HP boxes, in single and double battles
 
-Not there yet: newer held items, TMs, and every other feature on this page. Only
+Not there yet: TMs, held items that change a form (Memories, Drives, the Rusted Sword and Shield),
+Booster Energy, and every other feature on this page. Only
 Modern Moves, Type Badges and Stat Hints have a setting there, in the launcher or under
 OPTIONS > MODS in the game.
 

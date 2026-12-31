@@ -3040,6 +3040,16 @@ that takes new species).
   for one used on a Pokemon, PROTECTOR (does nothing) for one that is held. Names at most 72 dots wide.
   Sold through a wrap of `Mart.stock` at counters 5 and 22 (Goldenrod, Celadon), by the badges in
   data/vending.lua. Pictures through a wrap of `Inventory.icon`.
+- Held items: `items.lua` also registers the 63 of data/held_items.lua the cartridge lacks and that have
+  something to act on (`Items.IDLE`: no form items, no Booster Energy), sold at the vitamin counters 6 and 23
+  by HELD EXPRESS's badges. `src/gen4/held.lua` is what they do: wraps of the engine's own questions
+  (`HeldItems.power / defense / soothes / after / look`, `Types.multiplier`, `Field.*`, `Carry.divert`...), hub
+  `HeldItems.__ndxHeld`, written for this engine instead of adapting src/held/effects.lua: every line has to go
+  through the attack's own `say` to be shown in order. What is only known once a move is over is added to
+  the lines after `Rules.attack`; a Pokemon that has to leave goes through `b.ndxThrown` / `b.ndxLeaves` and a
+  wrap of `Battle._force`. Known gaps: Eject Pack doesn't answer Intimidate, and a Poison type in Heavy-Duty
+  Boots doesn't soak up Toxic Spikes. Test `tests/gen4_held_test.lua [heartgold|soulsilver]` (each kind, and every
+  item in single and double battles), window `tests/drivers/gen4_held_probe.lua`.
 - `src/gen4/evolutions.lua`: src/conditional_evos.lua's `when` steps as rows of a method of ours, `NDX_STEP`,
   whose param is the step's place in a list. A species has room for seven rows: steps past those (Vivillon,
   Alcremie, Eevee's Sylveon) and the Linking Cord come from a wrap of `Evolution.target`, and `Cart.baby` is told
