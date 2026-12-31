@@ -74,6 +74,35 @@ do
   T.check(scene and not scene.ndx, "the game's own moves keep theirs")
 end
 
+-- ------- its backdrop on a battle painted wider than the picture: no gap, and no seam beside the picture
+do
+  local Core, real = E.Core, love.graphics
+  local drawn
+  love.graphics = setmetatable({ draw = function(_, _, x, y, _, sx, sy) drawn[#drawn + 1] = { x, y, sx, sy } end }, { __index = real })
+  local function paint(x, y, w, h, slides, tall)
+    drawn = {}
+    Core.drawWide({ w = 256, h = 192, wx = x, wy = y, ww = w, wh = h, slides = slides }, nil, nil, 0, 0, 288, tall, 1.2)
+    local left, top, right, bottom, over = 1e9, 1e9, -1e9, -1e9, 0
+    for _, d in ipairs(drawn) do
+      local x1, y1 = d[3] < 0 and d[1] - 288 or d[1], d[4] < 0 and d[2] - tall or d[2]
+      left, top, right, bottom = math.min(left, x1), math.min(top, y1), math.max(right, x1 + 288), math.max(bottom, y1 + tall)
+      if d[3] < 0 or d[4] < 0 then over = over + 1 end
+      if x1 < 256 and x1 + 288 > 0 and y1 < 192 and y1 + tall > 0 then T.check(d[3] > 0 and d[4] > 0, "the picture's own stays") end
+    end
+    T.check(left <= x and top <= y and right >= x + w and bottom >= y + h, "it reaches every edge")
+    return #drawn, over
+  end
+  local n, over = paint(-100, 0, 456, 192, false, 192)
+  T.eq(n, 3, "one more at each side")
+  T.eq(over, 2, "turned over")
+  n, over = paint(-100, 0, 456, 192, true, 192)
+  T.eq(over, 0, "but not one that slides")
+  paint(0, -200, 256, 592, false, 192)
+  paint(-400, -200, 1056, 592, false, 144)
+  paint(0, 0, 256, 192, false, 144)
+  love.graphics = real
+end
+
 -- ------- the first of two turns
 do
   local n = number("SOLAR_BLADE")

@@ -91,6 +91,58 @@ do
   T.eq((G.hand() or {}).id, "Z_RING", "with four it comes")
 end
 
+-- ------- the button, for a mod that draws the menu itself
+do
+  local b = duel({ { CHARIZARD, 50, { FLAMETHROWER, SPLASH } } }, { { SNORLAX, 80, { SPLASH } } })
+  local was = game.battle
+  hold(b, b.ally, "FIRIUM_Z")
+  game.battle, b.phase, b.menu, b.panel, b.transition = b, "choose", "moves", nil, nil
+  do
+    local P = game.mods.exports.national_dex_gen3.powerButton
+    local mine = b.ally
+    T.eq(P.api, 1, "the button's calls")
+    G.reset(b)
+    local kind, on, count = P.shown()
+    T.eq(kind, "z", "it offers Z-Power")
+    T.eq(on, false, "not picked")
+    T.eq(count, 1, "alone")
+    T.eq(P.moveName(1), nil, "the move has its own name")
+    T.eq(P.toggle(), true, "picked")
+    T.eq(select(2, P.shown()), true, "it is")
+    local name, kindOf = P.moveName(1)
+    T.eq(name, "Inferno Overdrive", "and the menu says so")
+    T.eq(kindOf, "FIRE", "with its type")
+    T.eq(P.moveName(2), nil, "no Z-Move for the other")
+    T.eq(P.moveName(9), nil, "nor for one it hasn't")
+    T.eq(P.cycle(), false, "nothing else to cycle to")
+    collectgarbage(); collectgarbage("stop")
+    for _, ask in ipairs({ "shown", "moveName", "scene" }) do
+      local fn = P[ask]
+      for _ = 1, 200 do fn(1) end
+      local before = collectgarbage("count")
+      for _ = 1, 2000 do fn(1) end
+      local made = collectgarbage("count") - before
+      T.check(made < 8, ask .. " makes no garbage (" .. made .. " KB)")
+    end
+    collectgarbage("restart")
+    T.eq(P.toggle(), true, "put back")
+    local hosted = true
+    T.eq(P.host(function() return hosted end), true, "drawn by another")
+    T.eq(hub.hosted(), true, "not by us")
+    hosted = false
+    T.eq(hub.hosted(), false, "until it says so")
+    P.host(error)
+    T.eq(hub.hosted(), false, "nor when it fails")
+    P.host(nil)
+    T.eq(P.scene(), false, "no scene plays")
+    T.eq(P.skip(), false, "so there is none to skip")
+    b.menu = nil
+    T.eq(P.shown(), nil, "nothing to pick outside the menu")
+    T.eq(P.toggle(), false, "nor to press")
+  end
+  game.battle = was
+end
+
 -- ------- an attack
 do
   local b = duel({ { CHARIZARD, 50, { FLAMETHROWER, SPLASH, QUICK } } }, { { SNORLAX, 80, { SPLASH } } })

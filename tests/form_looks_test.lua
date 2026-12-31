@@ -207,4 +207,26 @@ for _, f in pairs(looks.MINIOR.looks) do
   T.check(F.byId[f] ~= nil and F.byId[f].scope == "active", f .. ": a battle form of its own")
 end
 
+-- ---- for a mod that shows a wild one before its battle: the number it will be there
+local lookOf = exports.lookOf
+T.eq(lookOf(slot("VIVILLON"), inBucket(2, 20)), slot("VIVILLON_POLAR"), "lookOf: the Polar Pattern")
+T.eq(lookOf(slot("VIVILLON"), 0), slot("VIVILLON"), "the base for bucket 0")
+T.eq(lookOf(slot("VIVILLON_SUN"), inBucket(2, 20)), slot("VIVILLON_SUN"), "a look stays")
+T.eq(lookOf(slot("INDEEDEE"), 1), slot("INDEEDEE_FEMALE"), "a female Indeedee")
+T.eq(lookOf(slot("TOXTRICITY"), 1), slot("TOXTRICITY_LOW_KEY"), "a Lonely Toxtricity")
+T.eq(lookOf(slot("MINIOR"), inBucket(2, 7)), slot("MINIOR"), "Minior's Core only shows in a battle")
+T.eq(lookOf(19, 12345), 19, "a Rattata is a Rattata")
+T.eq(lookOf(19), 19, "no personality, no look")
+T.eq(lookOf("x", "y"), "x", "nor from rubbish")
+for _, id in ipairs({ "VIVILLON", "INDEEDEE", "TOXTRICITY", "SQUAWKABILLY", "PICHU", "MAUSHOLD" }) do
+  local same = true
+  for i = 1, 200 do
+    local p = (i * 2654435761) % 4294967296
+    local wild = mon(id, p)
+    F.look(wild)
+    same = same and lookOf(slot(id), p) == wild.species
+  end
+  T.check(same, id .. ": the same answer the battle gives")
+end
+
 return T.finish("national_dex_gen3 form looks")

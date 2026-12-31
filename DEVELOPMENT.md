@@ -2444,6 +2444,12 @@ whole), and none of this was run in a live game yet.
   replaces these rows with the dataset's own.
 - `exports.forms = { usable(item, mon), note(mon, short) }` on every game, for another mod's party
   screen or summary (WoobleOS draws its own).
+- `exports.lookOf(species, personality, nature)` -> the species number a wild one will be in its battle and
+  once caught (`data/form_looks.lua`), the same number where nothing changes; for a mod that shows it on the
+  map first. `nature` only counts on Black / White. Red to Crystal: `lookOf(id, dvs)` -> id.
+- `exports.shinyTries()` (Ruby to Emerald) -> 2 with the Shiny Charm, else 0. A mod that rolls the shiny itself
+  adds them there and puts `shinyRolled = true` on the ENCOUNTER it hands `startWild` (the engine does not pass
+  unknown `opts` on to the battle), so the Charm is not rolled a second time.
 - Drivers: `tests/drivers/forms_notes_probe.lua` (Gen 3: the labels, the notes, the grid drawn to
   h_*.png, a Zacian battle), `gen12_forms_notes_probe.lua` (Red / Gold). Emerald, FireRed, Red
   and Gold: 0 failures.
@@ -3425,12 +3431,25 @@ caller has to. Test: `tests/ds_exports_test.lua [heartgold|soulsilver|black|whit
   On HeartGold both shows are built at once (each keeps the picture it was made with) and `Animation.ahead`, which a line
   with message id 619 asks for, plays them; on Black each is a `say("", { kind = "move", ndxFound = ... })`. Terastallizing
   hides the crystal look until its white frame (`E.veiled`).
+- On a battle painted wider than the 256 x 192 (WoobleView's Fill Screen; `FieldLayer.bounds`) `E.layer` covers all of it:
+  `Core.drawWide` repeats the backdrop past the picture, every other copy turned over unless it slides (`st.slides`).
 - Test `tests/ds_ess_anims_test.lua [heartgold|soulsilver|black|white]`; driver `tests/drivers/ds_ess_probe.lua` (sheets of
   six moments a move from both sides, `DOUBLE=1`, then every move drawn once), and the gimmicks probes with `LOOK=inplace`.
+
+### The power-up button for another menu (`exports.powerButton`)
+
+For a mod that draws the moves menu itself (WoobOS), on the four DS games; `api = 1`, nothing allocated per call.
+- `shown()` -> kind (`mega` / `z` / `ultra` / `tera`), picked, how many kinds, its Tera Type; nil when there is nothing
+  to pick now. (Primal Reversion is automatic, so never a choice.)
+- `toggle()`, `cycle()` -> something changed: R's and L's work, with the sound.
+- `moveName(i)` -> the name of move i while its Z-Move is picked, and its type; a Tera Blast gives nil and its type.
+- `host(fn)`: while `fn()` is true ours is neither drawn nor tapped. R and L stay ours.
+- `scene()` -> a cut-in plays over the window; `skip()`. An in-place change is an ordinary battle animation: false.
 
 ### Our forms in the DS Pokédex (`src/gen4/dex_forms.lua`)
 
 - The games' own FORMS page gets an entry per form, numbered 100000 + its species. `Page.list` decides which (a form of a
-  Pokémon seen, no Alcremie toppings); the hint under it is the rule's `shortHint`, a Mega's its stone.
+  Pokémon seen, no Alcremie toppings); the hint under it says how it is reached (`Forms.hints`
+  with `verbs`: "Use Gracidea", "Hold Charizardite X").
 - The save's `dexShown` never keeps one of ours: the game would not know it with the mod gone.
 - Test: `tests/ds_dex_forms_test.lua`, driver `tests/drivers/ds_pages_probe.lua` (the page, the Type Hint chip, OPTIONS).

@@ -23,7 +23,7 @@ end
 -- Returns { [species number] = { { slot, name, hint }, ... } }.
 function Page.list(opts)
   local rows, out, stones = {}, {}, {}
-  for _, m in ipairs(opts.megas or {}) do stones[m.form] = m.stone and m.stone:gsub("_", " ") end
+  for _, m in ipairs(opts.megas or {}) do stones[m.form] = m.stone and "HOLD " .. m.stone:gsub("_", " ") end
   for _, list in ipairs({ opts.reg.forms, opts.reg.battle }) do for _, r in ipairs(list) do rows[#rows + 1] = r end end
   table.sort(rows, function(a, b) return a.slot < b.slot end)
   for dex, forms in pairs(opts.DexForms.byDex(rows)) do
@@ -132,7 +132,10 @@ local function black(hub, require)
       original(g, s, a, upper)
       local entry = upper and hub.on and s.forms[s.first]
       if entry and entry.hint then
-        require("src.core.game5.menu.DexDetail").put(g, entry.hint, 184, 112, { color = { 1, 1, 1 }, shadow = { 0.65, 0.65, 0.68 } }, "center")
+        -- (right of the icon: 106 wide. A longer one goes without its first word)
+        local hint, wide = entry.hint, g.font:width(entry.hint)
+        if wide > 107 then hint = hint:gsub("^%a+ ", "") wide = g.font:width(hint) end
+        require("src.core.game5.menu.DexDetail").put(g, hint, math.max(184, 145 + math.ceil(wide / 2)), 112, { color = { 1, 1, 1 }, shadow = { 0.65, 0.65, 0.68 } }, "center")
         love.graphics.setColor(1, 1, 1)
       end
     end

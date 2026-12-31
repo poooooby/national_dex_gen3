@@ -121,10 +121,9 @@ function Kept.new(opts)
   local F = opts.Forms.new(Kept.rules(opts.data, opts.mixedCase), host, opts.looks)
   -- what one of `species` with these facts (a `pid`, and its `nature` on Black) is
   function out.born(species, facts)
-    local entry = F.lookBy[species]
-    if not entry or entry.rule.battle or not facts.pid or species ~= entry.baseKey and not entry.rule.gender then return species end
+    if not facts.pid then return species end
     facts.species, facts.id = species, species
-    return F.lookKey(facts) or species
+    return F.born(species, facts)
   end
   out.F = F
   local kept = {}

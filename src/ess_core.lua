@@ -316,15 +316,40 @@ function Core.drawPlane(state, st, pl)
     local tw, th = r.w * k, r.h * k
     local x0 = -((math.floor((pl.x or 0) * st.screenX)) % tw)
     local y0 = -((math.floor((pl.y or 0) * st.screenY)) % th)
-    for y = y0, H - 1, th do
-      for x = x0, W - 1, tw do
-        love.graphics.draw(pl.img, q, x, y, 0, k, k)
+    if st.wide then
+      Core.drawWide(st, pl.img, q, x0, y0, tw, th, k)
+    else
+      for y = y0, H - 1, th do
+        for x = x0, W - 1, tw do
+          love.graphics.draw(pl.img, q, x, y, 0, k, k)
+        end
       end
     end
     if sh then love.graphics.setShader() end
   elseif pl.solid then
     love.graphics.setColor(pl.c[1] / 255, pl.c[2] / 255, pl.c[3] / 255, a * ((pl.c[4] or 0) / 255))
-    love.graphics.rectangle("fill", 0, 0, W, H)
+    if st.wide then love.graphics.rectangle("fill", st.wx, st.wy, st.ww, st.wh)
+    else love.graphics.rectangle("fill", 0, 0, W, H) end
+  end
+end
+
+-- The same past the edges of the picture, on a battle painted wider than it (st.wide; the area in st.wx, wy,
+-- ww, wh). Beyond the copies the picture shows, every other one is turned over so no seam is seen, unless the
+-- backdrop slides (st.slides), when they go on as they are.
+local function turned(i, last)
+  if i < 0 then return i % 2 == 1 end
+  return i > last and (i - last) % 2 == 1
+end
+function Core.drawWide(st, img, q, x0, y0, tw, th, k)
+  local floor = math.floor
+  local lastX, lastY = math.ceil((st.w - x0) / tw) - 1, math.ceil((st.h - y0) / th) - 1
+  for j = floor((st.wy - y0) / th), math.ceil((st.wy + st.wh - y0) / th) - 1 do
+    local down = not st.slides and turned(j, lastY)
+    for i = floor((st.wx - x0) / tw), math.ceil((st.wx + st.ww - x0) / tw) - 1 do
+      local across = not st.slides and turned(i, lastX)
+      love.graphics.draw(img, q, x0 + (across and i + 1 or i) * tw, y0 + (down and j + 1 or j) * th, 0,
+        across and -k or k, down and -k or k)
+    end
   end
 end
 

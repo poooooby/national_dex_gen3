@@ -177,6 +177,8 @@ function PowerLook.new(opts)
     run()
     return false
   end
+  -- the same, for one who only asks
+  function L.playing() return landed ~= nil and not landed.handle.done end
   function L.skip() if scene then scene.skip() end end
   mod.events:on("battle.ended", function() pcall(Ess.dropSounds, sounds) end)
   return L, function()

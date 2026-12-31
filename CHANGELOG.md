@@ -33,7 +33,7 @@ All notable changes to this mod are documented here, in
   Updates and National Dex settings, and the WOOBLEDEX row under OPTIONS. The PC has 42 Boxes. The towns' Marts sell the
   power-ups of their theme, a Destiny Knot passes on five IVs and the Power items add 8. The newer moves
   and Z-Moves play their own animations from the Gen 9 Move Animation Project, and the Power-Up Look setting works. Other mods can
-  read and use the power-ups, forms, Abilities, battle marks, terrain and hazards there.
+  read and use the power-ups and their button, forms, Abilities, battle marks, terrain and hazards there.
 - **Black and White (preview).** Every Pokémon from #650 up and 244 forms, with their evolutions,
   Hidden Abilities, cries and Pokédex entries; 243 moves from later games with their effects; today's
   level-up moves for #1-649; Type Badges and Stat Hints; the Fairy type; and 28 evolution items (Ice

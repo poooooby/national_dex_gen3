@@ -257,6 +257,13 @@ do
   for _ = 1, 20000 do hub.wild(roamer) end
   T.check(roamer.foe == before, "a roamer is left alone")
   T.check(realLuck ~= nil, "")
+  -- a mod that rolls its own as it shows one
+  local tries = run.loader.exports.national_dex_gen3.shinyTries
+  T.eq(tries(), 2, "two more tries with the Charm")
+  local rolled = { wild = true, session = session, foe = { species = 19, level = 3, personality = 1000, shinyRolled = true } }
+  before = rolled.foe
+  for _ = 1, 60000 do hub.wild(rolled) end
+  T.check(rolled.foe == before, "then none at the battle's start")
 end
 
 -- ------------------------------------------------------------------ wild items, Pickup

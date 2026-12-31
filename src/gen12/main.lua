@@ -637,6 +637,13 @@ return function(mod, loadSibling)
         end,
         note = formNote,
       }
+      -- the species id a Pokemon of this one with these DVs is (data/form_looks.lua)
+      mod.exports.lookOf = function(species, dvs)
+        local F = formState.forms()
+        if not (F and type(dvs) == "table") then return species end
+        local ok, look = pcall(F.born, species, { species = species, dvs = dvs })
+        return ok and look or species
+      end
       -- (the summary's own line: src/gen12/summary.lua)
       local okM, SM = pcall(require, generation == 1 and "src.ui.SummaryMenu" or "src.ui.gen2.SummaryMenu")
       if okM and type(SM) == "table" and type(SM.__ndxInfo) == "table" then SM.__ndxInfo.note = formNote end

@@ -88,10 +88,22 @@ function PowerUps.install(opts)
         or not hub.on.G.opts.allowed(b) then return nil end
       return b.ally
     end
-    local function press(b, what)
+    function hub.change(b, what)
       local mon = hub.chooser(b)
-      if mon and hub.on.G[what](b, mon) and b.audio then b.audio:effect(1500) end
-      return mon ~= nil
+      if not (mon and hub.on.G[what](b, mon)) then return false end
+      if b.audio then b.audio:effect(1500) end
+      return true
+    end
+    local function press(b, what)
+      hub.change(b, what)
+      return hub.chooser(b) ~= nil
+    end
+    -- another mod draws the button and takes its taps (exports.powerButton.host)
+    function hub.hosted()
+      local host = hub.on.host
+      if not host then return false end
+      local ok, does = pcall(host)
+      return ok and does == true
     end
     wrap(Battle, "update", function(original)
       return function(self, dt)
@@ -112,7 +124,7 @@ function PowerUps.install(opts)
           if hub.on then
             if hub.on.look.busy() then return hub.on.look.skip() end
             local x, y, button = ...
-            if name == "mousepressed" and button == 1 and hub.chooser(self) and hub.on.G.shown(self, self.ally) then
+            if name == "mousepressed" and button == 1 and hub.chooser(self) and not hub.hosted() and hub.on.G.shown(self, self.ally) then
               local what = hub.on.look.hit(x / 2, y / 2)
               if what then return press(self, what) end
             end
@@ -156,7 +168,7 @@ function PowerUps.install(opts)
         if not drawn then error(why, 0) end
         local kind, on, more, tera = nil, nil, nil, nil
         if mon then kind, on, more, tera = hub.on.G.shown(b, mon) end
-        if not kind then return end
+        if not kind or hub.hosted() then return end
         local game = b.game
         if game and game.dualScreen then game:screen(2) end
         local ok, err = pcall(hub.on.look.button, kind, on, more, PowerUps.BUTTON, tera)
@@ -286,6 +298,17 @@ function PowerUps.install(opts)
     return tera.menu
   end
   function on.label(z, move) return G.zName(z, move.name, opts.named) end
+  -- what the menu says of its move i, where a power-up changes it: a name, a type
+  function on.menu(b, mon, i)
+    local move, z = mon.moves[i], G.zShown(b, mon)
+    if not move then return nil end
+    if z then
+      if not z[move.id] then return nil end
+      return on.labels(b, mon)[i].name, z[move.id].type
+    end
+    local tera = mon.ndxTera
+    return nil, move.id == TERA_BLAST and tera and tera.number and tera.type or nil
+  end
   -- ------- Terastallization
   -- (a Stellar one keeps its types)
   function on.types(mon, tera)

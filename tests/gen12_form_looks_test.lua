@@ -65,6 +65,14 @@ local function run(version)
   T.check(F.look(tox), version .. ": a Lonely Toxtricity is Low Key")
   T.eq(tox.species, "TOXTRICITY_LOW_KEY", version .. ": TOXTRICITY_LOW_KEY")
 
+  -- ---- the same, before there is a Pokemon
+  local lookOf = r.loader.exports.national_dex_gen3.lookOf
+  T.eq(lookOf("VIVILLON", dvsOf(2)), "VIVILLON_POLAR", version .. ": lookOf, by the DVs")
+  T.eq(lookOf("VIVILLON", dvsOf(0)), "VIVILLON", version .. ": the base")
+  T.eq(lookOf("INDEEDEE", dvsOf(0, 0)), "INDEEDEE_FEMALE", version .. ": by gender")
+  T.eq(lookOf("RATTATA", dvsOf(2)), "RATTATA", version .. ": nothing to change")
+  T.eq(lookOf("VIVILLON"), "VIVILLON", version .. ": nor without DVs")
+
   -- ---- the party and the PC on a load
   local p1, p2 = make("VIVILLON", dvsOf(1)), make("INDEEDEE", dvsOf(0, 0))
   save.party = { p1 }

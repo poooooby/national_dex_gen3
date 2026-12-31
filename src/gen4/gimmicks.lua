@@ -232,6 +232,8 @@ function Gimmicks.new(opts)
     for _, kind in ipairs(list) do if kind == state.focus[mon] then return kind, false, #list > 1, state.teraType end end
     return list[1], false, #list > 1, state.teraType
   end
+  -- how many it can offer (after shown)
+  function G.count(b) return #G.state(b).offers end
   -- R, or a tap on it: on or off
   function G.toggle(b, mon)
     local kind, on = G.shown(b, mon)

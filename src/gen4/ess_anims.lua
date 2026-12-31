@@ -108,6 +108,9 @@ local function player(opts)
     st.lineY = st.lineX
     -- (a backdrop is 240 x 160 and covers this one)
     st.planeScale = 1.2
+    for _, e in ipairs(st.anim.timing or {}) do
+      if e.t > 0 and ((e.x or 0) ~= 0 or (e.y or 0) ~= 0) then st.slides = true end
+    end
     st.user, st.target, st.pose, st.poses = user, target, {}, {}
     return st
   end
@@ -118,12 +121,18 @@ local function player(opts)
       Core.step(state, st, st.frame)
     end
   end
-  -- a layer, inside the 256 x 192 of the screen it is on
+  -- a layer, inside the 256 x 192 of the screen it is on, or all of a battle painted wider than that
+  local okField, Field = pcall(opts.require, "src.core.ds.FieldLayer")
+  local bounds = okField and type(Field) == "table" and Field.bounds
   function E.layer(st, k)
     local g = love.graphics
+    local x, y, w, h = 0, 0, 256, 192
+    if bounds then x, y, w, h = bounds(2) end
+    st.wide = x < 0 or y < 0 or w > 256 or h > 192
+    st.wx, st.wy, st.ww, st.wh = x, y, w, h
     g.push("all")
-    local x1, y1 = g.transformPoint(0, 0)
-    local x2, y2 = g.transformPoint(256, 192)
+    local x1, y1 = g.transformPoint(x, y)
+    local x2, y2 = g.transformPoint(x + w, y + h)
     g.intersectScissor(x1, y1, math.max(0, x2 - x1), math.max(0, y2 - y1))
     local ok, err = pcall(Core.drawLayer, state, st, k)
     g.pop()

@@ -86,7 +86,7 @@ return function(game)
     local masks = os.getenv("SPECIES") == "ZOROARK" and require("src.core.game4.battle.Battle").__ndxIllusion.masks
     if masks then check(masks[b.ally] ~= nil, "in disguise") end
     key("z", 1)
-    for i = 1, 80 do wait(9) shot(("40_form_%02d"):format(i)) if b.phase == "choose" then break end if i % 6 == 0 then key("z", 1) end end
+    for i = 1, 170 do wait(9) shot(("40_form_%03d"):format(i)) if b.phase == "choose" then break end if i % 6 == 0 then key("z", 1) end end
     if masks then check(masks[b.ally] == nil, "found out") else check(b.ally.species ~= was, "another form") end
     log(fails .. " failures")
     love.event.quit(0)

@@ -259,6 +259,7 @@ function Charms.new(opts)
     return false
   end
   C.luck = luck
+  function C.shinyTries() return C.has("SHINY_CHARM") and Charms.TRIES or 0 end
 
   local function installRed()
     hubOn(req("src.battle.BattleState"), "__ndxCharms", function(hub)
@@ -368,7 +369,8 @@ function Charms.new(opts)
       hub.wild = function(o)
         local foe = o.foe
         if not (o.wild and type(foe) == "table") or o.link or foe.link or foe.roamer or foe.otId ~= nil
-            or foe.hp ~= nil or foe.maxHp ~= nil or foe.isShiny ~= nil or foe.ghost then return end
+            or foe.hp ~= nil or foe.maxHp ~= nil or foe.isShiny ~= nil or foe.ghost
+            or foe.shinyRolled then return end      -- (a mod that made the Charm's tries itself: exports.shinyTries)
         local species = tonumber(foe.species or foe.id)
         if not species or species == UNOWN or not C.has("SHINY_CHARM") or not C.luck() then return end
         local s = type(o.session) == "table" and o.session or state()

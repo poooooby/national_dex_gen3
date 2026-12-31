@@ -1342,6 +1342,20 @@ local function main(mod)
         return F and F.noteText and F.noteText(mon, short) or nil
       end,
     }
+    -- For another mod that shows a wild Pokemon before its battle: the species number it will be there
+    -- (data/form_looks.lua), the same number where its personality changes nothing.
+    mod.exports.lookOf = function(species, personality)
+      local F, p = FormChanges.forms and FormChanges.forms(), tonumber(personality)
+      if not (F and p) then return species end
+      local ok, look = pcall(F.born, species, { species = species, personality = p })
+      return ok and look or species
+    end
+  end
+  -- The Shiny Charm's extra tries for a wild Pokemon, 0 without it. A mod that rolls its own as it shows one
+  -- adds them there and starts the battle with shinyRolled = true on the encounter: no second roll here.
+  mod.exports.shinyTries = function()
+    local charms = Training and Training.charms
+    return charms and charms.shinyTries() or 0
   end
   -- For another mod that hands out a Pokemon (a prize): its hidden ability, or Battle Bond on a
   -- Greninja, set on the Pokemon's own table before or after it is given.

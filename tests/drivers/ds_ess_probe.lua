@@ -1,5 +1,6 @@
 -- Driver: HeartGold or Black in a real window: the newer moves' own animations (src/gen4/ess_anims.lua). A sheet of
 -- six moments a move, yours in one row and the foe's in the next, then every move once, drawn to its end.
+-- PROBE_WIN=WxH: the window's size, and a picture of the window for each move (what WoobleView's Fill Screen shows).
 -- MOVES=ID,ID: which on the sheets (else a few of each kind). ALL=0: without the last part. DOUBLE=1: two against two.
 --   SHOT_DIR=<dir> POKEPORT_VERSION=heartgold|black \
 --   POKEPORT_DRIVER=mods/national_dex_gen3/tests/drivers/ds_ess_probe.lua love .
@@ -10,9 +11,11 @@ return function(game)
   local function check(ok, what) if not ok then fails = fails + 1 end; log((ok and "ok   " or "FAIL ") .. what) end
   local function yield(n) for _ = 1, n do coroutine.yield() end end
   yield(40)
+  local ww, wh = (os.getenv("PROBE_WIN") or ""):match("^(%d+)x(%d+)$")
+  if ww then love.window.setMode(tonumber(ww), tonumber(wh), { resizable = true, vsync = 0 }); game.dualScreen = false; yield(20) end
   local W, H, SHOTS = 256, 192, 6
   local list = {}
-  for id in (os.getenv("MOVES") or "MOONBLAST,PLAY_ROUGH,WAVE_CRASH,CEASELESS_EDGE,MAKE_IT_RAIN,TRIPLE_AXEL,GIGATON_HAMMER,VICTORY_DANCE,DRAGON_ASCENT,PSYBLADE"):gmatch("[%w_]+") do list[#list + 1] = id end
+  for id in (os.getenv("MOVES") or "MOONBLAST,PLAY_ROUGH,WAVE_CRASH,CEASELESS_EDGE,MAKE_IT_RAIN,GIGATON_HAMMER,VICTORY_DANCE,DRAGON_ASCENT,PSYBLADE"):gmatch("[%w_]+") do list[#list + 1] = id end
   local E, play, draw, b, one, two
   if FIVE then
     local Identity, Scene = require("src.core.game5.Identity"), require("src.core.game5.battle.MoveScene")
@@ -109,6 +112,14 @@ return function(game)
       at((i - 0.4) / SHOTS * length)
       local canvas = draw()
       if paint then paint(i, canvas) end
+    end
+    if ww and paint then
+      at(0.45 * length); yield(2)
+      g.captureScreenshot(function(data)
+        local f = assert(io.open(("%s/wide_%s_%d.png"):format(dir, id, from == one and 1 or 2), "wb"))
+        f:write(data:encode("png"):getString()); f:close()
+      end)
+      yield(2)
     end
     if E.warned then broken[#broken + 1] = id; E.warned = nil end
     return length, st()

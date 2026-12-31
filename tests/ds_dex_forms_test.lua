@@ -65,7 +65,7 @@ else
   Portrait.get = get
   T.eq(asked, slotOf("VULPIX_ALOLA"), "which is drawn as itself")
   local charizard = data:forms(CHARIZARD)
-  T.eq(charizard[#charizard].name.hint, "Charizardite Y", "with how it is reached")
+  T.eq(charizard[#charizard].name.hint, "Hold Charizardite Y", "with how it is reached")
 end
 H.close(game)
 T.finish("national_dex_gen3 " .. GAME .. " forms page")

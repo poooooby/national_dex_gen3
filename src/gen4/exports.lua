@@ -55,6 +55,58 @@ function Exports.add(exports, opts)
       setPlanner = function(plan) opts.powers().setPlanner(plan) end })
   end
 
+  -- The power-up button of the moves menu, for a mod that draws the menu itself. Asked every frame, so nothing here
+  -- makes a table:
+  --   shown() -> kind, picked, how many it can offer, its Tera Type, or nil when there is nothing to pick now
+  --   toggle(), cycle() -> whether something changed: what R and L do, with their sound
+  --   moveName(i) -> what the menu calls move i while its Z-Move is picked, and its type (Tera Blast: nil, its type)
+  --   host(fn) while fn() is true ours is neither drawn nor tapped
+  --   scene() -> a cut-in plays over the window; skip() -> it was one
+  if opts.power then
+    local function now()
+      local hub, b = opts.power(), opts.battle()
+      if not (hub and hub.on and b) then return nil end
+      return hub, b, hub.chooser(b)
+    end
+    local function shown()
+      local hub, b, mon = now()
+      if not mon then return nil end
+      local kind, picked, _, tera = hub.on.G.shown(b, mon)
+      if kind then return kind, picked, hub.on.G.count(b), tera end
+    end
+    local function change(what)
+      local hub, b = now()
+      return hub ~= nil and hub.change(b, what)
+    end
+    local function name(i)
+      local hub, b, mon = now()
+      if mon then return hub.on.menu(b, mon, tonumber(i) or 0) end
+    end
+    local function look() local hub = opts.power() return hub and hub.on and hub.on.look end
+    local function playing() local l = look() return l ~= nil and l.playing() end
+    exports.powerButton = { api = 1,
+      shown = function()
+        local ok, kind, picked, count, tera = pcall(shown)
+        if ok then return kind, picked, count, tera end
+      end,
+      toggle = function() local ok, done = pcall(change, "toggle") return ok and done == true end,
+      cycle = function() local ok, done = pcall(change, "cycle") return ok and done == true end,
+      moveName = guarded(name, nil),
+      host = function(fn)
+        local hub = opts.power()
+        if not (hub and hub.on) then return false end
+        hub.on.host = type(fn) == "function" and fn or nil
+        return true
+      end,
+      scene = guarded(playing, false),
+      skip = guarded(function()
+        if not playing() then return false end
+        look().skip()
+        return true
+      end, false),
+    }
+  end
+
   local bySlug
   local function itemOf(item)
     if not bySlug then
@@ -73,6 +125,13 @@ function Exports.add(exports, opts)
     end, nil),
     note = guarded(function(mon, short) return opts.forms and opts.forms.F.noteText(mon, short) or nil end, nil),
   }
+  -- what one of this species with this personality is in a battle and once caught (its own number where nothing
+  -- changes). nature: Black and White's, where the personality doesn't give it
+  exports.lookOf = function(species, personality, nature)
+    local facts = { pid = tonumber(personality), nature = tonumber(nature) }
+    local ok, look = pcall(function() return opts.forms and opts.forms.born(species, facts) end)
+    return ok and look or species
+  end
   local T = opts.training
   if T then
     exports.abilities = {

@@ -361,7 +361,7 @@ return function(mod, loadSibling)
   part("the Pokédex's forms", function()
     local Page = read("src/gen4/dex_forms.lua")
     mod.events:on("session.ending", Page.black(require, Page.list({ DexForms = read("src/dex_forms.lua"), reg = registry,
-      last = Cartridge.last, megas = read("data/gimmicks.lua").megas, hints = read("src/forms/core.lua").hints(read("data/form_changes.lua"), true) })))
+      last = Cartridge.last, megas = read("data/gimmicks.lua").megas, hints = read("src/forms/core.lua").hints(read("data/form_changes.lua"), false, true) })))
   end)
   -- after every other wrap of ours
   part("Modern Rules", function()
@@ -408,8 +408,10 @@ return function(mod, loadSibling)
     -- what exists in a battle only (Mega Evolutions and the like): { { id, slot, baseSpecies }, ... }. The registry
     -- lists them as species, so whoever picks from it leaves these out.
     mod.exports.listBattleForms = function() return Species.battleForms(registry) end
+    local PowerBattle = require("src.core.game5.Battle")
     Exports.add(mod.exports, { Api = powers and read("src/gimmicks/api.lua"), Core = read("src/gimmicks/core.lua"), data = power,
       powers = function() return powers end, party = function() return game.player and game.player.party end,
+      power = powers and function() return PowerBattle.__ndxPower end,
       battler = function(mon) return not mon.egg and mon or nil end,
       facts = function(n) return powers.opts.move(game.battle, { id = n }) end,
       setTera = function(mon, kind) return dynamax.setTera(mon, kind) end,

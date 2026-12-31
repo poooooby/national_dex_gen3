@@ -125,6 +125,17 @@ T.eq(X.moveRule("HEX"), "HEX", "how a move works")
 T.eq(X.moveRule(506), "HEX", "by its number here")
 T.check(type(X.registerOwned()) == "number", "Register Owned's step")
 
+-- ------- the look of one before it is there
+local function look(id, pid, nature) return X.lookOf(X.slotOf(id), pid, nature) end
+T.eq(look("VIVILLON", (2 + 20 * 3) * 65536), X.slotOf("VIVILLON_POLAR"), "lookOf: the Polar Pattern")
+T.eq(look("VIVILLON", 0), X.slotOf("VIVILLON"), "the base")
+T.eq(look("INDEEDEE", 1), X.slotOf("INDEEDEE_FEMALE"), "by gender")
+T.eq(look("TOXTRICITY", 1, FIVE and 1 or nil), X.slotOf("TOXTRICITY_LOW_KEY"), "by nature")
+if FIVE then T.eq(look("TOXTRICITY", 1, 3), X.slotOf("TOXTRICITY"), "Black's own, not the personality's") end
+T.eq(X.lookOf(RATTATA, 5), RATTATA, "a Rattata is a Rattata")
+T.eq(X.lookOf(RATTATA), RATTATA, "nor without a personality")
+T.eq(X.lookOf("x", {}), "x", "nor from rubbish")
+
 -- ------- nothing throws
 local calls = 0
 for _, group in ipairs({ X.gimmicks, X.forms, X.abilities, X.battleHud, X.battle, X.dynamax }) do

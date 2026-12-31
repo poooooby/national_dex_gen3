@@ -47,6 +47,8 @@
 --   F.look(mon) -> changed               the look it was born with (data/form_looks.lua): a
 --                                        Vivillon of the base pattern becomes its own pattern
 --   F.lookAll(list) -> how many changed
+--   F.born(species, facts) -> species     the one a new Pokemon of `species` is, before there is one:
+--                                        facts = a table with what the host reads a look from
 --   F.lookKey(mon) -> key | nil          the look its facts give (also a battle-only one: Minior's Core)
 local Forms = {}
 
@@ -64,8 +66,8 @@ Forms.FUSED_STAYS = "It is fused. Split it apart first."
 -- "GRACIDEA" | "HOLD GRISEOUS ORB" | "IN BATTLE" | ... }, from the rules alone (a rule's `hint`
 -- says it in its own words). Forms reached by evolving, or caught as they are, have none.
 -- `short`: for a narrow column: an item by its short name (its `hint`: "CATALOG"), a held item
--- without the HOLD.
-function Forms.hints(data, short)
+-- without the HOLD. `verbs`: "USE GRACIDEA", for a page where an item alone would read as a name.
+function Forms.hints(data, short, verbs)
   local brief = {}
   for _, it in ipairs(type(data) == "table" and data.items or {}) do
     if it.slug and it.hint then brief[it.slug] = it.hint end
@@ -79,7 +81,7 @@ function Forms.hints(data, short)
     if r.form and r.form ~= r.base and not out[r.form] then
       local c, t = r.change or {}, nil
       if r.hint then t = short and r.shortHint or r.hint
-      elseif c.item then t = words(c.item)
+      elseif c.item then t = (verbs and "USE " or "") .. words(c.item)
       elseif c.held then t = (short and "" or "HOLD ") .. words(type(c.held) == "table" and c.held[1] or c.held)
       elseif c.season then t = "IN " .. tostring(c.season):upper()
       elseif c.terrain then
@@ -641,6 +643,11 @@ function Forms.new(data, host, looks)
     return true
   end
   function F.lookAll(list) return each(list, F.look) end
+  function F.born(species, facts)
+    local entry = lookBy[species]
+    if not entry or entry.rule.battle or species ~= entry.baseKey and not entry.rule.gender then return species end
+    return F.lookKey(facts) or species
+  end
 
   function F.watching(list)
     if type(list) ~= "table" then return false end

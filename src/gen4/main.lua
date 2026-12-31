@@ -349,7 +349,7 @@ return function(mod, loadSibling)
   local okPage, pageErr = pcall(function()
     local Page = read("src/gen4/dex_forms.lua")
     mod.events:on("session.ending", Page.heartgold(require, Page.list({ DexForms = read("src/dex_forms.lua"), reg = registry,
-      last = Species.HEARTGOLD.last, megas = read("data/gimmicks.lua").megas, hints = read("src/forms/core.lua").hints(read("data/form_changes.lua"), true) })))
+      last = Species.HEARTGOLD.last, megas = read("data/gimmicks.lua").megas, hints = read("src/forms/core.lua").hints(read("data/form_changes.lua"), false, true) })))
   end)
   if not okPage then mod.log:error("the Gen 4 beta could not add its forms to the Pokédex: %s", tostring(pageErr)) end
   -- after every other wrap of ours
@@ -407,8 +407,10 @@ return function(mod, loadSibling)
     -- lists them as species, so whoever picks from it leaves these out.
     mod.exports.listBattleForms = function() return Species.battleForms(registry) end
     local Roster, Widgets = require("src.core.game4.battle.Roster"), require("src.core.game4.battle.Widgets")
+    local PowerBattle = require("src.core.game4.battle.Battle")
     Exports.add(mod.exports, { Api = powers and read("src/gimmicks/api.lua"), Core = read("src/gimmicks/core.lua"), data = power,
       powers = function() return powers end, party = function() return game.player and game.player.party end,
+      power = powers and function() return PowerBattle.__ndxPower end,
       battler = function(mon)
         if mon.volatile then return mon end
         return not mon.egg and Roster.mon(game.cart, mon) or nil
