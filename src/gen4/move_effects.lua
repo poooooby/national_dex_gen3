@@ -247,8 +247,12 @@ return function(E)
     if kind then turned(a, { type = kind.type, power = a.move.power * 2 }) end
   end }
   rules.RISING_VOLTAGE = double(function(a) return terrain(a) == "ELECTRIC" and Field.grounded(a.target) end)
+  -- (wide: both foes of a double battle, asked of whoever uses it)
   rules.EXPANDING_FORCE = { power = function(a, power)
     return terrain(a) == "PSYCHIC" and Field.grounded(a.user) and floor(power * 1.5) or power
+  end, wide = function(user)
+    local t = Field.over(user).ndxTerrain
+    return t ~= nil and t.kind == "PSYCHIC" and Field.grounded(user)
   end }
 
   -- ------- which stats count

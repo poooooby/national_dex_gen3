@@ -211,6 +211,22 @@ do
   T.check(one == two and one > fire, "and whose bonus never ends")
 end
 
+-- ------- Expanding Force: both foes while its user stands on Psychic Terrain
+do
+  local EXPANDING, SURGE = 797, 678
+  local b = duel({ { SNORLAX, 50, { EXPANDING, SURGE } }, { SNORLAX, 50, { SPLASH } } }, { { SNORLAX, 50, { SPLASH } }, { SNORLAX, 50, { SPLASH } } }, { double = true })
+  local function lost(first)
+    local one, two = b.foes[1].hp, b.foes[2].hp
+    H.both(b, { first, 1 }, { 1, 1 })
+    return one - b.foes[1].hp, two - b.foes[2].hp
+  end
+  local one, two = lost(1)
+  T.check(one > 0 and two == 0, "one foe on bare ground")
+  lost(2)
+  one, two = lost(1)
+  T.check(one > 0 and two > 0, "both on Psychic Terrain (" .. one .. ", " .. two .. ")")
+end
+
 -- ------- Tera Shards
 do
   G.opts.tera = nil

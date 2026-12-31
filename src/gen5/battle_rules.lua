@@ -596,6 +596,10 @@ local function install(hub, require, build)
   end)
   wrap(Formation, "targets", function(original)
     return function(b, source, move)
+      -- (an attack that reaches both foes for some. The row is the game's, put right each time: whoever asks for the
+      -- targets reads its `target` next)
+      local entry = move and hub.on and hub.on.entries[move.id]
+      if entry and entry.wide then move.target = live(b) and entry.wide(b, source) and 5 or 0 end
       local out = original(b, source, move)
       if not live(b) or #out < 2 or move.target ~= 0 and move.target ~= 3 and move.target ~= 9 then return out end
       for _, mon in ipairs(out) do

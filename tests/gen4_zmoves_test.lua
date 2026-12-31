@@ -130,6 +130,13 @@ do
   pick(b, b.ally)
   said = H.turn(b, 2, 1)
   T.check(not said:find("Z%-Power"), "a move of another type stays itself")
+  local punch = duel({ { SNORLAX, 50, { 264 } } }, { { SNORLAX, 80, { SPLASH } } })
+  hold(punch, punch.ally, "FIGHTINIUM_Z")
+  local plain = H.turn(punch, 1, 1)
+  T.check(plain:find("tightening its focus"), "Focus Punch tightens its focus (" .. plain .. ")")
+  pick(punch, punch.ally)
+  plain = H.turn(punch, 1, 1)
+  T.check(plain:find("All%-Out Pummeling") and not plain:find("tightening"), "but not as a Z-Move (" .. plain .. ")")
   T.eq(G.shown(b, b.ally), "z", "and nothing is used up")
 end
 

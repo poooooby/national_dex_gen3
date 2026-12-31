@@ -233,6 +233,11 @@ do
   mon = b.hero
   require("src.mods.Runtime").emit("battle.ended", { battle = b })
   T.eq(tostring(mon.item) .. "/" .. tostring(b.foe.item), "nil/234", "a trainer's item goes back after the battle")
+  local stone
+  for _, row in ipairs(dofile("mods/national_dex_gen3/data/gimmicks.lua").items) do if row.id == "BLASTOISINITE" then stone = row.index end end
+  b = duel({ { SNORLAX, 50, { TACKLE }, "PICKPOCKET" } }, { { 9, 50, { TACKLE }, item = stone } })
+  H.turn(b, 1, 1)
+  T.eq((b.hero.item or 0) .. "/" .. tostring(b.foe.item), "0/" .. stone, "nobody takes a Mega Stone from its own Pokemon")
 end
 
 -- ------- two against two

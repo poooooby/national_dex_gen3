@@ -65,6 +65,20 @@ local function build(hub, E)
   end
   local function matchup(kind, t) return E.DSHooks.matchup(kind, t) or Types.matchup(kind, t) end
 
+  -- an attack that reaches both foes for some
+  wrap(require("src.core.game4.battle.Battle"), "_useMove", function(original)
+    return function(self, action)
+      local move = action.move
+      local entry = hub.on and self.double and move and not action.resolvedSpread and hub.on.entries[move.id]
+      if entry and entry.wide and move.target ~= 4 and entry.wide(action.user) then
+        local own = {}
+        for key, value in pairs(move) do own[key] = value end
+        own.target, action.move = 4, own
+      end
+      return original(self, action)
+    end
+  end)
+
   -- which entry a move has
   E.Effects.__ndxPlain = E.Effects.of
   wrap(E.Effects, "of", function(original)

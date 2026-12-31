@@ -316,6 +316,11 @@ function PowerUps.install(opts)
   end
   local K = opts.rules.K
   K.teraOf = G.tera
+  -- its own stone or orb, or a Z-Crystal: nobody takes it
+  function K.sticks(mon)
+    local item = G.byNumber[mon.item]
+    return item ~= nil and G.keeps(mon, item)
+  end
   function K.teraBonus(b, mon, tera, move)
     return G.teraStab(b, tera, move.ndxStellar and "STELLAR" or G.opts.types[move.kind], Rules.ability(b, mon) == ADAPTABILITY)
   end

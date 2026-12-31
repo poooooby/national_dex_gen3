@@ -109,7 +109,7 @@ return function(K)
   rules.RISING_VOLTAGE = double(function(a) return terrain(a) == "ELECTRIC" and K.grounded(a.b, a.target) end)
   rules.EXPANDING_FORCE = { power = function(a, p)
     return terrain(a) == "PSYCHIC" and K.grounded(a.b, a.source) and p * 1.5 or p
-  end }
+  end, wide = function(b, mon) return K.terrain(b) == "PSYCHIC" and K.grounded(b, mon) end }
   moves.DRAGON_ENERGY = { effect = 190 }
 
   -- ------- which stats count
