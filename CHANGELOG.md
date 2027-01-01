@@ -5,6 +5,8 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-31
+
 ### Fixed
 
 - **Generations 1 and 2, Bigger PC beside another mod that adds PC Boxes, such as Kanto-Reforged:** Pokémon in Boxes past
