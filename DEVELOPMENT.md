@@ -1660,7 +1660,11 @@ The owner asked for the Gen 3 extras on Gen 1/2 (2026-11-12). Phase A is the fou
   `save.modData.national_dex_gen3.pc = { boxes, names, currentBox }` and sets the current box to
   1, then `unsplit` restores the live save exactly. `save.writing` was not enough: it hands over
   the live save and some writes skip it. `save.loading` (raw) merges them back; the option moves
-  them live. Red only: `Boxes.ensure` is wrapped to fill boxes 13-40 of an older save, and
+  them live. Another mod can raise the count and make empty boxes of its own (Kanto-Reforged: 24),
+  so a stored box leaves the save data only by moving into the PC, a box that holds Pokemon is
+  never replaced (the stored one takes a free number, past 40 if none is left), and with the
+  option off the count and the boxes up to it are the game's or that mod's. `session.ending` puts
+  the count back. Red only: `Boxes.ensure` is wrapped to fill boxes 13-40 of an older save, and
   `BoxMenu.new` to hand the CHANGE BOX row to our scrolling copy of the cart's list (`Menu`
   `maxVisible = 12`, wraps; our own CPU-drawn ball, since modkit lint bans the cart's tile).
   Gold's list already scrolls.

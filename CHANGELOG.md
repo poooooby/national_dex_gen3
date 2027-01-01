@@ -5,6 +5,12 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+### Fixed
+
+- **Generations 1 and 2, Bigger PC beside another mod that adds PC Boxes, such as Kanto-Reforged:** Pokémon in Boxes past
+  the game's own could disappear with Bigger PC off, or after turning it off. Every Box is now kept, and with Bigger PC
+  off the other mod's Boxes stay in your PC.
+
 ## [2.0.0] - 2026-12-31
 
 WoobleDex comes to the DS games: HeartGold, SoulSilver, Black and White, in beta. They can change and break

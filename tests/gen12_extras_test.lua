@@ -15,7 +15,9 @@
 --     box in a wide battle (Facets' BATTLE UI, seen through src/box_shape.lua's watch), and Red's
 --     stat chips by it too
 --   Bigger PC: 40 boxes; the save writer writes a cart-shaped save (the extra boxes in the mod's
---     save data) and puts the live save back; save.loading and the option move them back
+--     save data) and puts the live save back; save.loading and the option move them back. Beside a
+--     mod with a bigger PC of its own (Kanto-Reforged's 24 boxes, empty ones made for every save):
+--     no box is lost, with the option on or off
 package.path = "./?.lua;./?/init.lua;" .. package.path
 if not _G.love then _G.love = require("tests.love_stub") end
 
@@ -50,7 +52,10 @@ local function snapshot(save)
   local n = 0
   for _ in pairs(save.boxes or {}) do n = n + 1 end
   local bucket = save.modData and save.modData.national_dex_gen3
-  written = { boxes = n, currentBox = save.currentBox, pc = bucket and bucket.pc,
+  local own, stored = {}, {}
+  for b, box in pairs(save.boxes or {}) do own[b] = box end
+  for b, box in pairs(bucket and bucket.pc and bucket.pc.boxes or {}) do stored[b] = box end
+  written = { own = own, stored = stored, boxes = n, currentBox = save.currentBox, pc = bucket and bucket.pc,
     names = save.boxNames and save.boxNames[20] }
   return true
 end
@@ -639,6 +644,82 @@ for _, version in ipairs(H.versions()) do
   setOption(run, "big_pc", true)
   T.check(Boxes[field] == 40 and pcSave.boxes[20] == box20 and pcSave.currentBox == 20,
     version .. ": on: box 20 back")
+
+  -- beside a mod with 24 boxes of its own
+  do
+    local function grow(save)
+      for i = 1, 24 do save.boxes[i] = save.boxes[i] or {} end
+      return save
+    end
+    local function fresh(pcData)
+      local save = { version = version, boxes = {}, currentBox = 1, boxNames = {},
+        modData = { national_dex_gen3 = { pc = pcData } } }
+      for i = 1, base do save.boxes[i] = {} end
+      return save
+    end
+    local function stored(save)
+      local bucket = save.modData and save.modData.national_dex_gen3
+      return bucket and bucket.pc and bucket.pc.boxes or {}
+    end
+    local function onDisk(save)
+      writer.save(save)
+      return written
+    end
+    local function holding(id) return { make(id, 12) } end
+
+    local zorua, lucario = holding("ZORUA"), holding("LUCARIO")
+    local both = grow(fresh(nil))
+    both.boxes[16], both.boxes[30] = zorua, lucario
+    game.save = both
+    Boxes[field] = 24
+    setOption(run, "big_pc", false)
+    T.eq(Boxes[field], 24, version .. ": off: the other mod's count")
+    T.check(both.boxes[16] == zorua and both.boxes[30] == nil and stored(both)[30] == lucario,
+      version .. ": off: its boxes stay in the PC, those past them wait in the save data")
+    local disk = onDisk(grow(both))
+    T.check(disk.own[16] == zorua and disk.stored[30] == lucario,
+      version .. ": off: both boxes are in the file")
+
+    local save = grow(fresh({ boxes = { [16] = zorua, [30] = lucario } }))
+    Runtime.emit("save.loading", { raw = save })
+    T.check(save.boxes[16] == zorua and stored(save)[16] == nil and stored(save)[30] == lucario,
+      version .. ": off: a stored box that fits the other mod's PC comes back into it")
+
+    setOption(run, "big_pc", true)
+    T.eq(Boxes[field], 40, version .. ": on beside it: 40 boxes")
+    save = grow(fresh({ boxes = { [16] = zorua } }))
+    disk = onDisk(save)
+    T.check(disk.stored[16] == zorua, version .. ": an empty box doesn't clear the stored one of its number")
+    save.boxes[16] = lucario
+    disk = onDisk(save)
+    local first = base + 1
+    T.check(disk.stored[16] == lucario and disk.stored[first] == zorua,
+      version .. ": two boxes with one number: both are kept")
+    Runtime.emit("save.loading", { raw = save })
+    T.check(save.boxes[16] == lucario and save.boxes[first] == zorua and stored(save)[16] == nil,
+      version .. ": and both come back into the PC")
+    save.boxes[16] = {}
+    disk = onDisk(save)
+    T.check(disk.stored[16] == nil and disk.stored[first] == zorua, version .. ": a box the player emptied stays empty")
+
+    -- every box full: the stored one keeps waiting
+    save = fresh({ boxes = { [16] = zorua } })
+    for i = 1, 40 do save.boxes[i] = holding("PIDGEY") end
+    Runtime.emit("save.loading", { raw = save })
+    T.check(stored(save)[16] == zorua, version .. ": no free box: it waits in the save data")
+    disk = onDisk(save)
+    T.check(disk.stored[41] == zorua, version .. ": and in the file, past the last box")
+    save = fresh({ boxes = { [41] = zorua } })
+    Runtime.emit("save.loading", { raw = save })
+    T.check(save.boxes[first] == zorua, version .. ": it comes back once a box is free")
+
+    Runtime.emit("session.ending", {})
+    T.eq(Boxes[field], 24, version .. ": the session over: the count as it was")
+    Boxes[field] = base
+    game.save = pcSave
+    setOption(run, "big_pc", true)
+    T.eq(Boxes[field], 40, version .. ": 40 boxes again")
+  end
 
   -- ------- Gold palettes: one answer per species, not five tables a frame
   if gen == 2 then

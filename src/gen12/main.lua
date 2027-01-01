@@ -1044,6 +1044,7 @@ return function(mod, loadSibling)
     local pcGame                         -- the game game.ready handed over: the live one
     mod.events:on("game.ready", function(ev) pcGame = ev and ev.game or mod.game end, 1)
     mod.events:on("save.loading", function(ev) pcall(pc.loading, ev and ev.raw) end)
+    mod.events:on("session.ending", function() pcall(pc.ending) end)
     mod.events:on("mod.options_changed", function(ev)
       if type(ev) == "table" and ev.mod == mod.id and ev.key == "big_pc" then
         local g = pcGame or mod.game

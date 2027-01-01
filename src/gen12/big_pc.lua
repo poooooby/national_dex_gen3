@@ -8,15 +8,23 @@
 -- to hand the CHANGE BOX row to it). Red's Boxes.ensure is wrapped to make the extra boxes of an
 -- older save (it only fills a save that has none).
 --
--- Where the extra boxes are saved: NOT in the save's own box list. The save writer (Red's
--- SaveData.save, Gold's Save.save; every write goes through them) is wrapped: for the write only,
--- the boxes past the cart's count (and Gold's names for them) move into this mod's save data,
--- save.modData.national_dex_gen3.pc = { boxes = { [13] = box, ... }, names, currentBox }, and the
--- current box is box 1 if it was one of them; then everything is put back. So the file is always
--- a normal 12 / 14-box save: removing the mod, turning the option off or exporting a .sav never
+-- Where the extra boxes are saved: NOT in the save's own box list. While the option is on, the save
+-- writer (Red's SaveData.save, Gold's Save.save; every write goes through them) is wrapped: for the
+-- write only, the boxes past the cart's count (and Gold's names for them) move into this mod's save
+-- data, save.modData.national_dex_gen3.pc = { boxes = { [13] = box, ... }, names, currentBox }, and
+-- the current box is box 1 if it was one of them; then everything is put back. So the file is a
+-- normal 12 / 14-box save: removing the mod, turning the option off or exporting a .sav never
 -- loses them, and they come back when the mod and the option are on again. On load (save.loading,
 -- the raw save) they are moved back into the box list.
 -- Turning the option off in the menu moves them into the save data at once; on brings them back.
+--
+-- Another mod can raise the count too (Kanto-Reforged: 24) and make empty boxes of its own. So:
+--   * with the option off, the count is the game's or that mod's, its boxes are written as they are,
+--     and stored boxes that fit its PC come back into it;
+--   * a box waiting in the save data is only ever removed by moving it into the PC. An empty box of
+--     the same number doesn't clear it;
+--   * a box that holds Pokemon is never replaced: of two with one number, the stored one takes the
+--     next free number, past the last box if it must, and returns once a box is free.
 
 local BigPc = {}
 
@@ -45,6 +53,15 @@ local function bucketOf(save, make)
   return b
 end
 
+local function numbers(t)
+  local out = {}
+  for k in pairs(type(t) == "table" and t or {}) do
+    if tonumber(k) then out[#out + 1] = k end
+  end
+  table.sort(out, function(a, b) return tonumber(a) < tonumber(b) end)
+  return out
+end
+
 -- Boxes past `base` (and their names) out of `save` into the save data. Returns what to hand to
 -- BigPc.unsplit to undo it exactly.
 function BigPc.split(save, base)
@@ -56,15 +73,28 @@ function BigPc.split(save, base)
   undo.pc = bucket.pc
   local pc = { boxes = {}, names = {} }
   local old = type(bucket.pc) == "table" and bucket.pc or {}
-  for k, v in pairs(old.boxes or {}) do pc.boxes[k] = v end
-  for k, v in pairs(old.names or {}) do pc.names[k] = v end
+  for k, v in pairs(old.boxes or {}) do pc.boxes[tonumber(k) or k] = v end
+  for k, v in pairs(old.names or {}) do pc.names[tonumber(k) or k] = v end
   pc.currentBox = old.currentBox
-  for b, box in pairs(save.boxes) do
-    local n = tonumber(b)
-    if n and n > base then
+  local moved = {}
+  for _, b in ipairs(numbers(save.boxes)) do
+    local n, box = tonumber(b), save.boxes[b]
+    if n > base then
       undo.boxes[b] = box
-      if nonEmpty(box) then pc.boxes[n] = box else pc.boxes[n] = nil end
+      if nonEmpty(box) then
+        local waiting = pc.boxes[n]
+        if nonEmpty(waiting) and waiting ~= box then
+          moved[#moved + 1] = { box = waiting, name = pc.names[n] }
+          pc.names[n] = nil
+        end
+        pc.boxes[n] = box
+      end
     end
+  end
+  local free = base + 1
+  for _, m in ipairs(moved) do
+    while nonEmpty(pc.boxes[free]) do free = free + 1 end
+    pc.boxes[free], pc.names[free] = m.box, m.name
   end
   for b in pairs(undo.boxes) do save.boxes[b] = nil end
   if type(save.boxNames) == "table" then
@@ -106,23 +136,39 @@ function BigPc.unsplit(save, undo)
 end
 
 -- The save data's boxes back into the box list, up to `count`; Red's list made whole (1..count).
+-- A box whose number holds Pokemon already goes to a free one, or stays in the save data.
 function BigPc.merge(save, base, count, dense)
   local bucket = bucketOf(save, false)
   local pc = bucket and bucket.pc
   if type(pc) == "table" and type(save.boxes) == "table" then
-    for b, box in pairs(pc.boxes or {}) do
-      local n = tonumber(b)
-      if n and n > base and n <= count and type(box) == "table" then
-        save.boxes[n] = box
-        pc.boxes[b] = nil
+    local boxes, names = pc.boxes or {}, pc.names or {}
+    local placed, homeless = {}, {}
+    for _, b in ipairs(numbers(boxes)) do
+      local n, box = tonumber(b), boxes[b]
+      if n > base and type(box) == "table" then
+        if n <= count and not nonEmpty(save.boxes[n]) then
+          save.boxes[n], boxes[b], placed[n] = box, nil, true
+        elseif n <= count or count >= BigPc.COUNT then
+          homeless[#homeless + 1] = b
+        end
       end
     end
-    for b, name in pairs(pc.names or {}) do
-      local n = tonumber(b)
-      if n and n > base and n <= count then
+    local free = base + 1
+    for _, b in ipairs(homeless) do
+      while free <= count and nonEmpty(save.boxes[free]) do free = free + 1 end
+      if free > count then break end
+      save.boxes[free], boxes[b] = boxes[b], nil
+      if names[b] ~= nil then
         save.boxNames = save.boxNames or {}
-        save.boxNames[n] = name
-        pc.names[b] = nil
+        save.boxNames[free], names[b] = names[b], nil
+      end
+    end
+    for _, b in ipairs(numbers(names)) do
+      local n = tonumber(b)
+      if n > base and n <= count and boxes[b] == nil then
+        save.boxNames = save.boxNames or {}
+        if placed[n] or save.boxNames[n] == nil then save.boxNames[n] = names[b] end
+        names[b] = nil
       end
     end
     local cur = tonumber(pc.currentBox)
@@ -233,7 +279,8 @@ end
 
 -- ------------------------------------------------------------------ install
 -- opts: { require, generation, enabled = fn() -> bool, log }
--- Returns state: on(save) / off(save) for the option, loading(raw) for save.loading.
+-- Returns state: toggle(save) for the option, loading(raw) for save.loading, ending() for
+-- session.ending.
 function BigPc.install(opts)
   local require, gen = opts.require, opts.generation
   local base = BigPc.BASE[gen]
@@ -252,20 +299,21 @@ function BigPc.install(opts)
     local ok, g = pcall(GV.generation, type(save) == "table" and save.version or nil)
     return not ok or g == nil or g == gen
   end
-  local state = { base = base, count = BigPc.COUNT }
+  local state = {}
   local function enabled()
     local ok, v = pcall(opts.enabled or function() return true end)
     return not ok or v ~= false
   end
 
-  -- the writer: once per process; a save of this generation is always written cart-shaped
+  -- the writer: once per process; while the option is on, a save of this generation is written
+  -- cart-shaped
   local hub = Writer.__ndxGen12BigPc
   if not hub then
     hub = { base = base }
     Writer.__ndxGen12BigPc = hub
     local write = Writer[writerName]
     Writer[writerName] = function(save, ...)
-      if type(save) ~= "table" or type(save.boxes) ~= "table" or not sameGeneration(save) then
+      if not hub.on or type(save) ~= "table" or type(save.boxes) ~= "table" or not sameGeneration(save) then
         return write(save, ...)
       end
       local undo = BigPc.split(save, hub.base)
@@ -314,25 +362,34 @@ function BigPc.install(opts)
     end
   end
 
+  -- hub.other: the count as the game or another mod has it, which the option being off goes back to.
+  -- Returns the count now.
   local function setCount(on)
-    Boxes[field] = on and BigPc.COUNT or base
+    local now = Boxes[field]
+    if now ~= hub.set then hub.other = now end
+    hub.on = on
+    hub.set = on and math.max(BigPc.COUNT, hub.other) or hub.other
+    Boxes[field] = hub.set
+    return hub.set
   end
   setCount(enabled())
 
   -- save.loading: the raw save, before the game takes it
   function state.loading(raw)
     if type(raw) ~= "table" or not sameGeneration(raw) then return end
-    setCount(enabled())
-    if enabled() then BigPc.merge(raw, base, BigPc.COUNT, gen == 1) end
+    local count = setCount(enabled())
+    if count > base then BigPc.merge(raw, base, count, gen == 1) end
   end
   -- the option, in the menu: the live save's extra boxes in or out
   function state.toggle(save)
     local on = enabled()
-    setCount(on)
+    local count = setCount(on)
     if type(save) ~= "table" or type(save.boxes) ~= "table" then return end
-    if on then BigPc.merge(save, base, BigPc.COUNT, gen == 1)
-    else BigPc.split(save, base) end
+    if on then BigPc.merge(save, base, count, gen == 1)
+    else BigPc.split(save, math.max(base, count)) end
   end
+  -- the next game in this process may run without this mod
+  function state.ending() setCount(false) end
   return state
 end
 
