@@ -23,7 +23,7 @@ return function(core, opts)
 
   -- the item, unless Magic Room or Embargo keeps it quiet
   local function itemOf(A, b)
-    if A:field().magicRoom then return nil end
+    if A:field().magicRoom or A:vol(b).embargo then return nil end
     if core.hooks.itemSuppressed and core:ask("itemSuppressed", A, b) then return nil end
     return A:item(b)
   end
@@ -121,13 +121,14 @@ return function(core, opts)
       end
       return k
     end)
-    core:on("forceCrit", function(A, b)
+    core:on("critStage", function(n, A, b)
       local r = row(A, b)
-      if not r then return nil end
-      if r.effect == "crit" and A:rng(8) == 0 then return true end
+      if not r then return n end
+      if r.effect == "crit" then return n + 1 end
       if r.effect == "species" and r.stat == "crit" then
-        for _, s in ipairs(r.species) do if s == A:species(b) and A:rng(4) == 0 then return true end end
+        for _, s in ipairs(r.species) do if s == A:species(b) then return n + 2 end end
       end
+      return n
     end)
     core:on("accuracy", function(A, u, t)
       local r = t and row(A, t)
@@ -248,13 +249,49 @@ return function(core, opts)
   core:rule("BUG_BITE", stealBerry(false))
   core:rule("PLUCK", stealBerry(false))
   core:rule("INCINERATE", stealBerry(true))
-  -- throws the item: berries 10, the rest 30 (Gen 9's common power), and it is gone
+  -- throws the item at today's power for it (data/gen12/api/items.lua), with what some bring (an Orb's burn,
+  -- King's Rock's flinch), and it is gone, hit or miss. Not one it can't use (Klutz, Embargo, Magic Room), nor one
+  -- with no power at all (Mail, a Mega Stone its holder needs)
+  local facts
+  local function flung(id)
+    if not id then return nil end
+    if not facts then
+      facts = {}
+      for _, r in ipairs(opts.load and opts.load("data/gen12/api/items.lua") or {}) do
+        if r.id then facts[(r.id:gsub("[^%w]", ""))] = r end
+      end
+    end
+    return facts[(tostring(id):gsub("[^%w]", ""):upper())]
+  end
+  local function flingPower(id)
+    if isBerry(id) then return 10 end
+    local r = flung(id)
+    if r then return tonumber(r.flingPower) end
+    return id and 30 or nil
+  end
+  local FLING = { burn = "BURN", ["badly-poison"] = "TOXIC", poison = "POISON", paralyze = "PARALYSIS" }
   core:rule("FLING", hit({
-    fail = function(A, u) return A:item(u) == nil end,
-    power = function(A, u) return isBerry(A:item(u)) and 10 or 30 end,
-    after = function(A, u)
-      local id = eat(A, u)
-      if id then say(A, "%s flung its %s!", A:name(u), A:itemName(id)) end
+    fail = function(A, u)
+      local id = itemOf(A, u)
+      if not id or not flingPower(id) then return true end
+      A:vol(u).flung = id
+      A:setItem(u, nil)
+      A:vol(u).consumed = id
+      say(A, "%s flung its %s!", A:name(u), A:itemName(id))
+      return false
+    end,
+    power = function(A, u) return flingPower(A:vol(u).flung) or 30 end,
+    secondary = function(A, u, t)
+      local id = A:vol(u).flung
+      local r = flung(id)
+      local effect = r and r.flingEffect
+      if FLING[effect or ""] then A:ailment(t, FLING[effect], { from = u, secondary = true })
+      elseif effect == "flinch" then A:flinch(t)
+      elseif isBerry(id) then
+        local b = held[id]
+        if b and b.effect == "heal" then A:heal(t, b.param) end
+        A:vol(t).ateBerry = true
+      end
     end,
   }))
   core:rule("NATURAL_GIFT", hit({

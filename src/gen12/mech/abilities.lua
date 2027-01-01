@@ -16,6 +16,10 @@ return function(core, opts)
   local load = opts.load
   local ABILITIES = (load and load("data/gen12/abilities.lua")) or {}
   local facts = core.facts or {}
+  -- what other abilities and moves may do to an ability (Mold Breaker, Role Play, Trace, Skill Swap ...)
+  local AFLAGS = (load and load("data/ability_flags.lua")) or {}
+  local function abilityFlag(kind, id) return id ~= nil and AFLAGS[kind] ~= nil and AFLAGS[kind][id] == true end
+  core.abilityFlag = abilityFlag
   local function say(A, fmt, ...) A:say(A:text(fmt, ...)) end
   local STAT = { attack = "attack", defense = "defense", ["special-attack"] = "spAtk",
     ["special-defense"] = "spDef", speed = "speed", accuracy = "accuracy", evasion = "evasion" }
@@ -77,12 +81,12 @@ return function(core, opts)
     return spec.id
   end
   core.special = special
-  -- the Pokemon's own ability id, or nil (suppressed, or none known)
-  local function rawAbility(A, b)
+  -- the ability its species has (SWAP not applied), or nil (suppressed, or none known)
+  local function bornAbility(A, b)
     if not b then return nil end
     local v = A:vol(b)
     if v.abilitySuppressed then return nil end
-    if v.ability then return SWAP[v.ability] or v.ability end
+    if v.ability then return v.ability end
     -- (a Mega, a Primal, Ultra Necrozma, a Terastal form: its one ability, patched or not;
     -- core.fixedForms from src/gen12/gimmicks/mech.lua)
     local fixed = core.fixedForms
@@ -90,7 +94,7 @@ return function(core, opts)
     if fid and fixed[fid] then
       local list = facts.formAbilities and facts.formAbilities[fid]
       local first = list and list[1]
-      if first and first ~= false then return SWAP[first] or first end
+      if first and first ~= false then return first end
     end
     -- (its hidden ability, switched on: the species', or the one an item made its own)
     if patched(A:mon(b)) then
@@ -100,17 +104,20 @@ return function(core, opts)
     local list = speciesList(A, b)
     if not list then return nil end
     local hidden = list[3]
-    if hidden and hidden ~= false and patched(A:mon(b)) then return SWAP[hidden] or hidden end
+    if hidden and hidden ~= false and patched(A:mon(b)) then return hidden end
     local first, second = list[1], list[2]
     if second and second ~= false then
-      if abilitySlot(A:mon(b), A:dvs(b)) == 1 then return SWAP[second] or second end
+      if abilitySlot(A:mon(b), A:dvs(b)) == 1 then return second end
     end
-    return first ~= false and (SWAP[first] or first) or nil
+    return first ~= false and first or nil
+  end
+  core.bornAbility = bornAbility
+  -- the Pokemon's own ability id as it works here, or nil
+  local function rawAbility(A, b)
+    local id = bornAbility(A, b)
+    return id and (SWAP[id] or id)
   end
   core.rawAbility = rawAbility
-  -- abilities a foe's Mold Breaker cannot set aside
-  local UNBREAKABLE = { SHADOWSHIELD = true, PRISMARMOR = true, FULLMETALBODY = true, COMATOSE = true,
-    MULTITYPE = true, RKSSYSTEM = true, ASONEGLASTRIER = true, ASONESPECTRIER = true, NEUTRALIZINGGAS = true }
   -- the ability as the battle sees it: Neutralizing Gas on the field quiets every other one; the
   -- target of a Mold Breaker's move (A:field().moldBreaking, set for that move) has none
   local function abilityOf(A, b)
@@ -123,10 +130,12 @@ return function(core, opts)
       end
     end
     local mb = f.moldBreaking
-    if mb and mb.target == b and mb.user ~= b and not UNBREAKABLE[id] then return nil end
+    if mb and mb.target == b and mb.user ~= b and abilityFlag("breakable", id) then return nil end
     return id
   end
   core.abilityOf = abilityOf
+  -- asleep, or as good as (Comatose: Snore, Sleep Talk, Dream Eater, Hex, Nightmare, Bad Dreams)
+  function core.asleep(A, b) return b ~= nil and (A:status(b) == "SLP" or abilityOf(A, b) == "COMATOSE") end
   -- outside battle (the summary): a party Pokemon's ability from its species record and DVs
   local function listFor(record)
     if not record then return nil end
@@ -167,9 +176,45 @@ return function(core, opts)
   core.abilityName = nameOf
 
   -- ------------------------------------------------------------------ conditions
+  -- CONDITION[id](A, holder, move, info, other): whether the ability's effects count now. `move` and
+  -- `other` (the Pokemon on the other end) only while a move is being worked out, `info` (its
+  -- typeMult: 10 neutral) only for its damage
   local function weather(A) return A:weather() end
   local function statused(A, b) return A:status(b) ~= nil end
+  local function flag(kind, m) return m ~= nil and core.moveFlag ~= nil and core.moveFlag(kind, m) and true or false end
+  core.hasFlag = flag
+  local function ofKind(kind) return function(_, _, m) return flag(kind, m) end end
+  local function never() return false end
+  local function fullHp(A, b) return A:hp(b) >= A:maxHp(b) end
+  local function effective(_, _, _, info) return info ~= nil and (info.typeMult or 10) > 10 end
+  local function letters(id) return (tostring(id or ""):gsub("[^%w]", ""):upper()) end
   local CONDITION = {
+    -- the kinds of move they boost
+    IRONFIST = ofKind("punch"), STRONGJAW = ofKind("bite"), SHARPNESS = ofKind("slicing"),
+    MEGALAUNCHER = ofKind("pulse"), TOUGHCLAWS = ofKind("contact"), RECKLESS = ofKind("recoil"),
+    TRIAGE = ofKind("heal"),
+    -- a move with an added effect, which it then loses (core "noSecondary"); Electro Shot is boosted and
+    -- keeps its own
+    SHEERFORCE = function(_, _, m) return flag("secondary", m) or (m ~= nil and letters(m.id) == "ELECTROSHOT") end,
+    -- the last to move this turn; the target came in this turn
+    ANALYTIC = function(A, b, m, _, other)
+      local id = m and letters(m.id)
+      return other ~= nil and id ~= "FUTURESIGHT" and id ~= "DOOMDESIRE" and core.track ~= nil
+        and not core.track.movesLater(A, other)
+    end,
+    STAKEOUT = function(A, _, _, _, other) return other ~= nil and core.track ~= nil and core.track.cameInNow(A, other) end,
+    -- by how the type matches up
+    TINTEDLENS = function(_, _, _, info) return info ~= nil and (info.typeMult or 10) < 10 end,
+    NEUROFORCE = effective, FILTER = effective, SOLIDROCK = effective, PRISMARMOR = effective,
+    DEFEATIST = function(A, b) return A:hp(b) * 2 <= A:maxHp(b) end,
+    FURCOAT = function(A, _, m) return m ~= nil and A:category(m) == "physical" end,
+    ICESCALES = function(A, _, m) return m ~= nil and A:category(m) == "special" end,
+    MERCILESS = function(A, _, _, _, other)
+      local s = other and A:status(other)
+      return s == "PSN" or s == "TOX"
+    end,
+    -- what they give a partner, never the holder
+    BATTERY = never, POWERSPOT = never, FRIENDGUARD = never,
     SWIFTSWIM = function(A) return weather(A) == "rain" end,
     CHLOROPHYLL = function(A) return weather(A) == "sun" end,
     SANDRUSH = function(A) return weather(A) == "sand" end,
@@ -182,15 +227,16 @@ return function(core, opts)
     FLAREBOOST = function(A, b) return A:status(b) == "BRN" end,
     TECHNICIAN = function(A, b, m) return m and (m.power or 0) > 0 and (m.power or 0) <= 60 end,
     PRANKSTER = function(A, b, m) return m and (m.power or 0) == 0 end,
-    GALEWINGS = function(A, b, m) return m and A:moveType(m) == "FLYING" and A:hp(b) >= A:maxHp(b) end,
-    MULTISCALE = function(A, b) return A:hp(b) >= A:maxHp(b) end,
-    SHADOWSHIELD = function(A, b) return A:hp(b) >= A:maxHp(b) end,
+    GALEWINGS = function(A, b, m) return m and A:moveType(m) == "FLYING" and fullHp(A, b) end,
+    MULTISCALE = fullHp, SHADOWSHIELD = fullHp,
     FLOWERGIFT = function(A) return weather(A) == "sun" end,
     SANDFORCE = function(A) return weather(A) == "sand" end,
     HUSTLE = function(A, b, m) return m and A:category(m) == "physical" end,
     LEAFGUARD = function(A) return weather(A) == "sun" end,
     SURGESURFER = function(A) return core.terrain ~= nil and core.terrain(A) == "ELECTRIC" end,
     GRASSPELT = function(A) return core.terrain ~= nil and core.terrain(A) == "GRASSY" end,
+    -- Shields Down: no status only in its Meteor Form
+    SHIELDSDOWN = function(A, b) return A:hp(b) * 2 > A:maxHp(b) end,
     -- Slow Start: its first five turns out (counted from the first time anything asks)
     SLOWSTART = function(A, b)
       local v = A:vol(b)
@@ -216,6 +262,11 @@ return function(core, opts)
     -- their boost only while their own terrain / sun lasts (by hand in damageMult)
     HADRONENGINE = { stat_multiplier = true },
     ORICHALCUMPULSE = { stat_multiplier = true },
+    -- immune to the wind moves, which raise its Attack (src/gen12/mech/today.lua)
+    WINDRIDER = { stat_change = true },
+    -- every Pokemon's Dark / Fairy moves, not the holder's alone (by hand in damageMult)
+    DARKAURA = { damage_dealt_multiplier = true },
+    FAIRYAURA = { damage_dealt_multiplier = true },
   }
   -- the data's own "when" phrases
   -- (`other`: the Pokemon on the other end of the hit, for Rivalry)
@@ -241,7 +292,7 @@ return function(core, opts)
     for _, w in ipairs({ "rain", "sun", "sand", "hail", "snow" }) do
       if when:find(w) then
         local now = weather(A)
-        return now == w or (w == "sand" and now == "sand") or (w == "hail" and now == "snow")
+        return now == w or (w == "hail" and now == "snow") or (w == "snow" and now == "hail")
       end
     end
     if when:find("full hp") then return A:hp(b) >= A:maxHp(b) end
@@ -252,16 +303,16 @@ return function(core, opts)
     local a = ABILITIES[id]
     return a and a.b
   end
-  local function holds(A, b, m, id)
+  local function holds(A, b, m, id, info, other)
     local c = CONDITION[id]
-    return c == nil or c(A, b, m) and true or false
+    return c == nil or c(A, b, m, info, other) and true or false
   end
 
   -- each effect of a battler's ability of `kind`: fn(effect, behaviour, id)
-  local function each(A, b, kind, fn, m)
+  local function each(A, b, kind, fn, m, info, other)
     local id = abilityOf(A, b)
     local beh = id and behaviourOf(id)
-    if not beh or not holds(A, b, m, id) then return end
+    if not beh or not holds(A, b, m, id, info, other) then return end
     if BY_HAND[id] and BY_HAND[id][kind] then return end
     for _, e in ipairs(beh.effects or {}) do
       if e.kind == kind then fn(e, beh, id) end
@@ -269,22 +320,30 @@ return function(core, opts)
   end
 
   -- ------------------------------------------------------------------ passive: damage, speed, crits
-  core:on("damageMult", function(k, A, u, t, m)
+  local function onField(A, id)
+    for _, x in ipairs({ A:battlers() }) do
+      if x and A:hp(x) > 0 and abilityOf(A, x) == id then return true end
+    end
+    return false
+  end
+  core:on("damageMult", function(k, A, u, t, m, info)
     local mt, cat = A:moveType(m), A:category(m)
     each(A, u, "damage_dealt_multiplier", function(e, beh, id)
       if (not e.moveType or e.moveType == mt) and whenHolds(A, u, m, e.when, id, t) then
         -- Adaptability's 2x STAB replaces the game's own 1.5x
         k = k * (id == "ADAPTABILITY" and 4 / 3 or e.factor)
       end
-    end, m)
+    end, m, info, t)
     each(A, u, "stat_multiplier", function(e)
       if (e.stat == "attack" and cat == "physical") or (e.stat == "special-attack" and cat == "special") then
         k = k * e.factor
       end
-    end, m)
+    end, m, info, t)
     each(A, t, "damage_taken_multiplier", function(e, beh, id)
       if (not e.moveType or e.moveType == mt) and whenHolds(A, t, m, e.when, id, u) then k = k * e.factor end
-    end, m)
+    end, m, info, u)
+    -- Dark Aura, Fairy Aura: whoever has it, every move of its type
+    if (mt == "DARK" and onField(A, "DARKAURA")) or (mt == "FAIRY" and onField(A, "FAIRYAURA")) then k = k * 4 / 3 end
     -- Flash Fire, once it has taken in a Fire move
     if mt == "FIRE" and A:vol(u).flashFire then k = k * 1.5 end
     -- Hadron Engine on Electric Terrain (special), Orichalcum Pulse in the sun (physical)
@@ -293,15 +352,17 @@ return function(core, opts)
       k = k * 4 / 3
     elseif ua == "ORICHALCUMPULSE" and cat == "physical" and weather(A) == "sun" then
       k = k * 4 / 3
+    elseif ua == "FLOWERGIFT" and cat == "physical" and weather(A) == "sun" then
+      k = k * 1.5
     end
     each(A, t, "stat_multiplier", function(e)
       if (e.stat == "defense" and cat == "physical") or (e.stat == "special-defense" and cat == "special") then
         k = k / e.factor
       end
-    end, m)
-    -- Multiscale, Shadow Shield: half at full HP
+    end, m, info, u)
     local ta = abilityOf(A, t)
-    if (ta == "MULTISCALE" or ta == "SHADOWSHIELD") and A:hp(t) >= A:maxHp(t) then k = k * 0.5 end
+    if ta == "FLOWERGIFT" and cat == "special" and weather(A) == "sun" then k = k / 1.5 end
+    if ta == "DRYSKIN" and mt == "FIRE" then k = k * 1.25 end
     -- Tera Shell: at full HP every hit lands as "not very effective" (the type multiplier, x10 here,
     -- becomes 5)
     -- (Tera Shift: once its Terastal Form is on; where the form cannot be shown, the flag alone)
@@ -321,25 +382,51 @@ return function(core, opts)
   end)
   core:on("forceCrit", function(A, b)
     local hit = false
-    each(A, b, "crit_change", function(e) if e.always then hit = true end end)
+    each(A, b, "crit_change", function(e) if e.always then hit = true end end, nil, nil, A:foe(b))
     if hit then return true end
+    -- a raised critical-hit ratio (core "critStage") by the games' own odds, which know no stages: one in
+    -- eight more, one in four from two stages on. Modern Rules counts the stages itself (core.critByStage)
+    if core.critByStage then return nil end
+    local n = core:fold("critStage", 0, A, b)
+    if n > 0 and A:rng(n >= 2 and 4 or 8) == 0 then return true end
   end)
+  core:on("critStage", function(n, A, b)
+    each(A, b, "crit_change", function(e) n = n + (e.amount or 0) end)
+    return n
+  end)
+  -- Guts: a burn doesn't cut its Attack
+  core:on("noBurnCut", function(A, b) if abilityOf(A, b) == "GUTS" then return true end end)
   core:on("noCrit", function(A, attacker, target)
     local id = target and abilityOf(A, target)
     if id == "BATTLEARMOR" or id == "SHELLARMOR" then return true end
+  end)
+  -- the added effect of `m` (a status, a flinch, a stat change with a chance) that does not happen:
+  -- the user trades it for power (Sheer Force), or the one it would fall on (`t`; nil: the user
+  -- itself) is spared (core "sparedAdded": Shield Dust, Covert Cloak)
+  function core.noAdded(A, u, t, m)
+    if not flag("secondary", m) then return false end
+    if u and abilityOf(A, u) == "SHEERFORCE" then return true end
+    return t ~= nil and t ~= u and core:ask("sparedAdded", A, t) and true or false
+  end
+  core:on("sparedAdded", function(A, b) if abilityOf(A, b) == "SHIELDDUST" then return true end end)
+  -- the chance of an added effect: none with Sheer Force, doubled by Serene Grace
+  core:on("chanceScale", function(p, A, u, m)
+    if not flag("secondary", m) then return p end
+    local id = abilityOf(A, u)
+    if id == "SHEERFORCE" then return 0 end
+    if id == "SERENEGRACE" then return math.min(100, p * 2) end
+    return p
   end)
   -- an accuracy multiplier on the user (Compound Eyes 1.3, Victory Star 1.1, Hustle's 0.8 on
   -- physical moves), read by the adapters' battle.accuracy wrap
   core:on("accuracyScale", function(k, A, u, t, m)
     if not (m and (m.power or 0) >= 0) then return k end
     each(A, u, "accuracy_multiplier", function(e) k = k * (e.factor or 1) end, m)
+    -- the target's evasion (Sand Veil and Snow Cloak 1.25, Tangled Feet 2)
+    if t and t ~= u then
+      each(A, t, "stat_multiplier", function(e) if e.stat == "evasion" then k = k / e.factor end end, m, nil, u)
+    end
     return k
-  end)
-  core:on("accuracy", function(A, u, t, m)
-    -- an evasion boost on the target (Sand Veil, Snow Cloak): a fifth of moves miss
-    local miss = false
-    each(A, t, "stat_multiplier", function(e) if e.stat == "evasion" and A:rng(5) == 0 then miss = true end end, m)
-    if miss then return false end
   end)
 
   -- ------------------------------------------------------------------ immunities
@@ -358,10 +445,15 @@ return function(core, opts)
     end
   end)
   -- a type it is immune to; the absorbing ones heal or rise instead
-  core:on("immune", function(A, u, t, m)
+  local function absorbs(A, u, t, m)
     local id = abilityOf(A, t)
     local beh = id and behaviourOf(id)
     if not beh or u == t then return nil end
+    -- (Levitate: not while something holds it to the ground)
+    if (id == "LEVITATE" or id == "EELEVATE")
+        and (m.id == "THOUSAND_ARROWS" or (core.grounded and core.grounded(A, t))) then
+      return nil
+    end
     local mt = A:moveType(m)
     local immune = false
     for _, e in ipairs(beh.effects or {}) do
@@ -383,7 +475,15 @@ return function(core, opts)
       end
     end
     return true
-  end)
+  end
+  core:on("immune", absorbs)
+  -- a status move of the type it takes in (Thunder Wave on Volt Absorb, Leech Seed on Sap Sipper): as a hit of
+  -- that type; Levitate lets them by
+  function core.absorbsStatus(A, u, t, m)
+    local id = abilityOf(A, t)
+    if not id or id == "LEVITATE" or id == "EELEVATE" then return nil end
+    return absorbs(A, u, t, m)
+  end
   -- Wonder Guard: only a super-effective hit lands
   core:on("immune", function(A, u, t, m)
     if abilityOf(A, t) == "WONDERGUARD" and (m.power or 0) > 0 and u ~= t then
@@ -404,6 +504,18 @@ return function(core, opts)
   end)
 
   -- ------------------------------------------------------------------ triggers
+  -- once a battle for each Pokemon (Gen 9)
+  local ONCE = { INTREPIDSWORD = true, DAUNTLESSSHIELD = true, SUPERSWEETSYRUP = true }
+  local function spentOnce(A, b, id)
+    if not ONCE[id] then return false end
+    local f = A:field()
+    f.onceEach = f.onceEach or setmetatable({}, { __mode = "k" })
+    local mine = f.onceEach[A:mon(b)]
+    if not mine then mine = {}; f.onceEach[A:mon(b)] = mine end
+    if mine[id] then return true end
+    mine[id] = true
+    return false
+  end
   -- abilities that shrug off Intimidate (Gen 8 on), and Guard Dog, which turns it around
   local INTIMIDATE_PROOF = { OWNTEMPO = true, OBLIVIOUS = true, INNERFOCUS = true, SCRAPPY = true }
   local function apply(A, b, beh, id, foe)
@@ -413,10 +525,13 @@ return function(core, opts)
         say(A, "%s's %s!", A:name(b), nameOf(id))
         local delta = e.stages or 1
         local wid = who ~= b and abilityOf(A, who) or nil
+        if wid == "CONTRARY" then delta = -delta elseif wid == "SIMPLE" then delta = delta * 2 end
         if id == "INTIMIDATE" and wid and INTIMIDATE_PROOF[wid] then
           say(A, "%s's %s prevents it from being intimidated!", A:name(who), nameOf(wid))
         elseif id == "INTIMIDATE" and wid == "GUARDDOG" then
           A:stages(who, { attack = 1 })
+        elseif id == "INTIMIDATE" and who ~= b and A:hasSub(who) then
+          say(A, "It doesn't affect %s...", A:name(who))
         else
           local before = A:stage(who, STAT[e.stat])
           A:stages(who, { [STAT[e.stat]] = delta }, who ~= b and { from = b } or nil)
@@ -462,7 +577,9 @@ return function(core, opts)
     v.abilityEntered = true
     local id = abilityOf(A, b)
     local beh = id and behaviourOf(id)
-    if beh and beh.trigger == "switch_in" and holds(A, b, nil, id) then apply(A, b, beh, id, A:foe(b)) end
+    if beh and beh.trigger == "switch_in" and holds(A, b, nil, id) and not spentOnce(A, b, id) then
+      apply(A, b, beh, id, A:foe(b))
+    end
   end
   core:on("switchedIn", function(A, ev) entered(A, ev.battler) end)
   core:on("battleStarted", function(A)
@@ -479,7 +596,9 @@ return function(core, opts)
       if b and A:hp(b) > 0 then
         local id = abilityOf(A, b)
         local beh = id and behaviourOf(id)
-        if beh and beh.trigger == "turn_end" and holds(A, b, nil, id) then apply(A, b, beh, id, A:foe(b)) end
+        -- (Speed Boost: not in the turn it came in)
+        if beh and beh.trigger == "turn_end" and holds(A, b, nil, id)
+            and not (id == "SPEEDBOOST" and core.track and core.track.cameInNow(A, b)) then apply(A, b, beh, id, A:foe(b)) end
         -- the weather's turn (Dry Skin, Solar Power): their "each turn in ..." heal or damage
         if beh and beh.trigger == "on_weather" then
           local list = {}
@@ -508,7 +627,7 @@ return function(core, opts)
       end
     end
   end)
-  -- hit: what the hit Pokemon's ability does back (contact: the physical moves)
+  -- hit: what the hit Pokemon's ability does back
   -- does a hit by `m` meet an on-hit effect's "when" ("hit by a damaging move", "hit by a wind
   -- move", "hit by a Fire-type move"; none: any hit)
   local function hitMatches(A, m, when)
@@ -537,16 +656,23 @@ return function(core, opts)
       A:ailment(t, "POISON", { from = u, secondary = true })
     end
     local id = abilityOf(A, t)
+    -- a Substitute took it: nothing of the Pokemon behind it was touched
+    local s = A:field().abSnap
+    if s and s[t] and A:hp(t) >= s[t].hp then return end
     -- charged by the hit: Electromorphosis (any hit), Wind Power (a wind move); the next Electric
     -- move is doubled, as after Charge
     if A:hp(t) > 0 and (id == "ELECTROMORPHOSIS" or (id == "WINDPOWER" and wind(m))) then
-      A:vol(t).charged = A:turn() + 1
+      A:vol(t).charged = true
       say(A, "Being hit by %s charged %s with power!", m.name or m.id or "the move", A:name(t))
     end
     local beh = id and behaviourOf(id)
     if not beh then return end
-    if beh.trigger == "on_contact_taken" and A:category(m) == "physical" and not core:ask("noContact", A, u) then
+    if beh.trigger == "on_contact_taken" then
+      if not whenHolds(A, t, m, "contact") or core:ask("noContact", A, u) then return end
+      if id == "EFFECTSPORE" and core:ask("powderProof", A, u) then return end
       if beh.chance and A:rng(100) >= beh.chance then return end
+      -- Aftermath: only as it goes down, and nothing blows up under Damp
+      if id == "AFTERMATH" and (A:hp(t) > 0 or onField(A, "DAMP")) then return end
       local effects = beh.effects or {}
       local list = {}
       for _, e in ipairs(effects) do list[#list + 1] = e end
@@ -555,6 +681,8 @@ return function(core, opts)
       for _, x in ipairs(e and { e } or list) do
         if x.kind == "inflict_status" and AILMENT[x.status] then
           A:ailment(u, AILMENT[x.status], { from = t, secondary = true })
+        elseif x.kind == "inflict_status" and x.status == "infatuation" then
+          if core.infatuate then core.infatuate(A, u, t) end
         elseif x.kind == "damage" and not core:ask("noIndirect", A, u) then
           A:damage(u, math.max(1, math.floor(A:maxHp(u) * (x.fraction or 0.125))),
             { text = A:text("%s was hurt by %s's %s!", A:name(u), A:name(t), nameOf(id)) })
@@ -570,7 +698,7 @@ return function(core, opts)
         local when = tostring(x.when or "")
         local byHit = beh.trigger == "on_hit_by" or when:lower():find("^hit by") ~= nil
         if byHit and hitMatches(A, m, when) then
-          if x.kind == "stat_change" and STAT[x.stat] then
+          if x.kind == "stat_change" and STAT[x.stat] and not (BY_HAND[id] and BY_HAND[id].stat_change) then
             -- "foes": the attacker (Cotton Down), else the holder
             local who = beh.scope == "foes" and u or t
             if A:hp(who) > 0 then
@@ -606,10 +734,16 @@ return function(core, opts)
 
   -- ------------------------------------------------------------------ the moves that change abilities
   local function setAbility(A, b, id)
-    if core:ask("abilityLocked", A, b) then return end
+    if core:ask("abilityLocked", A, b) then return false end
     local v = A:vol(b)
     v.ability, v.abilitySuppressed, v.abilityEntered = id, nil, nil
+    return true
   end
+  -- an ability nothing takes away: its own (Multitype, Zen Mode ...), or one an Ability Shield guards
+  local function fixedAbility(A, b)
+    return abilityFlag("cantsuppress", rawAbility(A, b)) or core:ask("abilityLocked", A, b) and true or false
+  end
+  core.fixedAbility = fixedAbility
   core.setAbility = setAbility
   core.abilityEntered = function(A, b) entered(A, b) end
   -- its ability again, as if it had just come in (a Mega Evolution or Primal Reversion changed
@@ -621,38 +755,37 @@ return function(core, opts)
     if core.moreEntered then core.moreEntered(A, b) end
   end
   local function status(t) t.kind = "status"; return t end
-  core:effect("ROLE_PLAY", status({ aimed = true, run = function(A, u, t)
-    local id = abilityOf(A, t)
-    if not id or id == abilityOf(A, u) then return false end
+  local function copyAbility(A, u, t)
+    local id = rawAbility(A, t)
+    if not id or abilityFlag("failroleplay", id) or id == rawAbility(A, u) or fixedAbility(A, u) then return false end
     setAbility(A, u, id)
     say(A, "%s copied %s's %s!", A:name(u), A:name(t), nameOf(id))
     return true
-  end }))
+  end
+  core:effect("ROLE_PLAY", status({ aimed = true, run = copyAbility }))
+  core:rule("DOODLE", status({ aimed = true, run = copyAbility }))
   core:effect("SKILL_SWAP", status({ aimed = true, run = function(A, u, t)
-    local a, b = abilityOf(A, u), abilityOf(A, t)
-    if not a and not b or a == "WONDERGUARD" or b == "WONDERGUARD" then return false end
+    local a, b = rawAbility(A, u), rawAbility(A, t)
+    if not a and not b or abilityFlag("failskillswap", a) or abilityFlag("failskillswap", b)
+        or fixedAbility(A, u) or fixedAbility(A, t) then
+      return false
+    end
     setAbility(A, u, b)
     setAbility(A, t, a)
     say(A, "%s swapped Abilities with its target!", A:name(u))
     return true
   end }))
-  core:rule("DOODLE", status({ aimed = true, run = function(A, u, t)
-    local id = abilityOf(A, t)
-    if not id then return false end
-    setAbility(A, u, id)
-    say(A, "%s copied %s's %s!", A:name(u), A:name(t), nameOf(id))
-    return true
-  end }))
   core:rule("ENTRAINMENT", status({ aimed = true, run = function(A, u, t)
-    local id = abilityOf(A, u)
-    if not id or id == abilityOf(A, t) then return false end
+    local id, tid = rawAbility(A, u), rawAbility(A, t)
+    if not id or id == tid or tid == "TRUANT" or abilityFlag("noentrain", id) or fixedAbility(A, t) then return false end
     setAbility(A, t, id)
     say(A, "%s acquired %s!", A:name(t), nameOf(id))
     return true
   end }))
   local function giveTo(id)
     return status({ aimed = true, run = function(A, u, t)
-      if abilityOf(A, t) == id then return false end
+      local tid = rawAbility(A, t)
+      if tid == id or tid == "TRUANT" or fixedAbility(A, t) then return false end
       setAbility(A, t, id)
       say(A, "%s acquired %s!", A:name(t), nameOf(id))
       return true
@@ -662,13 +795,13 @@ return function(core, opts)
   core:rule("WORRY_SEED", giveTo("INSOMNIA"))
   core:rule("GASTRO_ACID", status({ aimed = true, run = function(A, u, t)
     local v = A:vol(t)
-    if v.abilitySuppressed then return false end
+    if v.abilitySuppressed or fixedAbility(A, t) then return false end
     v.abilitySuppressed = true
     say(A, "%s's Ability was suppressed!", A:name(t))
     return true
   end }))
   core:rule("CORE_ENFORCER", { kind = "hit", secondary = function(A, u, t)
-    if core.track.movedThisTurn(A, t) and not A:vol(t).abilitySuppressed then
+    if core.track.movedThisTurn(A, t) and not A:vol(t).abilitySuppressed and not fixedAbility(A, t) then
       A:vol(t).abilitySuppressed = true
       say(A, "%s's Ability was suppressed!", A:name(t))
     end

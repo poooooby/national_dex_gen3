@@ -88,6 +88,10 @@ GEN3_TYPES = {
 }
 
 
+# a move's PP of today, where PokeAPI has an older one
+PP_TODAY = {"take-heart": 15}
+
+
 class API:
     """Tiny cached PokéAPI client (one JSON file per URL, atomic writes,
     one in-flight fetch per URL)."""

@@ -13,35 +13,28 @@ return function(core)
   local function say(A, fmt, ...) A:say(A:text(fmt, ...)) end
   local STAGES = { "attack", "defense", "spAtk", "spDef", "speed", "accuracy", "evasion" }
   local function active(v, key, A) return v[key] and v[key] > A:turn() end
-  local function isStatus(m) return (m.power or 0) == 0 end
-
-  local SOUND = {}
-  for _, id in ipairs({ "GROWL", "ROAR", "SING", "SUPERSONIC", "SCREECH", "SNORE", "PERISH_SONG", "HEAL_BELL",
-      "UPROAR", "HYPER_VOICE", "METAL_SOUND", "GRASSWHISTLE", "GRASS_WHISTLE", "HOWL", "BUG_BUZZ", "CHATTER",
-      "ROUND", "ECHOED_VOICE", "RELIC_SONG", "SNARL", "NOBLE_ROAR", "DISARMING_VOICE", "PARTING_SHOT",
-      "BOOMBURST", "CONFIDE", "SPARKLING_ARIA", "CLANGING_SCALES", "CLANGOROUS_SOUL", "OVERDRIVE",
-      "EERIE_SPELL", "TORCH_SONG", "ALLURING_VOICE", "PSYCHIC_NOISE" }) do SOUND[id] = true end
-  local HEALING = {}
-  for _, id in ipairs({ "RECOVER", "SOFTBOILED", "SOFT_BOILED", "MILK_DRINK", "REST", "MOONLIGHT", "MORNING_SUN",
-      "SYNTHESIS", "ROOST", "SLACK_OFF", "HEAL_ORDER", "WISH", "SWALLOW", "SHORE_UP", "STRENGTH_SAP",
-      "JUNGLE_HEALING", "LUNAR_BLESSING", "LIFE_DEW", "HEAL_PULSE", "FLORAL_HEALING", "PURIFY", "AQUA_RING" }) do
-    HEALING[id] = true
+  local function flag(kind, m) return core.moveFlag ~= nil and core.moveFlag(kind, m) or false end
+  local function isStatus(A, m)
+    if core.isStatusMove then return core.isStatusMove(A, m) end
+    return (m.power or 0) == 0
   end
+  -- how long a hold on its moves lasts: a turn more when it has moved already in this one
+  local function turnsFor(A, t, n) return A:turn() + n + (Track.movedThisTurn(A, t) and 1 or 0) end
 
   -- ------------------------------------------------------------------ what stops a move
   core:on("beforeMove", function(A, u, t, m, isCalled)
     local v = A:vol(u)
     local turn = A:turn()
-    if isStatus(m) and active(v, "taunt", A) then
+    if isStatus(A, m) and m.id ~= "ME_FIRST" and active(v, "taunt", A) then
       return A:text("%s can't use %s after the taunt!", A:name(u), m.name or m.id)
     end
     if v.torment and v.lastMove == m.id and not isCalled then
       return A:text("%s can't use the same move twice in a row due to the torment!", A:name(u))
     end
-    if HEALING[m.id] and active(v, "healBlock", A) then
+    if flag("heal", m) and active(v, "healBlock", A) then
       return A:text("%s can't use %s because of Heal Block!", A:name(u), m.name or m.id)
     end
-    if SOUND[m.id] and active(v, "throatChop", A) then
+    if flag("sound", m) and active(v, "throatChop", A) then
       return A:text("The effects of Throat Chop prevent %s from using certain moves!", A:name(u))
     end
     local foe = A:foe(u)
@@ -51,25 +44,28 @@ return function(core)
         if mv.id == m.id then return A:text("%s can't use its sealed %s!", A:name(u), m.name or m.id) end
       end
     end
-    if v.powder == turn and A:moveType(m) == "FIRE" then
+    if v.powder == turn and core:typeNow(A, u, m) == "FIRE" then
       v.powder = nil
-      A:damage(u, math.max(1, math.floor(A:maxHp(u) / 4)),
-        { text = A:text("When the flame touched the powder on the Pokemon, it exploded!") })
+      local text = A:text("When the flame touched the powder on the Pokemon, it exploded!")
+      if core:ask("noIndirect", A, u) then return text end
+      A:damage(u, math.max(1, math.floor(A:maxHp(u) / 4)), { text = text })
       return ""
     end
     -- Encore (Gold runs its own): the move it was made to repeat
     if A.gen == 1 and v.encore and active(v.encore, "untilTurn", A) and v.encore.id ~= m.id and not isCalled then
       return { id = v.encore.id }
     end
-    -- the foe's coat bounces an aimed status move back (Magic Coat); its Snatch steals one aimed
-    -- at the user itself
-    if fv and isStatus(m) and not isCalled then
-      if fv.magicCoat == turn and m.id ~= "MAGIC_COAT" and core.specAimed(m) then
+    -- an uproar goes on till it is over
+    if active(v, "uproar", A) and m.id ~= "UPROAR" and not isCalled then return { id = "UPROAR" } end
+    -- the foe's coat bounces a status move back (Magic Coat); its Snatch steals one the user meant for
+    -- itself
+    if fv and not isCalled then
+      if fv.magicCoat == turn and flag("reflectable", m) then
         fv.magicCoat = nil
         say(A, "%s bounced the %s back!", A:name(foe), m.name or m.id)
         return { user = foe, target = u, id = m.id }
       end
-      if fv.snatch == turn and core.specSelf(m) and m.id ~= "SNATCH" then
+      if fv.snatch == turn and flag("snatch", m) then
         fv.snatch = nil
         say(A, "%s snatched %s's move!", A:name(foe), A:name(u))
         return { user = foe, target = u, id = m.id }
@@ -79,30 +75,16 @@ return function(core)
   end)
   core:on("noHeal", function(A, b) if active(A:vol(b), "healBlock", A) then return true end end)
 
-  -- is a status move aimed at the foe / only at the user (ours: the spec; the cart's: a guess)
-  function core.specAimed(m)
-    local spec = core.liveSpecs and core.liveSpecs[m.id]
-    if spec then return spec.aimed and true or false end
-    return (m.accuracy or 100) < 100 or tostring(m.effect or ""):find("DOWN") ~= nil
-      or tostring(m.effect or ""):find("SLEEP") ~= nil or tostring(m.effect or ""):find("PARALY") ~= nil
-      or tostring(m.effect or ""):find("POISON") ~= nil or tostring(m.effect or ""):find("CONFUS") ~= nil
-  end
-  function core.specSelf(m)
-    local spec = core.liveSpecs and core.liveSpecs[m.id]
-    if spec then return spec.selfOnly and true or false end
-    return tostring(m.effect or ""):find("UP") ~= nil or tostring(m.effect or ""):find("HEAL") ~= nil
-  end
-
-  local function lasting(field, turns, text, opts)
+  local function lasting(field, turns, text, more)
     return status({ aimed = true, run = function(A, u, t)
       local v = A:vol(t)
       if active(v, field, A) then return false end
-      v[field] = A:turn() + turns
+      v[field] = more and turnsFor(A, t, turns) or A:turn() + turns
       say(A, text, A:name(t))
       return true
     end })
   end
-  core:effect("TAUNT", lasting("taunt", 3, "%s fell for the taunt!"))
+  core:effect("TAUNT", lasting("taunt", 3, "%s fell for the taunt!", true))
   core:rule("HEAL_BLOCK", lasting("healBlock", 5, "%s was prevented from healing!"))
   core:effect("TORMENT", status({ aimed = true, run = function(A, u, t)
     local v = A:vol(t)
@@ -120,8 +102,11 @@ return function(core)
   end }))
   core:effect("ENCORE", status({ aimed = true, run = function(A, u, t)
     local last = A:vol(t).lastMove
-    if not last or last == "ENCORE" then return false end
-    A:vol(t).encore = { id = last, untilTurn = A:turn() + 3 }
+    if not last or active(A:vol(t).encore or {}, "untilTurn", A) or flag("failencore", { id = last }) then return false end
+    for _, mv in ipairs(A:moves(t)) do
+      if mv.id == last and (mv.pp or 0) <= 0 then return false end
+    end
+    A:vol(t).encore = { id = last, untilTurn = turnsFor(A, t, 3) }
     say(A, "%s received an encore!", A:name(t))
     return true
   end }))
@@ -180,7 +165,7 @@ return function(core)
   -- the Plus / Minus moves: nothing for a Pokemon without either ability
   local function plusMinus(changes)
     return status({ selfOnly = true, run = function(A, u)
-      local ab = core:ask("ability", A, u)
+      local ab = core.bornAbility(A, u)
       if ab ~= "PLUS" and ab ~= "MINUS" then return false end
       return A:stages(u, changes)
     end })
@@ -210,10 +195,12 @@ return function(core)
     return any
   end }))
   core:rule("STRENGTH_SAP", status({ aimed = true, run = function(A, u, t)
-    if A:stage(t, "attack") <= -6 then return false end
-    local atk = A:stat(t, "attack")
+    local s = A:stage(t, "attack")
+    if s <= -6 then return false end
+    -- (the Attack it has before the drop, its stat stages counted)
+    local atk = math.max(1, math.floor(A:stat(t, "attack") * math.max(2, 2 + s) / math.max(2, 2 - s)))
     A:stages(t, { attack = -1 }, { from = u })
-    if A:hp(u) < A:maxHp(u) then A:heal(u, atk, { text = true }) end
+    A:drain(u, t, atk)
     return true
   end }))
   core:rule("VENOM_DRENCH", status({ aimed = true, run = function(A, u, t)
@@ -232,7 +219,7 @@ return function(core)
     return true
   end }))
   -- the target's raised stats become the user's, then it hits
-  core:rule("SPECTRAL_THIEF", hit({ sureHit = false, fail = function(A, u, t)
+  core:rule("SPECTRAL_THIEF", hit({ sureHit = false, struck = function(A, u, t)
     local stole = false
     for _, s in ipairs(STAGES) do
       local v = A:stage(t, s)
@@ -243,7 +230,6 @@ return function(core)
       end
     end
     if stole then say(A, "%s stole the target's boosted stats!", A:name(u)) end
-    return false
   end }))
   -- stats swapped or shared, kept on the battlers for the rest of their time out
   local function statOf(A, b, s)
@@ -384,6 +370,7 @@ return function(core)
     return k
   end)
   core:rule("ELECTRIFY", status({ aimed = true, run = function(A, u, t)
+    if Track.movedThisTurn(A, t) then return false end
     A:vol(t).electrify = A:turn()
     say(A, "%s's moves have been electrified!", A:name(t))
     return true
@@ -413,14 +400,16 @@ return function(core)
     if mt == "GROUND" and (v.smackedDown or v.ingrain or A:field().gravity or m.id == "THOUSAND_ARROWS") then
       drop = { FLYING = true }
     end
+    -- (Roost: no Flying type for the rest of the turn, whatever hits it)
+    if v.roost == A:turn() then drop = drop or {}; drop.FLYING = true end
     return drop
-  end)
-  core:on("ungrounded", function(A, b)
-    if A:vol(b).smackedDown or A:vol(b).ingrain then return nil end
   end)
   core:on("immune", function(A, u, t, m)
     local v = A:vol(t)
-    if A:moveType(m) == "GROUND" and active(v, "magnetRise", A) and not A:field().gravity then return true end
+    if A:moveType(m) == "GROUND" and m.id ~= "THOUSAND_ARROWS" and active(v, "magnetRise", A)
+        and not core.grounded(A, t) then
+      return true
+    end
   end)
   local function sight(field, text)
     return status({ aimed = true, run = function(A, u, t)
@@ -433,19 +422,19 @@ return function(core)
   core:rule("MIRACLE_EYE", sight("miracleEye", "%s identified %s!"))
   core:rule("SMACK_DOWN", hit({ secondary = function(A, u, t)
     local v = A:vol(t)
-    if not v.smackedDown and (A:hasType(t, "FLYING") or active(v, "magnetRise", A)) then
-      v.smackedDown, v.magnetRise = true, nil
+    if not v.smackedDown and not core.grounded(A, t) then
+      v.smackedDown, v.magnetRise, v.telekinesis = true, nil, nil
       say(A, "%s fell straight down!", A:name(t))
     end end }))
   core:rule("THOUSAND_ARROWS", hit({ secondary = function(A, u, t)
     local v = A:vol(t)
-    if not v.smackedDown and A:hasType(t, "FLYING") then
-      v.smackedDown = true
+    if not v.smackedDown and not core.grounded(A, t) then
+      v.smackedDown, v.magnetRise, v.telekinesis = true, nil, nil
       say(A, "%s fell straight down!", A:name(t))
     end end }))
   core:rule("MAGNET_RISE", status({ selfOnly = true, run = function(A, u)
     local v = A:vol(u)
-    if active(v, "magnetRise", A) or v.smackedDown or v.ingrain then return false end
+    if active(v, "magnetRise", A) or v.smackedDown or v.ingrain or core:ask("heldDown", A, u) then return false end
     v.magnetRise = A:turn() + 5
     say(A, "%s levitated with electromagnetism!", A:name(u))
     return true
@@ -463,18 +452,19 @@ return function(core)
     if v.laserFocus and v.laserFocus >= A:turn() then return true end
   end)
   core:effect("CHARGE", status({ selfOnly = true, run = function(A, u)
-    A:vol(u).charged = A:turn() + 1
+    A:vol(u).charged = true
     say(A, "%s began charging power!", A:name(u))
     A:stages(u, { spDef = 1 })
     return true
   end }))
   core:on("damageMult", function(k, A, u, t, m)
-    local v = A:vol(u)
-    if v.charged and v.charged >= A:turn() and A:moveType(m) == "ELECTRIC" then
-      v.charged = nil
-      k = k * 2
-    end
+    if A:vol(u).charged and A:moveType(m) == "ELECTRIC" then k = k * 2 end
     return k
+  end)
+  -- (spent by the next Electric move, whatever becomes of it)
+  core:on("afterMove", function(A, u, t, moveId)
+    local m = u and A:vol(u).charged and moveId ~= "CHARGE" and A:moveDef(moveId)
+    if m and core:typeNow(A, u, m) == "ELECTRIC" and A:charging(u) ~= moveId then A:vol(u).charged = nil end
   end)
   core:effect("LOCK_ON", status({ aimed = true, run = function(A, u, t)
     A:vol(u).lockOn = { target = t, turn = A:turn() + 1 }
@@ -490,14 +480,18 @@ return function(core)
     if (v.stockpile or 0) >= 3 then return false end
     v.stockpile = (v.stockpile or 0) + 1
     say(A, "%s stockpiled %d!", A:name(u), v.stockpile)
-    A:stages(u, { defense = 1, spDef = 1 })
+    local def, spd = A:stage(u, "defense"), A:stage(u, "spDef")
+    if def < 6 or spd < 6 then A:stages(u, { defense = def < 6 and 1 or nil, spDef = spd < 6 and 1 or nil }) end
+    v.stockDef = (v.stockDef or 0) + A:stage(u, "defense") - def
+    v.stockSpd = (v.stockSpd or 0) + A:stage(u, "spDef") - spd
     return true
   end }))
   local function release(A, u)
     local v = A:vol(u)
     local n = v.stockpile or 0
-    v.stockpile = nil
-    A:stages(u, { defense = -n, spDef = -n })
+    local def, spd = v.stockDef or 0, v.stockSpd or 0
+    v.stockpile, v.stockDef, v.stockSpd = nil, nil, nil
+    if def ~= 0 or spd ~= 0 then A:stages(u, { defense = def ~= 0 and -def or nil, spDef = spd ~= 0 and -spd or nil }) end
     return n
   end
   core:effect("SPIT_UP", hit({
@@ -529,13 +523,16 @@ return function(core)
     local f, mt = A:field(), A:moveType(m)
     if f.mudSport and mt == "ELECTRIC" then k = k / 3 end
     if f.waterSport and mt == "FIRE" then k = k / 3 end
-    if A:vol(t).glaiveRush and A:vol(t).glaiveRush >= A:turn() then k = k * 2 end
+    if active(A:vol(t), "glaiveRush", A) then k = k * 2 end
     return k
   end)
+  -- until its next move, what is aimed at it can't miss and hits twice as hard
   core:rule("GLAIVE_RUSH", hit({ after = function(A, u, t, m, dealt)
-    if dealt > 0 then A:vol(u).glaiveRush = A:turn() + 1 end end }))
+    if dealt > 0 then A:vol(u).glaiveRush = A:turn() + 2 end end }))
+  core:on("beforeMove", function(A, u) A:vol(u).glaiveRush = nil end)
+  core:on("accuracy", function(A, u, t) if t and active(A:vol(t), "glaiveRush", A) then return true end end)
   core:rule("ICE_SPINNER", hit({ after = function(A, u, t, m, dealt)
-    if dealt > 0 and A:field().terrain then A:field().terrain = nil end end }))
+    if dealt > 0 then core.endTerrain(A) end end }))
   core:rule("EERIE_SPELL", hit({ secondary = function(A, u, t)
     local last = A:vol(t).lastMove
     for _, mv in ipairs(A:moves(t)) do
@@ -685,13 +682,13 @@ return function(core)
     local any = false
     for _, b in ipairs({ u, t }) do
       local v = A:vol(b)
-      if not v.perish then v.perish = 3; any = true end
+      if not v.perish then v.perish = 4; any = true end
     end
     if any then say(A, "All Pokemon that heard the song will faint in three turns!") end
     return any
   end }))
   core:effect("NIGHTMARE", status({ aimed = true, run = function(A, u, t)
-    if A:status(t) ~= "SLP" or A:vol(t).nightmare then return false end
+    if not core.asleep(A, t) or A:vol(t).nightmare then return false end
     A:vol(t).nightmare = true
     say(A, "%s began having a nightmare!", A:name(t))
     return true
@@ -707,7 +704,10 @@ return function(core)
     return A:stages(u, { speed = -1, attack = 1, defense = 1 })
   end }))
   core:effect("DESTINY_BOND", status({ selfOnly = true, run = function(A, u)
-    A:vol(u).destinyBond = A:turn()
+    local v, turn = A:vol(u), A:turn()
+    -- (not right after one that worked)
+    if v.destinyBond and v.destinyBond == turn - 1 then v.destinyBond = nil return false end
+    v.destinyBond = turn
     say(A, "%s is hoping to take its attacker down with it!", A:name(u))
     return true
   end }))
@@ -736,10 +736,18 @@ return function(core)
       end
     end
   end)
+  -- three turns of it, and nobody sleeps
   core:effect("UPROAR", hit({ after = function(A, u)
     if not A:field().uproar then
       A:field().uproar = 3
+      A:vol(u).uproar = A:turn() + 3
       say(A, "%s caused an uproar!", A:name(u))
+      for _, b in ipairs({ A:battlers() }) do
+        if b and A:hp(b) > 0 and A:status(b) == "SLP" then
+          A:cure(b)
+          say(A, "%s woke up in the uproar!", A:name(b))
+        end
+      end
     end end }))
   core:on("blockStatus", function(A, b, s)
     if s == "SLP" and A:field().uproar then return A:text("But the uproar kept %s awake!", A:name(b)) end
@@ -752,7 +760,7 @@ return function(core)
     for _, mon in ipairs(A:party(u)) do
       if mon ~= me then
         for _, mv in ipairs(mon.moves or {}) do
-          if mv.id and mv.id ~= "ASSIST" then pool[#pool + 1] = mv.id end
+          if mv.id and not flag("noassist", mv) then pool[#pool + 1] = mv.id end
         end
       end
     end
@@ -764,7 +772,7 @@ return function(core)
     if Track.movedThisTurn(A, t) then return false end
     local id = A:chosen(t)
     local m = id and A:moveDef(id)
-    if not m or (m.power or 0) == 0 or id == "ME_FIRST" then return false end
+    if not m or isStatus(A, m) or flag("failmefirst", m) then return false end
     A:vol(u).meFirst = A:turn()
     A:callMove(u, t, id)
     return true
@@ -775,7 +783,7 @@ return function(core)
   end)
   core:effect("SKETCH", status({ aimed = true, run = function(A, u, t)
     local last = A:vol(t).lastMove or (A.gen == 1 and t.lastMove)
-    if not last or last == "SKETCH" or last == "STRUGGLE" then return false end
+    if not last or flag("nosketch", { id = last }) then return false end
     for _, list in ipairs({ A:moves(u), A:mon(u).moves or {} }) do
       for _, mv in ipairs(list) do
         if mv.id == "SKETCH" then
@@ -791,17 +799,17 @@ return function(core)
   -- Red: Sleep Talk and Snore while asleep (Gold runs its own)
   core:on("sleepMove", function(A, u, id) if id == "SLEEP_TALK" or id == "SNORE" then return true end end)
   core:effect("SLEEP_TALK", status({ selfOnly = true, run = function(A, u, t)
-    if A:status(u) ~= "SLP" then return false end
+    if not core.asleep(A, u) then return false end
     local pool = {}
     for _, mv in ipairs(A:moves(u)) do
-      if mv.id ~= "SLEEP_TALK" and mv.id ~= "ASSIST" then pool[#pool + 1] = mv.id end
+      if not flag("nosleeptalk", mv) then pool[#pool + 1] = mv.id end
     end
     if #pool == 0 then return false end
     A:callMove(u, t, pool[A:rng(#pool) + 1])
     return true
   end }))
   core:effect("SNORE", hit({
-    fail = function(A, u) return A:status(u) ~= "SLP" end,
+    fail = function(A, u) return not core.asleep(A, u) end,
     secondary = function(A, u, t) if A:chance(30) then A:flinch(t) end end,
   }))
 
@@ -828,7 +836,7 @@ return function(core)
 
   -- ------------------------------------------------------------------ breaking the screens
   core:effect("BRICK_BREAK", function(row)
-    return hit({ fail = function(A, u, t)
+    return hit({ struck = function(A, u, t)
       local broke = false
       if A.gen == 1 then
         if t.reflect or t.lightScreen then t.reflect, t.lightScreen = nil, nil; broke = true end
@@ -841,11 +849,7 @@ return function(core)
       end
       if (A:side(t).auroraVeil or 0) > 0 then A:side(t).auroraVeil = nil; broke = true end
       if broke then say(A, "It shattered the barrier!") end
-      return false
-    end, type = row.id == "RAGING_BULL" and function(A, u)
-      local ts = A:types(u)
-      return (ts[1] == "FIGHTING" or ts[1] == "FIRE" or ts[1] == "WATER") and ts[1] or nil
-    end or nil })
+    end })
   end)
 
   -- ------------------------------------------------------------------ the end of the turn
@@ -877,17 +881,18 @@ return function(core)
           if v.aquaRing and A:hp(b) < max then
             A:heal(b, math.max(1, math.floor(max / 16)), { text = A:text("A veil of water restored %s's HP!", A:name(b)) })
           end
-          if v.saltCure then
+          local spared = core:ask("noIndirect", A, b)
+          if v.saltCure and not spared then
             local d = (A:hasType(b, "WATER") or A:hasType(b, "STEEL")) and 4 or 8
             A:damage(b, math.max(1, math.floor(max / d)), { text = A:text("%s is hurt by Salt Cure!", A:name(b)) })
           end
-          if v.nightmare and A:status(b) == "SLP" and A:hp(b) > 0 then
+          if v.nightmare and not spared and core.asleep(A, b) and A:hp(b) > 0 then
             A:damage(b, math.max(1, math.floor(max / 4)), { text = A:text("%s is locked in a nightmare!", A:name(b)) })
           end
-          if v.cursed and A:hp(b) > 0 then
+          if v.cursed and not spared and A:hp(b) > 0 then
             A:damage(b, math.max(1, math.floor(max / 4)), { text = A:text("%s is afflicted by the curse!", A:name(b)) })
           end
-          if v.octolock and A:hp(b) > 0 then A:stages(b, { defense = -1, spDef = -1 }, { from = A:foe(b) }) end
+          if v.octolock and A:hp(b) > 0 then core.lower(A, b, { defense = -1, spDef = -1 }, A:foe(b)) end
           if v.yawn and v.yawn <= turn then
             v.yawn = nil
             if not A:status(b) then A:ailment(b, "SLEEP", {}) end

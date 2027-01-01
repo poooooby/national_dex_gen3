@@ -9,7 +9,8 @@
 --   after(a)     each hit on a target that still stands
 --   done(a)      the move is over, hit or not
 --   status(a)    what a status move does; false = it fails
---   lifts / breaks / fells           goes through Protect, past abilities, reaches what floats
+--   lifts / breaks / fells / air     goes through Protect, past abilities, reaches what floats, what flies high up
+--   through / thaws                  a Substitute doesn't stop it; it thaws its user, and whom it hits
 --   pierces                          a Z-Move: through Protect for a quarter of the damage
 --   part                             that much of what HP the target has left, whatever the stats say
 --   instant(a), charging(a)          skips its first turn; what it does during that
@@ -21,8 +22,8 @@ return function(K)
   local Rules, dice = K.Rules, K.dice
   local floor, ceil, max, min = math.floor, math.ceil, math.max, math.min
   local FAIRY = K.fairy
-  local NORMAL, FLYING, ROCK, GHOST, FIRE, WATER, GRASS, ELECTRIC, PSYCHIC =
-    0, 2, 5, 7, 9, 10, 11, 12, 13
+  local NORMAL, FLYING, ROCK, GHOST, FIRE, WATER, GRASS, ELECTRIC, PSYCHIC, DARK =
+    0, 2, 5, 7, 9, 10, 11, 12, 13, 16
   local PARALYSIS, SLEEP, BURN, POISON = 1, 2, 4, 5
   local MAGIC_GUARD = 98
   local M = { rules = {}, moves = {} }
@@ -78,7 +79,7 @@ return function(K)
 
   -- ------- power
   local function double(cond) return { power = function(a, p) return cond(a) and p * 2 or p end } end
-  rules.HEX = double(function(a) return a.target.status ~= nil end)
+  rules.HEX = double(function(a) return a.target.status ~= nil or K.key(a.b, a.target) == "COMATOSE" end)
   rules.VENOSHOCK = double(function(a) return (a.target.status or 0) >= POISON end)
   rules.STOMPING_TANTRUM = double(function(a) return me(a).ndxFailed == a.b.turn - 1 end)
   rules.FICKLE_BEAM = { before = function(a) a.strong = dice(100) <= 30 end,
@@ -99,6 +100,7 @@ return function(K)
   end }
   rules.COLLISION_COURSE = { power = function(a, p) return a.factor > 1 and p * 5461 / 4096 or p end }
   rules.ELECTRO_DRIFT = rules.COLLISION_COURSE
+  moves.GRAV_APPLE = { power = function(a, p) return field(a).gravity and p * 1.5 or p end }
   moves.PSYBLADE = { power = function(a, p) return terrain(a) == "ELECTRIC" and p * 1.5 or p end }
   -- the engine halves Water in the sun: three times that is half as much again
   moves.HYDRO_STEAM = { power = function(a, p) return K.weather(a.b, a.target) == "sun" and p * 3 or p end }
@@ -181,7 +183,7 @@ return function(K)
     if a.source.id ~= K.slotOf("HOOPA_UNBOUND") then return "But " .. called(a.b, a.source) .. " can't use the move!" end
   end }
   local function spends(kind, words)
-    return { before = function(a) if not is(a.b, a.source, kind) then return false end end,
+    return { needs = kind, before = function(a) if not is(a.b, a.source, kind) then return false end end,
       done = function(a)
         if not a.landed or K.tera(a.b, a.source) then return end
         local own = K.types(a.b, a.source)
@@ -215,6 +217,13 @@ return function(K)
   moves.RAGING_BULL = formType({ TAUROS_PALDEA_COMBAT_BREED = 1, TAUROS_PALDEA_BLAZE_BREED = FIRE,
     TAUROS_PALDEA_AQUA_BREED = WATER }, { effect = 186 })
   moves.PSYCHIC_FANGS = { effect = 186 }
+  -- Morpeko's own (one that has transformed has it from a Morpeko)
+  moves.AURA_WHEEL = { before = function(a)
+    if a.source.id == K.slotOf("MORPEKO_HANGRY") then a.move.kind = DARK
+    elseif a.source.id ~= K.slotOf("MORPEKO") and not me(a).transformed then
+      return "But " .. called(a.b, a.source) .. " can't use the move!"
+    end
+  end }
   -- Multitype keeps Arceus' type
   local function fixed(a, mon) return Rules.ability(a.b, mon) == 121 or K.tera(a.b, mon) ~= nil end
   rules.MAGIC_POWDER = status(function(a)
@@ -225,7 +234,7 @@ return function(K)
   end)
   local function adds(kind)
     return status(function(a)
-      if is(a.b, a.target, kind) or fixed(a, a.target) then return false end
+      if covered(a) or is(a.b, a.target, kind) or fixed(a, a.target) then return false end
       local own = K.types(a.b, a.target)
       if own[1] == own[2] then K.become(a.b, a.target, own[1], kind) else them(a).ndxType3 = kind end
       tell(a.b, K.typeName(a.b, kind) .. " type was added to " .. called(a.b, a.target) .. "!")
@@ -233,7 +242,7 @@ return function(K)
   end
   rules.TRICK_OR_TREAT, rules.FORESTS_CURSE = adds(GHOST), adds(GRASS)
   rules.ELECTRIFY = status(function(a)
-    if not K.waits(a.b, a.target) then return false end
+    if covered(a) or not K.waits(a.b, a.target) then return false end
     them(a).ndxElectrified = a.b.turn
     tell(a.b, called(a.b, a.target) .. "'s moves have been electrified!")
   end)
@@ -246,7 +255,7 @@ return function(K)
     if a.landed and field(a).deluge ~= a.b.turn then field(a).deluge = a.b.turn; tell(a.b, DELUGE) end
   end }
   rules.POWDER = status(function(a)
-    if covered(a) or them(a).ndxPowder == a.b.turn then return false end
+    if them(a).ndxPowder == a.b.turn then return false end
     them(a).ndxPowder = a.b.turn
     tell(a.b, called(a.b, a.target) .. " is covered in powder!")
   end)
@@ -258,11 +267,18 @@ return function(K)
       tell(a.b, called(a.b, a.target) .. " became weaker to fire!")
     end
   end)
-  rules.THOUSAND_ARROWS = { fells = true, after = function(a)
-    if K.grounded(a.b, a.target) then return end
-    them(a).ndxGrounded, them(a).magnet = true, nil
+  -- sure in the rain
+  local function rains(a) return K.weather(a.b, a.source) == "rain" and 0 or a.move.accuracy end
+  moves.BLEAKWIND_STORM, moves.WILDBOLT_STORM, moves.SANDSEAR_STORM = { accuracy = rains }, { accuracy = rains }, { accuracy = rains }
+  -- whoever isn't on the ground is from now on
+  local function falls(a)
+    local t = them(a)
+    if K.grounded(a.b, a.target) and t.hidden ~= "air" then return end
+    if t.hidden == "air" then t.hidden, t.charge = nil, nil end
+    t.ndxGrounded, t.magnet, t.ndxFloat = true, nil, nil
     tell(a.b, called(a.b, a.target) .. " fell straight down!")
-  end }
+  end
+  rules.THOUSAND_ARROWS = { air = true, fells = true, after = falls }
 
   -- ------- after the hit
   rules.FELL_STINGER = { done = function(a)
@@ -281,7 +297,9 @@ return function(K)
       lose(a, a.source, ceil(a.source.maxHp / 2), called(a.b, a.source) .. " cut its own HP to power up its move!")
     end
   end
-  rules.MIND_BLOWN, rules.CHLOROBLAST = { done = half }, { done = half }
+  -- (damped: Damp stopped it, abilities.lua)
+  rules.MIND_BLOWN = { done = function(a) if not a.damped then half(a) end end }
+  rules.CHLOROBLAST = { done = function(a) if a.landed then half(a) end end }
   moves.AXE_KICK = { done = function(a)
     if not a.landed and a.source.hp > 0 and not guarded(a, a.source) then
       lose(a, a.source, a.source.maxHp / 2, called(a.b, a.source) .. " kept going and crashed!")
@@ -298,7 +316,7 @@ return function(K)
     if a.source.hp > 0 then me(a).trapper = me(a).trapper or a.target end
   end }
   rules.CORE_ENFORCER = { after = function(a)
-    if not them(a).acted or them(a).ndxAbility == 0 or fixed(a, a.target) then return end
+    if not them(a).acted or them(a).ndxAbility == 0 or not K.settles(380, nil, K.key(a.b, a.target)) then return end
     them(a).ndxAbility = 0
     tell(a.b, called(a.b, a.target) .. "'s Ability was suppressed!")
   end }
@@ -324,7 +342,7 @@ return function(K)
   end }
   rules.GLAIVE_RUSH = { done = function(a) if a.landed then me(a).ndxOpen = a.b.turn + 1 end end }
   rules.SPECTRAL_THIEF = { reaches = function(a)
-    if covered(a) or Rules.multiplier(a.b, a.move, a.target, a.source) == 0 then return end
+    if Rules.multiplier(a.b, a.move, a.target, a.source) == 0 then return end
     local mine, theirs, any = me(a), them(a), nil
     for i = 2, 8 do
       if (theirs[i] or 0) > 0 then mine[i], theirs[i], any = min(6, (mine[i] or 0) + theirs[i]), nil, true end
@@ -336,10 +354,11 @@ return function(K)
     tell(a.b, "Coins were scattered everywhere!")
     if a.b.used[a.source] and a.b.p.money then a.b.p.money = min(9999999, a.b.p.money + 5 * a.source.level) end
   end }
-  rules.MORTAL_SPIN = { effect = 129 } -- Rapid Spin's
+  -- Rapid Spin's, and it poisons
+  rules.MORTAL_SPIN = { effect = 129, after = function(a) Rules.afflict(a.b, a.target, POISON, { minTurns = 0 }, a.source) end }
   local function lays(key, most, words) return { done = function(a)
     local side = K.against(a.b, a.source)
-    if not a.landed or (side[key] or 0) >= most then return end
+    if not a.landed or a.sheer or (side[key] or 0) >= most then return end
     side[key] = (side[key] or 0) + 1
     tell(a.b, words)
   end } end
@@ -356,6 +375,10 @@ return function(K)
     while n < 10 and dice(100) <= 90 do n = n + 1 end
     return n
   end }
+  -- Ash-Greninja: three times 20; anybody else as often as its record says
+  local function ash(a) return a.source.id == K.slotOf("GRENINJA_ASH") and not me(a).transformed end
+  moves.WATER_SHURIKEN = { some = true, hits = function(a) if ash(a) then return 3, true end end,
+    power = function(a, p) return ash(a) and 20 or p end }
 
   -- ------- two turns, or a rest
   moves.SOLAR_BLADE = { effect = 151 }
@@ -413,7 +436,7 @@ return function(K)
   rules.AURORA_VEIL = status(function(a)
     local side = Rules.side(a.b, a.source)
     if a.b.weather ~= "hail" or side.ndxVeil then return false end
-    side.ndxVeil = 5
+    side.ndxVeil = K.screenTurns and K.screenTurns(a.b, a.source, 5) or 5
     tell(a.b, "Aurora Veil made the team stronger against attacks!")
   end)
   rules.COURT_CHANGE = status(function(a)
@@ -489,7 +512,8 @@ return function(K)
     if covered(a) or (them(a)[2] or 0) <= -6 then return false end
     local amount = Rules.stat(a.b, a.target, 2)
     shift(a, a.target, { attack = -1 })
-    heal(a, a.source, amount)
+    if K.key(a.b, a.target, a.source) ~= "LIQUID_OOZE" then heal(a, a.source, amount)
+    elseif not guarded(a, a.source) then lose(a, a.source, amount, called(a.b, a.source) .. " sucked up the liquid ooze!") end
   end)
   rules.REVIVAL_BLESSING = status(function(a)
     for _, mon in ipairs(K.party(a.b, a.source)) do
@@ -539,11 +563,10 @@ return function(K)
   -- the engine sends in the next one once the move is over
   local function leaves(a) if a.source.hp > 0 and K.reserve(a.b, a.source) then a.b.switching = { mon = a.source } end end
   rules.PARTING_SHOT = status(function(a)
-    if covered(a) then return false end
     if shift(a, a.target, { attack = -1, specialAttack = -1 }) then leaves(a) end
   end)
   rules.OCTOLOCK = status(function(a)
-    if them(a).ndxOcto or covered(a) then return false end
+    if them(a).ndxOcto or covered(a) or is(a.b, a.target, GHOST) then return false end
     them(a).ndxOcto, them(a).trapper = a.source, a.source
     tell(a.b, called(a.b, a.target) .. " can no longer escape because of Octolock!")
   end)
@@ -573,19 +596,16 @@ return function(K)
     shift(a, a.target, { specialDefense = 1 })
   end)
   rules.SPEED_SWAP = status(function(a)
-    if covered(a) then return false end
     local data = a.b.data
     local mine, theirs = data:stat(a.source, 4), data:stat(a.target, 4)
     me(a).ndxSpeed, them(a).ndxSpeed = theirs, mine
     tell(a.b, called(a.b, a.source) .. " switched Speed with its target!")
   end)
-  -- Trace, Forecast, Multitype, Wonder Guard, Flower Gift, Zen Mode, Illusion, Imposter
-  local UNSHARED = { [0] = true, [25] = true, [36] = true, [59] = true, [121] = true, [122] = true, [149] = true, [150] = true, [161] = true }
   rules.DOODLE = status(function(a)
     local ability, any = Rules.ability(a.b, a.target), false
-    if UNSHARED[ability] then return false end
+    if ability == 0 then return false end
     for _, mon in ipairs(team(a)) do
-      if Rules.ability(a.b, mon) ~= ability and not fixed(a, mon) then
+      if Rules.ability(a.b, mon) ~= ability and K.settles(a.move.id, K.key(a.b, mon), K.key(a.b, a.target)) then
         state(a, mon).ndxAbility, any = ability, true
         tell(a.b, called(a.b, mon) .. " acquired " .. K.abilityName(a.b, ability) .. "!")
       end
@@ -603,16 +623,19 @@ return function(K)
     tell(a.b, called(a.b, mon) .. " shed its tail to create a decoy!")
     leaves(a)
   end)
-  local function hail(a)
-    if a.b.weather == "hail" then return false end
-    a.b.weather, a.b.weatherTurns, a.b.fieldWeather = "hail", 5, nil
-    tell(a.b, "It started to hail!")
+  -- Snow is the game's hail (its picture, Blizzard, Ice Body, Aurora Veil) with a mark: it hurts nobody, and
+  -- Ice types have half as much Defense again. battle_rules.lua, abilities.lua and cart_rules.lua ask for field.snow.
+  local function snows(a)
+    if field(a).snow then return false end
+    a.b.weather, a.b.weatherTurns, a.b.fieldWeather = "hail", K.skyTurns and K.skyTurns(a.b, a.source, "hail", 5) or 5, nil
+    field(a).snow = true
+    tell(a.b, "It started to snow!")
     return true
   end
-  moves.SNOWSCAPE = status(hail)
+  moves.SNOWSCAPE = status(snows)
   rules.CHILLY_RECEPTION = status(function(a)
     tell(a.b, called(a.b, a.source) .. " is preparing to tell a chillingly bad joke!")
-    if not hail(a) and not K.reserve(a.b, a.source) then return false end
+    if not snows(a) and not K.reserve(a.b, a.source) then return false end
     leaves(a)
   end)
 
@@ -642,7 +665,7 @@ return function(K)
   moves.SEARING_SUNRAZE_SMASH, moves.MENACING_MOONRAZE_MAELSTROM = { breaks = true }, { breaks = true }
   moves.SPLINTERED_STORMSHARDS = { done = function(a) if a.landed then M.endTerrain(a.b) end end }
   moves.GENESIS_SUPERNOVA = { done = function(a)
-    if not a.landed or terrain(a) == "PSYCHIC" then return end
+    if not a.landed or a.sheer or terrain(a) == "PSYCHIC" then return end
     field(a).terrain = { kind = "PSYCHIC", turns = K.holds(a.b, a.source, "terrainExtender") and 8 or 5 }
     tell(a.b, M.TERRAINS.PSYCHIC.on)
   end }
@@ -650,7 +673,7 @@ return function(K)
   -- what cart_moves.lua's are made of
   M.tools = { me = me, them = them, state = state, covered = covered, guarded = guarded, lose = lose, heal = heal, team = team,
     shift = shift, nudge = nudge, status = status, cure = cure, double = double, fixed = fixed, leaves = leaves, half = half,
-    UNSHARED = UNSHARED, formType = formType }
+    formType = formType, falls = falls }
 
   -- the ones whose `before` says what type they have, which a type hint asks too
   M.TYPED = { REVELATION_DANCE = true, TERRAIN_PULSE = true, TERA_BLAST = true, TERA_STARSTORM = true, IVY_CUDGEL = true,
@@ -664,6 +687,7 @@ return function(K)
     local entry = {}
     for key, value in pairs(special or {}) do entry[key] = value end
     entry.types = M.TYPED[row.id] or nil
+    entry.through, entry.thaws = f.flags.bypasssub, f.flags.defrost
     if category == 0 then
       if not entry.status and not (f.user or f.target) and not f.ailment then return nil end
       -- the record's own changes would come on top
@@ -672,7 +696,16 @@ return function(K)
       return entry
     end
     if f.crit == 6 then entry.crits = true elseif (f.crit or 0) > 0 then entry.high = true end
-    if entry.hits then f.min, f.max = nil, nil end
+    if entry.hits and not entry.some then f.min, f.max = nil, nil end
+    -- whoever has used Minimize: surely, and twice as hard
+    if f.flags.minimize then
+      local power = entry.power
+      entry.power = function(a, p)
+        if power then p = power(a, p) end
+        return them(a).ndxSmall and p * 2 or p
+      end
+      entry.accuracy = function(a) return them(a).ndxSmall and 0 or a.move.accuracy end
+    end
     if f.flags.recharge then entry.effect = 80 end
     if f.ailment == "TRAP" then entry.effect = 42 end
     if entry.own == false then f.user = nil end
@@ -680,7 +713,7 @@ return function(K)
       -- once, whoever and however often it hits
       local stats, chance, done = f.user, f.chance or 100, entry.done
       entry.done = function(a)
-        if a.landed and a.source.hp > 0 and dice(100) <= chance then nudge(a, a.source, stats) end
+        if a.landed and not a.sheer and a.source.hp > 0 and dice(100) <= chance then nudge(a, a.source, stats) end
         if done then done(a) end
       end
     end

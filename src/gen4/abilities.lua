@@ -24,6 +24,7 @@ local SCREENS = { "reflect", "lightScreen", "safeguard", "mist", "ndxVeil" }
 -- moves that change an ability
 local UNSETTLING = { [272] = true, [285] = true, [380] = true, [388] = true, [493] = true, [494] = true, [867] = true }
 local BREAKERS = { [280] = true, [432] = true, [706] = true, [873] = true } -- they break screens themselves
+local BEAK_BLAST, MIND_BLOWN, CHARGE = 690, 720, 268
 local TERRAIN_TYPES = { ELECTRIC = "ELECTRIC", GRASSY = "GRASS", MISTY = "FAIRY", PSYCHIC = "PSYCHIC" }
 
 local Rules
@@ -190,10 +191,11 @@ local function build(hub, E, Battle)
       return any
     end
     function e.stage(mon, stat) return mon.stages[STAT[stat]] or 0 end
-    function e.best(mon)
+    -- its highest stat. bare: without what it was raised or lowered by
+    function e.best(mon, bare)
       local best, most
       for _, stat in ipairs(FIVE) do
-        local by = mon.stages[STAT[stat]] or 0
+        local by = bare and 0 or mon.stages[STAT[stat]] or 0
         local value = floor(mon[STAT[stat]] * (2 + max(0, by)) / (2 - min(0, by)))
         if not most or value > most then best, most = stat, value end
       end
@@ -231,6 +233,7 @@ local function build(hub, E, Battle)
       return false
     end
     function e.sees() return Field.weather(b) end
+    function e.tailwind(mon) return (b:sideOf(mon).state.tailwind or 0) > 0 end
     function e.weather(kind, turns, text)
       if b.weather == kind or b.field.ndxStrong and b.field.ndxStrong.weather then return end
       b.weather, b.field.weatherTurns = kind, turns
@@ -304,8 +307,9 @@ local function build(hub, E, Battle)
       v.disabled, v.disableTurns = key, 4
       c.say(E.called(mon) .. "'s " .. Words.moveName(c.cart, id) .. " was disabled!", mon)
     end
+    -- (until its next Electric move)
     function e.charge(mon)
-      mon.volatile.charged = 2
+      mon.volatile.ndxCharged = true
       c.say("Being hit charged " .. E.called(mon) .. " with power!", mon)
     end
     function e.debris(by)
@@ -477,8 +481,15 @@ local function build(hub, E, Battle)
   end
   local function settled(c, words, ...)
     if not words then return words, ... end
-    local out = {}
+    local out, id = {}, (...)
     settle(c, out, words, ...)
+    -- Sleep Talk and Nature Power go on with another move: the battle reads that off the same table
+    if type(id) == "table" and (id.calls or id.again) then
+      local kept = {}
+      for name, value in pairs(id) do kept[name] = value end
+      kept.lines = out
+      return words, kept, select(2, ...)
+    end
     if c.a.move.id == 366 and not c.a.failed and select("#", ...) > 0 and (...) ~= 796 then -- Tailwind
       c.out = out
       for _, mon in ipairs({ c.a.user, partner(c.battle, c.a.user) }) do
@@ -504,10 +515,17 @@ local function build(hub, E, Battle)
       if R.flag("weather", move.id) then return refuse(a, row.stays) end
       if row.type and row.type == kind and not status and a.weather == row.weather then return refuse(a, row.fizzles) end
     end
+    if move.id == MIND_BLOWN then
+      for _, mon in ipairs(b:mons()) do
+        if ability(mon, user) == "DAMP" then
+          return refuse(a, ("%s's Damp prevents %s from using %s!"):format(E.called(mon), E.called(user):gsub("^The ", "the "), move.name), mon)
+        end
+      end
+    end
     if target == user then return end
     local key, others = ability(target, user), keyOfPartner(b, target)
     local foe = against(b, user, target)
-    if UNSETTLING[move.id] and (R.FIXED[key] or move.id ~= 380 and R.FIXED[ability(user)]) then return refuse(a, "But it failed!") end
+    if UNSETTLING[move.id] and not R.settles(move.id, ability(user), ability(target)) then return refuse(a, "But it failed!") end
     if key == "GUARD_DOG" and move.effect == 28 then return refuse(a, E.called(target) .. " stands its ground!", target) end
     if move.ndxPrank and foe and Types.is(target, 17) then return refuse(a, "It doesn't affect " .. E.called(target) .. "...", target) end
     local by, theirs = R.bars(key, others, { id = move.id, status = status, priority = floor(move.priority or 0), foe = foe,
@@ -600,10 +618,11 @@ local function build(hub, E, Battle)
         a.ndxBond = true
         over.hits = function() return 2 end
       end
-      if key == "INFILTRATOR" and target ~= user then
+      -- the newer moves that go through a Substitute (move_effects.lua's `through`), and whoever goes through more
+      if (key == "INFILTRATOR" or own and own.through) and target ~= user then
         if target.volatile.substitute then c.hidden.doll, target.volatile.substitute = target.volatile.substitute, nil end
-        c.hidden.of = target
-        if not BREAKERS[a.move.id] and against(b, user, target) then
+        c.hidden.of, target.volatile.shielded = target, nil
+        if key == "INFILTRATOR" and not BREAKERS[a.move.id] and against(b, user, target) then
           local state = b:sideOf(target).state
           c.hidden.state = state
           for _, name in ipairs(SCREENS) do c.hidden[name], state[name] = state[name], nil end
@@ -637,6 +656,7 @@ local function build(hub, E, Battle)
         local hidden = c.hidden
         if hidden.doll and hidden.of.hp > 0 then hidden.of.volatile.substitute = hidden.of.volatile.substitute or hidden.doll end
         if hidden.state then for _, name in ipairs(SCREENS) do hidden.state[name] = hidden.state[name] or hidden[name] end end
+        if c.a.move.type == hub.on.types.ELECTRIC and c.a.move.id ~= CHARGE and not opts.more then c.a.user.volatile.ndxCharged = nil end
         local gone = c.wimp
         -- (one in the wild runs)
         if gone and gone.hp > 0 and not opts.more and not b.ndxThrown and not c.a.user.volatile.pivoting
@@ -675,6 +695,7 @@ local function build(hub, E, Battle)
       local times = hub.on.R.power(q)
       if a.ndxBond and a.strike == 2 then times = times / 4 end
       if a.ndxDrilled then times = times / 4 end
+      if a.user.volatile.ndxCharged and q.kind == "ELECTRIC" and not a.user.volatile.charged then times = times * 2 end
       return times == 1 and power or max(1, floor(power * times))
     end
   end)
@@ -833,6 +854,9 @@ local function build(hub, E, Battle)
       local q = { id = a.move.id, kind = hub.on.typeNames[a.move.type], class = a.special and "special" or "physical",
         contact = a.move.contact, lost = a.damage, before = target.hp + a.damage, critical = a.critical }
       if q.contact and E.holds(user, "protectivePads") then q.contact = false end
+      -- the beak is hot until the Beak Blast goes off
+      local waiting = target.volatile.pending
+      if q.contact and waiting and waiting.id == BEAK_BLAST and c.e.up(user) then c.e.ail(user, "burn", target) end
       local key, mine = newer(target), newer(user)
       c.me = target
       local fn = key and (target.hp > 0 and R.STRUCK or R.LAST)[key]
@@ -1135,7 +1159,17 @@ local function build(hub, E, Battle)
       local key = hub.on and newer(user)
       if (key == "STALWART" or key == "PROPELLER_TAIL") and preferred and preferred.hp > 0 and preferred ~= user
           and b:position(preferred) and (move.target or 0) == 0 then return preferred end
-      return original(b, user, move, preferred, meant, called)
+      -- Rage Powder draws nobody that powder does nothing to
+      local powdered = {}
+      if hub.on and (key == "OVERCOAT" or Types.is(user, hub.on.types.GRASS) or E.holds(user, "safetyGoggles")) then
+        for _, foe in ipairs(b:mons(b:isAlly(user) and 2 or 1)) do
+          local v = foe.volatile
+          if v.followed and v.ndxRage == b.turns then powdered[#powdered + 1], v.followed = v, nil end
+        end
+      end
+      local one = original(b, user, move, preferred, meant, called)
+      for _, v in ipairs(powdered) do v.followed = true end
+      return one
     end
   end)
   wrap(Abilities, "draws", function(original)
@@ -1178,7 +1212,10 @@ local function build(hub, E, Battle)
     return function(mon, weather)
       local key = hub.on and newer(mon)
       if key and SHELTERED[weather] and SHELTERED[weather][key] then return 0 end
-      return original(mon, weather)
+      local change, why = original(mon, weather)
+      -- snow (battle_rules.lua) hurts nobody
+      if hub.on and why == "weather" and weather == "hail" and Field.over(mon).ndxSnow then return 0 end
+      return change, why
     end
   end)
   local function berry(id)
@@ -1263,18 +1300,11 @@ function A.install(E, on, Battle)
   return function() if hub.on == on then hub.on, hub.now = nil, nil end end
 end
 
--- The moves with an effect that Sheer Force takes away, by number. rows: data/gen12/api/moves.lua
-function A.added(rows)
+-- The moves with an effect that Sheer Force takes away, by number. rows: data/gen12/api/moves.lua, flags:
+-- data/move_flags.lua
+function A.added(rows, flags)
   local out = {}
-  for _, row in ipairs(rows) do
-    if row.damageClass ~= "status" and ((row.flinchChance or 0) > 0 or (row.ailmentChance or 0) > 0 or (row.statChance or 0) > 0) then
-      local lowers = false
-      if row.category == "damage-raise" then
-        for _, change in ipairs(row.statChanges or {}) do if change.change < 0 then lowers = true end end
-      end
-      if not lowers then out[row.n] = true end
-    end
-  end
+  for _, row in ipairs(rows) do if flags.secondary[row.strippedId or ""] then out[row.n] = true end end
   return out
 end
 

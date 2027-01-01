@@ -24,8 +24,10 @@ local CONDITION = { "paralyze", "sleep", "freeze", "burn", "poison", "confusion"
 local FIXED = { [26] = true, [40] = true, [41] = true, [87] = true, [88] = true, [89] = true, [130] = true, [144] = true,
   [189] = true, [227] = true }
 local HAZARD = { [112] = true, [249] = true, [266] = true }
-local EXPLODES, ROAR, REST, YAWN, TAILWIND, SOLAR, CRASH = 7, 28, 37, 187, 225, 151, 46
+local EXPLODES, ROAR, REST, YAWN, TAILWIND, SOLAR, CRASH, THROW, SPIN = 7, 28, 37, 187, 225, 151, 45, 313, 129
 local STICKY_WEB, MIND_BLOWN = 564, 720
+-- Anticipation and Forewarn: one-hit KO moves; Counter, Mirror Coat and Metal Burst
+local KNOCKS_OUT, RETURNS = 38, { [68] = true, [243] = true, [368] = true }
 local SPREAD = { [4] = true, [5] = true, [6] = true, [8] = true }
 -- moves that go by weight, and who changes theirs
 local WEIGHED, METAL = { [196] = true, [291] = true }, { HEAVY_METAL = 2, LIGHT_METAL = 0.5 }
@@ -221,10 +223,11 @@ function A.build(hub, require, wrap)
     end
     function e.raise(mon, stats, source) return raise(b, mon, stats, source) end
     function e.stage(mon, stat) return b.stages[mon][INDEX[stat]] or 0 end
-    function e.best(mon)
+    -- bare: without the stages it has gained or lost
+    function e.best(mon, bare)
       local best, most
       for _, stat in ipairs(FIVE) do
-        local by = b.stages[mon][INDEX[stat]] or 0
+        local by = not bare and b.stages[mon][INDEX[stat]] or 0
         local value = floor(b.data:stat(mon, INDEX[stat]) * (2 + max(0, by)) / (2 - min(0, by)))
         if not most or value > most then best, most = stat, value end
       end
@@ -232,7 +235,7 @@ function A.build(hub, require, wrap)
     end
     function e.weaker(mon)
       local sum = 0
-      for _, foe in ipairs(foes(b, mon)) do sum = sum + b.data:stat(foe, 6) - b.data:stat(foe, 3) end
+      for _, foe in ipairs(foes(b, mon)) do sum = sum + Rules.stat(b, foe, 6) - Rules.stat(b, foe, 3) end
       return sum <= 0 and "spAtk" or "attack"
     end
     function e.ail(mon, kind, source) return Rules.afflict(b, mon, KIND[kind], { minTurns = kind == "toxic" and 15 or 0 }, source) end
@@ -254,10 +257,12 @@ function A.build(hub, require, wrap)
     function e.foes(mon) return foes(b, mon) end
     function e.partner(mon) return partner(b, mon) end
     function e.mine(mon) return Rules.side(b, mon) == b.sides[1] end
+    function e.tailwind(mon) return Rules.side(b, mon).tailwind ~= nil end
     function e.anyone(key) return anyone(b, key) ~= nil end
     function e.sees(mon) return weather(b, mon) end
     function e.weather(kind, turns, text)
-      if b.weather == kind or b.ndxField.strong and b.ndxField.strong.weather then return end
+      if b.weather == kind and not b.ndxField.snow or b.ndxField.strong and b.ndxField.strong.weather then return end
+      b.ndxField.snow = nil
       -- without a number of turns it stays, as everything the cartridge's own bring (but by Modern Rules)
       turns = turns or Rules.__ndxModern and Rules.__ndxModern.lasts(b)
       if turns and me and K().skyTurns then turns = K().skyTurns(b, me, kind, turns) end
@@ -420,6 +425,23 @@ function A.build(hub, require, wrap)
   end
   hub.bind, hub.hand, hub.remember, hub.sees, hub.partner = bind, hand, remember, weather, partner
 
+  -- fn() without what protects the side of mon (safeguard, mist) where an Infiltrator comes
+  local function slips(b, source, mon, key, fn, ...)
+    local side = source and source ~= mon and b.stages[source] and keyOf(b, source) == "INFILTRATOR" and not K().allied(b, source, mon)
+      and Rules.side(b, mon)
+    local was = side and side[key]
+    if not was then return fn(...) end
+    side[key] = nil
+    local result = fn(...)
+    side[key] = was
+    return result
+  end
+  -- a Substitute doesn't stop this move of its
+  local function passes(b, source, move)
+    local entry = hub.on.entries[move.id]
+    return entry ~= nil and entry.through or keyOf(b, source) == "INFILTRATOR"
+  end
+
   -- ------- stats
   wrap(Rules, "change", function(original)
     return function(b, source, mon, which, delta, quiet)
@@ -428,7 +450,7 @@ function A.build(hub, require, wrap)
       local other = source ~= mon
       local attacker = other and source or nil
       local key = keyOf(b, mon, attacker)
-      if other and (key == "CONTRARY" and -delta or delta) < 0 and not Rules.side(b, mon).mist then
+      if other and (key == "CONTRARY" and -delta or delta) < 0 and (not Rules.side(b, mon).mist or source and keyOf(b, source) == "INFILTRATOR") then
         local by = R().keeps(key, keyOfPartner(b, mon, attacker), stat, K().is(b, mon, 11))
         if by then
           if not quiet then tell(b, called(b, mon) .. "'s stats weren't lowered, thanks to " .. R().name[by] .. "!") end
@@ -443,7 +465,7 @@ function A.build(hub, require, wrap)
         end
       end
       local was = s[INDEX[stat]] or 0
-      local changed = original(b, source, mon, which, delta, quiet)
+      local changed = slips(b, source, mon, "mist", original, b, source, mon, which, delta, quiet)
       local by = (s[INDEX[stat]] or 0) - was
       if by < 0 and other and (source == nil or not K().allied(b, mon, source)) then
         if key == "DEFIANT" then raise(b, mon, { attack = 2 }) elseif key == "COMPETITIVE" then raise(b, mon, { spAtk = 2 }) end
@@ -499,7 +521,7 @@ function A.build(hub, require, wrap)
       if not live(b) or not b.stages[mon] then return original(b, mon, kind, move, source) end
       local name = condition(kind, move)
       if name and shuns(b, mon, name, source) then return false end
-      return corroding(b, mon, name, source, original, b, mon, kind, move, source)
+      return slips(b, source, mon, "safeguard", corroding, b, mon, name, source, original, b, mon, kind, move, source)
     end
   end)
   wrap(DSHooks, "statusInflicted", function(original)
@@ -531,9 +553,11 @@ function A.build(hub, require, wrap)
           move, name = setmetatable({ ailment = 0 }, { __index = move }), nil
         end
       end
-      local doll = status and t and source ~= target and t.substitute and keyOf(b, source) == "INFILTRATOR" and t.substitute
+      local doll = status and t and source ~= target and t.substitute and passes(b, source, move) and t.substitute
       if doll then t.substitute = nil end
-      local result = corroding(b, target, name, source, original, b, source, target, move)
+      local result
+      if name then result = slips(b, source, target, "safeguard", corroding, b, target, name, source, original, b, source, target, move)
+      else result = corroding(b, target, name, source, original, b, source, target, move) end
       if doll and b.stages[target] == t then t.substitute = t.substitute or doll end
       if result and move.effect == TAILWIND then
         local e = bind(b)
@@ -588,6 +612,7 @@ function A.build(hub, require, wrap)
         set("ailment", 0)
         set("flinch", 0)
         set("changes", {})
+        if move.effect == SPIN then set("effect", 0) end
       end
     end
     if key == "SERENE_GRACE" then
@@ -676,6 +701,7 @@ function A.build(hub, require, wrap)
       if row.type and row.type == kind and not status and not clouded(b) then return says(row.fizzles) end
     end
     if (move.effect == EXPLODES or move.id == MIND_BLOWN) and anyone(b, "DAMP") and not breaks(b, source) then
+      if hub.act then hub.act.damped = true end
       return says(called(b, source) .. " can't use " .. move.name .. " because of Damp!")
     end
     local key = keyOf(b, target, source)
@@ -764,7 +790,16 @@ function A.build(hub, require, wrap)
         if key == "TANGLED_FEET" and b.stages[target].confused then value = value / 2 end
         if value ~= move.accuracy then shown = setmetatable({ accuracy = min(100, max(1, floor(value))) }, { __index = move }) end
       end
-      return seen(b, source, target, original, b, source, target, shown)
+      -- Unaware: the other's stages don't count, its own do
+      local s, t = b.stages[source], source ~= target and b.stages[target]
+      local blind, unseen = t and keyOf(b, target, source) == "UNAWARE", t and keyOf(b, source) == "UNAWARE"
+      if not blind and not unseen then return seen(b, source, target, original, b, source, target, shown) end
+      local accuracy, evasion = s[7], t[8]
+      if blind then s[7] = nil end
+      if unseen then t[8] = nil end
+      local hits = seen(b, source, target, original, b, source, target, shown)
+      s[7], t[8] = accuracy, evasion
+      return hits
     end
   end)
   wrap(ModBattle, "missed", function(original)
@@ -848,7 +883,7 @@ function A.build(hub, require, wrap)
         weather = sky, under = under(b, source), below = under(b, target), full = target.hp >= target.maxHp,
         low = source.hp * 2 <= source.maxHp, burned = source.status == 4, poisoned = (source.status or 0) >= 5, fallen = fallen,
         moved = b.ndxActions ~= nil and K().waits(b, target) == nil, fresh = b.ndxActions ~= nil and t.ndxCame == b.turn,
-        added = a and a.added, recoil = (move.drain or 0) < 0 or move.effect == CRASH }
+        added = a and a.added, recoil = (move.drain or 0) < 0 or move.effect == CRASH or R().flag("recoil", move.id) }
       for _, mon in ipairs(K().everyone(b)) do
         local key = keyOf(b, mon)
         if key then q.out[key] = true end
@@ -902,7 +937,7 @@ function A.build(hub, require, wrap)
   wrap(Rules, "absorb", function(original)
     return function(b, source, target, move, amount)
       local t = live(b) and source ~= target and b.stages[target]
-      if not t or not t.substitute or keyOf(b, source) ~= "INFILTRATOR" then return original(b, source, target, move, amount) end
+      if not t or not t.substitute or not passes(b, source, move) then return original(b, source, target, move, amount) end
       local doll = t.substitute
       t.substitute = nil
       amount = original(b, source, target, move, amount)
@@ -915,7 +950,7 @@ function A.build(hub, require, wrap)
   wrap(DSHooks, "damage", function(original)
     return function(b, source, target, move, roll)
       local t = live(b) and source ~= target and b.stages[target]
-      local key = t and (not t.substitute or keyOf(b, source) == "INFILTRATOR") and keyOf(b, target, source)
+      local key = t and (not t.substitute or passes(b, source, move)) and keyOf(b, target, source)
       local part = key and R().soaks(bind(b), target, key, move.category == 1)
       local damage, critical, times = original(b, source, target, move, roll)
       if not part or damage <= 0 then return damage, critical, times end
@@ -938,7 +973,15 @@ function A.build(hub, require, wrap)
       local mine, theirs = keyOf(b, source), keyOf(b, target)
       local critical = b.stages[target].ndxCrit
       local oozes = (move.drain or 0) > 0 and theirs == "LIQUID_OOZE" and mine ~= "MAGIC_GUARD"
-      original(b, source, target, oozes and setmetatable({ drain = 0 }, { __index = move }) or move, damage)
+      -- Guard Dog isn't thrown out
+      local stays = move.effect == THROW and keyOf(b, target, source) == "GUARD_DOG"
+      local shown = oozes and setmetatable({ drain = 0 }, { __index = move }) or stays and setmetatable({ effect = 0 }, { __index = move }) or move
+      -- what went past a Substitute does everything else past it too
+      local t = b.stages[target]
+      local doll = source ~= target and not blocked and t.substitute
+      if doll then t.substitute = nil end
+      original(b, source, target, shown, damage)
+      if doll and b.stages[target] == t then t.substitute = t.substitute or doll end
       if blocked or damage <= 0 or source == target then return end
       local e = bind(b, target)
       if on.illusion and on.illusion.masks[target] and not b.stages[target].transformed then
@@ -1018,7 +1061,7 @@ function A.build(hub, require, wrap)
       for _, foe in ipairs(foes(b, mon)) do
         for _, slot in ipairs(foe.moves) do
           local move = b:move(slot.id)
-          if move.category ~= 0 and Rules.multiplier(b, move, mon, foe) > 1 then return tell(b, called(b, mon) .. " shuddered!") end
+          if move.category ~= 0 and (move.effect == KNOCKS_OUT or Rules.multiplier(b, move, mon, foe) > 1) then return tell(b, called(b, mon) .. " shuddered!") end
         end
       end
     elseif key == "FOREWARN" then
@@ -1026,7 +1069,8 @@ function A.build(hub, require, wrap)
       for _, foe in ipairs(foes(b, mon)) do
         for _, slot in ipairs(foe.moves) do
           local move = b:move(slot.id)
-          if move.category ~= 0 and (not best or move.power > power) then best, power = move.name, move.power end
+          local worth = move.effect == KNOCKS_OUT and 150 or RETURNS[move.id] and 120 or move.power == 1 and 80 or move.power
+          if move.category ~= 0 and (not best or worth > power) then best, power = move.name, worth end
         end
       end
       if best then tell(b, called(b, mon) .. "'s Forewarn alerted it to " .. best .. "!") end
@@ -1222,7 +1266,7 @@ function A.build(hub, require, wrap)
       b.ndxSteady = b.turn
       local s, key = b.stages[mon], keyOf(b, mon)
       if s.yawn == 1 and shuns(b, mon, "sleep") then s.yawn = nil end
-      local safe = clouded(b) or b.weather == "hail" and (key == "SLUSH_RUSH" or key == "ICE_FACE")
+      local safe = clouded(b) or b.weather == "hail" and (b.ndxField.snow or key == "SLUSH_RUSH" or key == "ICE_FACE")
       if safe and (b.weather == "sand" or b.weather == "hail") then amid(b, nil, original, b, mon) else original(b, mon) end
       s.ndxFlinch = nil
       if mon.hp > 0 and (mon.item or 0) == 0 and Rules.ability(b, mon) == PICKUP then pickUp(b, mon) end

@@ -128,6 +128,9 @@ do -- Air Balloon
   T.eq(hurt(b, 1, 1), 0, "Air Balloon: no Ground move reaches it")
   has(select(2, hurt(b, 2, 1)), "popped", "a hit pops it")
   T.check(hurt(b, 1, 1) > 0, "and the ground is back")
+  b = duel(mine(SNORLAX, { 614, TACKLE }), wall) -- Thousand Arrows
+  give(b, b.foe, "AIR_BALLOON")
+  T.check(hurt(b, 1, 1) > 0, "Thousand Arrows hits its holder")
   b = duel({ { SNORLAX, 50, { SPLASH } }, { RATICATE, 50, { SPLASH } } }, wall)
   b.player.party[2].item = item("AIR_BALLOON")
   b.sides[1].state.spikes = 3

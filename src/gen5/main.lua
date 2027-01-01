@@ -169,7 +169,7 @@ return function(mod, loadSibling)
     local CartRules, CartItems, CartMoves = read("src/gen5/cart_rules.lua"), read("src/gen5/cart_items.lua"), read("src/gen5/cart_moves.lua")
     part("the cartridge's own moves", function()
       CartRules.extend(K, { require = require, battle = function() return game.battle end, snatch = moves.on.snatch, gravity = moves.on.gravity,
-        isFixed = function(key) local on = moves.on.abilities return on ~= nil and key ~= nil and on.R.FIXED[key] == true end })
+        settles = function(...) local on = moves.on.abilities return on == nil or on.R.settles(...) end })
       CartItems.extend(K)
       local entries, left = CartMoves.gaps(CartMoves.entries(K, effects, { count = Moves.LAST,
           known = function(n) return n <= Moves.LAST or moves.byNumber[n] ~= nil end, sharp = CartMoves.sharp(game.cart, Moves.LAST) }),
@@ -222,13 +222,15 @@ return function(mod, loadSibling)
     if not battle then return end
     local Shared, Abilities = read("src/gen4/abilities.lua"), battle.Abilities
     local rows, font = read("data/gen12/api/moves.lua"), require("src.core.game5.Font").new(game.cart)
+    local flags = read("data/move_flags.lua")
     local R = Abilities.trim(read("src/gen4/ability_rules.lua")({ api = read("data/gen12/api/abilities.lua"),
-      defs = read("data/abilities.lua").defs, moves = rows, flags = read("data/move_flags.lua"), native = Abilities.NATIVE }))
+      defs = read("data/abilities.lua").defs, moves = rows, flags = flags,
+      traits = read("data/ability_flags.lua"), native = Abilities.NATIVE }))
     Shared.words(game.cart, R, { 182, 183 }, Cartridge.abilities, function(text, width) return font:wrap(text, width) end, 148)
     local own, names = registry.abilities(R), {}
     for name, n in pairs(battle.types) do if name ~= "FAIRY" or n ~= battle.types.NORMAL then names[n] = name end end
     battle.on.abilities = { R = R, own = function(id) return own[id] end, types = battle.types, typeNames = names,
-      added = Shared.added(rows), reflects = Shared.flagged(rows, "reflectable") }
+      added = Shared.added(rows, flags), reflects = Shared.flagged(rows, "reflectable") }
     for id in pairs(game.battle.data.species) do game.battle.data.species[id] = nil end
     mod.events:on("battle.ended", function() Abilities.over(game.battle) end)
   end)

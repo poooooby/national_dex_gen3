@@ -58,7 +58,7 @@ return function(opts)
   R.flags.heal = moves("ABSORB MEGADRAIN GIGADRAIN LEECHLIFE DRAINPUNCH HORNLEECH PARABOLICCHARGE DRAININGKISS "
     .. "OBLIVIONWING DREAMEATER RECOVER SOFTBOILED MILKDRINK SLACKOFF ROOST MOONLIGHT MORNINGSUN SYNTHESIS REST WISH "
     .. "HEALORDER SHOREUP STRENGTHSAP JUNGLEHEALING LIFEDEW LUNARBLESSING HEALPULSE FLORALHEALING PURIFY SWALLOW "
-    .. "HEALINGWISH LUNARDANCE MATCHAGOTCHA BITTERBLADE")
+    .. "HEALINGWISH LUNARDANCE MATCHAGOTCHA BITTERBLADE REVIVALBLESSING")
   R.flags.mental = moves("TAUNT TORMENT ENCORE DISABLE HEALBLOCK ATTRACT")
   R.flags.weather = moves("RAINDANCE SUNNYDAY SANDSTORM HAIL SNOWSCAPE CHILLYRECEPTION")
   R.flags.surf = moves("SURF DIVE")
@@ -71,19 +71,34 @@ return function(opts)
   local function flag(kind, id) return (R.flags[kind] or {})[id] == true end
   R.flag = flag
 
-  -- ------- which ones others can touch
+  -- ------- which ones others can touch (data/ability_flags.lua)
+  local function marked(kind)
+    local out = {}
+    for key in pairs(R.number) do if (opts.traits[kind] or {})[(key:gsub("_", ""))] then out[key] = true end end
+    return out
+  end
   -- the target's ability stays although the attacker breaks molds
-  R.SOLID = set("SHADOW_SHIELD PRISM_ARMOR FULL_METAL_BODY COMATOSE STANCE_CHANGE SCHOOLING SHIELDS_DOWN ZERO_TO_HERO "
-    .. "AS_ONE_GLASTRIER AS_ONE_SPECTRIER NEUTRALIZING_GAS GULP_MISSILE POWER_CONSTRUCT RKS_SYSTEM TERA_SHIFT COMMANDER")
-  -- nothing takes these away: not Neutralizing Gas, Gastro Acid nor Skill Swap
-  R.FIXED = set("MULTITYPE COMATOSE STANCE_CHANGE SCHOOLING SHIELDS_DOWN DISGUISE ICE_FACE ZERO_TO_HERO AS_ONE_GLASTRIER "
-    .. "AS_ONE_SPECTRIER NEUTRALIZING_GAS GULP_MISSILE POWER_CONSTRUCT RKS_SYSTEM TERA_SHIFT TERA_SHELL COMMANDER "
-    .. "TERAFORM_ZERO BATTLE_BOND")
+  local breakable = marked("breakable")
+  R.SOLID = {}
+  for key in pairs(R.number) do if not breakable[key] then R.SOLID[key] = true end end
+  -- nothing takes these away: not Neutralizing Gas, Gastro Acid, Mummy nor Worry Seed
+  R.FIXED = marked("cantsuppress")
+  R.FIXED.NEUTRALIZING_GAS = true
   R.BREAKS = set("MOLD_BREAKER TERAVOLT TURBOBLAZE")
-  -- never handed on by Receiver, Mummy or Trace
-  R.OWN = set("RECEIVER POWER_OF_ALCHEMY FLOWER_GIFT ZEN_MODE ILLUSION IMPOSTER TRACE WONDER_GUARD FORECAST HUNGER_SWITCH "
-    .. "MUMMY LINGERING_AROMA PROTOSYNTHESIS QUARK_DRIVE")
-  for key in pairs(R.FIXED) do R.OWN[key] = true end
+  -- never handed on: by Receiver; by Trace; by Role Play and Doodle; by Entrainment; by Skill Swap and Wandering Spirit
+  R.OWN, R.UNTRACED, R.UNPLAYED = marked("noreceiver"), marked("notrace"), marked("failroleplay")
+  R.UNSHARED, R.UNSWAPPED = marked("noentrain"), marked("failskillswap")
+  -- Whether a move may change whose abilities: Role Play, Doodle, Skill Swap, Gastro Acid, Worry Seed, Simple Beam,
+  -- Entrainment, by number. mine, theirs: the keys of the user and the target
+  local REPLACES = { [388] = "INSOMNIA", [493] = "SIMPLE" }
+  function R.settles(id, mine, theirs)
+    if not theirs then return false end
+    if id == 272 or id == 867 then return not R.UNPLAYED[theirs] and not R.FIXED[mine] end
+    if id == 285 then return mine ~= nil and not R.UNSWAPPED[mine] and not R.UNSWAPPED[theirs] end
+    if R.FIXED[theirs] and theirs ~= "NEUTRALIZING_GAS" then return false end
+    if id == 494 then return mine ~= nil and not R.UNSHARED[mine] and theirs ~= "TRUANT" and theirs ~= mine end
+    return id == 380 or theirs ~= "TRUANT" and theirs ~= REPLACES[id]
+  end
 
   -- ------- how hard a hit is: the user's side, then the target's
   local function kind(name, by) return function(q) return q.kind == name and by end end
@@ -237,7 +252,8 @@ return function(opts)
   local function sticky(e, me, by, q) if q.contact and e.up(by) then e.raise(by, { speed = -1 }, me) end end
   local function hands(e, me, by, q)
     local mine, theirs = e.key(me), e.key(by)
-    if not q.contact or not e.up(by) or R.OWN[theirs] and theirs ~= "TRACE" or theirs == mine then return end
+    if not q.contact or not e.up(by) or not theirs or R.FIXED[theirs] and theirs ~= "NEUTRALIZING_GAS" or theirs == "MUMMY"
+      or theirs == mine then return end
     e.set(by, mine)
     e.tell(e.called(by) .. " acquired " .. R.name[mine] .. "!", by)
   end
@@ -274,12 +290,16 @@ return function(opts)
     MUMMY = hands, LINGERING_AROMA = hands,
     WANDERING_SPIRIT = function(e, me, by, q)
       local theirs = e.key(by)
-      if not q.contact or not e.up(by) or R.OWN[theirs] or theirs == "WANDERING_SPIRIT" then return end
+      if not q.contact or not e.up(by) or not theirs or R.UNSWAPPED[theirs] or theirs == "WANDERING_SPIRIT" then return end
       e.set(by, "WANDERING_SPIRIT")
       e.set(me, theirs)
       e.tell(e.called(me) .. " swapped Abilities with its target!", me)
     end,
-    CURSED_BODY = function(e, me, by, q) if e.up(by) and e.random(100) <= 30 then e.disable(by, q.id, me) end end,
+    CURSED_BODY = function(e, me, by, q)
+      local other = e.partner(by)
+      if not e.up(by) or e.key(by) == "AROMA_VEIL" or other and e.up(other) and e.key(other) == "AROMA_VEIL" then return end
+      if e.random(100) <= 30 then e.disable(by, q.id, me) end
+    end,
     COTTON_DOWN = function(e, me)
       for _, mon in ipairs(e.out()) do if mon ~= me then e.raise(mon, { speed = -1 }, me) end end
     end,
@@ -327,7 +347,9 @@ return function(opts)
     GULP_MISSILE = R.STRUCK.GULP_MISSILE, IRON_BARBS = R.STRUCK.IRON_BARBS, ROUGH_SKIN = R.STRUCK.ROUGH_SKIN,
     COTTON_DOWN = R.STRUCK.COTTON_DOWN, GOOEY = sticky, TANGLING_HAIR = sticky, SPICY_SPRAY = R.STRUCK.SPICY_SPRAY,
     SAND_SPIT = R.STRUCK.SAND_SPIT, SEED_SOWER = R.STRUCK.SEED_SOWER, TOXIC_DEBRIS = R.STRUCK.TOXIC_DEBRIS,
-    MUMMY = hands, LINGERING_AROMA = hands,
+    MUMMY = hands, LINGERING_AROMA = hands, WANDERING_SPIRIT = R.STRUCK.WANDERING_SPIRIT, PERISH_BODY = R.STRUCK.PERISH_BODY,
+    CURSED_BODY = R.STRUCK.CURSED_BODY, STATIC = R.STRUCK.STATIC, POISON_POINT = R.STRUCK.POISON_POINT,
+    FLAME_BODY = R.STRUCK.FLAME_BODY, EFFECT_SPORE = R.STRUCK.EFFECT_SPORE,
   }
   -- the attacker's, after a hit of its own
   R.LANDED = {
@@ -337,7 +359,8 @@ return function(opts)
     MAGICIAN = function(e, me, on) e.steal(me, on) end,
   }
   local function proud(stat) return function(e, me) e.raise(me, { [stat] = 1 }, true) end end
-  local function best(e, me) e.raise(me, { [e.best(me)] = 1 }, true) end
+  -- the highest of its stats, whatever they were raised or lowered by
+  local function best(e, me) e.raise(me, { [e.best(me, true)] = 1 }, true) end
   -- it has knocked somebody out
   R.FELLS = { MOXIE = proud("attack"), CHILLING_NEIGH = proud("attack"), AS_ONE_GLASTRIER = proud("attack"),
     GRIM_NEIGH = proud("spAtk"), AS_ONE_SPECTRIER = proud("spAtk"), BEAST_BOOST = best, EELEVATE = best }
@@ -381,6 +404,7 @@ return function(opts)
     SNOW_WARNING = calls("hail", "It started to hail!"),
     INTREPID_SWORD = first({ attack = 1 }), DAUNTLESS_SHIELD = first({ defense = 1 }),
     SPECIAL_ORDER = raises({ spAtk = 1 }),
+    WIND_RIDER = function(e, me) if e.tailwind(me) then e.raise(me, { attack = 1 }, true) end end,
     SCREEN_CLEANER = function(e, me) e.screens(me) end,
     SUPERSWEET_SYRUP = function(e, me)
       if e.battle(me).syrup then return end
@@ -428,7 +452,7 @@ return function(opts)
       local list = {}
       for _, foe in ipairs(e.foes(me)) do
         local key = e.key(foe)
-        if key and not R.OWN[key] then list[#list + 1] = foe end
+        if key and not R.UNTRACED[key] then list[#list + 1] = foe end
       end
       local foe = list[#list > 1 and e.random(#list) or 1]
       if not foe then return false end
@@ -538,7 +562,7 @@ return function(opts)
     "Shields Down activated!", "Shields Down deactivated!")
   R.zen = whether(halved, function(e, me) return e.takes(me, "DARMANITAN_ZEN") and "DARMANITAN_ZEN" or "DARMANITAN_GALAR_ZEN" end,
     "%s transformed into Zen Mode!", "%s left Zen Mode!")
-  -- hail puts the ice back
+  -- hail and snow put the ice back
   function R.ENTRY.ICE_FACE(e, me)
     if not e.battle(me).noice or e.sees(me) ~= "hail" then return end
     e.battle(me).noice = nil

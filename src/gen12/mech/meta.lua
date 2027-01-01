@@ -68,8 +68,13 @@ return function(core)
     end
     if over then over(e) end
     local spec = Core.extraSpec(e)
-    if e.kind == "hit" then
-      if m.minHits then
+    return Core.applyMeta(spec, m)
+  end
+
+  -- a hit's strikes, raised critical-hit ratio and sure hit, from a row's meta
+  function Core.applyMeta(spec, m)
+    if spec and m and spec.kind == "hit" then
+      if m.minHits and not spec.hits then
         if m.minHits == m.maxHits then spec.hits = m.minHits
         elseif m.minHits == 2 and m.maxHits == 5 then spec.hits = twoToFive end
       end

@@ -7,8 +7,8 @@
 local CartRules = {}
 local floor, max, min = math.floor, math.max, math.min
 
-local FLYING, GROUND, ROCK, GHOST, FIRE, WATER, ELECTRIC, PSYCHIC, DARK, STEEL = 2, 4, 5, 7, 9, 10, 12, 13, 16, 8
-local ASLEEP, CONFUSED = 2, 6
+local FLYING, GROUND, ROCK, GHOST, FIRE, WATER, ELECTRIC, PSYCHIC, ICE, DARK, STEEL = 2, 4, 5, 7, 9, 10, 12, 13, 14, 16, 8
+local ASLEEP, FROZEN, CONFUSED = 2, 3, 6
 local OBLIVIOUS, CUTE_CHARM, KNOT = 12, 56, 280
 local TALK, SNORE, PURSUIT, FOCUS_PUNCH = 214, 173, 228, 264
 local MULTI = { [115] = "sand", [136] = "rain", [137] = "sun", [164] = "hail" }
@@ -16,21 +16,35 @@ local SCREENS = { [35] = "light", [65] = "reflect" }
 
 -- What a battlefield is to Nature Power, Secret Power and Camouflage, by the ground's number (Arena.lua). Anything
 -- else is a building's floor.
-local PLACES = {
-  [5] = { move = 402, kind = 11, ailment = 2 }, -- grass: Seed Bomb
-  [6] = { move = 56, kind = 10, stats = { attack = -1 } }, -- water: Hydro Pump
-}
+local MEADOW = { move = 412, kind = 11, ailment = 2 } -- Energy Ball
+local SOIL = { move = 414, kind = 4, stats = { accuracy = -1 } } -- Earth Power
+local SHORE = { move = 56, kind = 10, stats = { attack = -1 } } -- Hydro Pump
+local PLACES = { [0] = MEADOW, SOIL, SOIL, SOIL, nil, MEADOW, SHORE,
+  { move = 524, kind = 14, ailment = 3 }, -- snow: Frost Breath
+  SOIL,
+  { move = 426, kind = 4, stats = { speed = -1 } }, -- marsh: Mud Bomb
+  { move = 408, kind = 5, flinch = true }, -- a cave: Power Gem
+  SHORE, SHORE,
+  { move = 58, kind = 14, ailment = 3 }, -- ice: Ice Beam
+  [15] = SOIL }
 local FLOOR = { move = 161, kind = 0, ailment = 1 } -- Tri Attack
+-- ... and whatever it is, by the terrain on it
+local TERRAINS = { ELECTRIC = { move = 85, kind = ELECTRIC, ailment = 1 }, GRASSY = MEADOW, -- Thunderbolt
+  PSYCHIC = { move = 94, kind = PSYCHIC, stats = { speed = -1 } } } -- Psychic
+local MIST = { move = 585, stats = { specialAttack = -1 } } -- Moonblast; its type is K.fairy
 
--- opts: require, battle() (the game's), snatch / gravity (sets of move numbers), isFixed(key)
+-- opts: require, battle() (the game's), snatch / gravity (sets of move numbers), settles(move, mine, theirs)
+-- (ability_rules.lua's)
 function CartRules.extend(K, opts)
   local require, Rules, tell, called = opts.require, K.Rules, K.tell, K.called
   local dice = require("src.core.game5.battle.Random").dice
-  K.dice, K.isFixed, K.snatch, K.gravity = dice, opts.isFixed, opts.snatch, opts.gravity
+  K.dice, K.settles, K.snatch, K.gravity = dice, opts.settles, opts.snatch, opts.gravity
 
   -- an attack of one type on one other
   function K.versus(b, mon, kind, against) return K.hub().matchup(b, mon, kind, against) end
-  function K.place(b) return PLACES[b.place and b.place.terrain] or FLOOR end
+  MIST.kind = K.fairy
+  TERRAINS.MISTY = MIST
+  function K.place(b) return TERRAINS[K.terrain(b)] or PLACES[b.place and b.place.terrain] or FLOOR end
   function K.lane(b, mon) return (b.format or 0) ~= 0 and b.lanes[mon] or 1 end
   -- somebody else has still to act this turn
   function K.waitsAny(b, mon)
@@ -161,6 +175,7 @@ function CartRules.build(hub, require, wrap)
       local K = live(b)
       if not K then return value end
       if i == 6 and b.weather == "sand" and K.is(b, mon, ROCK) and sky(b, mon) == "sand" then value = floor(value * 1.5) end
+      if i == 3 and b.ndxField.snow and K.is(b, mon, ICE) and sky(b, mon) == "hail" then value = floor(value * 1.5) end
       if i == 4 and Rules.side(b, mon).ndx_swamp then value = floor(value / 4) end
       return value
     end
@@ -241,7 +256,7 @@ function CartRules.build(hub, require, wrap)
         if s.ndxMicle then value = value * 1.2 end
       end
       if value ~= before or before ~= move.accuracy then
-        move = setmetatable({ accuracy = min(100, max(1, floor(value))) }, { __index = move })
+        move = setmetatable({ accuracy = value <= 0 and 0 or min(100, max(1, floor(value))) }, { __index = move })
       end
       local hits = original(b, source, target, move)
       t.hidden, t[8], s[7] = hidden, stage, sight
@@ -270,6 +285,11 @@ function CartRules.build(hub, require, wrap)
           local lock = b.stages[other].ndxLock
           if lock and lock.id == 253 then mon.sleepTurns = 0 end
         end
+      end
+      local entry = mon.status == FROZEN and hub.on.entries[s.ndxPicked or 0]
+      if entry and entry.thaws and (not entry.needs or K.is(b, mon, entry.needs)) then
+        Rules.cure(b, mon)
+        b:notify(mon, 294)
       end
       if mon.status == ASLEEP and (mon.sleepTurns or 0) > 0 and (s.ndxPicked == TALK or s.ndxPicked == SNORE) then
         mon.sleepTurns = mon.sleepTurns - 1

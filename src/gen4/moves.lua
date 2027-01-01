@@ -108,11 +108,11 @@ function Moves.install(opts)
     local range = AIMED[row.id] or RANGE[facts.target] or 0
     local power = class == 2 and 0 or math.max(1, math.min(255, z and z.power or row.power))
     cart.edits[RECORDS][row.n] = Moves.record(cart:member(RECORDS, base), { effect = number, class = class,
-      power = power, type = opts.types[kind], accuracy = row.accuracy or 0, pp = row.pp, target = range,
+      power = power, type = opts.types[kind], accuracy = facts.accuracy or 0, pp = row.pp, target = range,
       priority = row.priority or 0, flags = flagsOf(facts, f and f.flinch) })
     local ok, why = opts.moves:register(row.id, { base = opts.ids:name("move", base), index = row.n,
       name = z and z.full:gsub("'", "’") or facts.name, description = table.concat(text, "\n", 1, math.min(#text, TEXT_ROWS)), type = kind,
-      power = power, accuracy = row.accuracy or 0, pp = row.pp, priority = row.priority or 0 })
+      power = power, accuracy = facts.accuracy or 0, pp = row.pp, priority = row.priority or 0 })
     if not ok then
       cart.edits[RECORDS][row.n] = nil
       return false, why
@@ -153,8 +153,11 @@ function Moves.install(opts)
       for _, flag in ipairs(row.flags or {}) do if flag == "sound" then on.cartSound[n] = true end end
     end
   end
-  -- the cartridge's own moves that also clear away what the newer ones leave
-  for n, id in pairs({ [229] = "RAPID_SPIN", [280] = "BRICK_BREAK", [432] = "DEFOG" }) do on.entries[n] = effects.moves[id] end
+  -- the cartridge's own moves that meet something newer: what lies on a side, snow, a terrain, Comatose
+  for n, id in pairs({ [138] = "DREAM_EATER", [173] = "SNORE", [214] = "SLEEP_TALK", [229] = "RAPID_SPIN", [258] = "HAIL",
+      [267] = "NATURE_POWER", [280] = "BRICK_BREAK", [290] = "SECRET_POWER", [293] = "CAMOUFLAGE", [432] = "DEFOG" }) do
+    on.entries[n] = effects.moves[id]
+  end
   out.on = on
   return out
 end

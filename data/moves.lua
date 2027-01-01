@@ -976,7 +976,7 @@ return {
   { id = "FICKLE_BEAM", index = 682, api = 907, name = "FICKLE BEAM", full = "Fickle Beam", type = "DRAGON", power = 80, accuracy = 100, pp = 5, effect = 0, secondaryChance = 0, target = 0, priority = 0, flags = 50, look = 337, contest = { category = 0, effect = 0 }, rule = "FICKLE_BEAM",
     frlg = "The user shoots a\nbeam of light to\ninflict damage.",
     rse = "The user shoots a beam of\nlight to inflict damage." },
-  { id = "TAKE_HEART", index = 683, api = 850, name = "TAKE HEART", full = "Take Heart", type = "PSYCHIC", power = 0, accuracy = 0, pp = 10, effect = 250, secondaryChance = 0, target = 16, priority = 0, flags = 8, look = 156, contest = { category = 0, effect = 0 }, extra = { kind = "status", self = { spAtk = 1, spDef = 1 }, chance = 100 }, rule = "TAKE_HEART",
+  { id = "TAKE_HEART", index = 683, api = 850, name = "TAKE HEART", full = "Take Heart", type = "PSYCHIC", power = 0, accuracy = 0, pp = 15, effect = 250, secondaryChance = 0, target = 16, priority = 0, flags = 8, look = 156, contest = { category = 0, effect = 0 }, extra = { kind = "status", self = { spAtk = 1, spDef = 1 }, chance = 100 }, rule = "TAKE_HEART",
     frlg = "Cures its status.\nRaises SP. ATK and\nSP. DEF.",
     rse = "Cures its status. Raises SP.\nATK and SP. DEF." },
   { id = "WIDE_GUARD", index = 684, api = 469, name = "WIDE GUARD", full = "Wide Guard", type = "ROCK", power = 0, accuracy = 0, pp = 10, effect = 250, secondaryChance = 0, target = 16, priority = 3, flags = 8, look = 201, contest = { category = 0, effect = 0 }, rule = "WIDE_GUARD",

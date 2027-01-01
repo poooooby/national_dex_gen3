@@ -93,7 +93,17 @@ return function(core)
     local b = ev.battler
     if not b then return end
     local s = A:side(b)
-    if (s.healingWish or s.lunarDance) and A:hp(b) > 0 then
+    -- (waits for one that needs it)
+    local function needs()
+      if A:hp(b) < A:maxHp(b) or A:status(b) then return true end
+      if not s.lunarDance then return false end
+      for _, mv in ipairs(A:moves(b)) do
+        local d = A:moveDef(mv.id)
+        if (mv.pp or 0) < (mv.maxPp or (d and d.pp) or 0) then return true end
+      end
+      return false
+    end
+    if (s.healingWish or s.lunarDance) and A:hp(b) > 0 and needs() then
       local lunar = s.lunarDance
       s.healingWish, s.lunarDance = nil, nil
       A:heal(b, A:maxHp(b))

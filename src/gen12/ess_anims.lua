@@ -43,6 +43,7 @@ Ess12.ALIASES = {
   VICEGRIP = "VISE_GRIP",
   -- moves the pack has no animation for play a kindred one's (Crowned Zacian's / Zamazenta's)
   BEHEMOTH_BLADE = "SACRED_SWORD", BEHEMOTH_BASH = "IRON_HEAD",
+  TELEKINESIS = "PSYCHIC", EMBARGO = "TORMENT", CHILLING_WATER = "WATER_GUN",
 }
 -- Red: cart record effects whose result outlasts the animation, kept at the end of ours
 Ess12.LASTING = { SE_MINIMIZE_MON = true, SE_HIDE_ATTACKER_PIC = true }

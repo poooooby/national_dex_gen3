@@ -3,12 +3,13 @@
 --   A:field().turn, .chosen = { player, enemy }   the turn and the move each side chose
 --     (Sucker Punch)
 --   A:field().moved = { side = turn }             who has acted this turn (Payback, Bolt Beak)
+--   A:vol(b).cameIn                               the turn it was sent out (Stakeout, Speed Boost)
 --   A:vol(b).tookThisTurn, .lastTaken, .lastTakenKind, .tookFrom
 --                                                 the damage it took this turn and from whom
 --                                                 (Assurance, Revenge, Focus Punch, Metal Burst)
 --   A:vol(b).acted, .used, .lastMove, .prevMove, .lastFailed
 --                                                 its moves since it came in (Fake Out, Last
---                                                 Resort, Gigaton Hammer, Stomping Tantrum)
+--                                                 Resort, Stomping Tantrum)
 --   A:field().hits[mon]                           times each Pokemon was hit this battle (Rage Fist)
 --   A:field().faints[side], .faintTurn[side]      faints on each side (Last Respects, Retaliate)
 --   A:field().echo, .fusion                        Echoed Voice's chain, the last Fusion move
@@ -20,10 +21,14 @@ return function(core)
     return h
   end
 
-  core:on("turnStarted", function(A, ev)
+  -- helpers the mechanics read
+  local Track = {}
+  core.track = Track
+
+  -- a round begins (pa, ea: what each side chose; Red's rounds without a choice name nothing)
+  function Track.openRound(A, pa, ea)
     local f = A:field()
-    f.turn = ev.turn or A:turn()
-    local pa, ea = ev.playerAction, ev.enemyAction
+    f.turn, f.roundOpen = A:turn(), true
     f.chosen = { player = pa and (pa.id or pa.move) or nil, enemy = ea and (ea.id or ea.move) or nil }
     f.moved = {}
     local p, e = A:battlers()
@@ -33,6 +38,11 @@ return function(core)
         v.tookThisTurn, v.lastTaken, v.lastTakenKind, v.tookFrom = 0, nil, nil, nil
       end
     end
+  end
+  core:on("turnStarted", function(A, ev) Track.openRound(A, ev.playerAction, ev.enemyAction) end)
+  core:on("turnEnded", function(A) A:field().roundOpen = nil end)
+  core:on("switchedIn", function(A, ev)
+    if ev.battler then A:vol(ev.battler).cameIn = A:turn() end
   end)
 
   core:on("moveUsed", function(A, ev)
@@ -97,9 +107,10 @@ return function(core)
     f.faintTurn[side] = A:turn()
   end)
 
-  -- helpers the mechanics read
-  local Track = {}
-  core.track = Track
+  -- its move did nothing (Stomping Tantrum), or Protect turned it aside, which is no failure
+  function Track.failed(A, b, yes) A:vol(b).pendingFail = yes and true or nil end
+  core:on("missed", function(A, u) if u then Track.failed(A, u, true) end end)
+
   function Track.hits(A, b)
     local h = A:field().hits
     return (h and h[A:mon(b)]) or 0
@@ -111,6 +122,12 @@ return function(core)
   function Track.movedThisTurn(A, b)
     local m = A:field().moved
     return m and m[A:sideName(b)] == A:turn() or false
+  end
+  -- it came in during this round (Stakeout; Speed Boost waits for the next one)
+  function Track.cameInNow(A, b) return A:vol(b).cameIn == A:turn() end
+  -- it still has a move to make this round (Analytic: the last one to move is boosted)
+  function Track.movesLater(A, b)
+    return A:chosen(b) ~= nil and not Track.movedThisTurn(A, b) and not Track.cameInNow(A, b)
   end
   -- the battler's first action since it came in (counted by moveUsed, which runs before the
   -- move's effect)

@@ -135,7 +135,11 @@ function RedA:status(b)
   return STATUS_OUT[s]
 end
 function RedA:hasSub(b) return b.substituteHP ~= nil end
-function RedA:turn() return self.battle.turnCount or 0 end
+-- the two-turn move it is in the middle of, or nil
+function RedA:charging(b) return b.charging and b.charging.id or nil end
+-- (Red counts a turn only when both sides chose a move; the rounds an item, a switch or a failed
+-- escape took are counted beside it, `own.round` below)
+function RedA:turn() return (self.battle.turnCount or 0) + (rawget(self.battle, "__ndxRounds") or 0) end
 function RedA:speed(b) return self.deps.require("src.battle.TurnOrder").effectiveSpeed(b) end
 function RedA:record(b) return self.battle.data.pokemon[b.mon.species] end
 function RedA:dex(b) local r = self:record(b); return r and (r.baseDex or r.dex) end
@@ -177,6 +181,7 @@ end
 function RedA:setWeather(kind, turns, text)
   self:field().weather = { kind = kind, turns = turns or 5 }
   if text then self:say(text) end
+  if self.core.hooks.weatherSet then self.core:fire("weatherSet", self, kind) end
 end
 function RedA:clearWeather() self:field().weather = nil end
 -- does the game run this weather itself (its damage, its turns)?
@@ -303,8 +308,8 @@ function RedA:moveType(m) return (tostring(m.type or ""):gsub("_TYPE$", "")) end
 function RedA:rng(n) return self.battle.rng(0, (n or 256) - 1) end
 function RedA:chance(pct)
   pct = tonumber(pct) or 100
-  local mover = self:field().mover
-  if mover and self.core.hooks.chanceScale then pct = self.core:fold("chanceScale", pct, self, mover) end
+  local f = self:field()
+  if f.mover and self.core.hooks.chanceScale then pct = self.core:fold("chanceScale", pct, self, f.mover, f.moverMove) end
   if pct >= 100 then return true end
   return self.battle.rng(0, 255) < math.floor(pct * 256 / 100)
 end
@@ -342,15 +347,19 @@ function RedA:stages(b, t, opts)
     if t[s] and t[s] ~= 0 then list[#list + 1] = { s, t[s] } end
   end
   local fromFoe = opts.from ~= nil and opts.from ~= b
-  local any = false
+  local any, rose = false, nil
   for _, c in ipairs(list) do
     local msgs = c[1] == "spDef" and self:spDefStage(b, c[2], fromFoe)
       or self.MoveEffects.changeStage(self.battle, b, c[1], c[2], fromFoe) or {}
-    if not msgs.failed then any = true end
+    if not msgs.failed then
+      any = true
+      if c[2] > 0 then rose = rose or {}; rose[c[1] == "special" and "spAtk" or c[1]] = c[2] end
+    end
     if not (opts.secondary and msgs.failed) then
       for _, m in ipairs(msgs) do self:say(m) end
     end
   end
+  if rose and self.core.hooks.statsRose then self.core:fire("statsRose", self, b, rose) end
   return any
 end
 
@@ -376,8 +385,12 @@ function RedA:ailment(b, name, opts)
   if name == "CONFUSION" then return self:confuse(b, opts) end
   local s = AILMENT[name]
   if not s then return false end
+  -- (the type a status never takes, whatever type the move has: a burn a Fire type's, paralysis an Electric
+  -- type's, freezing an Ice type's)
+  local proof = self.core.AILMENT_PROOF[s]
+  if proof and self:hasType(b, proof) then return false end
   local msgs = self.StatusRegistry.inflict(self.battle, b, s, { secondary = opts.secondary,
-    moveType = opts.moveType, source = opts.source, toxic = name == "TOXIC" or nil,
+    moveType = not proof and opts.moveType or nil, source = opts.source, toxic = name == "TOXIC" or nil,
     from = opts.from or false }) or {}
   for _, m in ipairs(msgs) do self:say(m) end
   if name == "TOXIC" and #msgs > 0 and not b.toxicCounter then b.toxicCounter = 0 end
@@ -440,6 +453,14 @@ end
 function RedA:recoil(u, n)
   if self.core.hooks.noRecoil and self.core:ask("noRecoil", self, u) then return end
   self.battle:applyRecoil(u, math.max(1, math.floor(n)))
+end
+-- a wild Pokemon leaves the battle (Emergency Exit, Wimp Out)
+function RedA:fleeWild(b)
+  local bt = self.battle
+  if bt.kind ~= "wild" or b.isPlayer then return false end
+  self:say(self:text("%s fled!", self:name(b)))
+  bt.result, bt.afterQueue = "run", "finish"
+  return true
 end
 -- become a copy of the target as Transform makes it (Imposter): Red's own, picture swap and line
 -- queued after the row running (while the battle's opening rows are still queued, after them).
@@ -511,6 +532,7 @@ function Red.record(spec, deps)
         if result == false or (result == nil and #msgs == 0) then
           if #msgs == 0 then msgs[1] = A:failText() end
           msgs.failed = true
+          if deps.core.track then deps.core.track.failed(A, ctx.user, true) end
         end
         return msgs
       end,
@@ -535,10 +557,16 @@ function Red.record(spec, deps)
       return spec.hits(adapter(ctx), ctx.user, ctx.target, ctx.move) or 1
     end
   end
-  if spec.fixed or spec.power or spec.crit or spec.stats or spec.type or spec.mult or spec.cap then
+  if spec.fixed or spec.power or spec.crit or spec.stats or spec.type or spec.mult or spec.cap
+      or spec.struck then
     record.chooseDamage = function(ctx)
       local A, battle = adapter(ctx), ctx.battle
       local move = ctx.move
+      -- it lands: what comes before the damage (the screens broken); a line instead stops it there
+      if spec.struck and (A:effectiveness(A:moveType(move), ctx.target) or 10) > 0 then
+        local r = spec.struck(A, ctx.user, ctx.target, move)
+        if type(r) == "string" then return nil, r ~= "" and r or nil end
+      end
       if spec.fixed then
         local mult = A.TypeChart.effectiveness(move.type, ctx.target.curTypes)
         if mult == 0 then return 0, { crit = false, typeMult = 0 } end
@@ -560,8 +588,10 @@ function Red.record(spec, deps)
       end
       local crit = spec.crit
       if type(crit) == "function" then crit = crit(A, ctx.user, ctx.target, move) end
+      local stats = spec.stats
+      if type(stats) == "function" then stats = stats(A, ctx.user, ctx.target, m) end
       local dmg, info = battle:computeDamage(ctx.user, ctx.target, m, { rng = battle.rng,
-        forceCrit = crit and true or nil, ndxStats = spec.stats })
+        forceCrit = crit and true or nil, ndxStats = stats })
       if spec.mult and dmg and dmg > 0 and info and (info.typeMult or 10) > 0 then
         local k = spec.mult(A, ctx.user, ctx.target, m, info)
         if k and k ~= 1 then
@@ -589,6 +619,7 @@ function Red.record(spec, deps)
     record.run = function(ctx)
       local A = adapter(ctx)
       if ctx.target.substituteHP or ctx.brokeSub then return {} end
+      if deps.core.noAdded and deps.core.noAdded(A, ctx.user, ctx.target, ctx.move) then return {} end
       A:sink()
       local ok, err = pcall(spec.secondary, A, ctx.user, ctx.target, ctx.move, ctx.totalDealt or 0)
       local msgs = A:unsink()
@@ -647,20 +678,24 @@ function Red.installSeams(mod, deps)
     return hub, own
   end
 
-  -- every hit: the multipliers the field, abilities and items put on it (core "damageMult"),
-  -- and the most it may take (core "damageCap": Endure)
+  -- every hit: the multipliers the field, abilities and items put on it (core "damageMult"); the most a
+  -- strike may take (core "damageCap": Endure, Sturdy) is asked as it lands, in applyDamage below
   mod.hooks:wrap("battle.damage", function(nextFn, c)
-    local dmg, info = nextFn(c)
+    -- a burn that doesn't cut Attack (core "noBurnCut": Guts, Facade), for this one hit
+    local u = c and c.user
+    local whole = u and c.battle and u.mon and u.mon.status == "BRN" and not (c.opts and c.opts.typeless) and core.hooks.noBurnCut
+      and core:ask("noBurnCut", Red.adapter(c.battle, deps), u, c.move)
+    local stacks = u and u.statusPenaltyStacks
+    if whole then u.statusPenaltyStacks = {} end
+    local ran, dmg, info = pcall(nextFn, c)
+    if whole then u.statusPenaltyStacks = stacks end
+    if not ran then error(dmg, 0) end
     if not (c and c.battle) or (c.opts and c.opts.typeless) then return dmg, info end
     if dmg and dmg > 0 and info and (info.typeMult or 10) > 0 then
       local A = Red.adapter(c.battle, deps)
       if core.hooks.damageMult then
         local k = core:fold("damageMult", 1, A, c.user, c.target, c.move, info)
         if k ~= 1 then dmg = math.max(1, math.floor(dmg * k)) end
-      end
-      if core.hooks.damageCap and not c.target.substituteHP then
-        local most = core:ask("damageCap", A, c.user, c.target, c.move, dmg)
-        if most then dmg = math.max(0, math.min(dmg, most)) end
       end
     end
     return dmg, info
@@ -767,8 +802,18 @@ function Red.installSeams(mod, deps)
   local wrappedBS = rawget(BattleState, "__ndxMech") ~= nil
   local hub, own = hubFor(BattleState, "__ndxMech")
   if not wrappedBS then
-    local applyFieldResiduals, performMove, effectRecord =
-      BattleState.applyFieldResiduals, BattleState.performMove, BattleState.effectRecord
+    local applyFieldResiduals, performMove, effectRecord, applyDamage =
+      BattleState.applyFieldResiduals, BattleState.performMove, BattleState.effectRecord, BattleState.applyDamage
+    -- a strike of the move running, whatever set its damage (the formula, a fixed amount, a one-hit KO)
+    BattleState.applyDamage = function(self, target, dmg, ...)
+      local cur = rawget(self, "__ndxCur")
+      if hub.followUp and cur and cur.target == target and cur.user ~= target and not target.substituteHP
+          and (tonumber(dmg) or 0) > 0 then
+        local ok, d = pcall(hub.followUp, self, cur.user, target, cur.moveInst and cur.moveInst.id, dmg)
+        if ok and tonumber(d) then dmg = math.max(0, math.min(dmg, d)) end
+      end
+      return applyDamage(self, target, dmg, ...)
+    end
     BattleState.applyFieldResiduals = function(self, ...)
       if hub.endTurn then
         local ok, err = pcall(hub.endTurn, self)
@@ -803,6 +848,14 @@ function Red.installSeams(mod, deps)
     end
     -- a switch the player chose that the field or a move forbids (core "trapped": Mean Look,
     -- Ingrain, No Retreat, Fairy Lock): refused with a line, back to the menu
+    -- the foe's free move (an item, a switch, a failed escape) opens a round of its own
+    local executeAction = BattleState.executeAction
+    if type(executeAction) == "function" then
+      BattleState.executeAction = function(self, ...)
+        if hub.round then pcall(hub.round, self) end
+        return executeAction(self, ...)
+      end
+    end
     local resolveSwitch = BattleState.resolveSwitch
     BattleState.resolveSwitch = function(self, newMon, ...)
       if hub.trapped and self.player then
@@ -814,12 +867,14 @@ function Red.installSeams(mod, deps)
           return
         end
       end
+      if hub.round then pcall(hub.round, self) end
       return resolveSwitch(self, newMon, ...)
     end
     -- a move that works while its user sleeps (Sleep Talk, Snore): the sleep turn is spent as
     -- usual, then the move runs
     local statusInterrupt = BattleState.statusInterrupt
     BattleState.statusInterrupt = function(self, user, target, selectedId, ...)
+      if hub.thaws and user.mon.status == "FRZ" and selectedId then pcall(hub.thaws, self, user, selectedId) end
       local interrupted = statusInterrupt(self, user, target, selectedId, ...)
       if interrupted and hub.sleepMove and user.mon.status == "SLP" and selectedId
           and hub.sleepMove(self, user, selectedId) then
@@ -834,6 +889,13 @@ function Red.installSeams(mod, deps)
       if effect == "TWO_TO_FIVE_ATTACKS_EFFECT" and hub.multiHit and cur and cur.user and rec ~= nil then
         local ok, n = pcall(hub.multiHit, self, cur.user)
         if ok and n then rec = setmetatable({ hitCount = function() return n end }, { __index = rec }) end
+      end
+      -- Red's own added effects (BURN_SIDE_EFFECT1 ...): none (Sheer Force, Shield Dust), or at
+      -- other odds (Serene Grace)
+      if hub.added and cur and cur.user and rec ~= nil and rec.run and type(effect) == "string"
+          and (effect:find("_SIDE_EFFECT", 1, true) or effect == "TWINEEDLE_EFFECT") then
+        local ok, run = pcall(hub.added, self, cur, rec)
+        if ok and run then rec = setmetatable({ run = run }, { __index = rec }) end
       end
       if hub.block and cur and rec ~= nil then
         local ok, perform = pcall(hub.block, self, cur, rec)
@@ -887,6 +949,34 @@ function Red.installSeams(mod, deps)
     local m = battle.data.moves[moveId] or { id = moveId }
     return core:ask("damageCap", A, user, target, m, dmg)
   end
+  local function nothing() return {} end
+  own.added = function(battle, cur, rec)
+    local m = battle.data.moves[cur.moveInst.id]
+    if not (m and core.noAdded) then return nil end
+    local A = Red.adapter(battle, deps)
+    if core.noAdded(A, cur.user, cur.target, m) then return nothing end
+    local scale = core:fold("chanceScale", 50, A, cur.user, m) / 50
+    if scale == 1 or scale <= 0 then return nil end
+    -- (the effect rolls 0-255 and wants a low number: the roll divided is the chance multiplied)
+    return function(ctx)
+      local rng = battle.rng
+      battle.rng = function(a, b, ...)
+        local r = rng(a, b, ...)
+        if a == 0 and b == 255 then return math.floor(r / scale) end
+        return r
+      end
+      local r = { pcall(rec.run, ctx) }
+      battle.rng = rng
+      if not r[1] then error(r[2], 0) end
+      return r[2]
+    end
+  end
+  own.round = function(battle)
+    local A = Red.adapter(battle, deps)
+    if A:field().roundOpen then return end
+    battle.__ndxRounds = (rawget(battle, "__ndxRounds") or 0) + 1
+    core.track.openRound(A)
+  end
   own.multiHit = function(battle, user)
     local A = Red.adapter(battle, deps)
     if core.hooks.skillLink and core:ask("skillLink", A, user) then return 5 end
@@ -925,7 +1015,10 @@ function Red.installSeams(mod, deps)
     if not move then return nil end
     local A = Red.adapter(battle, deps)
     local r = core:ask("beforeMove", A, user, target, move, isCalled)
-    if type(r) == "string" then return { stop = r } end
+    if type(r) == "string" then
+      core:fire("moveStopped", A, user, target)
+      return { stop = r }
+    end
     if type(r) == "table" and r.user then
       return { user = r.user, target = r.target, inst = { id = r.id or moveInst.id, pp = 1 } }
     end
@@ -946,6 +1039,14 @@ function Red.installSeams(mod, deps)
   own.sleepMove = function(battle, user, id)
     return core:ask("sleepMove", Red.adapter(battle, deps), user, id) and true or false
   end
+  -- a frozen Pokemon using a move that thaws it (core "thawsUser") is free before it acts
+  own.thaws = function(battle, user, id)
+    local A = Red.adapter(battle, deps)
+    if core:ask("thawsUser", A, user, id) then
+      A:cure(user)
+      A:say(A:text("%s thawed out!", A:name(user)))
+    end
+  end
   own.endTurn = function(battle) core:fire("endTurn", Red.adapter(battle, deps)) end
   own.block = function(battle, cur, rec)
     if not core.hooks.blocks or rec.callsMove then return nil end
@@ -958,7 +1059,11 @@ function Red.installSeams(mod, deps)
     if not handler then return nil end
     return function(ctx)
       battle:cancelMoveAnim()
-      handler(A, cur.user, cur.target, move)
+      -- ("protected": Protect turned it aside, which is a miss for the move: a crash, half its HP)
+      if handler(A, cur.user, cur.target, move) == "protected" then
+        core.track.failed(A, cur.user, false)
+        if rec.onMiss then rec.onMiss(ctx, "accuracy") end
+      end
     end
   end
   local function slotOf(move)
@@ -974,6 +1079,17 @@ function Red.installSeams(mod, deps)
     local want = c.opts and c.opts.ndxStats
     local user, target = c.user, c.target
     local A = Red.adapter(c.battle, deps)
+    -- the type it has this time first: what is immune to it goes by that (`ndxType`: the move's own)
+    if core.hooks.moveType then
+      local t = core:ask("moveType", A, user, c.move)
+      if t then
+        local m = {}
+        for k, v in pairs(c.move) do m[k] = v end
+        m.ndxType = A:moveType(c.move)
+        m.type = deps.types and deps.types.cartId(t) or t
+        c.move = m
+      end
+    end
     if core.hooks.immune and core:ask("immune", A, user, target, c.move) then
       return 0, { crit = false, typeMult = 0 }
     end
@@ -985,21 +1101,15 @@ function Red.installSeams(mod, deps)
       m.category = by
       c.move = m
     end
-    if core.hooks.moveType then
-      local t = core:ask("moveType", A, user, c.move)
-      if t then
-        local m = {}
-        for k, v in pairs(c.move) do m[k] = v end
-        m.type = deps.types and deps.types.cartId(t) or t
-        c.move = m
-      end
-    end
     local atkSlot, defSlot = slotOf(c.move)
     local saved, types = {}, nil
     local function put(who, slot, from, stat)
+      local value = from.curStats[STAGE[stat] or stat]
+      if stat == "spDef" and core.spDefOf then value = core.spDefOf(A, from) or value end
+      local stage = A:stage(from, stat)
       saved[#saved + 1] = { who, slot, who.curStats[slot], who.stages[slot] }
-      who.curStats[slot] = from.curStats[STAGE[stat] or stat]
-      who.stages[slot] = from.stages[STAGE[stat] or stat] or 0
+      who.curStats[slot] = value
+      who.stages[slot] = stage
     end
     local function over(who, slot, stat)
       local o = rawget(who, "__ndx") and who.__ndx.statOver
@@ -1075,10 +1185,28 @@ function Red.installSeams(mod, deps)
   -- a move that never misses this time (core "accuracy" -> true / false: Lock-On)
   -- core "accuracyScale" (Compound Eyes, Hustle) scales the game's own threshold
   local Damage = deps.require("src.battle.Damage")
-  local function roll(nextFn, c)
+  local roll
+  function roll(nextFn, c)
     if c and c.battle and core.hooks.accuracy then
       local r = core:ask("accuracy", Red.adapter(c.battle, deps), c.user, c.target, c.move)
       if r ~= nil then return r end
+    end
+    -- the stages this roll takes no notice of (Foresight, Sacred Sword, Unaware), put back after it
+    if c and c.battle and not c.__ndxStages and c.user and c.target and c.user.stages and c.target.stages then
+      local A = Red.adapter(c.battle, deps)
+      local ua, te = c.user.stages.accuracy or 0, c.target.stages.evasion or 0
+      local noAcc = ua ~= 0 and core:ask("ignoreStages", A, c.target, c.user)
+      local noEva = te ~= 0 and (core:ask("ignoreStages", A, c.user, c.target)
+        or (te > 0 and core:ask("ignoreEvasion", A, c.user, c.target, c.move)))
+      if noAcc or noEva then
+        c.__ndxStages = true
+        if noAcc then c.user.stages.accuracy = 0 end
+        if noEva then c.target.stages.evasion = 0 end
+        local ok, r = pcall(roll, nextFn, c)
+        c.user.stages.accuracy, c.target.stages.evasion, c.__ndxStages = ua, te, nil
+        if not ok then error(r, 0) end
+        return r
+      end
     end
     if c and c.battle and core.hooks.accuracyScale and Damage.accuracyThreshold then
       local k = core:fold("accuracyScale", 1, Red.adapter(c.battle, deps), c.user, c.target, c.move)

@@ -18,8 +18,10 @@ data.gen3Moves = Moves                         -- the battle's own module, as a 
 local Hit = require("src.core.game3.battle.effects.hit")
 local hits = 0
 local seenEvasion
+local times                                    -- how often the move in hand strikes
 Hit.run = function(M)
   hits = hits + 1
+  times = M.move.hits
   seenEvasion = M.target.stages and M.target.stages.evasion
   M.targetDamaged, M.hpDealt = true, 40
   M.adapter:applyHpLoss(M.target, 40)
@@ -268,8 +270,10 @@ end
 -- ------- phase 3: the rest
 do
   local st, ad = battle()
-  T.eq(use("TRIPLE_DIVE", st, ad).move.hits, 3, "Triple Dive hits 3 times")
-  T.eq(type(use("WATER_SHURIKEN", st, ad).move.hits), "table", "Water Shuriken 2 to 5")
+  use("TRIPLE_DIVE", st, ad)
+  T.eq(times, 3, "Triple Dive hits 3 times")
+  use("WATER_SHURIKEN", st, ad)
+  T.eq(times, 2, "Water Shuriken 2 to 5 (the lowest roll: 2)")
   local _, info = calc("SURGING_STRIKES", st, ad)
   T.check(info.critical, "Surging Strikes always crits")
 end

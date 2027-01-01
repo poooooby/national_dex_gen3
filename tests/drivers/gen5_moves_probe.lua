@@ -28,7 +28,7 @@ return function(game)
     if id then ids[id] = n; long[#long + 1] = n end
   end
   table.sort(long, function(a, c) return small:width(b:move(a).name) > small:width(b:move(c).name) end)
-  check(#long == 243, #long .. " moves")
+  check(#long == 277, #long .. " moves (243, and 34 Z-Moves)")
   local p = require("src.core.game5.Profile").new(game.version)
   p.name, p.stage, p.starter, p.postgame, p.nationalDex = "Hilbert", 65, 495, true, true
   p.map, p.x, p.y, p.dir = "zone:41", 10, 5, "up"

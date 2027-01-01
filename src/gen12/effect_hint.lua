@@ -75,7 +75,7 @@ function Hint12.new(opts)
   local function ask(battle, user, foe, slot, moveId)
     local r = kept[slot]
     if not r then return nil end
-    local turn = (gen == 1 and battle.turnCount or battle.turn) or 0
+    local turn = (gen == 1 and (battle.turnCount or 0) + (rawget(battle, "__ndxRounds") or 0) or battle.turn) or 0
     local types = typesOf(battle, foe) or r
     local v = values[slot]
     if not v then v = {}; values[slot] = v end

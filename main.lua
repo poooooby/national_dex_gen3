@@ -672,7 +672,8 @@ local function main(mod)
     -- and held items, whose wraps and hooks it adds to
     if MoreAbilities then
       local okMa, maErr = pcall(MoreAbilities.install, { data = readOnce("data/abilities.lua") or {}, require = require,
-        log = mod.log, flags = readOnce("data/move_flags.lua"), abilities = RealAbilities, moveField = MoveField,
+        log = mod.log, flags = readOnce("data/move_flags.lua"),
+        abilityFlags = readOnce("data/ability_flags.lua"), abilities = RealAbilities, moveField = MoveField,
         moveEffects = MoveEffects, moveRules = MoveRules, held = HeldItems })
       if not okMa then mod.log:warn("the other newer abilities are off: %s", tostring(maErr)) end
     end

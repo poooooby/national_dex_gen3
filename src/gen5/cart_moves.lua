@@ -193,44 +193,39 @@ function CartMoves.entries(K, M, opts)
   end)
 
   -- ------- Abilities
-  local function stays(a, mon, more)
-    local n, key = Rules.ability(a.b, mon), K.key(a.b, mon)
-    return n == MULTITYPE or K.isFixed(key) or more ~= nil and more[n] == true
-  end
+  local function settles(a) return K.settles(a.move.id, K.key(a.b, a.source), K.key(a.b, a.target)) end
   local function gives(a, mon, n)
     state(a, mon).ndxAbility = n
     tell(a.b, called(a.b, mon) .. " acquired " .. K.abilityName(a.b, n) .. "!")
   end
   E[272] = status(function(a)
     local n = Rules.ability(a.b, a.target)
-    if n == 0 or T.UNSHARED[n] or n == Rules.ability(a.b, a.source) or stays(a, a.target) or stays(a, a.source) then return false end
+    if n == 0 or n == Rules.ability(a.b, a.source) or not settles(a) then return false end
     gives(a, a.source, n)
   end)
   E[285] = status(function(a)
     local one, other = Rules.ability(a.b, a.source), Rules.ability(a.b, a.target)
-    if covered(a) or one == 0 or other == 0 or T.UNSHARED[one] and one ~= 36 or T.UNSHARED[other] and other ~= 36
-      or stays(a, a.source) or stays(a, a.target) then return false end
+    if one == 0 or other == 0 or not settles(a) then return false end
     me(a).ndxAbility, them(a).ndxAbility = other, one
     tell(a.b, called(a.b, a.source) .. " swapped Abilities with its target!")
   end)
   E[380] = status(function(a)
-    if covered(a) or stays(a, a.target) or Rules.ability(a.b, a.target) == 0 then return false end
+    if covered(a) or Rules.ability(a.b, a.target) == 0 or not settles(a) then return false end
     them(a).ndxAbility = 0
     tell(a.b, called(a.b, a.target) .. "'s Ability was suppressed!")
   end)
   E[388] = status(function(a)
-    if covered(a) or stays(a, a.target, { [TRUANT] = true, [INSOMNIA] = true }) then return false end
+    if covered(a) or not settles(a) then return false end
     gives(a, a.target, INSOMNIA)
     if a.target.status == ASLEEP then T.cure(a, a.target) end
   end)
   E[493] = status(function(a)
-    if covered(a) or stays(a, a.target, { [TRUANT] = true, [SIMPLE] = true }) then return false end
+    if covered(a) or not settles(a) then return false end
     gives(a, a.target, SIMPLE)
   end)
   E[494] = status(function(a)
     local n = Rules.ability(a.b, a.source)
-    if covered(a) or n == 0 or T.UNSHARED[n] or n == Rules.ability(a.b, a.target) or stays(a, a.source)
-      or stays(a, a.target, { [TRUANT] = true }) then return false end
+    if covered(a) or n == 0 or not settles(a) then return false end
     gives(a, a.target, n)
   end)
 
@@ -293,7 +288,6 @@ function CartMoves.entries(K, M, opts)
   end, { once = true, before = function(a) if not K.allied(a.b, a.source, a.target) then a.move.target = 7 end end })
   local function trade(list, text)
     return status(function(a)
-      if covered(a) then return false end
       for _, i in ipairs(list) do me(a)[i], them(a)[i] = them(a)[i], me(a)[i] end
       tell(a.b, called(a.b, a.source) .. " switched all " .. text .. " with the target!")
     end)
@@ -377,7 +371,9 @@ function CartMoves.entries(K, M, opts)
     if not Rules.afflict(a.b, a.target, min(n, POISONED), { minTurns = n == 6 and 15 or 0 }, a.source) then return false end
     T.cure(a, a.source)
   end)
-  E[505] = status(function(a) return not covered(a) and T.heal(a, a.target, a.target.maxHp / 2) end)
+  E[505] = status(function(a)
+    return not covered(a) and T.heal(a, a.target, a.target.maxHp * (K.key(a.b, a.source) == "MEGA_LAUNCHER" and 3 / 4 or 1 / 2))
+  end)
   E[355] = mine_(function(a)
     if not T.heal(a, a.source, a.source.maxHp / 2) then return false end
     me(a).ndxRoost = a.b.turn
@@ -411,7 +407,7 @@ function CartMoves.entries(K, M, opts)
     tell(a.b, called(a.b, a.target) .. " began having a nightmare!")
   end)
   E[213] = status(function(a)
-    if covered(a) or not K.charm(a.b, a.target, a.source) then return false end
+    if not K.charm(a.b, a.target, a.source) then return false end
   end)
 
   -- ------- what lasts on the user
@@ -440,6 +436,7 @@ function CartMoves.entries(K, M, opts)
   end)
   E[286] = mine_(function(a) return set(a, a.source, "ndxSealed", true, " sealed any moves its target shares with it!") end)
   local function aims(a)
+    if covered(a) then return false end
     me(a).ndxSure = { at = a.target, till = a.b.turn + 1 }
     tell(a.b, called(a.b, a.source) .. " took aim at " .. called(a.b, a.target) .. "!")
   end
@@ -464,18 +461,26 @@ function CartMoves.entries(K, M, opts)
     end
     return false
   end)
-  E[357] = status(function(a) return not covered(a) and set(a, a.target, "ndxMiracle", true, " was identified!") end)
+  E[357] = status(function(a) return set(a, a.target, "ndxMiracle", true, " was identified!") end)
   E[373] = status(function(a) return not covered(a) and set(a, a.target, "ndxEmbargo", 5, " can't use items anymore!") end)
+  -- what lives under the ground can't be lifted, nor Mega Gengar
+  local LOW = { "DIGLETT_ALOLA", "DUGTRIO_ALOLA", "SANDYGAST", "PALOSSAND", "GENGAR_MEGA" }
+  local function low(mon)
+    if mon.id == 50 or mon.id == 51 then return true end
+    for _, id in ipairs(LOW) do if K.slotOf(id) == mon.id then return true end end
+    return false
+  end
   E[477] = status(function(a)
-    if covered(a) or field(a).gravity or them(a).rooted or them(a).ndxGrounded or them(a).ndxFloat then return false end
+    if covered(a) or low(a.target) or field(a).gravity or them(a).rooted or them(a).ndxGrounded or them(a).ndxFloat then return false end
     them(a).ndxFloat, them(a).magnet = 3, 3
     tell(a.b, called(a.b, a.target) .. " was hurled into the air!")
   end)
   E[432] = status(function(a)
-    if covered(a) then return false end
-    shift(a, a.target, { evasion = -1 })
+    if not covered(a) then shift(a, a.target, { evasion = -1 }) end
     local side = Rules.side(a.b, a.target)
     for _, key in ipairs({ "reflect", "light", "mist", "safeguard", "spikes", "toxic", "rocks", "ndxWeb", "ndxVeil" }) do side[key] = nil end
+    mine(a).ndxWeb = nil
+    M.endTerrain(a.b)
   end)
 
   -- ------- held items
@@ -607,7 +612,7 @@ function CartMoves.entries(K, M, opts)
     tell(a.b, called(a.b, a.target) .. " took the kind offer!")
   end)
   E[511] = status(function(a)
-    if not doubles(a) or not K.reorder(a.b, a.source, a.target, false) then return false end
+    if not doubles(a) or covered(a) or not K.reorder(a.b, a.source, a.target, false) then return false end
     tell(a.b, called(a.b, a.target) .. "'s move was postponed!")
   end)
   -- the two change places: what was aimed at one place hits whoever stands there by then
@@ -697,6 +702,8 @@ function CartMoves.entries(K, M, opts)
   E[389] = M.rules.SUCKER_PUNCH
   E[252] = M.rules.FIRST_IMPRESSION
   E[138] = { before = function(a) if not asleep(a, a.target) then return false end end }
+  -- (the engine knows of whoever has a status)
+  E[506] = { asks = false, power = function(a, p) return not a.target.status and asleep(a, a.target) and p * 2 or p end }
   E[264] = { before = function(a)
     if me(a).hurt then return function() tell(a.b, called(a.b, a.source) .. " lost its focus and couldn't move!") end end
   end }
@@ -745,20 +752,21 @@ function CartMoves.entries(K, M, opts)
     if a.b.used[a.source] and a.b.p.money then a.b.p.money = min(9999999, a.b.p.money + 5 * a.source.level) end
   end }
   local function ail(a, mon, kind) Rules.afflict(a.b, mon, kind, { minTurns = 0 }, a.source) end
-  E[161] = { after = function(a) if dice(100) <= 20 then ail(a, a.target, ({ PARALYZED, BURNED, FROZEN })[dice(3)]) end end }
+  -- Serene Grace doubles what the record knows nothing of as well
+  local function comes(a, chance) return dice(100) <= chance * (K.key(a.b, a.source) == "SERENE_GRACE" and 2 or 1) end
+  E[161] = { after = function(a) if comes(a, 20) then ail(a, a.target, ({ PARALYZED, BURNED, FROZEN })[dice(3)]) end end }
   E[290] = { after = function(a)
-    if dice(100) > 30 then return end
+    if not comes(a, 30) then return end
     local way = K.place(a.b)
-    if way.stats then nudge(a, a.target, way.stats) else ail(a, a.target, way.ailment) end
+    if way.stats then nudge(a, a.target, way.stats)
+    elseif way.flinch then K.flinch(a.b, a.target)
+    else ail(a, a.target, way.ailment) end
   end }
-  E[246] = { done = function(a) if a.landed and not a.sheer and a.source.hp > 0 and dice(100) <= 10 then nudge(a, a.source, ALL) end end }
+  E[246] = { done = function(a) if a.landed and not a.sheer and a.source.hp > 0 and comes(a, 10) then nudge(a, a.source, ALL) end end }
+  -- Chatter: whoever uses it
+  E[448] = { after = function(a) ail(a, a.target, 6) end }
   E[318], E[466] = E[246], E[246]
-  E[479] = { air = true, fells = true, after = function(a)
-    if K.grounded(a.b, a.target) and them(a).hidden ~= "air" then return end
-    if them(a).hidden == "air" then them(a).hidden, them(a).charge = nil, nil end
-    them(a).ndxGrounded, them(a).magnet, them(a).ndxFloat = true, nil, nil
-    tell(a.b, called(a.b, a.target) .. " fell straight down!")
-  end }
+  E[479] = { air = true, fells = true, after = T.falls }
   E[327] = { air = true }
   E[239] = { air = true, power = function(a, p) return them(a).hidden == "air" and p * 2 or p end }
   E[481] = { after = function(a)

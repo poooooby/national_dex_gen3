@@ -37,13 +37,15 @@
 --                        Power, Moody, Harvest, Healer
 --     Ab.switchOut       Zero to Hero
 --     Ab.runIntimidate   Scrappy, Guard Dog, Full Metal Body, Contrary, Simple, Mirror Armor
---     Secondary.changeStat / withChance   Contrary, Simple, Full Metal Body, Mind's Eye,
+--     Secondary.changeStat / set   Contrary, Simple, Full Metal Body, Mind's Eye,
 --                        Opportunist, Mirror Armor; Sheer Force
 --     HeldItems.of / has / normal         Klutz, Unnerve, Gluttony, Gorilla Tactics; Ripen,
 --                        Cheek Pouch, Cud Chew, Harvest, Symbiosis
 --     Engine.resolveMove Steadfast, Magic Bounce (the cart's Magic Coat), Commander, the mover
 --                        (Mirror Armor)       Engine.selfHit   (Magic Guard lets confusion hurt)
---     Engine.resolveTarget                 Stalwart, Propeller Tail
+--     Engine.resolveTarget                 Stalwart, Propeller Tail, Snipe Shot, Rage Powder
+--     Engine.canSwitch                     Commander     Ab.soundproofBlocks   Comatose's Sleep Talk
+--     Hit.dealDamage                       the abilities each hit of several sets off
 --     State.makeBattler / new / displayName, Ui.draw      Illusion (looks and name only)
 --     RealAbilities.speedModifiers / priorityOf   Unburden, Slow Start, Surge Surfer, Quick Feet;
 --                        Triage, Gale Wings
@@ -64,23 +66,10 @@ end
 
 local function letters(s) return (tostring(s or ""):upper():gsub("[^%w]", "")) end
 
--- never suppressed (Neutralizing Gas, Gastro Acid, Core Enforcer) nor overwritten (Worry Seed,
--- Simple Beam, Entrainment, Mummy, Skill Swap)
-local PERMANENT = set{ "COMATOSE", "MULTITYPE", "STANCE_CHANGE", "SCHOOLING", "SHIELDS_DOWN", "DISGUISE",
-  "ICE_FACE", "ZERO_TO_HERO", "AS_ONE_GLASTRIER", "AS_ONE_SPECTRIER", "NEUTRALIZING_GAS", "GULP_MISSILE",
-  "POWER_CONSTRUCT", "RKS_SYSTEM", "TERA_SHIFT", "TERA_SHELL", "COMMANDER" }
--- never set aside by Mold Breaker: those, less Disguise and Ice Face (Mold Breaker gets through
--- both), plus the three it can't (which Neutralizing Gas does quiet)
-local NO_BREAK = set{ "SHADOW_SHIELD", "PRISM_ARMOR", "FULL_METAL_BODY", "COMATOSE", "MULTITYPE",
-  "STANCE_CHANGE", "SCHOOLING", "SHIELDS_DOWN", "ZERO_TO_HERO", "AS_ONE_GLASTRIER", "AS_ONE_SPECTRIER",
-  "NEUTRALIZING_GAS", "GULP_MISSILE", "POWER_CONSTRUCT", "RKS_SYSTEM", "TERA_SHIFT", "COMMANDER" }
--- never copied or replaced (Mummy, Wandering Spirit)
-local FIXED = set{ "MULTITYPE", "STANCE_CHANGE", "SCHOOLING", "SHIELDS_DOWN", "DISGUISE", "ICE_FACE",
-  "ZERO_TO_HERO", "COMATOSE", "AS_ONE_GLASTRIER", "AS_ONE_SPECTRIER", "GULP_MISSILE", "MUMMY",
-  "LINGERING_AROMA", "NEUTRALIZING_GAS", "TRACE", "WONDER_GUARD", "FORECAST", "HUNGER_SWITCH",
-  "POWER_CONSTRUCT", "RKS_SYSTEM", "TERA_SHIFT", "TERA_SHELL", "COMMANDER", "ILLUSION", "IMPOSTER" }
--- never taken over from a fainted partner (Receiver, Power of Alchemy)
-local NO_RECEIVE = set{ "RECEIVER", "POWER_OF_ALCHEMY", "FLOWER_GIFT", "ZEN_MODE", "BATTLE_BOND" }
+-- What other abilities and moves may do to an ability is in data/ability_flags.lua, asked through
+-- C.abFlag(list, key): breakable (Mold Breaker sets it aside), cantsuppress (Neutralizing Gas,
+-- Gastro Acid, Worry Seed, Mummy... leave it), noreceiver, notrace, failroleplay, noentrain,
+-- failskillswap.
 -- the -ate abilities: Normal moves of another type, 1.2x
 local ATE = { REFRIGERATE = "ICE", GALVANIZE = "ELECTRIC", PIXILATE = "FAIRY", AERILATE = "FLYING",
   DRAGONIZE = "DRAGON" }
@@ -105,17 +94,17 @@ local NO_BOND = { "MULTI_HIT", "DOUBLE_HIT", "TWINEEDLE", "TRIPLE_KICK", "EXPLOS
   "MIRROR_COAT", "OHKO", "SPIT_UP", "BEAT_UP", "FOCUS_PUNCH", "SNORE", "PURSUIT"}
 local DONDOZO = 977 + 64                       -- Commander's partner, by its slot (dex + 64)
 local MOLD = set{ "MOLD_BREAKER", "TURBOBLAZE", "TERAVOLT", "MYCELIUM_MIGHT" }
-local MOLD_MOVES = set{ "SUNSTEELSTRIKE", "MOONGEISTBEAM", "PHOTONGEYSER", "MENACINGMOONRAZEMAELSTROM" }
+local MOLD_MOVES = set{ "SUNSTEELSTRIKE", "MOONGEISTBEAM", "PHOTONGEYSER", "MENACINGMOONRAZEMAELSTROM",
+  "LIGHTTHATBURNSTHESKY", "SEARINGSUNRAZESMASH" }
 -- another mod's moves that ignore abilities, by number (More.addMoldMove: G-Max Drum Solo ...)
 local MOLD_NUMS = {}
+local REVENGE = set{ "METALBURST", "COMEUPPANCE" }        -- pay the damage back (Forewarn)
 local PRIORITY_BLOCK = set{ "QUEENLY_MAJESTY", "DAZZLING", "ARMOR_TAIL" }
 local MENTAL = set{ "TAUNT", "TORMENT", "ENCORE", "DISABLE", "HEALBLOCK", "ATTRACT" }
-local HEALING = set{ "ABSORB", "MEGADRAIN", "GIGADRAIN", "LEECHLIFE", "DRAINPUNCH", "HORNLEECH",
-  "PARABOLICCHARGE", "DRAININGKISS", "OBLIVIONWING", "DREAMEATER", "RECOVER", "SOFTBOILED", "MILKDRINK",
-  "SLACKOFF", "ROOST", "MOONLIGHT", "MORNINGSUN", "SYNTHESIS", "REST", "WISH", "HEALORDER", "SHOREUP",
-  "STRENGTHSAP", "JUNGLEHEALING", "LIFEDEW", "LUNARBLESSING", "HEALPULSE", "FLORALHEALING", "PURIFY",
-  "SWALLOW", "HEALINGWISH", "LUNARDANCE", "MATCHAGOTCHA", "BITTERBLADE" }
--- the added-effect kinds Sheer Force takes away (EffectIds.SECONDARY's `eff`)
+-- Sheer Force: the added-effect kinds it takes from the cart's own moves (EffectIds.SECONDARY's
+-- `eff`; the newer moves are on data/move_flags.lua's `secondary` list), and the newer moves it only
+-- makes stronger
+local SHEER_BOOST = set{ "ELECTROSHOT", "ORDERUP" }
 local SHEER = set{ "POISON", "BURN", "FREEZE", "PARALYSIS", "FLINCH", "TRI_ATTACK", "ATK_MINUS_1",
   "DEF_MINUS_1", "SPD_MINUS_1", "SP_ATK_MINUS_1", "SP_DEF_MINUS_1", "ACC_MINUS_1", "CONFUSION",
   "DEF_PLUS_1", "ATK_PLUS_1", "ALL_STATS_UP", "TOXIC" }
@@ -142,7 +131,12 @@ local INDIRECT_BEFORE = set{ "STRINGID_PKMNBUFFETEDBYSANDSTORM", "STRINGID_PKMNP
   "STRINGID_PKMNAFFLICTEDBYCURSE", "STRINGID_PKMNHURTBY", "STRINGID_PKMNCRASHED" }
 local INDIRECT_AFTER = set{ "STRINGID_PKMNHITWITHRECOIL", "STRINGID_PKMNHURTBYSPIKES",
   "STRINGID_PKMNSAPPEDBYLEECHSEED", "STRINGID_ITSUCKEDLIQUIDOOZE", "STRINGID_PKMNHURTSWITH" }
-local WEATHER_CHIP = set{ "STRINGID_PKMNBUFFETEDBYSANDSTORM", "STRINGID_PKMNPELTEDBYHAIL" }
+-- the weather's damage, and the abilities besides Magic Guard it passes by (the cart's Sand Veil is
+-- the engine's own)
+local WEATHER_CHIP = {
+  STRINGID_PKMNBUFFETEDBYSANDSTORM = set{ "OVERCOAT", "SAND_RUSH", "SAND_FORCE" },
+  STRINGID_PKMNPELTEDBYHAIL = set{ "OVERCOAT", "SNOW_CLOAK", "ICE_BODY" },
+}
 
 local function safe(fn, ...)
   local ok, a, b = pcall(fn, ...)
@@ -162,8 +156,6 @@ local function wrapText(s)
 end
 
 local function contact(move) return ((tonumber(move and move.flags) or 0) % 2) == 1 end
--- the kind of held item a battler holds (src/held/gen3.lua's hub): Loaded Dice, Float Stone,
--- Safety Goggles ride on the abilities' seams below
 -- what lasts for a Pokemon through the battle, past its switches (a battler is built anew each
 -- time it comes in): kept on the battle, by the party mon, never on the mon (it would be saved)
 local function monState(ad, b)
@@ -174,6 +166,8 @@ local function monState(ad, b)
   st.__ndxAbMonState[mon] = st.__ndxAbMonState[mon] or {}
   return st.__ndxAbMonState[mon]
 end
+-- the kind of held item a battler holds (src/held/gen3.lua's hub): Loaded Dice, Float Stone,
+-- Safety Goggles ride on the abilities' seams below
 local function heldKind(b)
   local ok, HI = pcall(require, "src.core.game3.battle.held_items")
   local h = ok and type(HI) == "table" and HI.__ndxHeldHub
@@ -246,6 +240,19 @@ local function newContext(opts)
     local list = C.flags[kind]
     return list ~= nil and list[C.moveKey(move, num)] == true
   end
+  -- data/ability_flags.lua's lists, by the battle's name for an ability (the answers are kept)
+  local abFlags = {}
+  for kind, list in pairs(opts.abilityFlags or {}) do
+    abFlags[kind] = setmetatable({}, { __index = function(t, key)
+      local yes = list[letters(key)] == true
+      rawset(t, key, yes)
+      return yes
+    end })
+  end
+  function C.abFlag(kind, key)
+    local list = abFlags[kind]
+    return list ~= nil and key ~= nil and list[key]
+  end
   function C.moveRec(num)
     return num and C.Moves and safe(C.Moves.get, num) or nil
   end
@@ -276,8 +283,9 @@ local function newContext(opts)
     return nil
   end
   function C.item(b) return tonumber(b and b.item) or 0 end
+  -- the cart's Berries and the newer ones (src/move_rules.lua's, the one copy)
   function C.isBerry(item)
-    return item > 0 and C.ItemsData and C.ItemsData.isBerry and safe(C.ItemsData.isBerry, item) or false
+    return item > 0 and C.MoveRules ~= nil and C.MoveRules.isBerry(item) or false
   end
   function C.setItem(b, item)
     b.item = item
@@ -384,6 +392,7 @@ end
 
 -- ------------------------------------------------------------------ hooks (at load)
 function More.hooks(mod)
+  More._mod = mod
   local function ctx() return More._ctx end
   local Battle
   local function adapter()
@@ -426,12 +435,16 @@ function More.hooks(mod)
       if ua == "NO_GUARD" or ta == "NO_GUARD" then
         c.accuracy = 100
       else
+        -- Victory Star: the holder's moves and its partner's
         if ua == "VICTORY_STAR" then c.accuracy = math.floor(c.accuracy * 11 / 10) end
+        if C.ab(ad, C.partner(ad, c.user)) == "VICTORY_STAR" then c.accuracy = math.floor(c.accuracy * 11 / 10) end
         if ta == "TANGLED_FEET" and c.target and (c.target.confusionTurns or 0) > 0 then
           c.accuracy = math.floor(c.accuracy / 2)
         end
-        if ta == "WONDER_SKIN" and c.target ~= c.user and C.isStatusMove(c.move) then
-          c.accuracy = math.min(c.accuracy, 50)
+        -- Wonder Skin: a status move's own accuracy counts as 50 (the stages stay worked in)
+        local base = tonumber(c.move and c.move.accuracy) or 0
+        if ta == "WONDER_SKIN" and base > 50 and c.target ~= c.user and C.isStatusMove(c.move) then
+          c.accuracy = math.floor(c.accuracy * 50 / base)
         end
       end
     end
@@ -482,6 +495,7 @@ function More.hooks(mod)
       end
     end)
     pcall(More.partnerFainted, C, ad, ev.battler)
+    pcall(More.gasGone, C, ad, ev.battler)
     pcall(More.strongCheck, C, ad, ev.battler)
   end)
 
@@ -517,9 +531,36 @@ function More.partnerFainted(C, ad, fainted)
   if k ~= "RECEIVER" and k ~= "POWER_OF_ALCHEMY" then return end
   local raw = ad.__ndxRawAbility
   local gone = raw and raw(ad, fainted) or C.ab(ad, fainted)
-  if not gone or FIXED[gone] or NO_RECEIVE[gone] or PERMANENT[gone] then return end
+  if not gone or C.abFlag("noreceiver", gone) then return end
   C.setAbility(p, gone)
   C.say(ad, "%s's %s took on %s!", C.who(ad, p), C.nameOf(k), C.nameOf(gone))
+end
+
+-- The last Neutralizing Gas leaves (switched out or fainted): the abilities it kept quiet work
+-- again, those that act on entry at once
+function More.gasGone(C, ad, leaving)
+  local st, raw = ad and ad._st, ad and ad.__ndxRawAbility
+  if not (st and st.__ndxAbGas and raw) or raw(ad, leaving) ~= "NEUTRALIZING_GAS" then return end
+  for _, x in ipairs(ad:activeBattlers() or {}) do
+    if x ~= leaving and ad:hp(x) > 0 and raw(ad, x) == "NEUTRALIZING_GAS" then return end
+  end
+  st.__ndxAbGas = nil
+  C.say(ad, "The effects of the neutralizing gas wore off!")
+  -- (the one leaving is out of Intimidate's reach, as behind a Substitute)
+  local sub = leaving.substituteHP
+  leaving.substituteHP = 1
+  pcall(function()
+    for _, x in ipairs(ad:activeBattlers() or {}) do
+      local k = x ~= leaving and ad:hp(x) > 0 and raw(ad, x)
+      if k and not C.abFlag("cantsuppress", k) and heldKind(x) ~= "abilityShield" then
+        x.expIntimidated = nil
+        C.Ab.switchIn(ad, x)
+      end
+    end
+    for _ = 1, 4 do if not C.Ab.runIntimidate(ad) then break end end
+    C.Ab.runTrace(ad)
+  end)
+  leaving.substituteHP = sub
 end
 
 -- ------------------------------------------------------------------ the strong weathers
@@ -587,6 +628,23 @@ function More.strongCheck(C, ad, leaving)
   return false
 end
 
+-- whether everyone else on the field has had their turn (Analytic)
+function More.movesLast(C, ad, b)
+  local willMove = C.MoveRules and C.MoveRules.willMove
+  if not willMove then return false end
+  for _, x in ipairs(ad:activeBattlers() or {}) do
+    if x ~= b and ad:hp(x) > 0 and willMove(ad._st, x) then return false end
+  end
+  return true
+end
+
+-- whether Slow Start still holds its Pokemon back: five turns from coming in, or from the moment it
+-- got the ability (Skill Swap, Trace...)
+local function slowStart(b)
+  if b.__ndxAbSlowStart == nil then b.__ndxAbSlowStart = 5 end
+  return b.__ndxAbSlowStart > 0
+end
+
 -- ------------------------------------------------------------------ the damage hook
 -- c: the battle.damage call (user, target, move view, moveNum); info: the engine's result
 function More.damage(C, ad, c, dmg, info)
@@ -633,10 +691,7 @@ function More.damage(C, ad, c, dmg, info)
   if ua == "FLARE_BOOST" and not phys and ad:status(u) == "BRN" then m = m * 1.5 end
   if ua == "TOXIC_BOOST" and phys and (ad:status(u) == "PSN" or ad:status(u) == "TOX") then m = m * 1.5 end
   if ua == "SOLAR_POWER" and not phys and C.weather(ad) == "SUN" then m = m * 1.5 end
-  -- Analytic: the target already moved this turn (or came in)
-  if ua == "ANALYTIC" and t ~= u and ad._st and (t.__ndxMovedTurn == ad._st.turn or t.__ndxAbEntered == ad._st.turn) then
-    m = m * 1.3
-  end
+  if ua == "ANALYTIC" and t ~= u and More.movesLast(C, ad, u) then m = m * 1.3 end
   -- the partner's: Steely Spirit (its own too), Power Spot, Battery
   local up = C.partner(ad, u)
   local pa = up and C.ab(ad, up)
@@ -645,7 +700,7 @@ function More.damage(C, ad, c, dmg, info)
   if pa == "BATTERY" and not phys then m = m * 1.3 end
   if ua == "GORILLA_TACTICS" and phys then m = m * 1.5 end
   if ua == "DEFEATIST" and ad:hp(u) * 2 <= ad:maxHp(u) then m = m * 0.5 end
-  if ua == "SLOW_START" and phys and (u.__ndxAbSlowStart or 0) > 0 then m = m * 0.5 end
+  if ua == "SLOW_START" and phys and slowStart(u) then m = m * 0.5 end
   -- Flower Gift in the sun: the holder's and its partner's Attack
   if phys and (ua == "FLOWER_GIFT" or C.ab(ad, C.partner(ad, u)) == "FLOWER_GIFT") and C.weather(ad) == "SUN" then
     m = m * 1.5
@@ -701,21 +756,36 @@ function More.damage(C, ad, c, dmg, info)
         and C.weather(ad) == "SUN" then
       m = m / 1.5                                   -- and its Sp. Def (the partner's too)
     end
-    if ta == "ANGER_POINT" and info.critical then t.__ndxAbCritTaken = true end
+    if ta == "ANGER_POINT" and info.critical and (t.substituteHP or 0) <= 0 then t.__ndxAbCritTaken = true end
   end
   if m == 1 then return dmg end
   return math.max(1, math.floor(dmg * m))
 end
 
 -- ------------------------------------------------------------------ install (game.ready)
--- opts: { data = data/abilities.lua, require, log, flags = data/move_flags.lua, abilities =
--- RealAbilities, moveField, moveEffects, held = src/held/gen3.lua's module }
+-- opts: { data = data/abilities.lua, require, log, flags = data/move_flags.lua, abilityFlags =
+-- data/ability_flags.lua, abilities = RealAbilities, moveField, moveEffects, moveRules, held =
+-- src/held/gen3.lua's module }
 function More.install(opts)
   local C = newContext(opts)
   local require, log = opts.require, opts.log
   -- the foes / partner helpers (src/abilities.lua's) for src/move_rules.lua, which is not handed
   -- them (first: they serve its moves even when the rest of this module stays off)
   if C.MoveRules and C.RA and C.MoveRules.abilities == nil then C.MoveRules.abilities = C.RA end
+  -- the field moves and the move rules ask each other; the field moves ask the move lists
+  if C.MoveRules and C.MoveField then
+    C.MoveRules.field, C.MoveField.moveRules, C.MoveField.flag = C.MoveField, C.MoveRules, C.flag
+  end
+  if C.MoveRules then C.MoveRules.gimmickItem = More.gimmickItem end
+  -- what src/abilities.lua asks: the move lists, held items by kind, whose move it is
+  if C.RA then
+    local A = C.Ab
+    C.RA.flags, C.RA.heldKind = C.flags, heldKind
+    C.RA.moverOf = function()
+      local h = A and rawget(A, "__ndxMoreHub")
+      return h and h.mover
+    end
+  end
   local Ab, Secondary, Engine, HeldItems = C.Ab, C.Secondary, C.Engine, C.HeldItems
   local okA, Adapter = pcall(require, "src.core.game3.battle.adapter")
   local okD, Damage = pcall(require, "src.core.game3.battle.damage")
@@ -766,12 +836,17 @@ function More.install(opts)
         if not (X and name and b) then return name end
         -- Stalwart / Propeller Tail: no Lightning Rod draws their move
         if hub.noRod and name == "LIGHTNING_ROD" then return nil end
+        -- a move Pressure doesn't count for (Sticky Web)
+        if hub.noPressure and name == "PRESSURE" then return nil end
         local st = self._st
         if st then
+          -- Mold Breaker: the abilities it can set aside, of anyone but its user
           local mb = st.__ndxAbMold
-          if mb and mb.user ~= b and mb.user.side ~= b.side and not NO_BREAK[name] then return nil end
-          -- Neutralizing Gas: not what can't be suppressed, nor an Ability Shield's holder
-          if st.__ndxAbGas and not PERMANENT[name] and heldKind(b) ~= "abilityShield" then
+          if mb and mb.user ~= b and X.abFlag("breakable", name) and heldKind(b) ~= "abilityShield" then return nil end
+          -- Neutralizing Gas: not itself, nor what can't be suppressed, nor an Ability Shield's
+          -- holder, nor Tatsugiri inside Dondozo's mouth
+          if st.__ndxAbGas and name ~= "NEUTRALIZING_GAS" and not X.abFlag("cantsuppress", name)
+              and not b.__ndxAbCommanding and heldKind(b) ~= "abilityShield" then
             for _, x in ipairs(self:activeBattlers() or {}) do
               if x ~= b and self:hp(x) > 0 and of(self, x) == "NEUTRALIZING_GAS" then return nil end
             end
@@ -800,7 +875,14 @@ function More.install(opts)
         end
         return ok, why
       end
-      -- Magic Guard / Overcoat: no indirect damage, nor its message
+      -- Comatose: counts as asleep while a move that asks for sleep runs (b.__ndxAbAsleep)
+      local status = a.status
+      a.status = function(self, b, ...)
+        local s = status(self, b, ...)
+        if s == nil and type(b) == "table" and b.__ndxAbAsleep then return "SLP" end
+        return s
+      end
+      -- Magic Guard / Overcoat: no indirect damage, nor its message; Heatproof: half a burn's
       local loss, sayText = a.applyHpLoss, a.sayText
       a.applyHpLoss = function(self, b, amount, o)
         if hub.C and type(b) == "table" and not (o and o.hit) then
@@ -813,16 +895,29 @@ function More.install(opts)
             return 0
           end
           b.__ndxAbAllowLoss = nil
+          if b.__ndxAbHalfLoss then
+            b.__ndxAbHalfLoss = nil
+            amount = math.max(1, math.floor((tonumber(amount) or 0) / 2))
+          end
         end
         return loss(self, b, amount, o)
       end
       a.sayText = function(self, id, fill)
         local X = hub.C
+        -- a critical hit of a move with several: what the hit sets off comes after this line
+        local due = id == "STRINGID_CRITICALHIT" and hub.hitDue
+        if due then
+          hub.hitDue = nil
+          local r = sayText(self, id, fill)
+          if X then More.betweenHits(X, due) end
+          return r
+        end
         if X and type(fill) == "table" then
           local b = fill.atk or fill.scrActive
           if type(b) == "table" then
             local k = X.ab(self, b)
-            local goggles = WEATHER_CHIP[id] and heldKind(b) == "safetyGoggles"
+            local chip = WEATHER_CHIP[id]
+            local goggles = chip and heldKind(b) == "safetyGoggles"
             -- snow (Snowscape, Chilly Reception, Snow Warning) is the cart's hail without the chip
             if id == "STRINGID_PKMNPELTEDBYHAIL" and self._st and self._st.__ndxSnow then goggles = true end
             -- Poison Heal: poison restores 1/8 of its HP instead
@@ -834,7 +929,8 @@ function More.install(opts)
               end
               return nil
             end
-            if INDIRECT_BEFORE[id] and (k == "MAGIC_GUARD" or ((k == "OVERCOAT" or goggles) and WEATHER_CHIP[id])) and not hub.allowLoss then
+            if id == "STRINGID_PKMNHURTBYBURN" and k == "HEATPROOF" then b.__ndxAbHalfLoss = true end
+            if INDIRECT_BEFORE[id] and (k == "MAGIC_GUARD" or (chip and (chip[k or ""] or goggles))) and not hub.allowLoss then
               b.__ndxAbSkipLoss = true
               return nil
             end
@@ -868,8 +964,7 @@ function More.install(opts)
       if not r[1] then error(r[2], 0) end
       return (unpack or table.unpack)(r, 2)
     end
-    -- Steadfast: a flinch raises SPEED
-    -- Mold Breaker & co.: the foes' abilities are set aside for the whole move (Mycelium Might:
+    -- Mold Breaker & co.: the others' abilities are set aside for the whole move (Mycelium Might:
     -- for its status moves); Steadfast: a flinch raises SPEED
     local resolve = Engine.resolveMove
     Engine.resolveMove = function(user, target, moveId, slot, ad, st, out, o, ...)
@@ -884,6 +979,11 @@ function More.install(opts)
       -- Commander: Tatsugiri inside Dondozo's mouth does nothing
       if who.__ndxAbCommanding and ad:hp(who.__ndxAbCommanding) > 0 and not (o and o.called) then return nil end
       local flinched = who.flinched
+      who.__ndxAbAsleep = nil
+      local rec0 = X.moveRec(X.moveNum(moveId))
+      local key0 = rec0 and X.moveKey(rec0, X.moveNum(moveId)) or ""
+      local prevPressure = hub.noPressure
+      hub.noPressure = key0 == "STICKYWEB" or nil
       local prev = st.__ndxAbMold
       local k = X.ab(ad, who)
       if MOLD[k or ""] then
@@ -897,8 +997,9 @@ function More.install(opts)
         end)
         if okK and ((key and MOLD_MOVES[key]) or (num and MOLD_NUMS[num])) then st.__ndxAbMold = { user = who } end
       end
-      -- Magic Bounce: the cart's Magic Coat, standing ready for this move
-      local bouncer
+      -- Magic Bounce: the cart's Magic Coat, standing ready for this move; it sends back more of the
+      -- cart's moves than Magic Coat does (Spikes, Roar, Taunt...), marked for this one move
+      local bouncer, marked
       pcall(function()
         local tgt = target
         -- (a side or slot, as for the user)
@@ -907,6 +1008,14 @@ function More.install(opts)
         if type(tgt) == "table" and tgt ~= who and tgt.side ~= who.side and not tgt.expMagicCoat
             and ad:hp(tgt) > 0 and X.ab(ad, tgt) == "MAGIC_BOUNCE" then
           tgt.expMagicCoat, bouncer = true, tgt
+          -- (the engine makes a new record of the move each time: the mark goes on the row it is made from)
+          local n = X.moveNum(moveId)
+          local row = n and ((X.Moves._linkRows and X.Moves._linkRows[n]) or (X.Moves._rom and X.Moves._rom[n]))
+          local flags = tonumber(row and row.flags) or 0
+          if row and math.floor(flags / 4) % 2 == 0 and X.flag("reflectable", rec0, n) then
+            marked = row
+            row.flags = flags + 4
+          end
         end
       end)
       local prevBounce, prevMover = hub.bounceBy, hub.mover
@@ -916,7 +1025,15 @@ function More.install(opts)
       local r = { pcall(resolve, user, target, moveId, slot, ad, st, out, o, ...) }
       st.__ndxAbSol = prevSol
       st.__ndxAbMold = prev
-      hub.mover = prevMover
+      hub.mover, hub.noPressure = prevMover, prevPressure
+      if marked then marked.flags = marked.flags - 4 end
+      who.__ndxAbAsleep = nil
+      if not (o and o.called) then who.__ndxTurnDone = st.turn end
+      -- Electromorphosis, Wind Power: an Electric move used the charge up
+      if who.__ndxAbChargeUsed then
+        who.expCharged, who.chargedUp, who.__ndxAbCharge, who.__ndxAbChargeUsed = nil, nil, nil, nil
+      end
+      pcall(More.fieldWatch, X, ad)
       if bouncer then
         if bouncer.expMagicCoat == true then bouncer.expMagicCoat = nil end
         hub.bounceBy = prevBounce
@@ -929,25 +1046,32 @@ function More.install(opts)
     end
   end
 
-  -- Stalwart / Propeller Tail: their moves go where they were aimed (no Follow Me, no Lightning
-  -- Rod; src/abilities.lua's Storm Drain already lets them be)
+  -- Stalwart, Propeller Tail, Snipe Shot: the move goes where it was aimed (no Follow Me, no
+  -- Lightning Rod; src/abilities.lua's Storm Drain already lets them be). Rage Powder (the side
+  -- keeps who used it: side.__ndxRagePowder) draws no Grass type, Overcoat or Safety Goggles
   if type(Engine.resolveTarget) == "function" and not Engine.__ndxAbMoreTarget then
     Engine.__ndxAbMoreTarget = true
     local resolveTarget = Engine.resolveTarget
     Engine.resolveTarget = function(st, ad, attacker, moveId, chosenId, info, ...)
       local X = hub.C
-      local k = X and type(ad) == "table" and type(attacker) == "table" and st and st.double and X.ab(ad, attacker)
-      if k ~= "STALWART" and k ~= "PROPELLER_TAIL" then
+      if not (X and type(ad) == "table" and type(attacker) == "table" and st and st.double) then
         return resolveTarget(st, ad, attacker, moveId, chosenId, info, ...)
       end
+      local k = X.ab(ad, attacker)
       local side = ad:foeSide(attacker)
+      local straight = k == "STALWART" or k == "PROPELLER_TAIL" or X.moveKey(nil, X.moveNum(moveId)) == "SNIPESHOT"
+      local powder = side and side.__ndxRagePowder and side.expFollowMeId ~= nil
+        and (ad:hasType(attacker, ID.GRASS) or k == "OVERCOAT" or heldKind(attacker) == "safetyGoggles")
+      if not (straight or powder) then
+        return resolveTarget(st, ad, attacker, moveId, chosenId, info, ...)
+      end
       local fmId, fm
       if side then
         fmId, fm = side.expFollowMeId, side.expFollowMe
         side.expFollowMeId, side.expFollowMe = nil, nil
       end
       local noRod = hub.noRod
-      hub.noRod = true
+      hub.noRod = straight or noRod
       local r = { pcall(resolveTarget, st, ad, attacker, moveId, chosenId, info, ...) }
       hub.noRod = noRod
       if side then side.expFollowMeId, side.expFollowMe = fmId, fm end
@@ -1052,21 +1176,19 @@ function More.install(opts)
     end
   end
 
-  -- whether a move's added effect is one Sheer Force takes away
+  -- whether Sheer Force takes a move's added effects (true) or only makes it stronger ("boost"). A
+  -- newer move by the lists; one of the cart's by the effect it has there, a sure one too (Fake Out,
+  -- the second turn of Sky Attack and Bounce, Secret Power)
   local function sheerMove(M)
-    local eff = tonumber(M.effect) or tonumber(M.move and M.move.effect) or 0
-    local spec = C.EffectIds and C.EffectIds.SECONDARY and C.EffectIds.SECONDARY[eff]
-    if spec and SHEER[spec.eff] and not spec.certain then return true end
-    local extra = C.MoveEffects and C.MoveEffects._specs and C.MoveEffects._specs[tonumber(M.mnum) or -1]
-    if extra and extra.kind == "hit" then
-      -- every added effect, a sure one too (Flame Charge, Spirit Break); not a drawback (Close
-      -- Combat's own drops)
-      if extra.foe or extra.ailment or extra.flinch then return true end
-      for _, d in pairs(extra.self or {}) do
-        if (tonumber(d) or 0) > 0 then return true end
-      end
+    local num = tonumber(M.mnum) or 0
+    if num > 354 then
+      if C.flag("secondary", M.move, num) then return true end
+      return SHEER_BOOST[C.moveKey(M.move, num)] and "boost" or false
     end
-    return false
+    local ids = C.EffectIds or {}
+    local eff = tonumber(M.effect) or tonumber(M.move and M.move.effect) or 0
+    local spec = type(M.extraEffect) == "table" and M.extraEffect or ids.SECONDARY and ids.SECONDARY[eff]
+    return eff == ids.SECRET_POWER or (spec ~= nil and SHEER[spec.eff] == true)
   end
   -- a move aimed at the foe (the cart's move targets: selected, depends, random, both foes, foes
   -- and ally). In singles the engine names the foe as the target of every move, the user's own
@@ -1133,7 +1255,7 @@ function More.install(opts)
       end
     end
   end
-  -- the Ctx methods: No Guard, Unaware / Mind's Eye in the accuracy check; Unseen Fist
+  -- the Ctx methods: No Guard, Unaware / Mind's Eye, Miracle Eye in the accuracy check; Unseen Fist
   local function patchCtx(M)
     local mt = getmetatable(M)
     local Ctx = mt and mt.__index
@@ -1165,7 +1287,7 @@ function More.install(opts)
         u.stages.accuracy = 0
       end
       if t.stages and ((ua == "UNAWARE" and (t.stages.evasion or 0) ~= 0)
-          or (ua == "MINDS_EYE" and (t.stages.evasion or 0) > 0)) then
+          or ((ua == "MINDS_EYE" or t.__ndxMiracleEye) and (t.stages.evasion or 0) > 0)) then
         saved[#saved + 1] = { t.stages, "evasion", t.stages.evasion }
         t.stages.evasion = 0
       end
@@ -1176,8 +1298,55 @@ function More.install(opts)
     end
   end
 
+  -- What a move gets past: a Substitute for Infiltrator's moves and the newer ones the games let
+  -- through (sound, Hyperspace Hole...: data/move_flags.lua `bypasssub`), Safeguard and Mist for
+  -- Infiltrator's. They are put away for the move (b.__ndxSubUp: the Substitute meanwhile); the
+  -- returned function puts them back. nil: nothing in the way, or the move doesn't get past it
+  local function getPast(X, ad, user, target, move, num)
+    if not (type(target) == "table" and target ~= user) then return nil end
+    local key = X.moveKey(move, num)
+    local slips = X.ab(ad, user) == "INFILTRATOR" and key ~= "TRANSFORM"
+    local sub = target.substituteHP or 0
+    if sub > 0 and not (slips or ((num or 0) > 354 and X.flag("bypasssub", move, num))) then sub = 0 end
+    -- (Defog blows Safeguard and Mist away: it has to see them)
+    local side = slips and key ~= "DEFOG" and target.side ~= user.side and ad:ownSide(target) or nil
+    local guard, mist = side and side.expSafeguardTurns, side and side.expMistTurns
+    if sub <= 0 and not guard and not mist then return nil end
+    if sub > 0 then target.substituteHP, target.__ndxSubUp = 0, sub end
+    if side then side.expSafeguardTurns, side.expMistTurns = nil, nil end
+    return function()
+      if sub > 0 and target.__ndxSubUp then
+        if (target.substituteHP or 0) == 0 then target.substituteHP = target.__ndxSubUp end
+        target.__ndxSubUp = nil
+      end
+      if side then
+        side.expSafeguardTurns = side.expSafeguardTurns or guard
+        side.expMistTurns = side.expMistTurns or mist
+      end
+    end
+  end
+
   if not Hit.__ndxAbMore then
     Hit.__ndxAbMore = true
+    -- A move of several hits: the abilities a hit sets off (Stamina, Gooey, Iron Barbs...) act after
+    -- each one, a critical hit's after its line (the adapter's sayText above). Ruby and Sapphire end
+    -- each hit themselves. The last one's are then done (M.__ndxReacted) when the move ends
+    local E = C.EffectIds or {}
+    local okBp, BattleProfile = pcall(require, "src.core.game3.battle.profile")
+    local deal = Hit.dealDamage
+    Hit.dealDamage = function(M, dmg, info, ...)
+      local dealt = deal(M, dmg, info, ...)
+      local X = hub.C
+      if not (X and type(M) == "table" and type(M.move) == "table" and M.target and M.user) then return dealt end
+      local eff, n = tonumber(M.effect) or -1, M.move.hits
+      if (type(n) == "table" or (tonumber(n) or 1) > 1 or eff == E.MULTI_HIT or eff == E.DOUBLE_HIT
+            or eff == E.TWINEEDLE or eff == E.TRIPLE_KICK)
+          and not M.hitSubstitute and (tonumber(dealt) or 0) > 0 and M.adapter:hp(M.target) > 0
+          and not (okBp and BattleProfile.rule and BattleProfile.rule(M.st, "multiHitMoveEnd")) then
+        if type(info) == "table" and info.critical then hub.hitDue = M else More.betweenHits(X, M) end
+      end
+      return dealt
+    end
     local run = Hit.run
     Hit.run = function(M, ...)
       local X = hub.C
@@ -1226,12 +1395,13 @@ function More.install(opts)
       pcall(protean, ad, user, M.move, M.moveType)
       local st = ad._st
       local restore = {}
-      user.__ndxAbPierce = nil
+      user.__ndxAbPierce, M.__ndxReacted = nil, nil
       pcall(function()
         -- Parental Bond: a damaging move that hits once, at one Pokemon, hits twice (the second
         -- a quarter: the damage hook counts them)
         if ua == "PARENTAL_BOND" and type(M.move) == "table" and (tonumber(M.move.power) or 0) > 0
-            and M.move.hits == nil and target and target ~= user and More.bondable(X, M) then
+            and M.move.hits == nil and not (X.MoveRules and X.MoveRules._hits and X.MoveRules._hits[num or -1])
+            and target and target ~= user and More.bondable(X, M) then
           local mv = M.move
           local copy = {}
           for k, v in pairs(mv) do copy[k] = v end
@@ -1245,8 +1415,9 @@ function More.install(opts)
         end
         -- this move's Sheer Force, kept to its next move: Life Orb asks after the move ends
         user.__ndxAbSheerUsed = nil
-        if ua == "SHEER_FORCE" and sheerMove(M) then
-          user.__ndxAbSheer, user.__ndxAbSheerUsed = true, true
+        local sheer = ua == "SHEER_FORCE" and sheerMove(M)
+        if sheer then user.__ndxAbSheer, user.__ndxAbSheerUsed = sheer, true end
+        if sheer == true then
           local specs = X.MoveEffects and X.MoveEffects._specs
           local spec = specs and specs[num or -1]
           if spec then
@@ -1267,16 +1438,26 @@ function More.install(opts)
         -- Loaded Dice: 4 or 5
         local dice = ua ~= "SKILL_LINK" and heldKind(user) == "loadedDice"
         if (ua == "SKILL_LINK" or dice) and type(M.move) == "table" then
+          -- (src/move_rules.lua gives the newer moves their count: M.__ndxHits is its answer)
           local multi = X.EffectIds and eff == X.EffectIds.MULTI_HIT
-          if multi or type(M.move.hits) == "table" then
+          local newer = X.MoveRules and X.MoveRules._hits and X.MoveRules._hits[num or -1] == true
+          if multi or newer or type(M.move.hits) == "table" then
             local mv, e0 = M.move, M.effect
             local copy = {}
             for k, v in pairs(mv) do copy[k] = v end
             copy.hits = dice and (ad:roll(0, 1) == 0 and 4 or 5) or 5
-            M.move = copy
+            M.move, M.__ndxHits = copy, copy.hits
             if multi then M.effect = X.EffectIds.HIT or 0 end
             restore[#restore + 1] = function() M.move, M.effect = mv, e0 end
           end
+        end
+        -- Shell Side Arm touches its target when it hits by Attack (to the end of the move)
+        if X.moveKey(M.move, num) == "SHELLSIDEARM" and target and X.MoveRules and X.MoveRules.sideArm and not contact(M.move)
+            and X.MoveRules.sideArm(user, target) then
+          local copy = {}
+          for k, v in pairs(M.move) do copy[k] = v end
+          copy.flags = (tonumber(M.move.flags) or 0) + 1
+          M.move = copy
         end
         -- Long Reach: its moves make no contact
         if ua == "LONG_REACH" and type(M.move) == "table" and contact(M.move) then
@@ -1287,12 +1468,16 @@ function More.install(opts)
           M.move = copy
           restore[#restore + 1] = function() if M.move == copy then M.move = mv end end
         end
-        -- Infiltrator: through a Substitute
-        if ua == "INFILTRATOR" and target and target ~= user and (target.substituteHP or 0) > 0 then
-          local sub = target.substituteHP
-          target.substituteHP = 0
-          restore[#restore + 1] = function() if (target.substituteHP or 0) == 0 then target.substituteHP = sub end end
+        restore[#restore + 1] = getPast(X, ad, user, target, M.move, num)
+        -- Comatose: asleep for its own Snore, and for a Dream Eater aimed at it
+        local ids = X.EffectIds or {}
+        local asleep = eff == ids.SNORE and user or eff == ids.DREAM_EATER and target or nil
+        if asleep and X.ab(ad, asleep) == "COMATOSE" then
+          asleep.__ndxAbAsleep = true
+          restore[#restore + 1] = function() asleep.__ndxAbAsleep = nil end
         end
+        -- a charge (Electromorphosis, Wind Power) goes with this move if it is Electric
+        if user.__ndxAbCharge and tonumber(M.move and M.move.type) == ID.ELECTRIC then user.__ndxAbChargeUsed = true end
         -- Innards Out / the half-HP abilities: the HP before the hit
         if target then
           target.__ndxAbHpBefore = ad:hp(target)
@@ -1301,7 +1486,7 @@ function More.install(opts)
       end)
       local r = { pcall(run, M, ...) }
       for i = #restore, 1, -1 do pcall(restore[i]) end
-      user.__ndxAbSheer = nil
+      user.__ndxAbSheer, hub.hitDue = nil, nil
       if not r[1] then error(r[2], 0) end
       -- after the hit: Disguise and Ice Face broke, Gulp Missile's catch, the dance
       pcall(function()
@@ -1317,6 +1502,7 @@ function More.install(opts)
         end
         if target and target.__ndxAbIceBreak then
           target.__ndxAbIceBreak = nil
+          ad._st.__ndxAbHailSeen = X.weather(ad) == "HAIL"     -- only a new snowfall restores it
           C.form(ad, target, "EISCUE_NOICE", FORM.NOICE, ("%s's ICE FACE broke!"):format(who(ad, target)), "battle")
         end
         local key = X.moveKey(M.move, num)
@@ -1324,8 +1510,9 @@ function More.install(opts)
           user.__ndxAbGulp = ad:hp(user) * 2 > ad:maxHp(user) and "arrokuda" or "pikachu"
           C.form(ad, user, user.__ndxAbGulp == "arrokuda" and "CRAMORANT_GULPING" or "CRAMORANT_GORGING")
         end
-        -- Relic Song: Meloetta's other Forme, once a move
-        if key == "RELICSONG" and not M.__ndxRelicDone and ad:hp(user) > 0 then
+        -- Relic Song: Meloetta's other Forme, once a move that hit
+        if key == "RELICSONG" and not M.__ndxRelicDone and not M.failed and not M.noEffect
+            and (M.hitsLanded or 0) > 0 and ad:hp(user) > 0 then
           M.__ndxRelicDone = true
           if user.__ndxPirouette then
             user.__ndxPirouette = nil
@@ -1341,15 +1528,15 @@ function More.install(opts)
     end
   end
 
-  -- Sheer Force: the engine's own added effects (a hit's secondary chance)
-  if type(Secondary.withChance) == "function" and not Secondary.__ndxAbMore then
+  -- Sheer Force: the engine's own added effects, a sure one too
+  if type(Secondary.set) == "function" and not Secondary.__ndxAbMore then
     Secondary.__ndxAbMore = true
-    local withChance = Secondary.withChance
-    Secondary.withChance = function(M, eff, certainFlag, affectsUser, ...)
-      if hub.C and type(M) == "table" and M.user and M.user.__ndxAbSheer and not certainFlag and SHEER[eff or ""] then
+    local setEffect = Secondary.set
+    Secondary.set = function(M, eff, primary, ...)
+      if hub.C and not primary and type(M) == "table" and M.user and M.user.__ndxAbSheer == true and SHEER[eff or ""] then
         return false
       end
-      return withChance(M, eff, certainFlag, affectsUser, ...)
+      return setEffect(M, eff, primary, ...)
     end
     -- stat changes: Contrary, Simple, Full Metal Body, Mind's Eye, Opportunist
     local changeStat = Secondary.changeStat
@@ -1404,10 +1591,11 @@ function More.install(opts)
     Effects.run = function(id, ad, user, target, move, moveId, moveCtx, ...)
       local X = hub.C
       local M = type(moveCtx) == "table" and moveCtx or nil
-      if not (X and type(ad) == "table" and type(user) == "table") or (M and M.__ndxAbRan) then
+      -- once for each target (a move may run a second effect inside: Shed Tail's Substitute)
+      if not (X and type(ad) == "table" and type(user) == "table") or (M and M.__ndxAbRan == (target or true)) then
         return run(id, ad, user, target, move, moveId, moveCtx, ...)
       end
-      if M then M.__ndxAbRan = true end
+      if M then M.__ndxAbRan = target or true end
       local num = tonumber(M and M.mnum) or tonumber(moveId)
       local mv = type(move) == "table" and move or X.moveRec(num)
       local key = X.moveKey(mv, num)
@@ -1424,6 +1612,10 @@ function More.install(opts)
         local blocked
         local okB, pb = pcall(priorityBlocked, ad, user, target, mv)
         if okB and pb then blocked = true
+        elseif X.isStatusMove(mv) and not (M and M.opts and M.opts.bounced) and X.ab(ad, user) == "PRANKSTER"
+            and ad:hasType(target, ID.DARK) then
+          -- a status move Prankster speeds up does nothing to a foe of the Dark type
+          say(ad, "It doesn't affect %s...", who(ad, target)); blocked = true
         elseif ta == "GOOD_AS_GOLD" and X.isStatusMove(mv) then
           say(ad, "It doesn't affect %s...", who(ad, target)); blocked = true
         elseif (id == "EXP_ROLE_PLAY_EFFECT" or id == "EXP_SKILL_SWAP_EFFECT")
@@ -1442,8 +1634,20 @@ function More.install(opts)
           return true
         end
       end
+      local okPast, back = pcall(getPast, X, ad, user, target, mv, num)
+      if not okPast then back = nil end
+      -- a Substitute stops the newer status moves that don't get past it (the cart's own ask for it)
+      if id == X.MoveEffects.EFFECT_ID and type(target) == "table" and target ~= user
+          and (target.substituteHP or 0) > 0 and aimed(mv) then
+        if M then M.failed = true end
+        ad:sayFail()
+        if back then back() end
+        return true
+      end
       pcall(stance, ad, user, mv, num)
       if X.isStatusMove(mv) then pcall(protean, ad, user, mv) end
+      if user.__ndxAbCharge and key ~= "CHARGE" and tonumber(mv and mv.type) == ID.ELECTRIC then user.__ndxAbChargeUsed = true end
+      local hadStatus = type(target) == "table" and ad:status(target) ~= nil
       -- self costs (Substitute, Belly Drum, Curse) still hurt a Magic Guard Pokemon
       local allow = hub.allowLoss
       hub.allowLoss = true
@@ -1457,9 +1661,19 @@ function More.install(opts)
       local r = { pcall(run, id, ad, user, target, move, moveId, moveCtx, ...) }
       if types then target.type1, target.type2 = types[1], types[2] end
       hub.allowLoss = allow
+      if back then back() end
       if not r[1] then error(r[2], 0) end
       pcall(function()
-        if M and not M.failed and r[2] ~= false then dance(ad, user, num, M) end
+        if type(target) == "table" and target ~= user and not hadStatus then More.puppeteer(X, ad, user, target) end
+        -- whom a side's foes are drawn to: by Rage Powder or by Follow Me
+        if (key == "RAGEPOWDER" or key == "FOLLOWME") and not (M and M.failed) then
+          local side = ad:ownSide(user)
+          if side then side.__ndxRagePowder = key == "RAGEPOWDER" or nil end
+        end
+        if M and not M.failed and r[2] ~= false and not M.__ndxDanced then
+          M.__ndxDanced = true
+          dance(ad, user, num, M)
+        end
       end)
       return (unpack or table.unpack)(r, 2)
     end
@@ -1628,7 +1842,7 @@ function More.install(opts)
       local of = ad.abilityOf
       ad.abilityOf = function(self, b)
         local n = of(self, b)
-        if n and n ~= "TRACE" and FIXED[n] then return nil end
+        if n and n ~= "TRACE" and hub.C.abFlag("notrace", n) then return nil end
         return n
       end
       local r = { pcall(runTrace, ad, ...) }
@@ -1644,19 +1858,22 @@ function More.install(opts)
       -- a lead comes in through the battle's start, not Engine.switchInEffects: its item on entry
       -- (Unburden) is stamped here
       if type(b) == "table" and b.__ndxAbItemAtEntry == nil then b.__ndxAbItemAtEntry = tonumber(b.item) or 0 end
-      -- Ice Face broken earlier in the battle: back in as Noice (hail on entry restores it)
+      -- Ice Face broken earlier in the battle: back in as Noice, or whole again in hail or snow
       if type(b) == "table" and hub.C and hub.C.ab(ad, b) == "ICE_FACE" and monState(ad, b).noice then
-        pcall(hub.C.form, ad, b, "EISCUE_NOICE", FORM.NOICE, nil, "battle")
+        if hub.C.weather(ad) == "HAIL" then pcall(More.iceFaceBack, hub.C, ad, b)
+        else pcall(hub.C.form, ad, b, "EISCUE_NOICE", FORM.NOICE, nil, "battle") end
       end
       local r = switchIn(ad, b, ...)
       local X = hub.C
       if not X or not b or ad:isFainted(b) then return r end
       if r then
         pcall(More.strongCheck, X, ad)
+        pcall(More.fieldWatch, X, ad)
         return r
       end
       local ok, acted = pcall(More.onEntry, X, ad, b)
       pcall(More.strongCheck, X, ad)
+      pcall(More.fieldWatch, X, ad)
       if ok then return acted or r end
       return r
     end
@@ -1771,32 +1988,16 @@ function More.install(opts)
       local mold = st and st.__ndxAbMold
       if mold then st.__ndxAbMold = nil end
       -- Long Reach: no contact for the abilities that react to it (Rough Skin, Static...)
-      local mv = type(M) == "table" and M.move
-      if X and type(mv) == "table" and contact(mv) and M.user and X.ab(M.adapter, M.user) == "LONG_REACH" then
-        local copy = {}
-        for k, v in pairs(mv) do copy[k] = v end
-        copy.flags = (tonumber(mv.flags) or 0) - 1
-        M.move = copy
-      else
-        mv = nil
-      end
+      local back = X and type(M) == "table" and More.untouched(X, M) or nil
       local okR, r = pcall(onDamage, M, ...)
-      local function back()
-        if mv and type(M.move) == "table" and M.move.flags == (tonumber(mv.flags) or 0) - 1 then M.move = mv end
-      end
-      if not X or type(M) ~= "table" then
-        back()
+      if not okR or not X or type(M) ~= "table" then
+        if back then back() end
         if mold then st.__ndxAbMold = mold end
         if not okR then error(r, 0) end
         return r
       end
-      if not okR then
-        back()
-        if mold then st.__ndxAbMold = mold end
-        error(r, 0)
-      end
       local okM, acted = pcall(More.afterHit, X, M)
-      back()
+      if back then back() end
       if mold then st.__ndxAbMold = mold end
       if okM then return acted or r end
       return r
@@ -1822,7 +2023,10 @@ function More.install(opts)
     Ab.switchOut = function(ad, b, ...)
       local r = switchOut(ad, b, ...)
       local X = hub.C
-      if X and b then pcall(More.strongCheck, X, ad, b) end
+      if X and b then
+        pcall(More.strongCheck, X, ad, b)
+        pcall(More.gasGone, X, ad, b)
+      end
       if X and b and b.mon then
         pcall(function()
           if ab(ad, b) == "ZERO_TO_HERO" and ad:hp(b) > 0 then
@@ -1833,6 +2037,34 @@ function More.install(opts)
         end)
       end
       return r
+    end
+  end
+
+  -- Commander: neither Dondozo nor the Tatsugiri in its mouth can be switched out
+  if type(Engine.canSwitch) == "function" and not Engine.__ndxAbMoreStay then
+    Engine.__ndxAbMoreStay = true
+    local canSwitch = Engine.canSwitch
+    Engine.canSwitch = function(st, ad, b, ...)
+      local x = b or (st and st.player)
+      local other = hub.C and type(ad) == "table" and type(x) == "table" and (x.__ndxAbCommanded or x.__ndxAbCommanding)
+      if other and ad:hp(other) > 0 then
+        return false, wrapText(string.format("%s can't be switched out!", who(ad, x)))
+      end
+      return canSwitch(st, ad, b, ...)
+    end
+  end
+  -- Comatose counts as asleep for Sleep Talk: from here on, past the check that keeps a sleeping
+  -- Pokemon from moving
+  if type(Ab.soundproofBlocks) == "function" and not Ab.__ndxAbMoreAsleep then
+    Ab.__ndxAbMoreAsleep = true
+    local blocks = Ab.soundproofBlocks
+    Ab.soundproofBlocks = function(M, ...)
+      local X = hub.C
+      if X and X.EffectIds and type(M) == "table" and M.user and M.move
+          and tonumber(M.move.effect) == X.EffectIds.SLEEP_TALK and X.ab(M.adapter, M.user) == "COMATOSE" then
+        M.user.__ndxAbAsleep = true
+      end
+      return blocks(M, ...)
     end
   end
 
@@ -1906,8 +2138,14 @@ function More.install(opts)
     core:on("gluttony", function(A, b) return A_ab(A, b) == "GLUTTONY" or nil end)
     core:on("ripen", function(A, b) return A_ab(A, b) == "RIPEN" or nil end)
     core:on("noIndirect", function(A, b) return A_ab(A, b) == "MAGIC_GUARD" or nil end)
-    core:on("ateBerry", function(A, b)
+    core:on("ateBerry", function(A, b, id)
       local k = A_ab(A, b)
+      local env = core.env or (HeldItems.__ndxHeldHub and HeldItems.__ndxHeldHub.env)
+      local row = env and env.byId and env.byId[id]
+      if row and A.ad and A.ad._st then
+        if k == "HARVEST" then b.__ndxAbHarvest = tonumber(row.index)
+        elseif k == "CUD_CHEW" then b.__ndxAbCud = { item = tonumber(row.index), turn = A.ad._st.turn or 0 } end
+      end
       if k == "CHEEK_POUCH" and A:hp(b) > 0 and A:hp(b) < A:maxHp(b) then
         A:heal(b, math.floor(A:maxHp(b) / 3))
         say(A.ad, "%s's CHEEK POUCH restored its HP!", who(A.ad, b))
@@ -1923,8 +2161,13 @@ function More.install(opts)
       local X = hub.C
       if not (X and ad and b) then return 1 end
       local k = X.ab(ad, b)
-      if k == "UNBURDEN" and (b.__ndxAbItemAtEntry or 0) > 0 and (tonumber(b.item) or 0) == 0 then return 2 end
-      if k == "SLOW_START" and (b.__ndxAbSlowStart or 0) > 0 then return 0.5 end
+      if k == "UNBURDEN" then
+        -- an item it had, on entry or since, is gone
+        local item = tonumber(b.item) or 0
+        if item > 0 then b.__ndxAbItemAtEntry = item
+        elseif (b.__ndxAbItemAtEntry or 0) > 0 then return 2 end
+      end
+      if k == "SLOW_START" and slowStart(b) then return 0.5 end
       if k == "SURGE_SURFER" and X.terrain(ad) == "ELECTRIC" then return 2 end
       -- Quick Feet: 1.5x with a status problem, and paralysis doesn't slow it (the cart's Speed
       -- already took the quarter off)
@@ -1939,7 +2182,7 @@ function More.install(opts)
         local X = hub.C
         if X and ad and b then
           local k = X.ab(ad, b)
-          if k == "TRIAGE" and HEALING[X.moveKey(mv)] then p = p + 3 end
+          if k == "TRIAGE" and X.flag("heal", mv) then p = p + 3 end
           -- Gale Wings: Flying moves first while at full HP
           if k == "GALE_WINGS" and tonumber(mv and mv.type) == ID.FLYING and ad:hp(b) >= ad:maxHp(b) then p = p + 1 end
         end
@@ -2000,7 +2243,8 @@ end
 -- the status a guard keeps off this Pokemon (its ability's key), or nil
 -- whether an ability move must fail on `target` (its user: `user`). how:
 --   "suppress"  Gastro Acid, Core Enforcer       the target's ability can't be
---   "replace"   Worry Seed, Simple Beam, Entrainment (the target's is overwritten)
+--   "replace"   Worry Seed, Simple Beam (the target's is overwritten)
+--   "entrain"   Entrainment (the user's is given, the target's overwritten)
 --   "copy"      Role Play, Doodle (the target's is copied; the user's overwritten)
 --   "swap"      Skill Swap
 -- Ability Shield keeps its holder's ability from being suppressed or changed.
@@ -2011,11 +2255,15 @@ function More.abilityGuard(C, ad, user, target, how)
   local u = user and abOf(user)
   local tShield = target and heldKind(target) == "abilityShield"
   local uShield = user and heldKind(user) == "abilityShield"
-  if how == "suppress" then return tShield or PERMANENT[t or ""] == true end
-  if how == "replace" then return tShield or PERMANENT[t or ""] == true or t == "TRUANT" end
-  if how == "copy" then return uShield or not t or FIXED[t] == true or PERMANENT[u or ""] == true end
+  local flag = C.abFlag
+  if how == "suppress" then return tShield or flag("cantsuppress", t) or false end
+  if how == "replace" or how == "entrain" then
+    if how == "entrain" and (not u or flag("noentrain", u)) then return true end
+    return tShield or t == "TRUANT" or flag("cantsuppress", t) or false
+  end
+  if how == "copy" then return uShield or not t or flag("failroleplay", t) or flag("cantsuppress", u) or false end
   if how == "swap" then
-    return tShield or uShield or FIXED[t or ""] == true or FIXED[u or ""] == true or not (t or u)
+    return tShield or uShield or flag("failskillswap", t) or flag("failskillswap", u) or not (t or u)
   end
   return false
 end
@@ -2154,13 +2402,16 @@ function More.onEntry(C, ad, b)
     return true
   end
   if k == "DOWNLOAD" and #foes > 0 then
-    -- the foes' Defense and Sp. Def added up
-    local d, s = 0, 0
-    for _, f in ipairs(foes) do
-      d = d + (f.mon and tonumber(f.mon.defense) or 0)
-      s = s + (f.mon and tonumber(f.mon.spDef) or 0)
+    -- the foes' Defense and Sp. Def added up, their stat changes counted: Attack only against the
+    -- lower Defense
+    local okD, Damage = pcall(C.require, "src.core.game3.battle.damage")
+    local function now(f, key)
+      local v = tonumber(f.__ndxStat and f.__ndxStat[key]) or tonumber(f.mon and f.mon[key]) or 0
+      return okD and Damage.applyStage and Damage.applyStage(v, f.stages and f.stages[key] or 0) or v
     end
-    return stat(ad, b, s < d and "spAtk" or "attack", 1, { user = true }) == "worked"
+    local d, s = 0, 0
+    for _, f in ipairs(foes) do d, s = d + now(f, "defense"), s + now(f, "spDef") end
+    return stat(ad, b, d < s and "attack" or "spAtk", 1, { user = true }) == "worked"
   end
   if k == "PASTEL_VEIL" then
     -- a poisoned partner is cured as it comes in
@@ -2173,17 +2424,24 @@ function More.onEntry(C, ad, b)
     end
   end
   if k == "FOREWARN" and #foes > 0 then
-    -- the strongest move any foe knows
-    local best, power = nil, -1
+    -- the strongest move any foe knows, one of them at random on a tie: a one-hit KO move counts
+    -- as 150, those that pay damage back as 120, others without a power of their own as 80
+    local best, power = {}, 0
     for _, f in ipairs(foes) do
       for _, mv in ipairs(f.mon and f.mon.moves or {}) do
         local n = type(mv) == "table" and tonumber(mv.id or mv.move) or tonumber(mv)
         local rec = n and n > 0 and C.moveRec(n)
-        local p = rec and (tonumber(rec.power) or 0) or -1
-        if p == 1 then p = 80 end
-        if rec and p > power then best, power = n, p end
+        local p = rec and (tonumber(rec.power) or 0) or 0
+        local eff, ids = rec and tonumber(rec.effect), C.EffectIds or {}
+        if p > 0 then
+          if eff == ids.OHKO then p = 150
+          elseif eff == ids.COUNTER or eff == ids.MIRROR_COAT or REVENGE[C.moveKey(rec, n)] then p = 120
+          elseif p == 1 then p = 80 end
+        end
+        if p > power then best, power = { n }, p elseif p > 0 and p == power then best[#best + 1] = n end
       end
     end
+    best = #best > 1 and best[ad:roll(1, #best)] or best[1]
     if best then
       local okN, nm = pcall(C.Moves.displayName, best)
       say(ad, "%s's FOREWARN alerted it to %s!", who(ad, b), okN and nm or "a move")
@@ -2335,8 +2593,105 @@ function More.formCheck(C, ad, b)
   return false
 end
 
--- after a hit lands: the target's ability, then the user's (Ab.onDamage)
-function More.afterHit(C, M)
+-- Mimicry and Ice Face follow the field: after every move, entry and turn
+function More.fieldWatch(C, ad)
+  local st = ad and ad._st
+  if not st then return end
+  local terrain, hail = C.terrain(ad), C.weather(ad) == "HAIL"
+  if terrain ~= st.__ndxAbTerrainSeen then
+    st.__ndxAbTerrainSeen = terrain
+    for _, x in ipairs(ad:activeBattlers() or {}) do
+      if ad:hp(x) > 0 and C.ab(ad, x) == "MIMICRY" then More.mimicry(C, ad, x) end
+    end
+  end
+  if hail ~= (st.__ndxAbHailSeen or false) then
+    st.__ndxAbHailSeen = hail
+    if hail then
+      for _, x in ipairs(ad:activeBattlers() or {}) do
+        if ad:hp(x) > 0 and C.ab(ad, x) == "ICE_FACE" and monState(ad, x).noice then More.iceFaceBack(C, ad, x) end
+      end
+    end
+  end
+end
+
+-- Ice Face: whole again, when hail or snow begins or its holder comes into it
+function More.iceFaceBack(C, ad, b)
+  monState(ad, b).noice = nil
+  C.form(ad, b, nil, nil, ("%s's ICE FACE was restored!"):format(C.who(ad, b)))
+end
+
+-- Poison Puppeteer: `target`, just poisoned by `user`'s move, is confused too
+function More.puppeteer(C, ad, user, target)
+  local s = ad:status(target)
+  if C.ab(ad, user) ~= "POISON_PUPPETEER" or ad:hp(target) <= 0 or not (s == "PSN" or s == "TOX")
+      or (target.confusionTurns or 0) > 0 or not ad:applyConfusion(target) then
+    return false
+  end
+  ad:sayText("STRINGID_PKMNWASCONFUSED", { eff = target })
+  return true
+end
+
+-- whether `item` is a Z-Crystal, or the Mega Stone or the orb that changes a's or b's species
+-- (src/gimmicks/core.lua's tables, through our own exports: made after this module is installed)
+function More.gimmickItem(item, a, b)
+  local exports = More._mod and More._mod.exports
+  local G = type(exports) == "table" and exports._gimmicks
+  local core = type(G) == "table" and G._state and G._state.core
+  if not core then return false end
+  local ok, bound = pcall(function()
+    local id = core.host.heldId({ mon = { item = item } })
+    if not id then return false end
+    if core.crystals[id] then return true end
+    for _, x in ipairs({ a, b }) do
+      local base = core.host.baseId(core.host.formId(x))
+      for _, m in ipairs(core.megas[base] or {}) do
+        if m.stone == id then return true end
+      end
+      if core.primals[base] and core.primals[base].orb == id then return true end
+    end
+    return false
+  end)
+  return ok and bound or false
+end
+
+-- whether `taker` may take the item b holds (Magician, Pickpocket): not through Sticky Hold, not
+-- Mail, the Enigma Berry or an item that decides the form of one of the two
+function More.takeable(C, ad, b, taker)
+  local item = C.item(b)
+  if item <= 0 or (ad:hp(b) > 0 and C.ab(ad, b) == "STICKY_HOLD") then return false end
+  if item == 175 or (C.Secondary and C.Secondary.isMail and C.Secondary.isMail(item)) then return false end
+  return not (C.MoveRules and C.MoveRules.formBound and C.MoveRules.formBound(item, b, taker))
+end
+
+-- Long Reach, Protective Pads: M's move without its contact; the returned function gives it back
+function More.untouched(C, M)
+  local mv = M.move
+  if not (type(mv) == "table" and contact(mv) and M.user)
+      or not (C.ab(M.adapter, M.user) == "LONG_REACH" or heldKind(M.user) == "protectivePads") then return nil end
+  local copy = {}
+  for k, v in pairs(mv) do copy[k] = v end
+  copy.flags = (tonumber(mv.flags) or 0) - 1
+  M.move = copy
+  return function() if M.move == copy then M.move = mv end end
+end
+
+-- what one hit of a move with several sets off, before the next one lands
+function More.betweenHits(C, M)
+  local st = M.adapter and M.adapter._st
+  local mold = st and st.__ndxAbMold
+  if mold then st.__ndxAbMold = nil end
+  local back = More.untouched(C, M)
+  if C.RA and C.RA.reactToHit then pcall(C.RA.reactToHit, M) end
+  pcall(More.afterHit, C, M, true)
+  if back then back() end
+  if mold then st.__ndxAbMold = mold end
+  M.__ndxReacted = M.hitsLanded
+  M.target.__ndxAbHpHit = M.adapter:hp(M.target)
+end
+
+-- after a hit lands: the target's ability, then the user's (Ab.onDamage; `mid`: between the hits
+-- of one move, where what belongs to the whole move still waits)
+function More.afterHit(C, M, mid)
   local ad, user, target = M.adapter, M.user, M.target
   if not (ad and user and target) or target == user or M.noEffect or not M.targetDamaged then return false end
   local who, say, stat = C.who, C.say, C.stat
@@ -2346,6 +2701,8 @@ function More.afterHit(C, M)
   local touched = contact(M.move)
   local tUp, uUp = ad:hp(target) > 0, ad:hp(user) > 0
   local hp0 = tonumber(target.__ndxAbHpBefore) or ad:hp(target)
+  -- the last hit's own were done as it landed (More.betweenHits)
+  local done = not mid and M.__ndxReacted ~= nil and M.__ndxReacted == M.hitsLanded
   local half = ad:maxHp(target) / 2
   local crossed = tUp and hp0 > half and ad:hp(target) <= half
   local did = false
@@ -2359,7 +2716,7 @@ function More.afterHit(C, M)
     say(ad, "The mysterious strong winds weakened the attack!")
   end
   -- the target's
-  if ta == "SPICY_SPRAY" and uUp and not ad:status(user) and ad:canApplyStatus(user, "BRN", target, {}) then
+  if ta == "SPICY_SPRAY" and not done and uUp and not ad:status(user) and ad:canApplyStatus(user, "BRN", target, {}) then
     ad:applyStatus(user, "BRN", target, { force = true })
     say(ad, "%s was burned by %s's SPICY SPRAY!", who(ad, user), who(ad, target))
     did = true
@@ -2377,25 +2734,33 @@ function More.afterHit(C, M)
     did = true
   end
   if ta == "INNARDS_OUT" and not tUp and uUp then
-    ad:applyHpLoss(user, math.max(1, hp0))
+    ad:applyHpLoss(user, math.max(1, tonumber(target.__ndxAbHpHit) or hp0))
     say(ad, "%s was hurt by %s's INNARDS OUT!", who(ad, user), who(ad, target))
     if M.tryFaintUser then M:tryFaintUser() end
     did = true
   end
-  if tUp then
-    if ta == "ANGER_POINT" and target.__ndxAbCritTaken then
+  if not done then
+    -- while it stands
+    if tUp and ta == "ANGER_POINT" and target.__ndxAbCritTaken then
       target.__ndxAbCritTaken = nil
       if target.stages and (target.stages.attack or 0) < 6 then
         target.stages.attack = 6
         say(ad, "%s maxed its ATTACK!", who(ad, target))
         did = true
       end
-    elseif ta == "STEAM_ENGINE" and (mt == ID.FIRE or mt == ID.WATER) then
+    elseif tUp and ta == "STEAM_ENGINE" and (mt == ID.FIRE or mt == ID.WATER) then
       did = stat(ad, target, "speed", 6) == "worked"
-    elseif ta == "THERMAL_EXCHANGE" and mt == ID.FIRE then
+    elseif tUp and ta == "THERMAL_EXCHANGE" and mt == ID.FIRE then
       did = stat(ad, target, "attack", 1) == "worked"
-    elseif ta == "WATER_COMPACTION" and mt == ID.WATER then
+    elseif tUp and ta == "WATER_COMPACTION" and mt == ID.WATER then
       did = stat(ad, target, "defense", 2) == "worked"
+    elseif tUp and ((ta == "WIND_POWER" and C.flag("wind", M.move, num)) or ta == "ELECTROMORPHOSIS") then
+      -- charged until its next Electric move, however many turns that takes (Engine.resolveMove
+      -- ends it)
+      target.expCharged, target.chargedUp, target.__ndxAbCharge = 99, true, true
+      say(ad, "Being hit by %s charged %s with power!", M.moveName or "the move", who(ad, target))
+      did = true
+    -- knocked out by the hit too
     elseif ta == "COTTON_DOWN" then
       -- every other Pokemon on the field, its own partner too
       say(ad, "%s's COTTON DOWN scattered!", who(ad, target))
@@ -2426,41 +2791,36 @@ function More.afterHit(C, M)
           did = true
         end
       end
-    elseif (ta == "WIND_POWER" and C.flag("wind", M.move, num)) or ta == "ELECTROMORPHOSIS" then
-      -- as after Charge: the engine counts it down at the end of the turn (true never ran out)
-      target.expCharged, target.chargedUp = 2, true
-      say(ad, "Being hit by %s charged %s with power!", M.moveName or "the move", who(ad, target))
-      did = true
-    elseif ta == "CURSED_BODY" and uUp and num and not user.expDisabledMove and ad:roll(1, 100) <= 30 then
+    elseif ta == "CURSED_BODY" and uUp and num and num ~= 165 and not user.expDisabledMove
+        and tonumber(M.effect) ~= (C.EffectIds or {}).FUTURE_SIGHT
+        and C.ab(ad, user) ~= "AROMA_VEIL" and C.ab(ad, C.partner(ad, user)) ~= "AROMA_VEIL"
+        and ad:roll(1, 100) <= 30 then
       user.expDisabledMove, user.expDisableTurns = num, 4
       say(ad, "%s's %s was disabled by %s's CURSED BODY!", who(ad, user), M.moveName or "move", who(ad, target))
       did = true
     elseif (ta == "MUMMY" or ta == "LINGERING_AROMA") and touched and uUp then
       local k = C.ab(ad, user)
-      if k ~= ta and not FIXED[k or ""] and heldKind(user) ~= "abilityShield" then
+      if k ~= "MUMMY" and k ~= "LINGERING_AROMA" and not C.abFlag("cantsuppress", k)
+          and heldKind(user) ~= "abilityShield" then
         C.setAbility(user, ta)
         say(ad, "%s's ability became %s!", who(ad, user), C.nameOf(ta))
         did = true
       end
     elseif ta == "WANDERING_SPIRIT" and touched and uUp then
       local k = C.ab(ad, user)
-      if k and not FIXED[k] and heldKind(user) ~= "abilityShield" then
+      if k and not C.abFlag("failskillswap", k) and heldKind(user) ~= "abilityShield"
+          and heldKind(target) ~= "abilityShield" then
         C.setAbility(user, "WANDERING_SPIRIT")
         C.setAbility(target, k)
         say(ad, "%s swapped abilities with its target!", who(ad, target))
         did = true
       end
-    elseif ta == "PICKPOCKET" and touched and uUp and C.item(target) == 0 and C.item(user) > 0 then
-      local item = C.item(user)
-      C.setItem(user, 0)
-      C.setItem(target, item)
-      say(ad, "%s stole %s's %s!", who(ad, target), who(ad, user), C.itemName(item))
-      did = true
     elseif ta == "GULP_MISSILE" and target.__ndxAbGulp and uUp then
       local prey = target.__ndxAbGulp
       target.__ndxAbGulp = nil
       ad:applyHpLoss(user, math.max(1, math.floor(ad:maxHp(user) / 4)))
-      C.form(ad, target, nil, nil, ("%s spat out its catch!"):format(who(ad, target)))
+      local line = ("%s spat out its catch!"):format(who(ad, target))
+      if tUp then C.form(ad, target, nil, nil, line) else say(ad, "%s", line) end
       if prey == "pikachu" then
         if ad:canApplyStatus(user, "PAR", target, {}) then
           ad:applyStatus(user, "PAR", target, { force = true })
@@ -2470,6 +2830,15 @@ function More.afterHit(C, M)
         stat(ad, user, "defense", -1, { allowPtr = true })
       end
       if M.tryFaintUser then M:tryFaintUser() end
+      did = true
+    end
+  end
+  if tUp and not mid then
+    if ta == "PICKPOCKET" and touched and uUp and C.item(target) == 0 and More.takeable(C, ad, user, target) then
+      local item = C.item(user)
+      C.setItem(user, 0)
+      C.setItem(target, item)
+      say(ad, "%s stole %s's %s!", who(ad, target), who(ad, user), C.itemName(item))
       did = true
     end
     if crossed then
@@ -2484,36 +2853,38 @@ function More.afterHit(C, M)
         did = true
       end
     end
-    if ta == "SCHOOLING" or ta == "SHIELDS_DOWN" then did = More.formCheck(C, ad, target) or did end
   end
-  target.__ndxAbHpBefore = nil
+  if not mid then target.__ndxAbHpBefore, target.__ndxAbHpHit = nil, nil end
   -- the user's
   if not uUp then return did end
-  if ua == "MAGICIAN" and C.item(user) == 0 and C.item(target) > 0 and not M.hitSubstitute then
+  local key = C.moveKey(M.move, num)
+  if ua == "MAGICIAN" and not mid and C.item(user) == 0 and not M.hitSubstitute and key ~= "FLING"
+      and key ~= "NATURALGIFT" and tonumber(M.effect) ~= (C.EffectIds or {}).FUTURE_SIGHT
+      and More.takeable(C, ad, target, user) then
     local item = C.item(target)
     C.setItem(target, 0)
     C.setItem(user, item)
     say(ad, "%s stole %s's %s!", who(ad, user), who(ad, target), C.itemName(item))
     did = true
   end
-  if tUp and not M.hitSubstitute and not ad:status(target) then
-    if ua == "TOXIC_CHAIN" and ad:roll(1, 100) <= 30 and ad:canApplyStatus(target, "TOX", user, {}) then
+  if tUp and not done and not M.hitSubstitute and not ad:status(target) then
+    if ua == "TOXIC_CHAIN" and not (C.RA and C.RA.sparedAdded and C.RA.sparedAdded(ad, target))
+        and ad:roll(1, 100) <= 30 and ad:canApplyStatus(target, "TOX", user, {}) then
       ad:applyStatus(target, "TOX", user, { force = true })
       ad:statusAnim(target, "TOX")
       ad:sayText("STRINGID_PKMNBADLYPOISONED", { eff = target })
       did = true
     end
   end
-  if ua == "POISON_PUPPETEER" and tUp then
-    local s = ad:status(target)
-    if (s == "PSN" or s == "TOX") and target.__ndxAbStatusBefore == false and (target.confusionTurns or 0) <= 0 then
-      if ad:applyConfusion(target) then
-        ad:sayText("STRINGID_PKMNWASCONFUSED", { eff = target })
-        did = true
-      end
-    end
-  end
+  if mid then return did end
+  if target.__ndxAbStatusBefore == false then did = More.puppeteer(C, ad, user, target) or did end
   target.__ndxAbStatusBefore = nil
+  -- Order Up with Tatsugiri in Dondozo's mouth: a stat by Tatsugiri's form (Sheer Force leaves it)
+  if key == "ORDERUP" and user.__ndxAbCommanded then
+    local form = (C.MoveRules and C.MoveRules._formIds or {})[tonumber(user.__ndxAbCommanded.species) or -1]
+    did = stat(ad, user, form == "TATSUGIRI_DROOPY" and "defense" or form == "TATSUGIRI_STRETCHY" and "speed"
+      or "attack", 1, { user = true }) == "worked" or did
+  end
   if not tUp then
     local k = ua
     if k == "AS_ONE_GLASTRIER" or k == "CHILLING_NEIGH" then did = stat(ad, user, "attack", 1) == "worked" or did
@@ -2537,6 +2908,7 @@ end
 function More.endOfTurn(C, ad, b)
   local k = C.ab(ad, b)
   local who, say = C.who, C.say
+  More.fieldWatch(C, ad)
   -- Zygarde at half HP or less: Complete Forme for the rest of the battle (Power Construct)
   if not b.__ndxComplete and ad:hp(b) > 0 and ad:hp(b) * 2 <= ad:maxHp(b) then
     local FB = C.Engine and rawget(C.Engine, "__ndxFormsBattle")
@@ -2604,7 +2976,7 @@ function More.endOfTurn(C, ad, b)
     end
     return any
   end
-  if k == "SLOW_START" and (b.__ndxAbSlowStart or 0) > 0 then
+  if k == "SLOW_START" and slowStart(b) then
     b.__ndxAbSlowStart = b.__ndxAbSlowStart - 1
     if b.__ndxAbSlowStart == 0 then
       say(ad, "%s finally got its act together!", who(ad, b))
@@ -2639,23 +3011,17 @@ function More.endOfTurn(C, ad, b)
   end
   if k == "SCHOOLING" or k == "SHIELDS_DOWN" then return More.formCheck(C, ad, b) end
   if k == "MIMICRY" then return More.mimicry(C, ad, b) end
-  if k == "ICE_FACE" and monState(ad, b).noice and C.weather(ad) == "HAIL" then
-    monState(ad, b).noice = nil
-    C.form(ad, b, nil, nil, ("%s's ICE FACE was restored!"):format(who(ad, b)))
-    return true
-  end
   if k == "CUD_CHEW" then
+    -- the Berry of the turn before, eaten again whatever its holder's HP; what it holds stays
     local c = b.__ndxAbCud
     local st = ad._st
-    if c and st and c.turn < (st.turn or 0) and (tonumber(b.item) or 0) == 0 then
-      b.__ndxAbCud = nil
+    if c and st and c.turn < (st.turn or 0) then
+      local held = C.item(b)
       b.item = c.item
-      local HeldItems = C.HeldItems
-      local ok, ate = pcall(HeldItems.normal, ad, b, false)
-      if not (ok and ate) then b.item = 0 end
-      return ok and ate or false
-    elseif c and st and c.turn < (st.turn or 0) then
+      if C.MoveRules and C.MoveRules.eatBerry then pcall(C.MoveRules.eatBerry, ad, b) end
+      C.setItem(b, held)
       b.__ndxAbCud = nil
+      return true
     end
   end
   return false
@@ -2664,6 +3030,7 @@ end
 -- after the cart's berry code ran (HeldItems.normal): Ripen, Cheek Pouch, Cud Chew
 function More.ateBerry(C, ad, b, item, hp0, stages0)
   if item == 0 or (tonumber(b.item) or 0) ~= 0 then return end
+  b.__ndxAbItemAtEntry = item                      -- (Unburden: it held one, if only for a moment)
   -- any held item used up: a Symbiosis partner hands over its own
   More.symbiosis(C, ad, b)
   if not C.isBerry(item) then return end

@@ -13,6 +13,9 @@ end
 -- api: the row of data/gen12/api/moves.lua; extra: that of data/moves.lua, where the games' data
 -- says more than PokeAPI
 local HITS = { TWIN_BEAM = 2, TACHYON_CUTTER = 2, DRAGON_DARTS = 2, TRIPLE_DIVE = 3 }
+-- what neither of them says: critical hits that come more often, and recoil
+local CRITICAL = { AQUA_CUTTER = 1, ESPER_WING = 1, TRIPLE_ARROWS = 1, IVY_CUDGEL = 1 }
+local RECOIL = { WAVE_CRASH = -33 }
 local function facts(row, api, extra)
   local f = { flags = {} }
   for _, flag in ipairs(api.flags or {}) do f.flags[flag] = true end
@@ -36,7 +39,10 @@ local function facts(row, api, extra)
   if not f.drain and (api.drain or 0) ~= 0 then f.drain = api.drain end
   -- PokeAPI has the drop of a Stellar Tera Blast as if every one did it
   if row.id == "TERA_BLAST" then f.user, f.target = nil, nil end
-  f.min, f.max, f.crit = api.minHits, api.maxHits, api.critRate
+  -- and the Speed a Syrup Bomb takes at the end of each turn as if the hit did it
+  if row.id == "SYRUP_BOMB" then f.target = nil end
+  f.drain = f.drain or RECOIL[row.id]
+  f.min, f.max, f.crit = api.minHits, api.maxHits, CRITICAL[row.id] or api.critRate
   if HITS[row.id] then f.min, f.max = HITS[row.id], HITS[row.id] end
   return f
 end

@@ -17,10 +17,22 @@
 
 local NewMoves = {}
 
+-- What the battle needs of a row past what data/moves.lua says, by id:
+--   flags   the Z-Moves that make contact (flag 1)
+--   power   Guardian of Alola is an attack (its damage: src/move_rules.lua), so its power isn't 0
+--   effect  Extreme Evoboost is a status move with an `extra` (src/move_effects.lua)
+--   target  Tera Starstorm is aimed at one foe (Terapagos's Stellar Form hits both: src/move_field.lua)
+local NEEDS = {
+  CATASTROPIKA = { flags = 1 }, MALICIOUS_MOONSAULT = { flags = 1 }, SOUL_STEALING_7_STAR_STRIKE = { flags = 1 },
+  PULVERIZING_PANCAKE = { flags = 1 }, SEARING_SUNRAZE_SMASH = { flags = 1 }, LETS_SNUGGLE_FOREVER = { flags = 1 },
+  GUARDIAN_OF_ALOLA = { power = 1 }, EXTREME_EVOBOOST = { effect = 250 }, TERA_STARSTORM = { target = 0 },
+}
+
 -- payload rows -> the registered ones (an id another mod already has is skipped)
 function NewMoves.register(mod, payload)
   local registered, failed, firstError = {}, 0, nil
   for _, r in ipairs(payload or {}) do
+    for k, v in pairs(NEEDS[r.id] or {}) do r[k] = v end
     local ok, err = pcall(function()
       mod.content.moves:register(r.id, {
         id = r.id, name = r.name, index = r.index,

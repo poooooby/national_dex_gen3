@@ -347,3 +347,9 @@ tests/gen4_abilities_test.lua
 tests/gen5_abilities_test.lua
 tests/gen5_cart_items_test.lua
 tests/gen5_cart_moves_test.lua
+tests/gen12_ability_rules_test.lua
+tests/gen12_own_rules_test.lua
+tests/gen12_today_test.lua
+tests/rules_today_test.lua
+tests/gen4_rules_test.lua
+tests/gen5_rules_test.lua

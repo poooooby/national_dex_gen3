@@ -8,12 +8,15 @@ if not _G.love then _G.love = require("tests.love_stub") end
 
 local T = require("tests.modkit")
 local H = dofile((arg[0]:gsub("\\", "/"):match("^(.*)/") or ".") .. "/_gen12.lua")
-local rows = H.module("data/gen12/moves.lua")
+local Moves = H.module("src/gen12/moves.lua")
+local api = H.module("data/gen12/api/moves.lua")
 
 -- the moves each game must run on the layer: no cart effect there, not doubles-only
 local function expected(gen)
   local maxMove = gen == 1 and 165 or 251
   local out = {}
+  local rows = H.module("data/gen12/moves.lua")
+  Moves.ownFacts(rows, gen, api)
   for _, r in ipairs(rows) do
     if r.n > maxMove and not r["gen" .. gen] and r.mech and not r.mech.doubles then out[#out + 1] = r.id end
   end
@@ -252,8 +255,10 @@ for _, version in ipairs(H.versions()) do
   T.check(w.hp("player") > 10, version .. ": Ingrain heals at the end of the turn")
   w = sim.fresh({ level = 50, foeLevel = 50 })
   w.use("PERISH_SONG")
-  -- ours on Red counts 3; Gold's own counts 4
-  for _ = 1, gen == 1 and 3 or 4 do w.endTurn() end
+  -- the turn it is sung, and three more
+  for _ = 1, 3 do w.endTurn() end
+  T.check(w.hp("enemy") > 0, version .. ": Perish Song leaves it three turns")
+  w.endTurn()
   T.check(w.hp("enemy") == 0, version .. ": Perish Song")
   w = sim.fresh()
   w.use("GEOMANCY")
@@ -553,6 +558,10 @@ for _, version in ipairs(H.versions()) do
   T.eq(w.hp("enemy"), hp, version .. ": Air Balloon: Ground moves miss")
   w.use("TACKLE")
   T.eq(w.A:item(w.battler("enemy")), nil, version .. ": ... until a hit pops it")
+  give(w, "enemy", "AIR_BALLOON")
+  hp = w.hp("enemy")
+  w.use("THOUSAND_ARROWS")
+  T.check(w.hp("enemy") < hp, version .. ": ... and Thousand Arrows hits its holder")
   w = sim.fresh({ mine = "MACHAMP", foe = "SNORLAX", level = 50 })
   give(w, "enemy", "ROCKY_HELMET")
   w.use("STRENGTH")
@@ -650,6 +659,7 @@ for _, version in ipairs(H.versions()) do
     local ABS = H.module("data/gen12/abilities.lua")
     local function slurp(path) local f = io.open(H.modRoot() .. path, "rb"); local t = f:read("*a"); f:close(); return t end
     local src = slurp("/src/gen12/mech/abilities_more.lua") .. slurp("/src/gen12/mech/abilities.lua")
+      .. slurp("/src/gen12/mech/today.lua")
     -- (the partner abilities and the ones with nothing to act on are swapped for a working one)
     local SWAP = core.ABILITY_SWAP or {}
     -- what the generic runner acts on, by the data's trigger and effect kind (src/gen12/mech/abilities.lua):
@@ -684,9 +694,11 @@ for _, version in ipairs(H.versions()) do
       local a = ABS[id]
       return a ~= nil and ((a.b ~= nil and dataRuns(a.b)) or named(id))
     end
+    -- done by the form, not by the ability's name: Zygarde at half its HP, Silvally's Memories
+    local BY_FORM = { POWERCONSTRUCT = true, RKSSYSTEM = true }
     local missing = {}
     for id in pairs(ABS) do
-      if not (SWAP[id] and works(SWAP[id]) and not SWAP[SWAP[id]]) and not (works(id) and not SWAP[id]) then
+      if not BY_FORM[id] and not (SWAP[id] and works(SWAP[id]) and not SWAP[SWAP[id]]) and not (works(id) and not SWAP[id]) then
         missing[#missing + 1] = id
       end
     end

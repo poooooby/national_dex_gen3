@@ -39,7 +39,17 @@ local BY_ID_RULE = { FREEZE_DRY = "FREEZE_DRY", JUDGMENT = "JUDGMENT", RAGING_BU
   -- are not in the move list: Iron Head hits with their power, 100)
   IRON_HEAD = "BEHEMOTH",
   -- Ash-Greninja's Water Shuriken: power 20 (15), and always three hits
-  WATER_SHURIKEN = "WATER_SHURIKEN" }
+  WATER_SHURIKEN = "WATER_SHURIKEN",
+  PSYBLADE = "PSYBLADE", GRAV_APPLE = "GRAV_APPLE", SHELL_SIDE_ARM = "SHELL_SIDE_ARM", ROUND = "ROUND",
+  FLAME_BURST = "FLAME_BURST", AUTOTOMIZE = "AUTOTOMIZE",
+  DARK_VOID = "DARK_VOID", AURA_WHEEL = "AURA_WHEEL", TERA_STARSTORM = "TERA_STARSTORM" }
+-- the moves only one Pokemon can use, by its National number (Darkrai, Morpeko)
+local ONLY = { DARK_VOID = 491, AURA_WHEEL = 877 }
+-- newer moves that never miss a Minimized target and do double damage to it
+local STOMPS = { DRAGON_RUSH = true, HEAVY_SLAM = true, HEAT_CRASH = true, FLYING_PRESS = true,
+  SUPERCELL_SLAM = true, MALICIOUS_MOONSAULT = true }
+MoveRules._stomps = {}                            -- move number -> true
+MoveRules.field = nil                             -- src/move_field.lua (src/abilities_more.lua hands it over)
 -- a signature move's type by its user's form (Raging Bull: the Paldean Tauros breeds; Ivy Cudgel:
 -- Ogerpon's masks); Judgment's by its Plate (MoveRules.plateTypeOf, src/abilities_more.lua)
 local FORM_TYPE = {
@@ -68,6 +78,11 @@ local WEATHER_BYPASS = { HYDRO_STEAM = "SUN" }
 MoveRules.WEATHER_ACCURACY, MoveRules.WEATHER_CHARGE, MoveRules.WEATHER_DAMAGE =
   WEATHER_ACCURACY, WEATHER_CHARGE, WEATHER_DAMAGE
 
+-- whether b is Terapagos in its Stellar Form (Tera Starstorm)
+function MoveRules.stellarForm(b)
+  return MoveRules._formIds[tonumber(b and b.species) or -1] == "TERAPAGOS_STELLAR"
+end
+
 -- The battle's weather as the engine decides it: its own names normalized (SNOWY is hail), and
 -- none while a Cloud Nine or Air Lock Pokemon is out
 function MoveRules.weatherOf(st, ad)
@@ -77,14 +92,33 @@ function MoveRules.weatherOf(st, ad)
   return ok and w or nil
 end
 
--- Fling: power by the cart's item name (Showdown's data for the items Gen 3 has); a berry is 10,
--- anything else 30
-local FLING = { ["HARD STONE"] = 100, ["THICK CLUB"] = 90, ["DRAGON FANG"] = 70, ["POISON BARB"] = 70,
-  ["SHARP BEAK"] = 50, ["DEEPSEATOOTH"] = 90, ["IRON BALL"] = 130, ["ROCK INCENSE"] = 10,
-  ["BLACKGLASSES"] = 30, ["LEFTOVERS"] = 10, ["LIGHT BALL"] = 30, ["KING'S ROCK"] = 30,
-  ["METAL COAT"] = 30, ["QUICK CLAW"] = 80, ["MACHO BRACE"] = 60, ["STICK"] = 60,
-  ["DRAGON SCALE"] = 30, ["EVERSTONE"] = 30, ["FIRE STONE"] = 30, ["WATER STONE"] = 30,
-  ["THUNDERSTONE"] = 30, ["LEAF STONE"] = 30, ["MOON STONE"] = 30, ["SUN STONE"] = 30 }
+-- Fling: power by the item's name, letters only; a Berry is 10, what is in neither list 30
+local FLING = {}
+for power, names in pairs({
+  [10] = "BRIGHTPOWDER WHITEHERB SOOTHEBELL MENTALHERB CHOICEBAND SILVERPOWDER FOCUSBAND LEFTOVERS SOFTSAND "
+    .. "SILKSCARF METALPOWDER REDSCARF BLUESCARF PINKSCARF GREENSCARF YELLOWSCARF CHOICESCARF CHOICESPECS "
+    .. "EXPERTBELT MUSCLEBAND WISEGLASSES FOCUSSASH LAGGINGTAIL SHEDSHELL BIGROOT SMOOTHROCK POWERHERB "
+    .. "ZOOMLENS WIDELENS QUICKPOWDER DESTINYKNOT AIRBALLOON REDCARD RINGTARGET ELECTRICSEED GRASSYSEED "
+    .. "MISTYSEED PSYCHICSEED FAIRYFEATHER REAPERCLOTH",
+  [40] = "LUCKYPUNCH ICYROCK EVIOLITE",
+  [50] = "SHARPBEAK EJECTPACK DUBIOUSDISC",
+  [60] = "MACHOBRACE STICK DAMPROCK HEATROCK ADAMANTORB LUSTROUSORB GRISEOUSORB ROCKYHELMET TERRAINEXTENDER "
+    .. "UTILITYUMBRELLA ADAMANTCRYSTAL LUSTROUSGLOBE GRISEOUSCORE",
+  [70] = "POISONBARB DRAGONFANG POWERWEIGHT POWERBRACER POWERBELT POWERLENS POWERBAND POWERANKLET",
+  [80] = "QUICKCLAW STICKYBARB RAZORCLAW ASSAULTVEST SAFETYGOGGLES WEAKNESSPOLICY HEAVYDUTYBOOTS BLUNDERPOLICY "
+    .. "DAWNSTONE DUSKSTONE OVALSTONE ELECTIRIZER MAGMARIZER PROTECTOR SACHET WHIPPEDDREAM CRACKEDPOT CHIPPEDPOT",
+  [90] = "DEEPSEATOOTH THICKCLUB GRIPCLAW",
+  [100] = "HARDSTONE ROOMSERVICE ROOTFOSSIL CLAWFOSSIL OLDAMBER HELIXFOSSIL DOMEFOSSIL",
+  [130] = "IRONBALL",
+}) do
+  for name in names:gmatch("%S+") do FLING[name] = power end
+end
+-- the sets, by how their names end (0: can't be flung; ITE: a Mega Stone, Z: a Z-Crystal)
+local FLING_LIKE = { { "INCENSE$", 10 }, { "SWEET$", 10 }, { "MEMORY$", 50 }, { "DRIVE$", 70 }, { "CUP$", 80 },
+  { "PLATE$", 90 }, { "GEM$", 0 }, { "MASK$", 0 }, { "ITE[XYZ]?$", 80 }, { "Z$", 0 } }
+-- and what a flung item does to whoever it hits (a Berry is eaten)
+local FLING_EFFECT = { FLAMEORB = "BURN", TOXICORB = "TOXIC", LIGHTBALL = "PARALYSIS", POISONBARB = "POISON",
+  KINGSROCK = "FLINCH", RAZORFANG = "FLINCH" }
 -- Natural Gift: the 43 Gen 3 berries in order (ItemsData.berryNumber), type and power (Gen 6+)
 local GIFT_TYPE = { 10, 11, 13, 12, 15, 1, 3, 4, 2, 14, 6, 5, 7, 16, 17, 8,
                     10, 11, 13, 12, 15, 1, 3, 4, 2, 14, 6, 5, 7, 16, 17, 8,
@@ -92,6 +126,14 @@ local GIFT_TYPE = { 10, 11, 13, 12, 15, 1, 3, 4, 2, 14, 6, 5, 7, 16, 17, 8,
 local GIFT_POWER = { 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80, 80,
                      90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90, 90,
                      100, 100, 100, 100, 100, 100, 100, 100, 100, 100, 100 }
+-- and the newer ones, by id
+local GIFT_NEW = { OCCA_BERRY = { 10, 80 }, PASSHO_BERRY = { 11, 80 }, WACAN_BERRY = { 13, 80 },
+  RINDO_BERRY = { 12, 80 }, YACHE_BERRY = { 15, 80 }, CHOPLE_BERRY = { 1, 80 }, KEBIA_BERRY = { 3, 80 },
+  SHUCA_BERRY = { 4, 80 }, COBA_BERRY = { 2, 80 }, PAYAPA_BERRY = { 14, 80 }, TANGA_BERRY = { 6, 80 },
+  CHARTI_BERRY = { 5, 80 }, KASIB_BERRY = { 7, 80 }, HABAN_BERRY = { 16, 80 }, COLBUR_BERRY = { 17, 80 },
+  BABIRI_BERRY = { 8, 80 }, CHILAN_BERRY = { 0, 80 }, ROSELI_BERRY = { 18, 80 }, MICLE_BERRY = { 5, 100 },
+  CUSTAP_BERRY = { 7, 100 }, JABOCA_BERRY = { 16, 100 }, ROWAP_BERRY = { 17, 100 }, KEE_BERRY = { 18, 100 },
+  MARANGA_BERRY = { 17, 100 } }
 
 local ALWAYS_CRIT = { FROST_BREATH = true, STORM_THROW = true, WICKED_BLOW = true, FLOWER_TRICK = true,
                       SURGING_STRIKES = true }
@@ -132,7 +174,8 @@ local function boosts(b)
   return n
 end
 
--- hectograms: the Pokedex entry's, or data/species/forms.lua's for a form (which has no entry)
+-- hectograms: the Pokedex entry's, or data/species/forms.lua's for a form (which has no entry);
+-- each Autotomize took 100 kg off
 local function weightOf(b)
   local sp = tonumber(b and (b.species or (b.mon and b.mon.species)))
   local w = sp and MoveRules._formWeight[sp]
@@ -146,6 +189,7 @@ local function weightOf(b)
     local ok, k = pcall(MoveRules.weightScale, b)
     if ok and tonumber(k) and k ~= 1 then w = math.max(1, math.floor(w * k)) end
   end
+  if w and b and b.__ndxLighter then w = math.max(1, w - 1000 * b.__ndxLighter) end
   return (w and w > 0) and w or nil
 end
 
@@ -157,16 +201,40 @@ local function speedOf(b)
   return math.max(1, s)
 end
 
+-- a Pokemon's Speed as the turn order has it (Gyro Ball, Electro Ball): items, abilities, weather,
+-- Tailwind; a Quick Claw that came up is not Speed
+local function finalSpeed(ad, b)
+  local RA = MoveRules.abilities
+  if ad and RA and RA.effectiveSpeed then
+    local ok, s = pcall(RA.effectiveSpeed, ad, b)
+    s = ok and tonumber(s)
+    if s and s > 0 and s < 0xFFFFFF then return s end
+  end
+  return speedOf(b)
+end
+
 local function itemOf(b)
   local ok, HeldItems = pcall(require, "src.core.game3.battle.held_items")
   if ok and HeldItems.itemOf then return tonumber(HeldItems.itemOf(b)) or 0 end
   return tonumber(b and b.item) or 0
 end
 
+-- a newer held item's row (data/held_items.lua), by its index
+local function heldRow(item)
+  local okH, HeldItems = pcall(require, "src.core.game3.battle.held_items")
+  local hub = okH and type(HeldItems) == "table" and rawget(HeldItems, "__ndxHeldHub")
+  local row = hub and hub.env and hub.env.byIndex and hub.env.byIndex[item]
+  return type(row) == "table" and row or nil
+end
+
+-- the cart's Berries and the newer ones
 local function isBerry(item)
   local ok, ItemsData = pcall(require, "src.core.game3.items_data")
-  return ok and ItemsData.isBerry and ItemsData.isBerry(item) or false
+  if ok and ItemsData.isBerry and ItemsData.isBerry(item) then return true end
+  local row = heldRow(item)
+  return row ~= nil and tostring(row.id):find("BERRY", 1, true) ~= nil
 end
+MoveRules.isBerry = isBerry
 
 local function berryNumber(item)
   local ok, ItemsData = pcall(require, "src.core.game3.items_data")
@@ -177,6 +245,23 @@ local function itemName(item)
   local ok, ItemsData = pcall(require, "src.core.game3.items_data")
   local okN, n = pcall(function() return ok and ItemsData.displayName and ItemsData.displayName(item) end)
   return okN and n and tostring(n):upper() or "ITEM"
+end
+
+-- a held item's power when flung, 0 for one that can't be (a Poke Ball, Mail, a TM, a Gem...)
+local function flingPower(item)
+  if item <= 12 or (item >= 121 and item <= 132) or item == 175 or (item >= 289 and item <= 346) then return 0 end
+  if isBerry(item) then return 10 end
+  local row = heldRow(item)
+  local key = tostring(row and row.id or itemName(item)):gsub("[^%w]", "")
+  if FLING[key] then return FLING[key] end
+  for _, s in ipairs(FLING_LIKE) do if key:find(s[1]) then return s[2] end end
+  return 30
+end
+
+-- Klutz and Magic Room: what b holds can't be used
+local function itemQuiet(ad, b)
+  local f = ad and ad._st and ad._st.__ndxField
+  return abilityOf(ad, b) == "KLUTZ" or (f ~= nil and (f.magicRoom or 0) > 0)
 end
 
 local function consume(ad, b)
@@ -194,6 +279,26 @@ local function battleOf(o)
   local ad = (o and o.adapter) or adapter()
   return ad and ad._st, ad
 end
+
+-- Whether b still has its move to make this turn: not once it moved (or lost its move), came in this
+-- turn, or does something else with it (an item, a switch)
+function MoveRules.willMove(st, b)
+  local turn = st and st.turn
+  if not (b and turn) or b.__ndxMovedTurn == turn or b.__ndxTurnDone == turn or b.__ndxAbEntered == turn then
+    return false
+  end
+  local acts = st.turnActions
+  if type(acts) ~= "table" or #acts == 0 then return true end
+  local okS, State = pcall(require, "src.core.game3.battle.state")
+  local id = okS and State.idOf(b)
+  for _, a in ipairs(acts) do
+    if a.kind == "move" and a.battler == id then return true end
+  end
+  return false
+end
+
+-- Comatose counts as asleep for the moves that ask (Hex, Wake-Up Slap)
+local function asleep(ad, b) return statusOf(b) == "SLP" or abilityOf(ad, b) == "COMATOSE" end
 
 -- PP left in the move's slot (Trump Card), after this use's PP came off
 local function ppLeft(b, num)
@@ -227,7 +332,7 @@ local function prepare(rule, A, D, move, o, set, num)
     local form = MoveRules._formIds[tonumber(A.species) or -1]
     if form == "ZACIAN_CROWNED" or form == "ZAMAZENTA_CROWNED" then power = 100 end
   elseif rule == "HEX" then
-    if statusOf(D) then power = base * 2 end
+    if statusOf(D) or asleep(ad, D) then power = base * 2 end
   elseif rule == "VENOSHOCK" then
     local s = statusOf(D)
     if s == "PSN" or s == "TOX" then power = base * 2 end
@@ -238,17 +343,28 @@ local function prepare(rule, A, D, move, o, set, num)
   elseif rule == "ASSURANCE" then
     if (tonumber(D.damageTakenThisTurn) or 0) > 0 then power = base * 2 end
   elseif rule == "AVALANCHE" then
-    -- double when its user was hit first this turn (the cart's Revenge effect never doubled it)
-    if (tonumber(A.damageTakenThisTurn) or 0) > 0 then power = base * 2 end
+    -- double when its target hurt the user this turn (the cart's Revenge effect never doubled it)
+    if turn and A.__ndxHurtBy and A.__ndxHurtBy[D] == turn then power = base * 2 end
   elseif rule == "PAYBACK" then
-    if turn and D.__ndxMovedTurn == turn then power = base * 2 end
+    -- double when the target had its turn (an item counts), not when it just came in
+    if turn and D.__ndxAbEntered ~= turn and not MoveRules.willMove(st, D) then power = base * 2 end
   elseif rule == "BOLT_BEAK" or rule == "FISHIOUS_REND" then
-    if turn and D.__ndxMovedTurn ~= turn then power = base * 2 end
+    if turn and (D.__ndxAbEntered == turn or MoveRules.willMove(st, D)) then power = base * 2 end
+  elseif rule == "PSYBLADE" then
+    local f = st and st.__ndxField
+    if f and f.terrain == "ELECTRIC" and (f.terrainTurns or 0) > 0 then power = base * 1.5 end
+  elseif rule == "GRAV_APPLE" then
+    local f = st and st.__ndxField
+    if f and (f.gravity or 0) > 0 then power = base * 1.5 end
+  elseif rule == "ROUND" then
+    -- another Round was sung this turn
+    local r = st and st.__ndxRound
+    if r and turn and r.turn == turn and r.by ~= A then power = base * 2 end
   elseif rule == "RETALIATE" then
     local f = st and st.__ndxFainted
     if turn and f and f[A.side] == turn - 1 then power = base * 2 end
   elseif rule == "WAKE_UP_SLAP" then
-    if statusOf(D) == "SLP" then power = base * 2 end
+    if asleep(ad, D) then power = base * 2 end
   elseif rule == "STORED_POWER" or rule == "POWER_TRIP" then
     power = 20 + 20 * boosts(A)
   elseif rule == "PUNISHMENT" then
@@ -258,9 +374,9 @@ local function prepare(rule, A, D, move, o, set, num)
     local r = (wa and wd) and wa / wd or 1
     power = r >= 5 and 120 or r >= 4 and 100 or r >= 3 and 80 or r >= 2 and 60 or 40
   elseif rule == "GYRO_BALL" then
-    power = math.min(150, math.floor(25 * speedOf(D) / speedOf(A)) + 1)
+    power = math.min(150, math.floor(25 * finalSpeed(ad, D) / finalSpeed(ad, A)) + 1)
   elseif rule == "ELECTRO_BALL" then
-    local r = speedOf(A) / speedOf(D)
+    local r = finalSpeed(ad, A) / finalSpeed(ad, D)
     power = r >= 4 and 150 or r >= 3 and 120 or r >= 2 and 80 or r >= 1 and 60 or 40
   elseif rule == "WRING_OUT" or rule == "CRUSH_GRIP" then
     power = math.max(1, math.floor(120 * hpOf(D) / maxHpOf(D)))
@@ -288,11 +404,12 @@ local function prepare(rule, A, D, move, o, set, num)
 
   if rule == "REVELATION_DANCE" and tonumber(A.type1) then o.moveType = tonumber(A.type1) end
   if rule == "FLING" then
-    local item = itemOf(A)
-    o.power = isBerry(item) and 10 or FLING[itemName(item)] or 30
+    o.power = math.max(1, flingPower(itemOf(A)))
   elseif rule == "NATURAL_GIFT" then
-    local n = berryNumber(itemOf(A))
-    if n and GIFT_POWER[n] then o.power, o.moveType = GIFT_POWER[n], GIFT_TYPE[n] end
+    local n, row = berryNumber(itemOf(A)), heldRow(itemOf(A))
+    local new = row and GIFT_NEW[row.id]
+    if new then o.moveType, o.power = new[1], new[2]
+    elseif n and GIFT_POWER[n] then o.power, o.moveType = GIFT_POWER[n], GIFT_TYPE[n] end
   end
   -- what the field did to the move's type: Electrify, Ion Deluge (Normal moves)
   if turn ~= nil and A.__ndxElectrified == turn then o.moveType = 13
@@ -336,6 +453,26 @@ local function prepare(rule, A, D, move, o, set, num)
     local atk, spa = eff(aMon.attack, stageOf(A, "attack")), eff(aMon.spAtk, stageOf(A, "spAtk"))
     if atk > spa then use(A, aMon, offense, tonumber(aMon.attack) or tonumber(aMon[offense]), stageOf(A, "attack"))
     else use(A, aMon, offense, tonumber(aMon.spAtk) or tonumber(aMon[offense]), stageOf(A, "spAtk")) end
+  elseif rule == "TERA_BLAST" then
+    -- Stellar: a Ghost is hit as anyone else
+    if A.__ndxTera == "STELLAR" then o.foresight = true end
+  elseif rule == "TERA_STARSTORM" and MoveRules.stellarForm(A) then
+    -- its type is out of the chart (adjust, below), its class the one of the higher attacking stat
+    o.foresight = true
+    local function now(k)
+      local v, s = tonumber(aMon[k]) or 0, stageOf(A, k)
+      return v * (s >= 0 and (2 + s) / 2 or 2 / (2 - s))
+    end
+    local a, d = "spAtk", "spDef"
+    if now("attack") > now("spAtk") then a, d = "attack", "defense" end
+    use(A, aMon, offense, tonumber(aMon[a]) or tonumber(aMon[offense]), stageOf(A, a))
+    use(D, dMon, defense, tonumber(dMon[d]) or tonumber(dMon[defense]), stageOf(D, d))
+  elseif rule == "SHELL_SIDE_ARM" then
+    -- Attack against Defense or Sp. Atk against Sp. Def, whichever does more (MoveRules.sideArm)
+    local a, d = "attack", "defense"
+    if not MoveRules.sideArm(A, D) then a, d = "spAtk", "spDef" end
+    use(A, aMon, offense, tonumber(aMon[a]) or tonumber(aMon[offense]), stageOf(A, a))
+    use(D, dMon, defense, tonumber(dMon[d]) or tonumber(dMon[defense]), stageOf(D, d))
   elseif rule == "SECRET_SWORD" then
     use(A, aMon, offense, tonumber(aMon.spAtk) or tonumber(aMon[offense]), stageOf(A, "spAtk"))
   elseif rule == "PSYSHOCK" then
@@ -354,16 +491,34 @@ local function prepare(rule, A, D, move, o, set, num)
     if ab ~= "BATTLE_ARMOR" and ab ~= "SHELL_ARMOR" then o.forceCrit = true end
   elseif rule == "FINAL_GAMBIT" then
     o.fixedDamage = math.max(1, hpOf(A))
+  elseif rule == "GUARDIAN_OF_ALOLA" then
+    o.fixedDamage = math.max(1, math.floor(hpOf(D) * 3 / 4))
   elseif rule == "METAL_BURST" then
-    local taken = math.max(tonumber(A.lastPhysicalDamageTaken) or 0, tonumber(A.lastSpecialDamageTaken) or 0)
+    -- the last hit a foe landed this turn
+    local hit = A.__ndxLastHit
+    local taken = hit and hit.turn == turn and hit.damage
+      or math.max(tonumber(A.lastPhysicalDamageTaken) or 0, tonumber(A.lastSpecialDamageTaken) or 0)
     o.fixedDamage = math.max(1, math.floor(taken * 3 / 2))
   end
   return rule == "ELECTRO_DRIFT" or rule == "COLLISION_COURSE"
 end
 
--- after the engine's number: Flying Press's second type, Glaive Rush's double damage taken
-local function adjust(rule, A, D, dmg, info)
+-- Shell Side Arm: true when A does more to D by Attack and Defense than by Sp. Atk and Sp. Def,
+-- their stat changes counted
+function MoveRules.sideArm(A, D)
+  local okD, Damage = pcall(require, "src.core.game3.battle.damage")
+  local function now(b, k)
+    local v = tonumber(b.__ndxStat and b.__ndxStat[k]) or tonumber(monOf(b)[k]) or 1
+    return math.max(1, okD and Damage.applyStage and Damage.applyStage(v, stageOf(b, k)) or v)
+  end
+  return now(A, "attack") * now(D, "spDef") >= now(A, "spAtk") * now(D, "defense")
+end
+
+-- after the engine's number: Flying Press's second type, Glaive Rush's double damage taken, the
+-- moves that do double to a Minimized target
+local function adjust(rule, A, D, dmg, info, num)
   if (tonumber(dmg) or 0) <= 0 or type(info) ~= "table" then return dmg, info end
+  if D.minimized and num and MoveRules._stomps[num] and not info.fixed then dmg = dmg * 2 end
   if rule == "FLYING_PRESS" then
     local okT, Types = pcall(require, "src.core.game3.battle.types")
     if okT and Types.typeCalc then
@@ -375,6 +530,17 @@ local function adjust(rule, A, D, dmg, info)
         info.typeFlags.immune = true
       end
       dmg = math.floor(dmg * eff)
+    end
+  end
+  -- Tera Starstorm from the Stellar Form: a type of its own, neutral on every type but double on a
+  -- Terastallized target, with Stellar's 1.2 in place of the Normal type's bonus
+  if rule == "TERA_STARSTORM" and MoveRules.stellarForm(A) then
+    local eff, stab = tonumber(info.effectiveness) or 1, tonumber(info.stab) or 1
+    local on = D.__ndxTera and 2 or 1
+    if eff > 0 then
+      dmg = math.max(1, math.floor(dmg / eff / (stab > 0 and stab or 1) * 1.2 * on))
+      info.effectiveness, info.stab, info.teraStab, info.moveType = on, 1.2, true, nil
+      info.typeFlags = { super = on == 2 }
     end
   end
   -- Freeze-Dry: super effective on Water (the cart's chart halves it: x4 after)
@@ -444,6 +610,15 @@ local function usedAllOthers(b, num)
   return n > 0
 end
 
+-- a battler's species by National number, a transformed one's as it looks
+local function dexOf(b)
+  local okP, P = pcall(require, "src.core.game3.pokemon")
+  local sp = tonumber(b and b.expTransform and b.expTransform.species) or tonumber(monOf(b).species)
+  if not (okP and sp and P.national) then return nil end
+  local ok, n = pcall(P.national, sp)
+  return ok and tonumber(n) or nil
+end
+
 -- true (and a message id + fill) when the move fails before it is used
 local function preFails(rule, M)
   if rule == "SUCKER_PUNCH" then return not aboutToAttack(M.st, M.target) end
@@ -453,7 +628,8 @@ local function preFails(rule, M)
     local slot = tonumber(M.user.species)
     return (slot and MoveRules._formIds[slot]) ~= "HOOPA_UNBOUND"
   end
-  if rule == "MIND_BLOWN" or rule == "CHLOROBLAST" then
+  if rule == "AURA_WHEEL" then return dexOf(M.user) ~= ONLY.AURA_WHEEL end
+  if rule == "MIND_BLOWN" then
     local ad = M.adapter
     for _, b in ipairs(ad:activeBattlers()) do
       if abilityOf(ad, b) == "DAMP" then
@@ -463,13 +639,17 @@ local function preFails(rule, M)
       end
     end
   elseif rule == "METAL_BURST" then
-    -- strikes back at whoever hit the user hardest this turn
+    -- strikes back at the foe that hit the user last this turn
     local user = M.user
-    local phys, spec = tonumber(user.lastPhysicalDamageTaken) or 0, tonumber(user.lastSpecialDamageTaken) or 0
-    if phys <= 0 and spec <= 0 then return true end
-    local id = phys >= spec and user.lastPhysicalById or user.lastSpecialById
-    local okS, State = pcall(require, "src.core.game3.battle.state")
-    local src = okS and id ~= nil and State.battler(M.st, id) or nil
+    local hit = user.__ndxLastHit
+    local src = hit and M.st and hit.turn == M.st.turn and hit.by or nil
+    if not src then
+      local phys, spec = tonumber(user.lastPhysicalDamageTaken) or 0, tonumber(user.lastSpecialDamageTaken) or 0
+      if phys <= 0 and spec <= 0 then return true end
+      local id = phys >= spec and user.lastPhysicalById or user.lastSpecialById
+      local okS, State = pcall(require, "src.core.game3.battle.state")
+      src = okS and id ~= nil and State.battler(M.st, id) or nil
+    end
     if src and src ~= user and M.adapter:hp(src) > 0 then
       M.target, M.tname = src, M.adapter:displayName(src)
     end
@@ -488,11 +668,13 @@ local function preFails(rule, M)
   elseif rule == "GIGATON_HAMMER" then
     return M.user.__ndxLastMove == tonumber(M.mnum)
   elseif rule == "FLING" then
-    return itemOf(M.user) == 0
+    local item = itemOf(M.user)
+    return item == 0 or itemQuiet(M.adapter, M.user) or flingPower(item) == 0
+      or MoveRules.formBound(item, M.user, M.user)
   elseif rule == "NATURAL_GIFT" then
-    return not isBerry(itemOf(M.user))
+    return not isBerry(itemOf(M.user)) or itemQuiet(M.adapter, M.user)
   elseif rule == "BELCH" then
-    return not isBerry(tonumber(M.user.expUsedHeldItem) or 0)
+    return not (M.user.__ndxAteBerry or isBerry(tonumber(M.user.expUsedHeldItem) or 0))
   end
   return false
 end
@@ -506,11 +688,18 @@ local function prefixed(ad, b)
   return ad:displayName(b)
 end
 
+-- the rules that are a move's added effect: none under Sheer Force (src/abilities_more.lua)
+local ADDED = { SPARKLING_ARIA = true, DIRE_CLAW = true, EERIE_SPELL = true }
+
 local function after(rule, M)
   local ad, user, target = M.adapter, M.user, M.target
   if not (ad and user and target) or M.failed then return end
   local landed = M.targetDamaged and not M.noEffect
   local targetUp = ad:hp(target) > 0
+  local RA = MoveRules.abilities
+  if ADDED[rule] and user.__ndxAbSheer == true then return end
+  -- Shield Dust, Covert Cloak
+  local function spared() return RA ~= nil and RA.sparedAdded ~= nil and RA.sparedAdded(ad, target) end
   if rule == "CLEAR_SMOG" and landed and targetUp and not M.hitSubstitute and target.stages then
     local any = false
     for _, k in ipairs(STAGES) do
@@ -523,9 +712,10 @@ local function after(rule, M)
   elseif rule == "FINAL_GAMBIT" and landed and ad:hp(user) > 0 then
     ad:applyHpLoss(user, ad:hp(user))
     if M.tryFaintUser then M:tryFaintUser() end
-  elseif (rule == "CHLOROBLAST" or rule == "MIND_BLOWN") and ad:hp(user) > 0
-      and abilityOf(ad, user) ~= "MAGIC_GUARD" and not M.__ndxHalfPaid then
-    -- once a move: Mind Blown hits everyone around it in a double battle, the cost is still half
+  elseif (rule == "MIND_BLOWN" or (rule == "CHLOROBLAST" and (M.hitsLanded or 0) > 0 and not M.noEffect))
+      and ad:hp(user) > 0 and abilityOf(ad, user) ~= "MAGIC_GUARD" and not M.__ndxHalfPaid then
+    -- once a move: Mind Blown hits everyone around it in a double battle, the cost is still half.
+    -- It is paid on a miss too, Chloroblast's only for a hit
     M.__ndxHalfPaid = true
     ad:applyHpLoss(user, math.ceil(ad:maxHp(user) / 2))
     ad:say(prefixed(ad, user) .. " lost half\nof its HP!")
@@ -549,23 +739,42 @@ local function after(rule, M)
     ad:say(prefixed(ad, user) .. (rule == "BURN_UP" and " burned itself out!" or " used up all\nof its electricity!"))
   elseif rule == "GLAIVE_RUSH" and landed then
     user.__ndxGlaiveRush = true
-  elseif rule == "DIRE_CLAW" and landed and targetUp and not M.hitSubstitute and ad:roll(1, 100) <= 50 then
+  elseif rule == "ROUND" and landed and M.st then
+    M.st.__ndxRound = { turn = M.st.turn, by = user }
+  elseif rule == "FLAME_BURST" and (M.hitsLanded or 0) > 0 and not M.noEffect then
+    -- the flames reach the target's partner too: 1/16 of its HP
+    local p = RA and RA.partnerOf(ad, target)
+    if p and p ~= user and p.semiInvulnerable == nil and abilityOf(ad, p) ~= "MAGIC_GUARD" then
+      ad:applyHpLoss(p, math.max(1, math.floor(ad:maxHp(p) / 16)))
+      ad:say("The bursting flame hit\n" .. prefixed(ad, p) .. "!")
+      if M.faintMessage then M:faintMessage(p, 0) end
+    end
+  elseif rule == "DIRE_CLAW" and landed and targetUp and not M.hitSubstitute and not spared()
+      and ad:roll(1, 100) <= (abilityOf(ad, user) == "SERENE_GRACE" and 100 or 50) then
     local okS, Secondary = pcall(require, "src.core.game3.battle.effects.secondary")
     if okS then Secondary.set(M, ({ "POISON", "PARALYSIS", "SLEEP" })[ad:roll(1, 3)], false, false, false) end
   elseif rule == "FLING" or rule == "NATURAL_GIFT" then
-    if not M.failed then
-      if rule == "FLING" then ad:say(prefixed(ad, user) .. " flung its\n" .. itemName(itemOf(user)) .. "!") end
-      consume(ad, user)
-    end
-  elseif (rule == "BUG_BITE" or rule == "PLUCK" or rule == "INCINERATE") and landed and targetUp and not M.hitSubstitute then
+    local item = itemOf(user)
+    if rule == "FLING" then ad:say(prefixed(ad, user) .. " flung its\n" .. itemName(item) .. "!") end
+    consume(ad, user)
+    if rule == "FLING" and landed and targetUp and not M.hitSubstitute then MoveRules.flung(M, item, spared()) end
+  elseif (rule == "BUG_BITE" or rule == "PLUCK" or rule == "INCINERATE") and landed and not M.hitSubstitute
+      and (targetUp or rule ~= "INCINERATE") then
     local item = itemOf(target)
-    if isBerry(item) then
+    local row = heldRow(item)
+    local burns = rule == "INCINERATE" and row ~= nil and tostring(row.id):find("_GEM$") ~= nil
+    -- Sticky Hold keeps it, while its holder stands
+    if (isBerry(item) or burns) and not (targetUp and abilityOf(ad, target) == "STICKY_HOLD") then
       local name = itemName(item)
-      consume(ad, target)
+      target.item = 0
+      local okS, Secondary = pcall(require, "src.core.game3.battle.effects.secondary")
+      if okS and Secondary.persistItem then Secondary.persistItem(target, 0) end
       if rule == "INCINERATE" then
         ad:say(prefixed(ad, target) .. "'s " .. name .. "\nwas burned up!")
       else
-        ad:say(prefixed(ad, user) .. " stole and ate\n" .. prefixed(ad, target) .. "'s " .. name .. "!")
+        -- its eater has the Berry's effect
+        local line = prefixed(ad, user) .. " stole and ate\n" .. prefixed(ad, target) .. "'s " .. name .. "!"
+        if ad:hp(user) > 0 then MoveRules.eatBerry(ad, user, item, line) else ad:say(line) end
       end
     end
   elseif rule == "CORE_ENFORCER" and landed and targetUp and not M.hitSubstitute
@@ -576,7 +785,7 @@ local function after(rule, M)
   elseif rule == "PLASMA_FISTS" and landed and M.st then
     M.st.__ndxIonDeluge = M.st.turn
     ad:say("A deluge of ions showers\nthe battlefield!")
-  elseif rule == "EERIE_SPELL" and landed and targetUp and not M.hitSubstitute then
+  elseif rule == "EERIE_SPELL" and landed and targetUp and not M.hitSubstitute and not spared() then
     local mon = monOf(target)
     local last = tonumber(target.lastMoveId or target.lastMove) or target.__ndxLastMove
     for i, m in ipairs(mon.moves or {}) do
@@ -622,23 +831,40 @@ local function genderOf(b)
   return nil
 end
 
--- a Berry eaten whatever its holder's HP (Teatime): its cart effect, then it is gone. The cart
--- only eats one at its trigger (HeldItems.normal); a Berry with nothing to do here (a resist Berry,
--- Leppa with every move's PP left) is simply eaten.
+-- a Berry eaten whatever its holder's HP (Teatime, Stuff Cheeks, Cud Chew): its effect, then it is
+-- gone. The cart only eats one at its trigger (HeldItems.normal); a Berry with nothing to do here (a
+-- resist Berry, Leppa with every move's PP full) is simply eaten. `item`: someone else's Berry (Bug
+-- Bite, Fling), what b holds itself stays; `line`: what is said instead of "ate its ..."
 local BERRY_STATS = { "attack", "defense", "speed", "spAtk", "spDef" }
-local function eatBerry(ad, b)
+local function eatBerry(ad, b, item, line)
   local okH, HeldItems = pcall(require, "src.core.game3.battle.held_items")
-  local item = itemOf(b)
+  local given, own = item ~= nil, b.item
+  item = item or itemOf(b)
   if not (okH and item ~= 0) then return end
+  if given then b.item = item end
   local H = HeldItems.HOLD
   -- the move makes it eat: Unnerve does not stop it (src/abilities_more.lua's HeldItems.of wrap
   -- asks MoveRules._forceEat); Klutz and Magic Room still keep the Berry's effect quiet
   MoveRules._forceEat = true
   local okOf, he, param = pcall(HeldItems.of, b, "residual", ad._st)
   MoveRules._forceEat = nil
+  if given then b.item = own end
   he, param = okOf and tonumber(he) or 0, okOf and tonumber(param) or 0
-  ad:say(prefixed(ad, b) .. " ate its\n" .. itemName(item) .. "!")
-  consume(ad, b)
+  ad:say(line or (prefixed(ad, b) .. " ate its\n" .. itemName(item) .. "!"))
+  if not given then consume(ad, b) end
+  b.__ndxAteBerry = true                           -- Belch
+  local row = heldRow(item)
+  local kind = row and row.effect and row.effect.kind
+  if kind == "berryMicle" then
+    b.__ndxHeldVol = b.__ndxHeldVol or {}
+    b.__ndxHeldVol.micle = true
+  elseif kind and type(row.effect.stats) == "table" then
+    -- Kee, Maranga
+    local okS, Secondary = pcall(require, "src.core.game3.battle.effects.secondary")
+    for stat, n in pairs(row.effect.stats) do
+      if okS then Secondary.changeStat(ad, b, stat, n, { certain = true }) end
+    end
+  end
   local maxHp, hp = ad:maxHp(b), ad:hp(b)
   if he == H.RESTORE_HP then
     if hp < maxHp then ad:heal(b, math.min(param, maxHp - hp)) end
@@ -663,6 +889,21 @@ local function eatBerry(ad, b)
       b.focusEnergy, b.expFocusEnergy = true, true
       ad:sayText("STRINGID_PKMNGETTINGPUMPED", { atk = b })
     end
+  elseif he == H.RESTORE_PP then
+    -- the first move without PP left, else the first that used some
+    local mon = b.mon or {}
+    local okM, Moves = pcall(require, "src.core.game3.battle.moves")
+    local pick
+    for pass = 1, 2 do
+      for i, m in ipairs(mon.moves or {}) do
+        local pp = tonumber(mon.pp and mon.pp[i])
+        local rec = okM and (tonumber(m) or 0) > 0 and Moves.get(m) or nil
+        if not pick and pp and rec and (pass == 1 and pp == 0 or pass == 2 and pp < (tonumber(rec.pp) or 0)) then
+          pick = i
+          mon.pp[i] = math.min(math.max(tonumber(rec.pp) or 0, pp), pp + math.max(1, param))
+        end
+      end
+    end
   elseif he >= H.CURE_PAR and he <= H.CURE_FRZ then
     local want = ({ [H.CURE_PAR] = "PAR", [H.CURE_SLP] = "SLP", [H.CURE_PSN] = "PSN", [H.CURE_BRN] = "BRN",
       [H.CURE_FRZ] = "FRZ" })[he]
@@ -681,6 +922,28 @@ local function eatBerry(ad, b)
 end
 MoveRules.eatBerry = eatBerry
 
+-- what a flung item does to the Pokemon it hit: a Berry is eaten, a White or Mental Herb works on it,
+-- some hurt it (an added effect: `spared` by Shield Dust or a Covert Cloak)
+function MoveRules.flung(M, item, spared)
+  local ad, target = M.adapter, M.target
+  if isBerry(item) then return eatBerry(ad, target, item, prefixed(ad, target) .. " ate the\n" .. itemName(item) .. "!") end
+  local row = heldRow(item)
+  local key = tostring(row and row.id or itemName(item)):gsub("[^%w]", "")
+  if key == "WHITEHERB" then
+    local any = false
+    for _, k in ipairs(STAGES) do if stageOf(target, k) < 0 then target.stages[k], any = 0, true end end
+    if any then ad:say(prefixed(ad, target) .. "'s lowered stats\nwere restored!") end
+  elseif key == "MENTALHERB" then
+    if target.expInfatuated then
+      target.expInfatuated, target.expInfatuatedWith, target.expInfatuatedBy = nil, nil, nil
+      ad:say(prefixed(ad, target) .. " got over\nits infatuation!")
+    end
+  elseif FLING_EFFECT[key] and not spared then
+    local okS, Secondary = pcall(require, "src.core.game3.battle.effects.secondary")
+    if okS then Secondary.set(M, FLING_EFFECT[key], false, false, false) end
+  end
+end
+
 -- An item that decides its holder's form (data/form_changes.lua's `held` changes) never changes
 -- hands with a Pokemon of that species, as in the games: Bestow fails. By the item's slug -> the
 -- species' National number; the sets by their slug's ending
@@ -688,10 +951,8 @@ local FORM_ITEM = { ["griseous-orb"] = 487, ["griseous-core"] = 487, ["adamant-c
   ["lustrous-globe"] = 484, ["rusted-sword"] = 888, ["rusted-shield"] = 889 }
 local FORM_ITEM_SET = { { "%-plate$", 493 }, { "%-drive$", 649 }, { "%-memory$", 773 }, { "%-mask$", 1017 } }
 local function formItemDex(item)
-  local okH, HeldItems = pcall(require, "src.core.game3.battle.held_items")
-  local hub = okH and type(HeldItems) == "table" and rawget(HeldItems, "__ndxHeldHub")
-  local row = hub and hub.env and hub.env.byIndex and hub.env.byIndex[item]
-  local slug = type(row) == "table" and row.slug
+  local row = heldRow(item)
+  local slug = row and row.slug
   if type(slug) ~= "string" then return nil end
   if FORM_ITEM[slug] then return FORM_ITEM[slug] end
   for _, s in ipairs(FORM_ITEM_SET) do if slug:find(s[1]) then return s[2] end end
@@ -707,8 +968,13 @@ end
 -- true when `item` can't go from `a` to `b` (either is the species the item decides the form of)
 local function formBound(item, a, b)
   local dex = formItemDex(item)
-  return dex ~= nil and (nationalOf(a) == dex or nationalOf(b) == dex)
+  if dex ~= nil then return nationalOf(a) == dex or nationalOf(b) == dex end
+  return MoveRules.gimmickItem ~= nil and MoveRules.gimmickItem(item, a, b) or false
 end
+MoveRules.formBound = formBound
+-- fn(item, a, b) -> whether it is a Z-Crystal, or the Mega Stone or orb of a's or b's species
+-- (src/abilities_more.lua sets it)
+MoveRules.gimmickItem = nil
 
 -- the status moves with a rule of their own (effect byte 250)
 local function statusRule(rule, ad, user, target, M)
@@ -735,11 +1001,12 @@ local function statusRule(rule, ad, user, target, M)
     if rule == "WORRY_SEED" or rule == "ENTRAINMENT" or rule == "SIMPLE_BEAM" or rule == "GASTRO_ACID" then
       if not foe or not accuracy("lockon") then return true end
       local cur = abilityOf(ad, foe)
-      if cur == "WONDER_GUARD" or (rule == "GASTRO_ACID" and foe.expAbilitySuppressed) then return fail() end
-      -- an ability that can't be suppressed or overwritten, or an Ability Shield (src/abilities_more.lua)
+      if rule == "GASTRO_ACID" and foe.expAbilitySuppressed then return fail() end
+      -- an ability that can't be suppressed, overwritten or given, or an Ability Shield
+      -- (src/abilities_more.lua)
       local guard = MoveRules.abilityGuard
-      if guard and guard(ad, user, foe, rule == "GASTRO_ACID" and "suppress" or "replace") then return fail() end
-      if guard and rule == "ENTRAINMENT" and guard(ad, foe, user, "copy") then return fail() end
+      local how = rule == "GASTRO_ACID" and "suppress" or rule == "ENTRAINMENT" and "entrain" or "replace"
+      if guard and guard(ad, user, foe, how) then return fail() end
       anim()
       if rule == "GASTRO_ACID" then
         foe.expTracedAbility, foe.expAbilitySuppressed = nil, true
@@ -781,12 +1048,13 @@ local function statusRule(rule, ad, user, target, M)
       foe.__ndxType3 = t
       ad:say((t == 7 and "GHOST" or "GRASS") .. " type was added\nto " .. prefixed(ad, foe) .. "!")
     elseif rule == "TAR_SHOT" then
+      -- used again it still lowers Speed
       if not foe or not accuracy() then return true end
-      if foe.__ndxTarShot then return fail() end
+      local already = foe.__ndxTarShot
       anim()
       foe.__ndxTarShot = true
       changeStats(ad, foe, { "speed" }, -1, { allowPtr = true })
-      ad:say(prefixed(ad, foe) .. " became weaker\nto fire!")
+      if not already then ad:say(prefixed(ad, foe) .. " became weaker\nto fire!") end
     elseif rule == "ELECTRIFY" then
       if not foe or foe.__ndxMovedTurn == turn then return fail() end
       if not accuracy() then return true end
@@ -846,7 +1114,14 @@ local function statusRule(rule, ad, user, target, M)
       local amount = statOf(foe, "attack")
       if okD and Damage.applyStage then amount = Damage.applyStage(amount, foe.stages.attack or 0) end
       changeStats(ad, foe, { "attack" }, -1, { allowPtr = true })
-      if ad:hp(user) < ad:maxHp(user) and (user.__ndxHealBlock or 0) <= 0 then
+      if abilityOf(ad, foe) == "LIQUID_OOZE" then
+        -- what it drains hurts
+        if abilityOf(ad, user) ~= "MAGIC_GUARD" then
+          ad:applyHpLoss(user, math.max(1, math.floor(amount)))
+          ad:sayText("STRINGID_ITSUCKEDLIQUIDOOZE", { atk = user })
+          if M and M.tryFaintUser then M:tryFaintUser() end
+        end
+      elseif ad:hp(user) < ad:maxHp(user) and (user.__ndxHealBlock or 0) <= 0 then
         ad:heal(user, math.max(1, math.floor(amount)))
         ad:sayText("STRINGID_PKMNREGAINEDHEALTH", { def = user })
       end
@@ -906,7 +1181,10 @@ local function statusRule(rule, ad, user, target, M)
     elseif rule == "ROTOTILLER" or rule == "FLOWER_SHIELD" then
       local any = false
       for _, b in ipairs(ad:activeBattlers()) do
-        if ad:hasType(b, 12) and (rule == "FLOWER_SHIELD" or (b.semiInvulnerable == nil and ad:hasType(b, 12))) then
+        -- Rototiller: only those on the ground
+        local field = MoveRules.field
+        if ad:hasType(b, 12) and (rule == "FLOWER_SHIELD" or (b.semiInvulnerable == nil
+            and not (field and field.grounded and not field.grounded(ad, b)))) then
           if not any then anim() end
           local list = rule == "ROTOTILLER" and { "attack", "spAtk" } or { "defense" }
           if changeStats(ad, b, list, 1, { user = b == user, certain = b == user, allowPtr = b ~= user }) then any = true end
@@ -923,8 +1201,7 @@ local function statusRule(rule, ad, user, target, M)
       local item = itemOf(user)
       if not isBerry(item) or (user.stages.defense or 0) >= 6 then return fail() end
       anim()
-      ad:say(prefixed(ad, user) .. " ate its\n" .. itemName(item) .. "!")
-      consume(ad, user)
+      eatBerry(ad, user)
       changeStats(ad, user, { "defense" }, 2, { user = true, certain = true })
     elseif rule == "BESTOW" then
       -- the user's item goes to a foe holding none (not Mail, the Enigma Berry, an item that
@@ -973,8 +1250,10 @@ local function statusRule(rule, ad, user, target, M)
         if foe and foe.__ndxMiracleEye then return fail() end
         return true
       end
+      -- (Psychic moves hit a Dark type, prepare above; its evasion no longer counts,
+      -- src/abilities_more.lua's accuracy check)
       anim()
-      foe.expIdentified, foe.__ndxMiracleEye = true, true
+      foe.__ndxMiracleEye = true
       ad:sayText("STRINGID_PKMNIDENTIFIED", { atk = user, def = foe })
     else
       return false
@@ -1024,6 +1303,15 @@ function MoveRules.hooks(mod)
   mod.events:on("battle.damage_dealt", function(ev)
     local st, target = ev and ev.battle, ev and ev.target
     if type(st) ~= "table" or type(target) ~= "table" or ev.substitute or (tonumber(ev.damage) or 0) <= 0 then return end
+    -- who hurt it this turn (Avalanche), and the last hit of a foe's (Metal Burst)
+    local user = ev.user
+    if type(user) == "table" and user ~= target then
+      target.__ndxHurtBy = target.__ndxHurtBy or {}
+      target.__ndxHurtBy[user] = st.turn
+      if user.side ~= target.side then
+        target.__ndxLastHit = { turn = st.turn, by = user, damage = tonumber(ev.damage) }
+      end
+    end
     st.__ndxHits = st.__ndxHits or setmetatable({}, { __mode = "k" })
     local mon = monOf(target)
     st.__ndxHits[mon] = (st.__ndxHits[mon] or 0) + 1
@@ -1037,7 +1325,8 @@ function MoveRules.hooks(mod)
       local num = tonumber(c.moveNum) or -1
       local byWeather = WEATHER_ACCURACY[MoveRules._weather[num] or ""]
       local w = byWeather and MoveRules.weatherOf(c.battle, adapter())
-      if (c.target and c.target.__ndxGlaiveRush) or MoveRules._neverMiss[num] or (w and byWeather[w] == true) then
+      if (c.target and (c.target.__ndxGlaiveRush or (c.target.minimized and MoveRules._stomps[num])))
+          or MoveRules._neverMiss[num] or (w and byWeather[w] == true) then
         c.accuracy = 100
       elseif w and tonumber(byWeather[w]) then
         -- Hurricane in sun: its 70 becomes 50, the stage changes already worked in
@@ -1065,7 +1354,7 @@ end
 function MoveRules.install(opts)
   local require, log = opts.require, opts.log
   if type(opts.abilities) == "table" then MoveRules.abilities = opts.abilities end
-  local rules, hits, neverMiss, weather = {}, {}, {}, {}
+  local rules, hits, neverMiss, weather, stomps = {}, {}, {}, {}, {}
   for _, r in ipairs(opts.moves or {}) do
     if tonumber(r.index) and (WEATHER_ACCURACY[r.id] or WEATHER_CHARGE[r.id] or WEATHER_DAMAGE[r.id]) then
       weather[tonumber(r.index)] = r.id
@@ -1073,6 +1362,7 @@ function MoveRules.install(opts)
     if type(r.rule) == "string" and tonumber(r.index) then rules[tonumber(r.index)] = r.rule end
     -- moves whose only rule is here (their row has none)
     if BY_ID_RULE[r.id] and not r.rule and tonumber(r.index) then rules[tonumber(r.index)] = BY_ID_RULE[r.id] end
+    if STOMPS[r.id] and tonumber(r.index) then stomps[tonumber(r.index)] = true end
     if r.hits and tonumber(r.index) then hits[tonumber(r.index)] = r.hits end
     -- accuracy 0 is "can't miss" (Play Nice, Defog, Topsy-Turvy, the Splits...): the engine
     -- would read it as a 0% chance; Protect and a vanished target still stop them
@@ -1083,6 +1373,7 @@ function MoveRules.install(opts)
   MoveRules._rules = rules                        -- a later install replaces what the wraps read
   MoveRules._hits = hits
   MoveRules._neverMiss = neverMiss
+  MoveRules._stomps = stomps
   MoveRules._weather = weather
   MoveRules._formWeight = opts.formWeight or {}
   MoveRules._formIds = opts.formIds or {}
@@ -1090,8 +1381,8 @@ function MoveRules.install(opts)
     if r.id == "COPYCAT" and tonumber(r.index) then MoveRules._copycat = tonumber(r.index) end
   end
   -- critical-hit ratio by move, past the cart's effect table: false (the borrowed Sky Attack's
-  -- high ratio off: Freeze Shock, Ice Burn, Electro Shot), true (Snipe Shot, Dire Claw)
-  local CRIT = { FREEZE_SHOCK = false, ICE_BURN = false, ELECTRO_SHOT = false, SNIPE_SHOT = true, DIRE_CLAW = true }
+  -- high ratio off: Freeze Shock, Ice Burn, Electro Shot), true (Snipe Shot)
+  local CRIT = { FREEZE_SHOCK = false, ICE_BURN = false, ELECTRO_SHOT = false, SNIPE_SHOT = true }
   MoveRules._critBy = {}
   for _, r in ipairs(opts.moves or {}) do
     if CRIT[r.id] ~= nil and tonumber(r.index) then MoveRules._critBy[tonumber(r.index)] = CRIT[r.id] end
@@ -1129,6 +1420,7 @@ function MoveRules.install(opts)
       local general = type(attacker) == "table" and type(defender) == "table"
         and (attacker.__ndxLaserFocus or defender.__ndxGlaiveRush or attacker.__ndxStat or defender.__ndxStat
              or defender.__ndxType3 or defender.__ndxTarShot or defender.__ndxMiracleEye
+             or (defender.minimized and MoveRules._stomps[num or -1])
              or (attacker.__ndxElectrified and st and attacker.__ndxElectrified == st.turn)
              or (st and st.turn ~= nil and st.__ndxIonDeluge == st.turn))
       if not ((rule or general) and type(attacker) == "table" and type(defender) == "table") then
@@ -1166,7 +1458,7 @@ function MoveRules.install(opts)
           and (tonumber(info.effectiveness) or 1) > 1 then
         dmg = math.floor(dmg * 5461 / 4096)
       end
-      local okA, d2, i2 = pcall(adjust, rule, attacker, defender, dmg, info)
+      local okA, d2, i2 = pcall(adjust, rule, attacker, defender, dmg, info, num)
       if okA then dmg, info = d2, i2 end
       return dmg, info
     end
@@ -1209,14 +1501,29 @@ function MoveRules.install(opts)
     Effects.__nationalDexMoveRules = true
     local run = Effects.run
     Effects.run = function(id, ad, user, target, move, moveId, moveCtx, ...)
-      local r = run(id, ad, user, target, move, moveId, moveCtx, ...)
       local M = type(moveCtx) == "table" and moveCtx.isMoveContext and moveCtx or nil
+      -- Dark Void: only Darkrai's (one that is sent back works for anyone)
+      if MoveRules._rules[tonumber(M and M.mnum) or tonumber(moveId) or -1] == "DARK_VOID" and type(user) == "table"
+          and not (M and M.opts and M.opts.bounced) and dexOf(user) ~= ONLY.DARK_VOID then
+        if M then M.failed = true end
+        if not (M and M.__ndxNotItsMove) then ad:sayFail() end
+        if M then M.__ndxNotItsMove = true end
+        user.__ndxLastMoveFailed = true
+        return true
+      end
+      local fast0 = type(user) == "table" and stageOf(user, "speed") or 0
+      local r = run(id, ad, user, target, move, moveId, moveCtx, ...)
       if id == "NATIONAL_DEX_GEN3_MOVE_EFFECT" then
         local num = tonumber(M and M.mnum) or tonumber(moveId)
         local rule = num and MoveRules._rules[num]
         if rule and type(user) == "table" then
           local ok, handled = pcall(statusRule, rule, ad, user, target, M)
           if ok and handled then r = true end
+          -- Autotomize: 100 kg lighter each time it raises Speed
+          if rule == "AUTOTOMIZE" and stageOf(user, "speed") > fast0 then
+            user.__ndxLighter = (user.__ndxLighter or 0) + 1
+            ad:say(prefixed(ad, user) .. " became\nnimble!")
+          end
         end
       end
       if M and type(user) == "table" then user.__ndxLastMoveFailed = (M.failed or not r) and true or false end
@@ -1224,13 +1531,22 @@ function MoveRules.install(opts)
     end
   end
 
-  -- Low Kick / Grass Knot against a form: its weight is in forms.lua, not a Pokedex entry
+  -- Low Kick / Grass Knot against a form: its weight is in forms.lua, not a Pokedex entry; and
+  -- against one that Autotomize made lighter
   if type(Damage.lowKickPower) == "function" and not Damage.__nationalDexLowKick then
     Damage.__nationalDexLowKick = true
     local lowKick = Damage.lowKickPower
     Damage.lowKickPower = function(dMon, defender, ...)
       local sp = tonumber(defender and defender.species or (dMon and dMon.species))
-      local w = sp and MoveRules._formWeight[sp]
+      local w = tonumber(dMon and dMon.weight) or (sp and MoveRules._formWeight[sp])
+      if type(defender) == "table" and defender.__ndxLighter then
+        if not w then
+          local okP, Pokemon = pcall(require, "src.core.game3.pokemon")
+          local entry = okP and sp and Pokemon.dexEntry and Pokemon.dexEntry(sp)
+          w = entry and tonumber(entry.weight)
+        end
+        if w then return lowKick({ weight = math.max(1, w - 1000 * defender.__ndxLighter) }, defender, ...) end
+      end
       if w and not (dMon and dMon.weight) then return lowKick({ weight = w }, defender, ...) end
       return lowKick(dMon, defender, ...)
     end
@@ -1243,13 +1559,31 @@ function MoveRules.install(opts)
       if type(M) ~= "table" or not M.user then return hitRun(M, ...) end
       local num = tonumber(M.mnum) or -1
       local rule, nHits = MoveRules._rules[num], MoveRules._hits[num]
-      if nHits and type(M.move) == "table" then M.move.hits = (nHits == true) and {} or tonumber(nHits) end
+      -- 2 to 5 hits: 35%, 35%, 15%, 15% (M.__ndxHits: Skill Link's, Loaded Dice's). Tail Slap has the
+      -- cart's own effect for them, rolled here as well
+      local okI, EffectIds = pcall(require, "src.core.game3.battle.effect_ids")
+      local multi = okI and num > 354 and EffectIds.MULTI_HIT ~= nil and tonumber(M.effect) == EffectIds.MULTI_HIT
+      local effect0 = M.effect
+      if multi then M.effect, nHits = EffectIds.HIT or 0, true end
+      if nHits and type(M.move) == "table" then
+        local copy = {}
+        for k, v in pairs(M.move) do copy[k] = v end
+        M.move = copy
+        -- (M.__ndxDarts: Dragon Darts, one at each foe)
+        local n = M.__ndxDarts or tonumber(nHits) or M.__ndxHits
+        if not n then
+          local r = M.adapter:roll(1, 20)
+          n = r <= 7 and 2 or r <= 14 and 3 or r <= 17 and 4 or 5
+        end
+        M.move.hits = n
+      end
       if rule == "WATER_SHURIKEN" and type(M.move) == "table" and type(M.user) == "table"
           and MoveRules._formIds[tonumber(M.user.species) or -1] == "GRENINJA_ASH" then
         M.move.hits = 3
       end
       if not rule then
         local r = hitRun(M, ...)
+        if multi then M.effect = effect0 end
         M.user.__ndxLastMoveFailed = (M.failed or M.missReason ~= nil) and true or false
         return r
       end

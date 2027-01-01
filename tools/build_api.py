@@ -167,6 +167,23 @@ def showdown_move_flags(cache: Path) -> dict[int, list[str]]:
     return flags
 
 
+def showdown_move_traits(cache: Path) -> dict[str, set[str]]:
+    """What abilities ask of a move and the flags don't say, by id letters (FLAMECHARGE):
+    `secondary` (an added effect: Sheer Force trades it for power, Serene Grace doubles its
+    chance, Shield Dust stops it) and `recoil` (recoil or crash damage: Reckless)."""
+    out: dict[str, set[str]] = {"secondary": set(), "recoil": set()}
+    for sid, lines in showdown_blocks(showdown_file(cache, "moves")).items():
+        if any('isNonstandard: "CAP"' in x for x in lines):
+            continue
+        for line in lines:
+            m = re.match(r"^\t\t(secondary|secondaries|hasSheerForce|recoil|hasCrashDamage): (.*)$", line)
+            if not m or m.group(2).rstrip(",") in ("null", "false"):
+                continue
+            kind = "recoil" if m.group(1) in ("recoil", "hasCrashDamage") else "secondary"
+            out[kind].add(sid.upper())
+    return out
+
+
 ITEM_FACTS = {"num", "name", "fling", "naturalGift", "isBerry", "isPokeball", "isGem", "isChoice",
               "megaStone", "megaEvolves", "onPlate", "onMemory", "onDrive", "itemUser", "boosts",
               "forcedForme", "zMove", "zMoveType", "zMoveFrom", "ignoreKlutz", "gen"}
@@ -204,7 +221,7 @@ def build_moves(api: bs.API, workers: int, cache: Path) -> list[dict[str, Any]]:
         rec: dict[str, Any] = {
             "n": m["id"], "slug": m["name"], "name": name, "strippedId": strip_id(name),
             "type": m["type"]["name"].upper(), "damageClass": m["damage_class"]["name"],
-            "pp": m.get("pp") or 0, "priority": m.get("priority") or 0,
+            "pp": bs.PP_TODAY.get(m["name"], m.get("pp") or 0), "priority": m.get("priority") or 0,
             "target": m["target"]["name"], "generation": gen_number(m["generation"]["name"]),
         }
         if m.get("power") is not None:

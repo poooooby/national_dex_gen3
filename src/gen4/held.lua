@@ -169,8 +169,11 @@ local function build(hub, E, Battle)
       if not hub.on then return original(a) end
       local user, target = a.user, a.target
       local mine, theirs = user.weight, target.weight
-      if has(user, "floatStone") then user.weight = max(1, floor(mine / 2)) end
-      if target ~= user and has(target, "floatStone") then target.weight = max(1, floor(theirs / 2)) end
+      -- (Autotomize took some off)
+      if user.volatile.ndxLight then user.weight = max(1, user.weight - user.volatile.ndxLight) end
+      if target ~= user and target.volatile.ndxLight then target.weight = max(1, target.weight - target.volatile.ndxLight) end
+      if has(user, "floatStone") then user.weight = max(1, floor(user.weight / 2)) end
+      if target ~= user and has(target, "floatStone") then target.weight = max(1, floor(target.weight / 2)) end
       local ok, ready, text, id, mon, value = pcall(original, a)
       user.weight, target.weight = mine, theirs
       if not ok then error(ready, 0) end

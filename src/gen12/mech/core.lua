@@ -42,6 +42,8 @@ Core.__index = Core
 -- the Gen 3 `extra` data's names -> ours (the adapters' A:stages / A:ailment use these)
 Core.STATS = { "attack", "defense", "spAtk", "spDef", "speed", "accuracy", "evasion" }
 
+Core.AILMENT_PROOF = { BRN = "FIRE", PAR = "ELECTRIC", FRZ = "ICE" }
+
 -- the mechanic families, each a file returning function(core, opts) that defines its mechanics
 -- (loaded by src/gen12/main.lua in this order)
 Core.FAMILIES = {
@@ -56,7 +58,9 @@ Core.FAMILIES = {
   "src/gen12/mech/held.lua",
   "src/gen12/mech/abilities.lua",
   "src/gen12/mech/abilities_more.lua",
+  "src/gen12/mech/own.lua",
   "src/gen12/gimmicks/mech.lua",
+  "src/gen12/mech/today.lua",
 }
 
 function Core.new(opts)
@@ -99,10 +103,51 @@ function Core:specFor(row)
   local spec = self.byMove[row.id]
   if spec then return resolve(spec, row, self) end
   if mech.rule and self.rules[mech.rule] then return resolve(self.rules[mech.rule], row, self) end
-  if mech.extra and self.extra[row.id] then return Core.extraSpec(self.extra[row.id]) end
+  if mech.extra and self.extra[row.id] then
+    local built = Core.extraSpec(self.extra[row.id])
+    if Core.applyMeta then Core.applyMeta(built, row.meta) end
+    return built
+  end
   if mech.g3 and self.g3[mech.g3] then return resolve(self.g3[mech.g3], row, self) end
   if mech.api and self.apiFallback then return resolve(self.apiFallback, row, self) end
   return nil
+end
+
+-- a move the game itself does not have (src/gen12/moves.lua's state, once the moves are registered):
+-- it goes by today's rules, where the game's own moves keep the game's
+function Core:isNew(id)
+  local state = self.moveState
+  if not (state and id) then return false end
+  if self.newIds == nil or self.newCount ~= state.registered then
+    self.newIds, self.newCount = {}, state.registered
+    for _, name in pairs(state.byNumber) do self.newIds[name] = true end
+  end
+  return self.newIds[id] == true
+end
+
+-- a newer move with no accuracy of its own: it never misses (the games' move records hold 100 for it)
+function Core:neverMisses(id)
+  if not self:isNew(id) then return false end
+  if not self.sure or self.sureCount ~= self.newCount then
+    self.sure, self.sureCount = {}, self.newCount
+    for _, row in ipairs(self.moveState.rows or {}) do
+      if (row.accuracy or 0) <= 0 then self.sure[row.id] = true end
+    end
+  end
+  return self.sure[id] == true
+end
+
+-- the type a move has this time (core "moveType": Electrify, Pixilate), in modern names
+function Core:typeNow(A, u, m)
+  return self.hooks.moveType and self:ask("moveType", A, u, m) or A:moveType(m)
+end
+
+-- a move's priority as its user has it now (Prankster, Gale Wings, Triage; not Quick Draw's or Stall's
+-- place within the same priority)
+function Core:priorityOf(A, u, m)
+  local p = A:basePriority(m) or 0
+  if self.hooks.priority then p = self:fold("priority", p, A, u, m) end
+  return math.floor(p + 0.5)
 end
 
 -- the mechanic for a move known only from PokeAPI (src/gen12/mech/meta.lua sets it)

@@ -17,8 +17,10 @@ return function(core)
 
   -- on the ground (the terrains, Spikes, Toxic Spikes, Sticky Web)
   local function grounded(A, b)
-    if A:field().gravity then return true end
-    if A:hasType(b, "FLYING") or A:vol(b).magnetRise then return false end
+    local v = A:vol(b)
+    if A:field().gravity or v.smackedDown or v.ingrain or core:ask("heldDown", A, b) then return true end
+    -- (Roost: no Flying type for the rest of the turn)
+    if A:hasType(b, "FLYING") and v.roost ~= A:turn() then return false end
     return core:ask("ungrounded", A, b) == nil
   end
   core.grounded = grounded
@@ -135,28 +137,36 @@ return function(core)
     end
   end)
 
-  -- what a shield does to an attacker that touched it (the physical moves)
+  -- what a shield does to an attacker that touched it
   local function punish(A, u, t, m, kind)
-    if not kind or (m.power or 0) == 0 or A:category(m) ~= "physical" or A:hp(u) <= 0 then return end
+    if not kind or not (core.moveFlag and core.moveFlag("contact", m)) or A:hp(u) <= 0
+        or (core.hooks.noContact and core:ask("noContact", A, u)) then
+      return
+    end
     if kind == "KINGS_SHIELD" then A:stages(u, { attack = -1 }, { from = t })
     elseif kind == "OBSTRUCT" then A:stages(u, { defense = -2 }, { from = t })
     elseif kind == "SILK_TRAP" then A:stages(u, { speed = -1 }, { from = t })
-    elseif kind == "SPIKY_SHIELD" then
+    elseif kind == "SPIKY_SHIELD" and not core:ask("noIndirect", A, u) then
       A:damage(u, math.max(1, math.floor(A:maxHp(u) / 8)), { text = A:text("%s was hurt!", A:name(u)) })
     elseif kind == "BANEFUL_BUNKER" then A:ailment(u, "POISON", { from = t })
     elseif kind == "BURNING_BULWARK" then A:ailment(u, "BURN", { from = t }) end
   end
   -- the shields that let status moves through
   local ATTACKS_ONLY = { KINGS_SHIELD = true, OBSTRUCT = true, SILK_TRAP = true }
-  -- Red: the move stops here
+  local function lets(A, t, m)
+    local v = A:vol(t)
+    return v.protect == A:turn() and ATTACKS_ONLY[v.protectKind or ""] and core.isStatusMove(A, m) or false
+  end
+  -- Red: the move stops here (Gold: its own flag)
   core:on("blocks", function(A, u, t, m)
     local v = A:vol(t)
-    if v.protect ~= A:turn() or m.id == "FEINT" then return nil end
+    if A.gen == 2 or v.protect ~= A:turn() or m.id == "FEINT" then return nil end
     if core.hooks.bypassProtect and core:ask("bypassProtect", A, u, t, m) then return nil end
-    if ATTACKS_ONLY[v.protectKind or ""] and (m.power or 0) == 0 then return nil end
+    if lets(A, t, m) then return nil end
     return function()
       say(A, "%s protected itself!", A:name(t))
       punish(A, u, t, m, v.protectKind)
+      return "protected"
     end
   end)
   -- Gold stopped it with its own flag: the shield's touch
@@ -164,33 +174,33 @@ return function(core)
     if A.gen ~= 2 then return end
     local v = A:vol(t)
     local ev = A.battle.moveEvent
-    if v.protect == A:turn() and v.protectKind and ev and ev.missed and A.battle:volatile(t).protect then
-      punish(A, u, t, A:moveDef(moveId) or {}, v.protectKind)
+    if t and t ~= u and ev and ev.missed and A.battle:volatile(t).protect then
+      if v.protect == A:turn() and v.protectKind then punish(A, u, t, A:moveDef(moveId) or {}, v.protectKind) end
+      -- (a miss for the move, but no failure: Axe Kick, Stomping Tantrum)
+      core.track.failed(A, u, false)
+      local spec = core.liveSpecs and core.liveSpecs[moveId]
+      if spec and spec.onMiss then spec.onMiss(A, u, t, A:moveDef(moveId) or {}, "protected") end
+    elseif ev and ev.missed then
+      core.track.failed(A, u, true)
     end
     -- Gold's own Rapid Spin also clears our hazards
     if moveId == "RAPID_SPIN" and not (ev and ev.missed) and A:hp(u) > 0 then
-      A:side(u).hazards = nil
+      A:side(u).hazards, A:side(u).goldSpikes = nil, nil
     end
   end)
   -- the side's guard this turn (Quick Guard, Wide Guard, Crafty Shield)
   local SPREAD = { EARTHQUAKE = true, MAGNITUDE = true, SURF = true, ROCK_SLIDE = true, EXPLOSION = true,
     SELFDESTRUCT = true, BLIZZARD = true, RAZOR_LEAF = true, ICY_WIND = true, HEAT_WAVE = true,
     HYPER_VOICE = true, BULLDOZE = true, DISCHARGE = true, SLUDGE_WAVE = true, LAVA_PLUME = true }
-  local function guarded(A, kind, m)
-    if kind == "QUICK_GUARD" then return A:basePriority(m) > 0 end
+  local function guarded(A, kind, u, m)
+    if kind == "QUICK_GUARD" then return core:priorityOf(A, u, m) > 0 end
     if kind == "WIDE_GUARD" then return SPREAD[m.id] or false end
-    if kind == "CRAFTY_SHIELD" then return (m.power or 0) == 0 end
+    if kind == "CRAFTY_SHIELD" then return core.isStatusMove(A, m) end
     return false
   end
   local function guard(kind, text)
     return status({ selfOnly = true, run = function(A, u)
       A:side(u).guard = { kind = kind, turn = A:turn() }
-      if A.gen == 2 then
-        -- Gold: its own protect flag, when the foe chose a move this stops
-        local id = A:chosen(A:foe(u))
-        local m = id and A:moveDef(id)
-        if m and guarded(A, kind, m) then A.battle:volatile(u).protect = true end
-      end
       say(A, text, A:name(u))
       return true
     end })
@@ -200,12 +210,15 @@ return function(core)
   core:rule("CRAFTY_SHIELD", guard("CRAFTY_SHIELD", "Crafty Shield protected %s's team!"))
   core:on("blocks", function(A, u, t, m)
     local g = A:side(t).guard
-    if g and g.turn == A:turn() and guarded(A, g.kind, m) then
-      return function() say(A, "%s protected itself!", A:name(t)) end
+    if g and g.turn == A:turn() and guarded(A, g.kind, u, m) then
+      return function()
+        say(A, "%s protected itself!", A:name(t))
+        return "protected"
+      end
     end
   end)
   -- breaks through and lifts a protection
-  core:rule("FEINT", hit({ sureHit = true, ignoresProtect = true, fail = function(A, u, t)
+  core:rule("FEINT", hit({ ignoresProtect = true, fail = function(A, u, t)
     local v = A:vol(t)
     local was = v.protect == A:turn() or (A.gen == 2 and A.battle:volatile(t).protect)
     if was then
@@ -286,15 +299,32 @@ return function(core)
       A:stages(b, { speed = -1 }, { from = A:foe(b) })
     end
   end)
+  -- every hazard on a battler's side, the game's own Spikes too -> was there any
+  local function sweep(A, b)
+    local s = sideOf(A, b)
+    local any = s.hazards ~= nil and next(s.hazards) ~= nil
+    s.hazards, s.goldSpikes = nil, nil
+    local own = A.gen == 2 and A.battle.spikes
+    if own and own[A:sideName(b)] then own[A:sideName(b)], any = false, true end
+    return any
+  end
+  core.sweep = sweep
+  -- what Rapid Spin and Mortal Spin free their user from: hazards, Leech Seed, a binding move
   local function clearOwn(A, u)
-    local s = sideOf(A, u)
-    if s.hazards then s.hazards = nil end
-    A:vol(u).seeded = nil
+    sweep(A, u)
+    A:vol(u).bound = nil
+    if A.gen == 1 then
+      u.leechSeeded = nil
+      local foe = A:foe(u)
+      if foe then foe.trappingTurns, foe.trapMove = nil, nil end
+    else
+      local v = A.battle:volatile(u)
+      v.leechSeed, v.wrapCount, v.wrapMove, v.wrapMoveId = nil, nil, nil, nil
+    end
   end
   core:effect("RAPID_SPIN", hit({ after = function(A, u, t, m, dealt)
     if dealt > 0 and A:hp(u) > 0 then
       clearOwn(A, u)
-      u.leechSeeded = nil
       A:stages(u, { speed = 1 })
     end end }))
   core:rule("MORTAL_SPIN", hit({
@@ -303,20 +333,35 @@ return function(core)
   }))
   core:rule("DEFOG", status({ aimed = true, run = function(A, u, t)
     A:stages(t, { evasion = -1 }, { from = u })
-    A:side(u).hazards, A:side(t).hazards = nil, nil
+    sweep(A, u); sweep(A, t)
     local s = A:side(t)
-    s.auroraVeil, s.safeguard, s.luckyChant = nil, nil, nil
-    if A.gen == 1 then t.reflect, t.lightScreen = nil, nil
+    s.auroraVeil, s.safeguard = nil, nil
+    if A.gen == 1 then t.reflect, t.lightScreen, t.mist = nil, nil, nil
     else
       local screens = A.battle.screens and A.battle.screens[A:sideName(t)]
       if screens then screens.reflect, screens.lightScreen, screens.safeguard = 0, 0, 0 end
+      A.battle:volatile(t).mist = nil
     end
+    core.endTerrain(A)
     return true
   end }))
   core:rule("COURT_CHANGE", status({ selfOnly = true, run = function(A, u)
     local mine, theirs = A:side(u), A:side(A:foe(u))
-    local keys = { "hazards", "auroraVeil", "tailwind", "safeguard", "luckyChant" }
+    local foe = A:foe(u)
+    local keys = { "hazards", "goldSpikes", "auroraVeil", "tailwind", "safeguard", "luckyChant" }
     for _, k in ipairs(keys) do mine[k], theirs[k] = theirs[k], mine[k] end
+    -- (the games' own: Reflect, Light Screen, Mist, Gold's Safeguard and Spikes)
+    local function trade(a, b, ...)
+      if not (a and b) then return end
+      for _, k in ipairs({ ... }) do a[k], b[k] = b[k], a[k] end
+    end
+    if A.gen == 1 then trade(u, foe, "reflect", "lightScreen", "mist")
+    else
+      local bt, me, other = A.battle, A:sideName(u), A:sideName(foe)
+      if bt.screens then trade(bt.screens[me], bt.screens[other], "reflect", "lightScreen", "safeguard") end
+      trade(bt:volatile(u), bt:volatile(foe), "mist")
+      if bt.spikes then bt.spikes[me], bt.spikes[other] = bt.spikes[other], bt.spikes[me] end
+    end
     say(A, "%s swapped the battle effects affecting each side of the field!", A:name(u))
     return true
   end }))
@@ -329,6 +374,7 @@ return function(core)
       if (s[field] or 0) > 0 then return false end
       s[field] = (field == "auroraVeil") and core:fold("screenTurns", turns, A, u) or turns
       say(A, text, A:name(u))
+      if field == "tailwind" then core:fire("tailwindSet", A, u) end
       return true
     end })
   end
@@ -339,7 +385,13 @@ return function(core)
   core:effect("SAFEGUARD", sideTurns("safeguard", 5, "%s's team cloaked itself in a mystical veil!"))
   core:on("damageMult", function(k, A, u, t, m, info)
     if (A:side(t).auroraVeil or 0) > 0 and not (info and (info.crit or info.critical))
-        and not core:ask("infiltrates", A, u, t) then k = k * 0.5 end
+        and not core:ask("infiltrates", A, u, t) then
+      -- (not on top of a Reflect or Light Screen that halves the hit already)
+      local physical, up = A:category(m) == "physical", nil
+      if A.gen == 1 then up = (physical and t.reflect) or (not physical and t.lightScreen)
+      else up = A.battle:screenActive(t, physical) end
+      if not up then k = k * 0.5 end
+    end
     return k
   end)
   core:on("speed", function(s, A, b)
@@ -347,7 +399,8 @@ return function(core)
     return s
   end)
   -- what the games guard with on their own, set aside for one move: Unseen Fist through Gold's
-  -- Protect / Detect; Infiltrator past Gold's Reflect / Light Screen and either game's Substitute.
+  -- Protect / Detect, and King's Shield's status moves; Infiltrator past Gold's Reflect / Light Screen, either
+  -- game's Substitute and Mist, and Safeguard; a newer move that goes through a Substitute past that.
   -- Put back after the move (or at the turn's end, if something stopped it first)
   local function volOf(A, b)
     local bt = A.battle
@@ -367,6 +420,8 @@ return function(core)
     if s.sub then
       if v then v.substitute = s.sub else s.target.substituteHP = s.sub end
     end
+    if s.mist then (v or s.target).mist = s.mist end
+    if s.safeguard then s.side.safeguard = s.safeguard end
     if s.screens then
       for k, val in pairs(s.screens.saved) do s.screens.side[k] = val end
     end
@@ -376,23 +431,33 @@ return function(core)
     if not (u and t and t ~= u and m) then return nil end
     local aside = {}
     local v = volOf(A, t)
-    if v and v.protect and core.hooks.bypassProtect and core:ask("bypassProtect", A, u, t, m) then
+    if v and v.protect and (lets(A, t, m)
+        or (core.hooks.bypassProtect and core:ask("bypassProtect", A, u, t, m))) then
       v.protect, aside.protect = nil, true
     end
-    if core.hooks.infiltrates and core:ask("infiltrates", A, u, t) then
+    local infiltrates = core.hooks.infiltrates and core:ask("infiltrates", A, u, t)
+    if infiltrates or (core:isNew(m.id) and core.moveFlag and core.moveFlag("bypasssub", m)) then
       if v and (v.substitute or 0) > 0 then aside.sub, v.substitute = v.substitute, nil
       elseif not v and t.substituteHP then aside.sub, t.substituteHP = t.substituteHP, nil end
+    end
+    if infiltrates then
+      local holder = v or t
+      if holder.mist then aside.mist, holder.mist = holder.mist, nil end
+      local mine = A:side(t)
+      if (mine.safeguard or 0) > 0 then aside.side, aside.safeguard, mine.safeguard = mine, mine.safeguard, nil end
       local bt = A.battle
       local side = A.gen == 2 and type(bt) == "table" and bt.screens and bt.screens[bt:sideOf(t)]
-      if side and ((side.reflect or 0) > 0 or (side.lightScreen or 0) > 0) then
-        aside.screens = { side = side, saved = { reflect = side.reflect, lightScreen = side.lightScreen } }
-        side.reflect, side.lightScreen = nil, nil
+      if side and ((side.reflect or 0) > 0 or (side.lightScreen or 0) > 0 or (side.safeguard or 0) > 0) then
+        aside.screens = { side = side, saved = { reflect = side.reflect, lightScreen = side.lightScreen,
+          safeguard = side.safeguard } }
+        side.reflect, side.lightScreen, side.safeguard = nil, nil, nil
       end
     end
     if next(aside) then aside.target = t; A:field().__ndxAside = aside end
     return nil
   end)
   core:on("afterMove", function(A) putBack(A) end)
+  core:on("moveStopped", function(A) putBack(A) end)
   -- Gold's own Reflect / Light Screen: the turns they just set go through Light Clay
   local SCREEN_MOVE = { REFLECT = "reflect", LIGHT_SCREEN = "lightScreen" }
   core:on("afterMove", function(A, u, t, moveId)
@@ -428,6 +493,13 @@ return function(core)
   }
   local function terrain(A) local t = A:field().terrain; return t and t.kind or nil end
   core.terrain = terrain
+  function core.endTerrain(A)
+    local kind = terrain(A)
+    if not kind then return false end
+    A:field().terrain = nil
+    say(A, TERRAIN[kind].stop)
+    return true
+  end
   for kind, row in pairs(TERRAIN) do
     core:rule(kind .. "_TERRAIN", status({ selfOnly = true, run = function(A, u)
       if terrain(A) == kind then return false end
@@ -472,7 +544,7 @@ return function(core)
     end
   end)
   core:on("blocks", function(A, u, t, m)
-    if terrain(A) == "PSYCHIC" and A:basePriority(m) > 0 and grounded(A, t) then
+    if terrain(A) == "PSYCHIC" and core:priorityOf(A, u, m) > 0 and grounded(A, t) then
       return function() say(A, "%s is protected by the Psychic Terrain!", A:name(t)) end
     end
   end)
@@ -487,7 +559,7 @@ return function(core)
     return (terrain(A) == "PSYCHIC" and grounded(A, u)) and math.floor((m.power or 80) * 3 / 2) or m.power end }))
   core:rule("STEEL_ROLLER", hit({
     fail = function(A) return terrain(A) == nil end,
-    after = function(A) A:field().terrain = nil end,
+    after = function(A) core.endTerrain(A) end,
   }))
 
   -- ------------------------------------------------------------------ rooms
@@ -505,7 +577,16 @@ return function(core)
     end })
   end
   core:rule("TRICK_ROOM", room("trickRoom", "%s twisted the dimensions!", "The twisted dimensions returned to normal!"))
-  core:rule("GRAVITY", room("gravity", "Gravity intensified!", "Gravity returned to normal!"))
+  core:rule("GRAVITY", status({ selfOnly = true, run = function(A)
+    local f = A:field()
+    if f.gravity then return false end
+    f.gravity = 5
+    say(A, "Gravity intensified!")
+    for _, b in ipairs({ A:battlers() }) do
+      if b then A:vol(b).magnetRise, A:vol(b).telekinesis = nil, nil end
+    end
+    return true
+  end }))
   core:rule("MAGIC_ROOM", room("magicRoom", "It created a bizarre area in which Pokemon's held items lose their effects!",
     "Magic Room wore off, and held items' effects returned to normal!"))
   core:rule("WONDER_ROOM", room("wonderRoom", "It created a bizarre area in which Defense and Sp. Def stats are swapped!",

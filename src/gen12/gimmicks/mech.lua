@@ -44,29 +44,56 @@ return function(core, opts)
   end
 
   -- ------------------------------------------------------------------ Z-Moves
-  core:rule("Z_MOVE", {
-    kind = "hit", sureHit = true, ignoresProtect = true,
-    power = function(A, u)
-      local g = gim(A)
-      local z = g and g.zs and g.zs[A:mon(u)]
-      return (z and z.power) or 100
+  -- through a protection, for a quarter of the damage
+  local function through(A, t)
+    if not protectedNow(A, t) then return 1 end
+    local g = gim(A)
+    if g then g.zThrough = t end
+    return 0.25
+  end
+  -- what some of them do besides the hit
+  local AFTER = {
+    CLANGOROUS_SOULBLAZE = function(A, u)
+      if A:hp(u) > 0 then A:stages(u, { attack = 1, defense = 1, spAtk = 1, spDef = 1, speed = 1 }) end
     end,
-    mult = function(A, u, t)
-      if protectedNow(A, t) then
+    GENESIS_SUPERNOVA = function(A, u)
+      if core.terrain(A) ~= "PSYCHIC" then core.rules.PSYCHIC_TERRAIN.run(A, u) end
+    end,
+    SPLINTERED_STORMSHARDS = function(A) core.endTerrain(A) end,
+  }
+  core:rule("Z_MOVE", function(row)
+    -- no hit at all: every stat of the user
+    if row.id == "EXTREME_EVOBOOST" then
+      return { kind = "status", selfOnly = true, run = function(A, u)
+        return A:stages(u, { attack = 2, defense = 2, spAtk = 2, spDef = 2, speed = 2 })
+      end }
+    end
+    local spec = {
+      kind = "hit", sureHit = true, ignoresProtect = true,
+      power = function(A, u)
         local g = gim(A)
-        if g then g.zThrough = t end
-        return 0.25
-      end
-      return 1
-    end,
-    after = function(A, u, t)
-      local g = gim(A)
-      if g and g.zThrough == t then
-        g.zThrough = nil
-        A:say(A:text("%s couldn't fully protect itself and got hurt!", A:name(t)))
-      end
-    end,
-  })
+        local z = g and g.zs and g.zs[A:mon(u)]
+        return (z and z.power) or 100
+      end,
+      mult = function(A, u, t) return through(A, t) end,
+      after = function(A, u, t, m, dealt)
+        local g = gim(A)
+        if g and g.zThrough == t then
+          g.zThrough = nil
+          A:say(A:text("%s couldn't fully protect itself and got hurt!", A:name(t)))
+        end
+        if AFTER[row.id] and (dealt or 0) > 0 then AFTER[row.id](A, u, t) end
+      end,
+    }
+    if row.id == "GUARDIAN_OF_ALOLA" then
+      spec.fixed = function(A, u, t) return math.max(1, math.floor(A:hp(t) * 3 / 4 * through(A, t))) end
+    elseif row.id == "LIGHT_THAT_BURNS_THE_SKY" then
+      spec.stats = function(...) return core.betterStats(...) end
+    elseif row.id == "STOKED_SPARKSURFER" then
+      spec.secondary = function(A, u, t) A:ailment(t, "PARALYSIS", { from = u, secondary = true }) end
+    end
+    return spec
+  end)
   core:on("bypassProtect", function(A, u, t, m)
     if isZ(m) then return true end
     return nil

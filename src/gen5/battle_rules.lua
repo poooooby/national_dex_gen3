@@ -17,7 +17,9 @@ local QUAKES = { [89] = true, [222] = true, [523] = true }
 -- the effects that do a set amount of damage
 local FIXED = { [26] = true, [40] = true, [41] = true, [87] = true, [88] = true, [89] = true, [130] = true, [144] = true,
   [189] = true, [227] = true }
-local SPIN = 129
+local SPIN, HAIL, FROZEN = 129, 164, 3
+-- status moves the engine only announces: Focus Energy, Odor Sleuth, Water Sport
+local SAYS = { [116] = true, [316] = true, [346] = true }
 local ABILITY_NAMES, TYPE_NAMES = 182, 199
 
 local function wrap(module, name, build)
@@ -254,7 +256,7 @@ local function install(hub, require, build)
     end
     if not a or a.b ~= b then return hub.on.held and hub.on.held.over(b) end
     local s = b.stages[a.source]
-    if not a.landed and a.move.category ~= 0 and s and not blocked then s.ndxFailed = b.turn end
+    if not a.landed and not a.guarded and not SAYS[a.move.id] and s and not blocked then s.ndxFailed = b.turn end
     if a.entry and a.entry.done and not (blocked and not a.landed) and s then a.entry.done(a) end
     if hub.finished and s then hub.finished(a) end
     if hub.on.held then hub.on.held.over(b, a) end
@@ -283,6 +285,7 @@ local function install(hub, require, build)
     elseif shield and touches(b, source, move) then
       hub.blocked = { b = b, source = source, target = target, shield = shield }
     end
+    if s.protect and hub.act then hub.act.guarded = true end
   end
   -- What keeps this one off its target: the words, or nothing.
   local function barred(b, source, target, move)
@@ -422,8 +425,9 @@ local function install(hub, require, build)
     return function(b, source, move)
       local entry = live(b) and entryOf(move)
       if entry and entry.hits then
-        local n = entry.hits(use(b, source, nil, move))
-        return K().holds(b, source, "loadedDice") and max(n, 3 + dice(7)) or n
+        -- sure: no matter of luck. Nothing: as its record says.
+        local n, sure = entry.hits(use(b, source, nil, move))
+        if n then return not sure and K().holds(b, source, "loadedDice") and max(n, 3 + dice(7)) or n end
       end
       return original(b, source, move)
     end
@@ -585,6 +589,10 @@ local function install(hub, require, build)
       end
       local cloak = source ~= target and cloaked(b, target)
       if entry and entry.after and not a.sheer and not blocked and target.hp > 0 and not cloak then entry.after(a) end
+      if entry and entry.thaws and target.status == FROZEN and damage > 0 and not blocked then
+        Rules.cure(b, target)
+        b:notify(target, 294)
+      end
       -- the engine looks for this before a flinch
       if cloak and not t.subHit and (move.flinch or 0) > 0 then t.subHit = 0 end
     end
@@ -616,7 +624,11 @@ local function install(hub, require, build)
         if status then mist(b, target) return true end
         move = setmetatable({ ailment = 0 }, { __index = move })
       end
+      -- (to the engine it hails already while it snows)
+      local snow = status and b.ndxField.snow
+      if snow and move.effect == HAIL then b.weather, b.ndxField.snow = nil, nil end
       local done = during(b, target, original, b, source, target, move)
+      if snow and b.weather ~= "hail" then b.ndxField.snow = nil end
       if status and not done then b.stages[source].ndxFailed = b.turn end
       if status and done then use(b, source, target, move).landed = true end
       return done
@@ -827,6 +839,7 @@ local function install(hub, require, build)
       if not live(b) then return original(b) end
       finish(b)
       original(b)
+      if b.weather ~= "hail" then b.ndxField.snow = nil end
       for _, s in pairs(b.stages) do s.ndxTouch = nil end
       for i, side in ipairs(b.sides) do
         if side.ndxVeil then

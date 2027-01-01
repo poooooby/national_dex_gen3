@@ -90,11 +90,11 @@ for _, version in ipairs(H.versions()) do
     if w.flush then w.flush() end
     return tostring(w.status("enemy"))
   end, "PAR", "PAR")
-  rule("a move's added paralysis on an Electric type", function()
+  rule("a newer move's paralysis on an Electric type (the same)", function()
     local w = fresh({ mine = "SNORLAX", foe = "PIKACHU", level = 50 })
     hurt(w, "enemy", "PARALYSIS")
     return tostring(w.status("enemy"))
-  end, "PAR", "nil")
+  end, "nil", "nil")
 
   -- ------- powder moves
   rule("Sleep Powder on a Grass type", function()

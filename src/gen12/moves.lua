@@ -24,6 +24,60 @@ local function copy(v)
   return out
 end
 
+-- Moves the borrowed effect fits only in part: they run on the mechanics (src/gen12/mech/) instead.
+--   every one of Red's side effects: they come at fixed odds (10, 20, 30 or 33%), and its SPECIAL is one
+--     stat (Energy Ball lowers Sp. Def, a tenth of the time)
+--   Red's healing fails at some HP; the recoil of the carts is a quarter; Fly's effect has no added
+--     effect, and neither has a double hit; the games' binding moves hold on for other turns (Red's keep the
+--     foe from acting at all); Gold's Stomp effect doubles against a Minimized target
+--   the moves with a rule of their own (Blood Moon, Photon Geyser)
+-- A value is what PokeAPI leaves out.
+local OWN_EFFECT = { HEAL_EFFECT = true }
+local OWN = {
+  BOUNCE = {}, DOUBLE_IRON_BASH = {}, TACHYON_CUTTER = { cat = "damage", sure = true, minHits = 2, maxHits = 2 },
+  BRAVE_BIRD = {}, WOOD_HAMMER = {}, WAVE_CRASH = { cat = "damage", drain = -33 }, ROOST = {}, HURRICANE = {},
+  WHIRLPOOL = {}, SAND_TOMB = {}, MAGMA_STORM = {}, INFESTATION = {}, SNAP_TRAP = {}, THUNDER_CAGE = {},
+  DRAGON_DARTS = {}, SNIPE_SHOT = {}, POPULATION_BOMB = {},
+  TRIPLE_DIVE = { cat = "damage", minHits = 3, maxHits = 3 },
+  BLOOD_MOON = {}, PHOTON_GEYSER = {}, ASTONISH = {}, EXTRASENSORY = {},
+}
+local STAT_SHORT = { attack = "attack", defense = "defense", ["special-attack"] = "spAtk",
+  ["special-defense"] = "spDef", speed = "speed", accuracy = "accuracy", evasion = "evasion" }
+-- a row of data/gen12/api/moves.lua as the compact facts src/gen12/mech/meta.lua builds from
+function Moves.metaOf(a, more)
+  local m = { cat = a.category, target = a.target, statChance = a.statChance, ailment = a.ailment,
+    ailmentChance = a.ailmentChance, flinch = a.flinchChance, drain = a.drain, healing = a.healing,
+    crit = a.critRate, minHits = a.minHits, maxHits = a.maxHits, minTurns = a.minTurns, maxTurns = a.maxTurns }
+  if a.statChanges and #a.statChanges > 0 then
+    m.stats = {}
+    for _, c in ipairs(a.statChanges) do if STAT_SHORT[c.stat] then m.stats[STAT_SHORT[c.stat]] = c.change end end
+  end
+  if not a.accuracy and a.damageClass ~= "status" then m.sure = true end
+  for k, v in pairs(more or {}) do m[k] = v end
+  return m
+end
+-- takes the borrowed effect off those rows (`rows` is this load's own copy); api: the rows of
+-- data/gen12/api/moves.lua. Returns how many.
+function Moves.ownFacts(rows, generation, api)
+  local key = "gen" .. generation
+  local byN, n = {}, 0
+  for _, a in ipairs(api or {}) do byN[a.n] = a end
+  for _, row in ipairs(rows) do
+    local real, a = row[key], byN[row.n]
+    if real and a then
+      local effect = tostring(real.effect)
+      local own = OWN[row.id] or (generation == 1 and (effect:find("_SIDE_EFFECT", 1, true) or OWN_EFFECT[effect]) and {})
+      if own then
+        row[key] = nil
+        row.meta = Moves.metaOf(a, own)
+        row.mech = row.mech or { api = true }
+        n = n + 1
+      end
+    end
+  end
+  return n
+end
+
 -- opts: { mod, rows = data/gen12/moves.lua, generation, types = src/gen12/types.lua, log }.
 -- Returns state: { byNumber = { [n] = id } for the moves that run here, rows, generation,
 -- registered, borrowed (another mod already had the id), highCrit = { ids } (Gold), failed }.

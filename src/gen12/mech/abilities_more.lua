@@ -3,15 +3,14 @@
 -- Breaker's target). Today's rules, singles only; the state on A:vol / A:side / A:field.
 --
 -- Before a move (beforeMove): the move's mover (Serene Grace's chances), a Mold Breaker's target,
--- a snapshot of both sides' stages, statuses and HP; Truant, Damp, the priority blockers (Armor
--- Tail, Dazzling, Queenly Majesty), status moves the target shrugs off (Good as Gold, Soundproof,
--- Bulletproof, Overcoat), Cursed Body's disabled move.
+-- a snapshot of both sides' stages, statuses and HP; Truant, Damp, status moves the target shrugs off
+-- (Good as Gold, Soundproof, Bulletproof, Overcoat), Cursed Body's disabled move.
 -- After it (afterMove): what the snapshot shows changed: stat drops (Clear Body and kin, Mirror
 -- Armor, Defiant, Competitive), Contrary, Opportunist, Synchronize, Poison Puppeteer, the HP lines
 -- (Anger Shell, Berserk, Emergency Exit, Wimp Out), knock-outs (Beast Boost, the Neighs, As One,
--- Soul-Heart, Innards Out), contact (Mummy, Lingering Aroma, Wandering Spirit, Pickpocket), a hit
+-- Innards Out), contact (Mummy, Lingering Aroma, Wandering Spirit, Pickpocket), a hit
 -- (Color Change, Cursed Body, Gulp Missile, Sand Spit, Toxic Debris, Magician, Toxic Chain),
--- Pressure's PP, Dancer, Stance Change.
+-- Pressure's PP, Dancer.
 -- Elsewhere: the damage multipliers (the Ruin four, Supreme Overlord, Punk Rock, Sniper, the -ate
 -- abilities and Normalize, Protosynthesis / Quark Drive, Aura Break), Disguise and Ice Face,
 -- immunities, No Guard, Wonder Skin, Scrappy / Mind's Eye, the trappers, Stall / Quick Draw /
@@ -53,12 +52,17 @@ return function(core, opts)
     local t = TARGET[letters(m.id)]
     return t == nil or not SELF_TARGET[t]
   end
+  -- the moves a guard, a Substitute or a terrain on the other side can stop
+  local AIMED = { ["selected-pokemon"] = true, ["all-opponents"] = true, ["random-opponent"] = true,
+    ["all-other-pokemon"] = true, ["selected-pokemon-me-first"] = true }
+  function core.aimedAtFoe(m) return AIMED[TARGET[letters(m.id)] or ""] == true end
   -- a status move (PokeAPI's damage class: Red and Gold class moves by type)
   local function isStatus(A, m)
     local c = CLASS[letters(m.id)]
     if c then return c == "status" end
     return (m.power or 0) == 0
   end
+  core.isStatusMove = isStatus
 
   -- ------------------------------------------------------------------ the strong weathers
   -- Primal Kyogre's heavy rain, Primal Groudon's extremely harsh sunlight, Mega Rayquaza's strong
@@ -160,6 +164,7 @@ return function(core, opts)
     end
     return out
   end
+  core.formStats = formStats
   -- A form with its own picture, types and stats (src/forms/battle_red.lua / battle_gold.lua,
   -- which the mod exports once the forms are set up): the battler becomes form `id` with `text`;
   -- id nil puts it back. scope "active" (gone when it switches out) or "battle" (back on when
@@ -192,6 +197,7 @@ return function(core, opts)
     if not done and text then A:say(text) end
     return done
   end
+  core.showForm = form
   local FORM = {
     BLADE = { attack = 140, defense = 50, spAtk = 140, spDef = 50, speed = 60 },        -- Aegislash
     HERO = { attack = 160, defense = 97, spAtk = 106, spDef = 87, speed = 100 },        -- Palafin
@@ -231,7 +237,18 @@ return function(core, opts)
   -- ------------------------------------------------------------------ before a move
   local MOLD = { MOLDBREAKER = true, TERAVOLT = true, TURBOBLAZE = true }
   local EXPLODE = { SELFDESTRUCT = true, EXPLOSION = true, MINDBLOWN = true, MISTYEXPLOSION = true }
-  local PRIORITY_BLOCK = { ARMORTAIL = true, DAZZLING = true, QUEENLYMAJESTY = true }
+  -- (the moves that take no notice of the target's ability)
+  local THROUGH_ABILITY = { SUNSTEELSTRIKE = true, MOONGEISTBEAM = true, PHOTONGEYSER = true, SEARINGSUNRAZESMASH = true,
+    MENACINGMOONRAZEMAELSTROM = true, LIGHTTHATBURNSTHESKY = true }
+  local OBLIVIOUS_TO = { ATTRACT = true, CAPTIVATE = true, TAUNT = true }
+  -- behind a Protect of its own this turn
+  local function shielded(A, b)
+    if A:vol(b).protect == A:turn() then return true end
+    local bt = A.battle
+    if type(bt) ~= "table" or type(bt.volatile) ~= "function" then return false end
+    local ok, v = pcall(bt.volatile, bt, b)
+    return ok and type(v) == "table" and v.protect and true or false
+  end
   local MENTAL = { TAUNT = true, TORMENT = true, ENCORE = true, DISABLE = true, HEALBLOCK = true, ATTRACT = true }
   -- the games' own draining moves (their heal is the cart's, past the drain hooks)
   local CART_DRAIN = { ABSORB = true, MEGA_DRAIN = true, GIGA_DRAIN = true, LEECH_LIFE = true, DREAM_EATER = true }
@@ -280,11 +297,12 @@ return function(core, opts)
   end
   core:on("beforeMove", function(A, u, t, m, isCalled)
     local f = A:field()
-    f.mover = u
+    f.mover, f.moverMove = u, m
     core.moverAdapter = A                -- the battle moving now (Gold's own hit count asks it)
     f.abSnap = { user = u, target = t, [u] = snap(A, u), [t or u] = snap(A, t or u) }
     local id = raw(A, u)
-    if t and t ~= u and (MOLD[id] or (id == "MYCELIUMMIGHT" and m and isStatus(A, m))) then
+    if t and t ~= u and (MOLD[id] or (id == "MYCELIUMMIGHT" and m and isStatus(A, m))
+        or (m and THROUGH_ABILITY[letters(m.id)])) then
       f.moldBreaking = { user = u, target = t, turn = A:turn() }
     else
       f.moldBreaking = nil
@@ -342,8 +360,8 @@ return function(core, opts)
       if tid == "AROMAVEIL" and MENTAL[letters(m.id)] then
         return A:text("%s is protected by an aromatic veil!", A:name(t))
       end
-      -- Magic Bounce: a status move aimed at it goes back to its user
-      if tid == "MAGICBOUNCE" and isStatus(A, m) and aimedAtFoe(m) and not A:field().bouncing then
+      -- Magic Bounce: a status move aimed at it or laid on its side goes back to its user
+      if tid == "MAGICBOUNCE" and flag("reflectable", m) and not A:field().bouncing and not shielded(A, t) then
         local f = A:field()
         f.bouncing = true
         say(A, "%s bounced the %s back!", A:name(t), m.name or m.id)
@@ -351,10 +369,12 @@ return function(core, opts)
         f.bouncing = nil
         return ""
       end
-      if PRIORITY_BLOCK[tid] and (A:basePriority(m) or 0) > 0 then
-        return A:text("%s cannot use %s!", A:name(u), m.name or m.id)
-      end
+      -- Oblivious: no infatuation, no Taunt
+      if tid == "OBLIVIOUS" and OBLIVIOUS_TO[letters(m.id)] then return A:text("It doesn't affect %s...", A:name(t)) end
       if isStatus(A, m) and aimedAtFoe(m) then
+        if not shielded(A, t) and core.absorbsStatus(A, u, t, m) then
+          return A:text("It doesn't affect %s...", A:name(t))
+        end
         if tid == "GOODASGOLD" or (tid == "SOUNDPROOF" and flag("sound", m))
             or (tid == "OVERCOAT" and flag("powder", m)) or (tid == "BULLETPROOF" and flag("bullet", m)) then
           return A:text("It doesn't affect %s...", A:name(t))
@@ -367,9 +387,6 @@ return function(core, opts)
   -- ------------------------------------------------------------------ after a move
   local NEIGH = { CHILLINGNEIGH = "attack", ASONEGLASTRIER = "attack", GRIMNEIGH = "spAtk", ASONESPECTRIER = "spAtk" }
   local CONTACT_SWAP = { MUMMY = true, LINGERINGAROMA = true, WANDERINGSPIRIT = true }
-  local NO_COPY = { MULTITYPE = true, STANCECHANGE = true, SCHOOLING = true, DISGUISE = true, ZEROTOHERO = true,
-    RKSSYSTEM = true, ICEFACE = true, GULPMISSILE = true, COMMANDER = true, POWERCONSTRUCT = true, TRACE = true,
-    ASONEGLASTRIER = true, ASONESPECTRIER = true, TERASHIFT = true, NEUTRALIZINGGAS = true }
   local function bestStat(A, b)
     local best, val = "attack", -1
     for _, st in ipairs(FIVE) do
@@ -381,7 +398,7 @@ return function(core, opts)
   core:on("afterMove", function(A, u, t, moveId)
     local f = A:field()
     local s = f.abSnap
-    f.abSnap, f.mover = nil, nil
+    f.abSnap, f.mover, f.moverMove = nil, nil, nil
     f.moldBreaking = nil
     if not s or s.user ~= u then return end
     local m = A:moveDef(moveId) or { id = moveId }
@@ -520,18 +537,20 @@ return function(core, opts)
         if tid == "INNARDSOUT" and A:hp(u) > 0 and not core:ask("noIndirect", A, u) then
           A:damage(u, before, { text = A:text("%s was hurt by %s's %s!", A:name(u), A:name(t), nameOf(tid)) })
         end
-        for _, x in ipairs({ A:battlers() }) do
-          if x and x ~= t and A:hp(x) > 0 and ab(A, x) == "SOULHEART" then A:stages(x, { spAtk = 1 }) end
-        end
       elseif now > 0 and before * 2 > max and now * 2 <= max then
         if tid == "ANGERSHELL" then
           say(A, "%s's %s!", A:name(t), nameOf(tid))
           A:stages(t, { attack = 1, spAtk = 1, speed = 1, defense = -1, spDef = -1 })
         elseif tid == "BERSERK" then
           A:stages(t, { spAtk = 1 })
-        elseif (tid == "EMERGENCYEXIT" or tid == "WIMPOUT") and A:replacement(t) then
-          say(A, "%s's %s!", A:name(t), nameOf(tid))
-          A:switchOut(t, {})
+        elseif tid == "EMERGENCYEXIT" or tid == "WIMPOUT" then
+          if A:replacement(t) then
+            say(A, "%s's %s!", A:name(t), nameOf(tid))
+            A:switchOut(t, {})
+          elseif A:isWild() and A:sideName(t) == "enemy" then
+            say(A, "%s's %s!", A:name(t), nameOf(tid))
+            A:fleeWild(t)
+          end
         end
       end
     end
@@ -545,7 +564,8 @@ return function(core, opts)
       local tid = ab(A, t)
       if contact and CONTACT_SWAP[tid] then
         local uid = raw(A, u)
-        if uid and not NO_COPY[uid] and uid ~= tid then
+        if uid and uid ~= tid and not core.fixedAbility(A, u)
+            and not (tid == "WANDERINGSPIRIT" and core.abilityFlag("failskillswap", uid)) then
           if tid == "WANDERINGSPIRIT" then
             core.setAbility(A, u, tid); core.setAbility(A, t, uid)
             say(A, "%s swapped Abilities with its target!", A:name(t))
@@ -558,8 +578,8 @@ return function(core, opts)
       if contact and tid == "PERISHBODY" and A:hp(t) > 0 then
         local vu, vt = A:vol(u), A:vol(t)
         if not vu.perish then
-          vu.perish = 3
-          if not vt.perish then vt.perish = 3 end
+          vu.perish = 4
+          if not vt.perish then vt.perish = 4 end
           say(A, "Both Pokemon will faint in three turns!")
         end
       end
@@ -627,8 +647,10 @@ return function(core, opts)
         say(A, "%s changed Forme!", A:name(u))
       end
     end
-    -- Pressure: a foe's move costs one PP more
-    if t and t ~= u and ab(A, t) == "PRESSURE" then
+    -- Pressure: a foe's move costs one PP more, aimed at it, at the whole field, or one of the few
+    -- that say so (Spikes, Imprison)
+    if t and t ~= u and ab(A, t) == "PRESSURE"
+        and (aimedAtFoe(m) or TARGET[letters(moveId)] == "entire-field" or flag("mustpressure", m)) then
       for _, mv in ipairs(A:moves(u)) do
         if mv.id == moveId and (mv.pp or 0) > 0 then mv.pp = mv.pp - 1 break end
       end
@@ -642,19 +664,21 @@ return function(core, opts)
         f.dancing = nil
       end
     end
-    -- Stance Change: an attack is the Blade Forme, King's Shield the Shield Forme
-    if ab(A, u) == "STANCECHANGE" and A:hp(u) > 0 then
-      local v = A:vol(u)
-      if moveId == "KINGS_SHIELD" and v.blade then
-        v.blade, v.statOver = nil, nil
-        form(A, u, nil, A:text("%s changed to Shield Forme!", A:name(u)))
-      elseif (m.power or 0) > 0 and not v.blade then
-        v.blade = true
-        v.statOver = formStats(A, u, FORM.BLADE)
-        form(A, u, "AEGISLASH_BLADE", A:text("%s changed to Blade Forme!", A:name(u)))
-      end
-    end
   end)
+  -- Stance Change, as a move begins (src/gen12/mech/today.lua asks it once nothing stopped the move): an attack
+  -- is the Blade Forme, King's Shield the Shield Forme
+  function core.stanceChange(A, u, m)
+    if ab(A, u) ~= "STANCECHANGE" or A:hp(u) <= 0 then return end
+    local v = A:vol(u)
+    if m.id == "KINGS_SHIELD" and v.blade then
+      v.blade, v.statOver = nil, nil
+      form(A, u, nil, A:text("%s changed to Shield Forme!", A:name(u)))
+    elseif not isStatus(A, m) and not v.blade then
+      v.blade = true
+      v.statOver = formStats(A, u, FORM.BLADE)
+      form(A, u, "AEGISLASH_BLADE", A:text("%s changed to Blade Forme!", A:name(u)))
+    end
+  end
 
   -- ------------------------------------------------------------------ damage
   local ATE = { REFRIGERATE = "ICE", PIXILATE = "FAIRY", AERILATE = "FLYING", GALVANIZE = "ELECTRIC", DRAGONIZE = "DRAGON" }
@@ -691,15 +715,19 @@ return function(core, opts)
   core:on("damageMult", function(k, A, u, t, m, info)
     local uid, tid = ab(A, u), ab(A, t)
     local cat, mt = A:category(m), A:moveType(m)
-    if uid == "SWORDOFRUIN" and cat == "physical" then k = k * 4 / 3 end
-    if uid == "BEADSOFRUIN" and cat == "special" then k = k * 4 / 3 end
+    if uid == "SWORDOFRUIN" and cat == "physical" and tid ~= "SWORDOFRUIN" then k = k * 4 / 3 end
+    if uid == "BEADSOFRUIN" and cat == "special" and tid ~= "BEADSOFRUIN" then k = k * 4 / 3 end
     if tid == "TABLETSOFRUIN" and cat == "physical" and uid ~= "TABLETSOFRUIN" then k = k * 0.75 end
     if tid == "VESSELOFRUIN" and cat == "special" and uid ~= "VESSELOFRUIN" then k = k * 0.75 end
     if uid == "SUPREMEOVERLORD" then k = k * (1 + 0.1 * math.min(5, partyFainted(A, u))) end
     if uid == "PUNKROCK" and flag("sound", m) then k = k * 1.3 end
     if tid == "PUNKROCK" and flag("sound", m) then k = k * 0.5 end
     if uid == "SNIPER" and info and (info.crit or info.critical) then k = k * 1.5 end
-    if (uid == "NORMALIZE" or (ATE[uid] and mt == "NORMAL")) and (m.power or 0) > 0 then k = k * 1.2 end
+    -- (`ndxType`: a hit's own type, once the ability has changed it)
+    if (uid == "NORMALIZE" or (ATE[uid] and (mt == "NORMAL" or (m.ndxType == "NORMAL" and mt == ATE[uid]))))
+        and (m.power or 0) > 0 then
+      k = k * 1.2
+    end
     if uid == "FIREMANE" and mt == "FIRE" then k = k * 1.5 end
     if tid == "AURAGUARD" and u ~= t and flag("contact", m) then k = k * 0.5 end
     if pierced(A, u, t) then k = k * 0.25 end
@@ -758,7 +786,11 @@ return function(core, opts)
     if ab(A, u) == "NOGUARD" or (t and ab(A, t) == "NOGUARD") then return true end
   end)
   core:on("accuracyScale", function(k, A, u, t, m)
-    if t and t ~= u and ab(A, t) == "WONDERSKIN" and m and isStatus(A, m) and aimedAtFoe(m) then return k * 0.5 end
+    if t and t ~= u and ab(A, t) == "WONDERSKIN" and m and isStatus(A, m) and aimedAtFoe(m) then
+      -- (half the time, whatever its own accuracy)
+      local own = tonumber(m.accuracy) or 100
+      return k * 50 / math.max(1, own)
+    end
     return k
   end)
   core:on("dropTypes", function(A, u, t, m)
@@ -794,7 +826,9 @@ return function(core, opts)
   core:on("speed", function(s, A, b)
     local v = A:vol(b)
     local id = ab(A, b)
-    if id == "UNBURDEN" and v.consumed and not A:item(b) then s = s * 2 end
+    -- Unburden: it had an item, and it's gone however it went
+    if A:item(b) then v.hadItem = true
+    elseif id == "UNBURDEN" and (v.hadItem or v.consumed) then s = s * 2 end
     -- Quick Feet: paralysis doesn't slow it (the games' quarter put back; its 1.5x is the data's)
     if id == "QUICKFEET" and A:status(b) == "PAR" then s = s * 4 end
     if boosted(A, b) == "speed" then s = s * 1.5 end
@@ -850,9 +884,13 @@ return function(core, opts)
     local id = ab(A, b)
     if id == "ROCKHEAD" or id == "MAGICGUARD" then return true end
   end)
+  local WEATHER_PROOF = { sand = { SANDVEIL = true, SANDRUSH = true, SANDFORCE = true },
+    hail = { ICEBODY = true, SNOWCLOAK = true } }
   core:on("weatherImmune", function(A, b)
     local id = ab(A, b)
     if id == "MAGICGUARD" or id == "OVERCOAT" then return true end
+    local proof = WEATHER_PROOF[A:weather() or ""]
+    if id and proof and proof[id] then return true end
   end)
   core:on("hazardImmune", function(A, b) if ab(A, b) == "MAGICGUARD" then return true end end)
   core:on("drainReversed", function(A, u, t) if t and ab(A, t) == "LIQUIDOOZE" then return true end end)
@@ -870,7 +908,6 @@ return function(core, opts)
     if id == "LIGHTMETAL" then return math.max(1, math.floor(w / 2)) end
     return w
   end)
-  core:on("chanceScale", function(p, A, u) if ab(A, u) == "SERENEGRACE" then return math.min(100, p * 2) end return p end)
   core:on("noFlinch", function(A, b) local k = ab(A, b); if k == "SHIELDDUST" or k == "INNERFOCUS" then return true end end)
   core:on("blockStatus", function(A, b, s, o)
     local id = ab(A, b)
@@ -1053,7 +1090,7 @@ return function(core, opts)
     end
     if not (o and A:hp(o) > 0) then retype(A, b) return end
     local oid = ab(A, o)
-    if id == "TRACE" and oid and not NO_COPY[oid] then
+    if id == "TRACE" and oid and not core.abilityFlag("notrace", oid) and not core.fixedAbility(A, b) then
       core.setAbility(A, b, oid)
       say(A, "%s traced %s's %s!", A:name(b), A:name(o), nameOf(oid))
       if core.abilityEntered then core.abilityEntered(A, b) end
@@ -1147,7 +1184,7 @@ return function(core, opts)
       if b and A:hp(b) > 0 then
         local id = ab(A, b)
         local o = A:foe(b)
-        if id == "BADDREAMS" and o and A:hp(o) > 0 and A:status(o) == "SLP" and not core:ask("noIndirect", A, o) then
+        if id == "BADDREAMS" and o and A:hp(o) > 0 and core.asleep(A, o) and not core:ask("noIndirect", A, o) then
           A:damage(o, math.max(1, math.floor(A:maxHp(o) / 8)), { text = A:text("%s is tormented!", A:name(o)) })
         elseif id == "MOODY" then
           local up, down = {}, {}

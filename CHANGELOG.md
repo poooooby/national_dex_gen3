@@ -5,6 +5,129 @@ All notable changes to this mod are documented here, in
 
 ## [Unreleased]
 
+Newer moves and Abilities now follow today's rules more closely: those of Generation 9, or of the last games that had them.
+
+### Fixed
+
+- **Red, Blue and Yellow**
+  - Protect, and other moves that last one turn, could carry over when a turn was spent on an item, a switch or a failed
+    escape.
+  - Added effects of newer moves happen as often as they should: Inferno and Dynamic Punch always, Nuzzle always, Play
+    Rough and Flash Cannon one time in ten.
+- **Generations 1 and 2, Abilities**
+  - Many boosted every move or worked all the time. Iron Fist, Reckless, Sheer Force, Analytic, Tinted Lens, Filter,
+    Multiscale, Defeatist, Mega Launcher, Sharpness, Strong Jaw, Tough Claws and others now work only when they should.
+  - Volt Absorb, Motor Drive, Lightning Rod, Flash Fire and Sap Sipper take in status moves too.
+  - Super Luck, Cute Charm, Flower Gift and Dry Skin do what they say, and Mold Breaker goes past every Ability it should.
+  - Skill Swap, Role Play, Trace, Entrainment, Worry Seed and Gastro Acid leave alone the Abilities that can't change.
+  - Triage hurries healing moves only, Merciless needs a poisoned target, and Shadow Shield halves instead of quartering.
+  - Stance Change comes before the attack, not after it. Gorilla Tactics holds its Pokémon to one move.
+  - Armor Tail, Dazzling and Queenly Majesty stop moves that Prankster or Gale Wings made faster, and no longer stop
+    the foe's own Protect. Prankster's status moves do nothing to Dark types.
+  - Sturdy stops one-hit KO moves, and Disguise takes a Seismic Toss.
+  - Wind Rider takes no wind moves. Ice Face comes back in hail or snow. Intrepid Sword, Dauntless Shield and Supersweet
+    Syrup work once a battle.
+  - Snore, Sleep Talk and Dream Eater work with Comatose. Opportunist and Soul-Heart notice what happens outside a
+    move, and a wild Pokémon with Wimp Out or Emergency Exit flees.
+- **Generations 1 and 2, moves**
+  - **Chilling Water** is a real move now. Pokémon learned another one in its place.
+  - Triple Dive, Dragon Darts, Scale Shot and Population Bomb hit as many times as they should.
+  - Electro Shot charges first, except in the rain. Solar Blade doesn't charge in the sun. Blood Moon can't be used twice
+    in a row.
+  - Hyper Drill, Mighty Cleave, Hyperspace Hole and Hyperspace Fury go through Protect, and King's Shield lets status
+    moves through.
+  - Sound moves go through a Substitute. Yawn, Will-O-Wisp, Mean Look on Red, Soak and other newer status moves don't.
+  - Psychic Terrain stops priority moves on Gold, Silver and Crystal too. Hydro Steam is stronger in the sun, Psyblade on
+    Electric Terrain.
+  - Ivy Cudgel, Raging Bull and Multi-Attack take the type of their user's form.
+  - Scald and its kin thaw a frozen Pokémon, Beak Blast burns whoever touches its user first, and Axe Kick hurts its user
+    when it fails.
+  - Tidy Up, Defog, Mortal Spin and Court Change take every hazard and screen along, the game's own too. Shore Up, Floral
+    Healing, Take Heart and Healing Wish do all they should.
+  - Freeze Shock and Ice Burn charge for a turn. Sky Drop, Telekinesis and Embargo have their effects.
+  - Binding moves such as Whirlpool and Infestation hold on for 4 or 5 turns, Uproar for 3, and Perish Song on Red counts
+    the right number of turns.
+  - Hurricane, Thunder and Blizzard go by the weather, and Gravity makes moves more accurate and grounds what flies.
+  - Fling's power and effect go by the item thrown. Thousand Arrows hits a Pokémon holding an Air Balloon.
+  - Brick Break and Psychic Fangs break screens only when they hit.
+- **Generations 1 and 2, Z-Moves:** Extreme Evoboost raises every stat, Guardian of Alola takes three quarters of the HP, and
+  Stoked Sparksurfer, Clangorous Soulblaze, Genesis Supernova and Splintered Stormshards have their added effects.
+- **Ruby, Sapphire, Emerald, FireRed and LeafGreen, moves**
+  - Revival Blessing lets you choose which fainted Pokémon comes back.
+  - Sound moves, Hyperspace Hole, Hyperspace Fury, Spectral Thief and Parting Shot go through a Substitute.
+    Trick-or-Treat, Strength Sap, Tar Shot and other newer status moves don't.
+  - Electro Shot raises Sp. Atk as it charges, Syrup Bomb lowers Speed for three turns, and Tidy Up clears every hazard
+    and Substitute.
+  - Thousand Arrows hits Pokémon with Levitate, those in the air and those holding an Air Balloon. Smack Down and Hurricane
+    hit in the air too.
+  - Only Darkrai can use Dark Void, and only Morpeko Aura Wheel. Gigaton Hammer and Blood Moon can't be picked twice in a
+    row.
+  - Quick Guard, Wide Guard and Psychic Terrain stop every move they should. The newer shields fail more often when used
+    in a row.
+  - Infestation, Snap Trap and Thunder Cage hold on for 4 or 5 turns. Scald and its kin thaw a frozen target.
+  - Shell Side Arm, Psyblade, Grav Apple, Payback, Avalanche, Metal Burst, Gyro Ball and Electro Ball have the strength they
+    should, and Fling goes by the item thrown.
+  - Chloroblast costs HP only when it hits. Autotomize makes its user lighter.
+  - In double battles, Clanging Scales, Make It Rain and Diamond Storm change their user's stats once, and Dragon Darts hits
+    each foe once.
+- **Ruby, Sapphire, Emerald, FireRed and LeafGreen, Z-Moves and Terastallizing**
+  - Guardian of Alola and Extreme Evoboost work. Genesis Supernova sets Psychic Terrain, and Splintered Stormshards
+    clears the terrain.
+  - Tera Blast and Tera Starstorm follow the Stellar type.
+- **Ruby, Sapphire, Emerald, FireRed and LeafGreen, Abilities**
+  - Prankster's status moves do nothing to Dark types. Infiltrator goes past Substitute, Safeguard and Mist.
+  - Stamina, Weak Armor, Justified and others answer every hit of a move. Gooey, Cotton Down, Toxic Debris and others still
+    work when their Pokémon is knocked out.
+  - Magic Bounce sends back Spikes and Taunt as well.
+  - Sheer Force, Analytic, Protosynthesis, Quark Drive, Electromorphosis, Comatose, Cud Chew, Harvest and Unburden follow
+    today's rules.
+  - Trace, Skill Swap, Role Play, Mummy and the like leave alone the Abilities that can't change.
+  - Intimidate and the like work again as soon as Neutralizing Gas is gone.
+- **HeartGold, SoulSilver, Black and White**
+  - Disarming Voice, Smart Strike, Flower Trick, Tachyon Cutter and the others that never miss never miss.
+  - Hurricane and the storms of the Forces of Nature can't miss in the rain.
+  - Cursed Body and Mummy still work when their Pokémon is knocked out by the hit. On Black and White so do Static, Flame
+    Body, Poison Point and Effect Spore.
+  - Sheer Force no longer strengthens Bind, Wrap or Fire Spin. Mummy, Trace, Skill Swap and Entrainment follow today's lists.
+  - Telekinesis can't lift Diglett or Dugtrio.
+  - Snowscape and Chilly Reception bring snow instead of hail: it hurts nobody, and Ice types have half as much Defense
+    again.
+  - Wave Crash has its recoil. Chloroblast costs HP only when it hits, and Mind Blown costs none when Damp stops it.
+  - Aqua Cutter, Esper Wing, Triple Arrows and Ivy Cudgel land critical hits more often.
+  - Boomburst, Disarming Voice, Noble Roar, Parting Shot, Hyperspace Hole, Spectral Thief and others go through a
+    Substitute.
+  - Sheer Force also takes away what Torch Song, Ceaseless Edge, Stone Axe, Mortal Spin and the like do for their user.
+  - Beast Boost raises the stat that is really highest. Wind Rider gains Attack when it comes in under a Tailwind, and
+    Guard Dog can't be thrown out by Dragon Tail or Circle Throw.
+  - Nature Power, Secret Power and Camouflage go by the terrain, and Defog clears it.
+  - Syrup Bomb lowers Speed once a turn, Strength Sap hurts its user when the target has Liquid Ooze, Octolock fails on
+    Ghost types, Hex is doubled against Comatose, and only Morpeko can use Aura Wheel.
+  - Stomping Tantrum is doubled after a move that had no effect, but not after one the target protected itself from.
+- **HeartGold and SoulSilver**
+  - Sleep Talk and Nature Power did nothing at all. They work again.
+  - Hurricane and Smack Down hit Pokémon in the air, and Autotomize makes its user lighter.
+  - Beak Blast burns whoever touches its user while it heats up. Infestation, Snap Trap and Thunder Cage hold on for 4 or 5
+    turns.
+  - Shield Dust, Covert Cloak and Sheer Force stop the added effects of Salt Cure, Throat Chop, Spirit Shackle, Anchor Shot
+    and Eerie Spell.
+  - King's Shield and the other newer shields fail more often when used in a row, and so does Ally Switch.
+  - The charge from Electromorphosis and Wind Power lasts until the next Electric move.
+  - Rage Powder doesn't draw Grass types, Overcoat or Safety Goggles. Incinerate also burns Gems.
+  - Sleep Talk, Snore and Dream Eater work with Comatose.
+- **Black and White**
+  - Mortal Spin poisons.
+  - Steam Eruption, Hydro Steam and Matcha Gotcha thaw a frozen Pokémon, and a frozen one can thaw itself with them.
+  - Thousand Arrows hits Pokémon in the air, Aurora Veil lasts 8 turns with Light Clay, Grav Apple is stronger under
+    Gravity, and Flying Press is sure to hit a Pokémon that used Minimize, twice as hard.
+  - Infiltrator also gets past Mist and Safeguard. Reckless strengthens Axe Kick.
+  - Nature Power, Secret Power and Camouflage know all kinds of ground, such as caves, snow, marshes and sand.
+  - Skill Swap, Heart Swap, Attract, Miracle Eye and Defog get past a Substitute. Mind Reader, Lock-On, Quash,
+    Trick-or-Treat and Forest's Curse don't.
+  - Chatter confuses. Reckless strengthens Jump Kick and High Jump Kick, Unaware ignores accuracy and evasion too, and
+    Serene Grace helps Tri Attack and Ancient Power.
+  - Anticipation and Forewarn notice one-hit KO moves.
+- Take Heart has 15 PP.
+
 ## [2.0.1] - 2026-12-31
 
 ### Fixed

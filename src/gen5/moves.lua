@@ -353,11 +353,11 @@ function Moves.install(opts)
     local base = opts.look(row, 0, look[row.id], (category + 2) % 3)
     local lines = opts.wrap(opts.plain(row.desc or ""), TEXT_WIDTH)
     cart.edits[RECORDS][row.n] = Moves.record({ kind = opts.types[kind], category = category, power = power,
-      accuracy = row.accuracy or 0, pp = row.pp, priority = row.priority or 0, effect = entry.effect or 0,
+      accuracy = facts.accuracy or 0, pp = row.pp, priority = row.priority or 0, effect = entry.effect or 0,
       target = entry.target or TARGET[facts.target] or 7, f = f })
     local ok, why = opts.moves:register(row.id, { base = opts.ids:name("move", base), index = row.n,
       name = z and z.full:gsub("'", "’") or named(facts.name), description = table.concat(lines, "\n", 1, math.min(#lines, TEXT_ROWS)), type = kind,
-      power = power, accuracy = row.accuracy or 0, pp = row.pp, priority = row.priority or 0 })
+      power = power, accuracy = facts.accuracy or 0, pp = row.pp, priority = row.priority or 0 })
     if not ok then
       cart.edits[RECORDS][row.n] = nil
       return false, why

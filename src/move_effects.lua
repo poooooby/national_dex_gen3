@@ -25,8 +25,19 @@ function MoveEffects.install(opts)
   -- added effects a row's cart effect drops (Double Iron Bash: the double hit has no secondary,
   -- so its 30% flinch never came)
   local LATE = { DOUBLE_IRON_BASH = { kind = "hit", flinch = 30 } }
+  -- the extras src/move_field.lua plays itself: Electro Shot's Sp. Atk as it charges, Syrup Bomb's
+  -- Speed at the end of each turn
+  local ELSEWHERE = { ELECTRO_SHOT = true, SYRUP_BOMB = true }
+  -- what makes a healing move heal more than its row says
+  local MORE = { FLORAL_HEALING = "grassy", HEAL_PULSE = "launcher" }
   for _, r in ipairs(opts.moves or {}) do
-    if type(r.extra) == "table" then specs[r.index] = r.extra
+    if type(r.extra) == "table" and not ELSEWHERE[r.id] then
+      specs[r.index] = r.extra
+      if MORE[r.id] then
+        local copy = { more = MORE[r.id] }
+        for k, v in pairs(r.extra) do copy[k] = v end
+        specs[r.index] = copy
+      end
     elseif LATE[r.id] and tonumber(r.index) then specs[tonumber(r.index)] = LATE[r.id] end
   end
   MoveEffects._specs = specs                       -- a later install replaces what the wraps read
@@ -76,6 +87,28 @@ function MoveEffects.install(opts)
     return h and h.kindOf and h.kindOf(b) or nil
   end
 
+  -- the share of its HP a healing move gives back, in percent
+  local function healShare(ad, user, spec)
+    local st = ad._st
+    if spec.sandHeal and st then
+      local okR, Rules = pcall(require, "src.core.game3.battle.rules")
+      local okW, w = pcall(function() return Rules.weather.effective(st, ad) end)
+      if okR and okW and w == "SAND" then return spec.sandHeal end
+    end
+    local f = st and st.__ndxField
+    if spec.more == "grassy" and f and f.terrain == "GRASSY" and (f.terrainTurns or 0) > 0 then return 200 / 3 end
+    if spec.more == "launcher" and ad:abilityOf(user) == "MEGA_LAUNCHER" then return 75 end
+    return spec.heal
+  end
+  -- whether the move still has the target's partner to hit after this target (a spread move)
+  local function oneMore(M)
+    local st, ad = M.st or M.adapter._st, M.adapter
+    if not (st and st.double) or (M.targetIndex or 1) ~= 1 or not ad.partnerOf
+        or tonumber(M.move and M.move.target) ~= 8 then return false end
+    local ok, mate = pcall(ad.partnerOf, ad, M.target)
+    return ok and type(mate) == "table" and mate ~= M.target and ad:hp(mate) > 0
+  end
+
   -- status moves
   EffectIds.STATUS_SETUP[MoveEffects.CUSTOM_EFFECT] = MoveEffects.EFFECT_ID
   if not Effects.__nationalDexMoveEffects then
@@ -104,20 +137,19 @@ function MoveEffects.install(opts)
             stats(ad, target, spec.foe, { allowPtr = true })
           end
         end
+        -- healing someone else: Protect and a target out of reach stop it
+        if spec.heal and spec.healTarget == "foe" and target and target ~= user and M and M.accuracyCheck
+            and not M:accuracyCheck("noacc", true) then
+          return
+        end
         if spec.heal then
           local who = spec.healTarget == "foe" and target or user
           local maxHp, hp = ad:maxHp(who), ad:hp(who)
           if hp >= maxHp then
             ad:sayText("STRINGID_PKMNHPFULL", { def = who })
           else
-            local pct = spec.heal
-            if spec.sandHeal and ad._st then
-              local okR, Rules = pcall(require, "src.core.game3.battle.rules")
-              local okW, w = pcall(function() return Rules.weather.effective(ad._st, ad) end)
-              if okR and okW and w == "SAND" then pct = spec.sandHeal end
-            end
             if M and M.attackAnimation then M:attackAnimation() end
-            ad:heal(who, math.max(1, math.floor(maxHp * pct / 100)))
+            ad:heal(who, math.max(1, math.floor(maxHp * healShare(ad, user, spec) / 100)))
             ad:sayText("STRINGID_PKMNREGAINEDHEALTH", { def = who })
           end
         end
@@ -137,14 +169,20 @@ function MoveEffects.install(opts)
       if not (spec and spec.kind == "hit") then return r end
       pcall(function()
         local ad, user, target = M.adapter, M.user, M.target
-        if not (ad and user and target) or M.noEffect or not M.targetDamaged then return end
+        if not (ad and user and target) then return end
+        -- the user's own change comes once, after the last target
+        if spec.self and not M.noEffect and M.targetDamaged then M.__ndxSelfDue = true end
+        if M.__ndxSelfDue and not oneMore(M) then
+          M.__ndxSelfDue = nil
+          if ad:hp(user) > 0 and roll(ad, spec.chance, user) then
+            stats(ad, user, spec.self, { user = true, certain = true })
+          end
+        end
+        if M.noEffect or not M.targetDamaged then return end
         local dealt = tonumber(M.hpDealt) or 0
         local targetUp = ad:hp(target) > 0
         -- Shield Dust, Covert Cloak: no added effects on the target
         local shielded = ad:abilityOf(target) == "SHIELD_DUST" or heldKind(target) == "covertCloak"
-        if spec.self and ad:hp(user) > 0 and roll(ad, spec.chance, user) then
-          stats(ad, user, spec.self, { user = true, certain = true })
-        end
         if spec.foe and targetUp and not M.hitSubstitute and not shielded and roll(ad, spec.chance, user) then
           stats(ad, target, spec.foe, {})
         end

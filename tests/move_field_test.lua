@@ -14,11 +14,13 @@ H.useCart(GAME)                               -- the engine reads the cart, as i
 local Pokemon = require("src.core.game3.pokemon")
 local Moves = require("src.core.game3.battle.moves")
 data.gen3Moves = Moves                         -- the battle's own module, as a game binds it
--- the hit itself stands in: it lands for 40 (what comes before and after it is under test)
+-- the hit itself stands in: its damage is worked out and it lands for 40 (what comes before and
+-- after it is under test)
 local Hit = require("src.core.game3.battle.effects.hit")
 local hits = 0
 Hit.run = function(M)
   hits = hits + 1
+  require("src.core.game3.battle.damage").calc(M.user, M.target, M.move, { adapter = M.adapter, noRandom = true })
   M.targetDamaged, M.hpDealt = true, 40
   M.adapter:applyHpLoss(M.target, 40)
 end

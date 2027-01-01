@@ -192,9 +192,9 @@ return function(mod, loadSibling)
   end)
   if ok and okMoves then
     local okAbilities, abilitiesErr = pcall(function()
-      local rows, facts = read("data/gen12/api/moves.lua"), read("data/abilities.lua")
+      local rows, facts, flags = read("data/gen12/api/moves.lua"), read("data/abilities.lua"), read("data/move_flags.lua")
       local R = read("src/gen4/ability_rules.lua")({ api = read("data/gen12/api/abilities.lua"), defs = facts.defs,
-        moves = rows, flags = read("data/move_flags.lua"), native = {} })
+        moves = rows, flags = flags, traits = read("data/ability_flags.lua"), native = {} })
       engine.abilityRules = R
       for n, key in pairs(R.key) do if n <= Species.HEARTGOLD.abilities then R.native[key] = true end end
       Abilities.words(game.cart, R, { 720, 722 }, Species.HEARTGOLD.abilities, wrap, 240)
@@ -202,7 +202,7 @@ return function(mod, loadSibling)
       local names = {}
       for name, n in pairs(engine.types) do if n ~= engine.types.NORMAL or name == "NORMAL" then names[n] = name end end
       engine.abilityOn = { R = R, own = function(slot) return own[slot] end,
-        types = engine.types, typeNames = names, effects = engine.effects, added = Abilities.added(rows),
+        types = engine.types, typeNames = names, effects = engine.effects, added = Abilities.added(rows, flags),
         reflects = Abilities.flagged(rows, "reflectable"),
         berry = function(id) return engine.berries[id] == true end }
       mod.events:on("session.ending", Abilities.install(engine, engine.abilityOn, require("src.core.game4.battle.Battle")))

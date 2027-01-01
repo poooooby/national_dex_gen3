@@ -45,6 +45,31 @@ return function(E)
     return other and { a.user, other } or { a.user }
   end
   local function waits(a, mon) return mon.volatile.pending ~= nil end
+  -- the key of its ability, the newer ones' too (abilities.lua). by: who asks, and may break it
+  local function key(mon, by)
+    local hub = Abilities.__ndxAbilities
+    return hub and hub.on and (hub.key(mon, by)) or nil
+  end
+  -- Sheer Force takes the added effect of this attack
+  local function sheer(a) return a.ndxAdded ~= nil and key(a.user) == "SHEER_FORCE" end
+  -- its type does nothing to the target
+  local function useless(a) return Types.multiplier(a.move.type, a.target, a.user) == 0 end
+  -- the form of a battle it is in (ability_rules.lua's shapes), by its id
+  local function shape(mon)
+    local hub = Abilities.__ndxAbilities
+    local row = hub and hub.on and hub.on.shapes and hub.on.shapes.byNumber[mon.species]
+    return row and row.id or nil
+  end
+  -- fn(), with a Comatose mon as one that sleeps. Of itself it isn't told that it is fast asleep.
+  local function dozing(a, mon, fn)
+    if mon.status or key(mon, a.user) ~= "COMATOSE" then return fn() end
+    local told = a.opts.alreadySpent
+    a.opts.alreadySpent = told or mon == a.user
+    mon.status = "sleep"
+    local one, two, three, four = fn()
+    mon.status, a.opts.alreadySpent = nil, told
+    return one, two, three, four
+  end
   local function bound(mon) return mon.ndxTera ~= nil or mon.ability == Abilities.MULTITYPE or mon.holds ~= nil and mon.holds.id == 112 end
   -- once for a use of the move, whoever and however often it hits
   local function once(a, key)
@@ -58,8 +83,10 @@ return function(E)
     if chance >= 100 then return true end
     return a.random(100) <= chance * (Abilities.of(a.user) == Abilities.SERENE_GRACE and 2 or 1)
   end
+  -- an added effect gets through to the target
   local function open(a)
     return a.target.hp > 0 and not Wards.covers(a.target) and Abilities.of(a.target, a.user) ~= Abilities.SHIELD_DUST
+      and not (E.holds and E.holds(a.target, "covertCloak")) and not sheer(a)
   end
   local function heal(mon, amount)
     if mon.volatile.healBlock then
@@ -191,7 +218,7 @@ return function(E)
   end
 
   -- ------- power
-  rules.HEX = double(function(a) return a.target.status ~= nil end)
+  rules.HEX = double(function(a) return a.target.status ~= nil or key(a.target, a.user) == "COMATOSE" end)
   rules.VENOSHOCK = double(function(a) return Ailments.poisoned(a.target) end)
   rules.ACROBATICS = double(function(a) return a.user.holds == nil end)
   rules.RETALIATE = double(function(a) return sideOf(a, a.user).ndxFell == turn(a) - 1 end)
@@ -223,6 +250,10 @@ return function(E)
     f.ndxEcho = echo
     return power * echo.count
   end }
+  -- three times with 20 each by Ash-Greninja
+  local function ash(mon) return shape(mon) == "GRENINJA_ASH" and not mon.volatile.original end
+  M.moves.WATER_SHURIKEN = { before = function(a) if ash(a.user) then turned(a, { power = 20 }) end end,
+    hits = function(a) return ash(a.user) and 3 or native(29).hits(a) end }
   rules.STORED_POWER = { power = function(a, power) return power + 20 * raised(a.user) end }
   rules.POWER_TRIP = rules.STORED_POWER
   local function heft(a)
@@ -263,7 +294,7 @@ return function(E)
     end }
   rules.BODY_PRESS = { basis = function(a) a.attack = a.user.defense end,
     stage = function(a, mon, stat, original) return original(a, mon, mon == a.user and "defense" or stat) end }
-  rules.PSYSHOCK = { basis = function(a) a.defense = a.target.defense end,
+  rules.PSYSHOCK = { onDefense = true, basis = function(a) a.defense = a.target.defense end,
     stage = function(a, mon, stat, original) return original(a, mon, mon == a.target and "defense" or stat) end }
   rules.SECRET_SWORD, M.moves.PSYSTRIKE = rules.PSYSHOCK, rules.PSYSHOCK
   rules.SACRED_SWORD = { stage = function(a, mon, stat, original) return mon == a.target and 0 or original(a, mon, stat) end }
@@ -305,12 +336,11 @@ return function(E)
     local struck = a.user.volatile.struck
     if not (struck and struck.physical) then return refuse(a, E.called(a.user) .. "'s shell trap didn't work!", a.user) end
   end }
-  -- the Beak Blast is hot while it waits: whoever struck its user first is burned
-  M.moves.BEAK_BLAST = { before = function(a)
-    local struck = a.user.volatile.struck
-    local by = struck and struck.physical and struck.physical.by
-    if by and by.hp > 0 and once(a, "ndxHot") and Ailments.afflict(by, "burn", a.random, a.user, "touch", a.weather) then
-      a.say(by.name .. " was burned.", Ailments.text.burn, by)
+  -- (a type hint asks for the type too, and has nothing to say it with)
+  M.moves.AURA_WHEEL = { before = function(a)
+    if shape(a.user) == "MORPEKO_HANGRY" then turned(a, { type = 17 })
+    elseif a.say and a.user.species ~= E.slotOf("MORPEKO") then
+      return refuse(a, "But " .. E.called(a.user) .. " can't use the move!", a.user)
     end
   end }
   rules.BELCH = { before = function(a)
@@ -388,7 +418,7 @@ return function(E)
   local function adds(kind)
     return status(function(a, line)
       local target = a.target
-      if Types.is(target, kind) or target.volatile.ndxType3 == kind or bound(target) then return false end
+      if Wards.covers(target) or Types.is(target, kind) or target.volatile.ndxType3 == kind or bound(target) then return false end
       if target.primary == target.secondary then types(target, target.primary, kind)
       else target.volatile.ndxType3 = kind end
       line(typeName(a, kind) .. " type was added to " .. E.called(target) .. "!", nil, target)
@@ -401,7 +431,7 @@ return function(E)
     line(E.called(a.user) .. " became the same type as " .. E.called(a.target) .. "!", nil, a.user)
   end)
   rules.ELECTRIFY = status(function(a, line)
-    if not waits(a, a.target) then return false end
+    if Wards.covers(a.target) or not waits(a, a.target) then return false end
     a.target.volatile.ndxElectrified = turn(a)
     line(E.called(a.target) .. "'s moves have been electrified!", nil, a.target)
   end)
@@ -448,14 +478,16 @@ return function(E)
       tell(a, E.called(a.user) .. " cut its own HP to power up its move!", a.user)
     end
   end
-  rules.MIND_BLOWN, rules.CHLOROBLAST = { hit = half, miss = half }, { hit = half, miss = half }
+  rules.MIND_BLOWN, rules.CHLOROBLAST = { hit = half, miss = half }, { hit = half }
   rules.INCINERATE = { after = function(a)
-    local id = berry(a, a.target)
+    local id = berry(a, a.target) or E.holds and E.holds(a.target, "gem") and Holding.of(a.battle, a.target)
     if not id or Abilities.of(a.target, a.user) == Abilities.STICKY_HOLD then return end
     Holding.take(a.opts.cart, a.battle, a.target)
     tell(a, E.called(a.target) .. "'s " .. Holding.name(a.opts.cart, id) .. " was burned up!", a.target)
   end }
-  rules.SPIRIT_SHACKLE, rules.ANCHOR_SHOT, rules.THOUSAND_WAVES = { landed = trap }, { landed = trap }, { landed = trap }
+  -- (only what Thousand Waves does is no added effect)
+  local function shackles(a) if open(a) then trap(a) end end
+  rules.SPIRIT_SHACKLE, rules.ANCHOR_SHOT, rules.THOUSAND_WAVES = { landed = shackles }, { landed = shackles }, { landed = trap }
   rules.JAW_LOCK = { landed = function(a)
     trap(a)
     if a.user.hp > 0 and not a.user.volatile.trapped then a.user.volatile.trapped, a.user.volatile.captor = true, a.target end
@@ -468,18 +500,18 @@ return function(E)
   end }
   rules.EERIE_SPELL = { landed = function(a)
     local target = a.target
-    local key = target.volatile.lastMove
-    if not key or (target.pp[key] or 0) <= 0 or Wards.covers(target) then return end
-    target.pp[key] = max(0, target.pp[key] - 3)
+    local last = target.volatile.lastMove
+    if not last or (target.pp[last] or 0) <= 0 or not open(a) then return end
+    target.pp[last] = max(0, target.pp[last] - 3)
     for _, mv in ipairs(target.moves) do
-      if mv.key == key then tell(a, "It reduced the PP of " .. E.called(target) .. "'s " .. mv.name .. "!", target) end
+      if mv.key == last then tell(a, "It reduced the PP of " .. E.called(target) .. "'s " .. mv.name .. "!", target) end
     end
   end }
   rules.THROAT_CHOP = { landed = function(a)
-    if not Wards.covers(a.target) then a.target.volatile.ndxMute = turn(a) + 1 end
+    if open(a) then a.target.volatile.ndxMute = turn(a) + 1 end
   end }
   rules.SALT_CURE = { landed = function(a)
-    if Wards.covers(a.target) or a.target.volatile.ndxSalt then return end
+    if not open(a) or a.target.volatile.ndxSalt then return end
     a.target.volatile.ndxSalt = true
     tell(a, E.called(a.target) .. " is being salt cured!", a.target)
   end }
@@ -490,6 +522,7 @@ return function(E)
   end }
   rules.GLAIVE_RUSH = { hit = function(a) a.user.volatile.ndxOpen = turn(a) + 1 end }
   rules.SPECTRAL_THIEF = { reaches = function(a)
+    if useless(a) then return end
     local any
     for stat, stage in pairs(a.target.stages) do
       if stage > 0 then
@@ -507,6 +540,17 @@ return function(E)
     if target.ability == Abilities.LEVITATE then Abilities.change(target, 0) end
     return true
   end
+  -- the sky's own: sure in the rain; Hurricane is Thunder's equal in the sun as well
+  M.moves.HURRICANE = { accuracy = native(152).accuracy }
+  local function rains(a, value) return a.weather == "rain" and 0 or value end
+  M.moves.BLEAKWIND_STORM, M.moves.WILDBOLT_STORM, M.moves.SANDSEAR_STORM = { accuracy = rains }, { accuracy = rains }, { accuracy = rains }
+  M.moves.AUTOTOMIZE = status(function(a, line)
+    local user = a.user
+    if (user.stages.speed or 0) >= 6 then return failed() end
+    shift(a, user, { speed = 2 }, line)
+    user.volatile.ndxLight = (user.volatile.ndxLight or 0) + 1000
+    line(E.called(user) .. " became nimble!", nil, user)
+  end)
   rules.SMACK_DOWN = { landed = function(a)
     if ground(a) then tell(a, E.called(a.target) .. " fell straight down!", a.target) end
   end }
@@ -531,8 +575,9 @@ return function(E)
       tell(a, "Aurora Veil wore off!")
     end
   end
-  M.moves.PSYCHIC_FANGS, M.moves.BRICK_BREAK = { reaches = breaks }, { reaches = breaks }
-  M.moves.RAGING_BULL.reaches = breaks
+  local function bites(a) if not useless(a) then breaks(a) end end
+  M.moves.PSYCHIC_FANGS, M.moves.BRICK_BREAK = { reaches = bites }, { reaches = breaks }
+  M.moves.RAGING_BULL.reaches = bites
   local function sweeps(a, mon)
     local state = sideOf(a, mon)
     if not state.ndxWeb then return end
@@ -545,6 +590,8 @@ return function(E)
   end }
   M.moves.DEFOG = { status = function(a)
     sweeps(a, a.target)
+    sweeps(a, a.user)
+    M.endTerrain(a)
     local state = sideOf(a, a.target)
     if state.ndxVeil then
       state.ndxVeil = nil
@@ -552,8 +599,10 @@ return function(E)
     end
     return native(258).status(a)
   end }
-  rules.MORTAL_SPIN = { hit = function(a) return M.moves.RAPID_SPIN.hit(a) end, after = function(a) ail(a, "POISON") end }
+  rules.MORTAL_SPIN = { hit = function(a) if not sheer(a) then return M.moves.RAPID_SPIN.hit(a) end end,
+    after = function(a) ail(a, "POISON") end }
   local function lays(number) return { hit = function(a)
+    if sheer(a) then return end
     local words, id, mon = native(number).status(a)
     if id ~= FAILED then a.say(words, id, mon) end
   end } end
@@ -566,7 +615,7 @@ return function(E)
   local function throws(a)
     local target = a.target
     if target.hp <= 0 or a.user.hp <= 0 or Wards.covers(target) or target.volatile.rooted or not a.battle
-        or Abilities.of(target, a.user) == Abilities.SUCTION_CUPS then return end
+        or Abilities.of(target, a.user) == Abilities.SUCTION_CUPS or key(target, a.user) == "GUARD_DOG" then return end
     a.battle.ndxThrown = target
   end
   rules.DRAGON_TAIL, rules.CIRCLE_THROW = { landed = throws }, { landed = throws }
@@ -612,8 +661,12 @@ return function(E)
     BANEFUL_BUNKER = { ailment = "poison" }, BURNING_BULWARK = { attacks = true, ailment = "burn" },
   }
   for name in pairs(M.SHIELDS) do
+    -- in a row they work one time in 3, 9, 27 ...
     rules[name] = { chain = true, status = function(a)
+      local random, chain = a.random, min(a.user.volatile.protectChain or 0, 6)
+      a.random = function() return random(3 ^ chain) end
       local words, id, mon = native(111).status(a)
+      a.random = random
       if id ~= FAILED then a.user.volatile.ndxShield = { kind = name, turn = turn(a) } end
       return words, id, mon
     end }
@@ -718,7 +771,60 @@ return function(E)
     line("No one will be able to run away during the next turn!")
   end)
 
+  -- ------- the cartridge's own, where they meet something newer
+  local function sleeper(number, name)
+    local own, entry = native(number), {}
+    for part, value in pairs(own) do entry[part] = value end
+    entry[name] = function(a) return dozing(a, a.user, function() return own[name](a) end) end
+    return entry
+  end
+  M.moves.SLEEP_TALK, M.moves.SNORE = sleeper(97, "status"), sleeper(92, "before")
+  M.moves.DREAM_EATER = { hit = native(8).hit, accuracy = function(a, value)
+    return dozing(a, a.target, function() return native(8).accuracy(a, value) end)
+  end }
+  -- on a terrain: Thunderbolt, Energy Ball, Moonblast, Psychic
+  local NATURE = { ELECTRIC = 85, GRASSY = 412, MISTY = 585, PSYCHIC = 94 }
+  M.moves.NATURE_POWER = { status = function(a)
+    local id = NATURE[terrain(a)]
+    if not id then return native(173).status(a) end
+    return "It turned into another move!",
+      { lines = { { "", { id = 490, names = { a.move.name, Words.moveName(a.opts.cart, id) } } } }, calls = id }
+  end }
+  M.moves.SECRET_POWER = { after = function(a)
+    local kind = terrain(a)
+    if not kind then return native(197).after(a) end
+    if kind == "ELECTRIC" then return Ailments.give(a, "paralyze") elseif kind == "GRASSY" then return Ailments.give(a, "sleep") end
+    nudge(a, a.target, kind == "MISTY" and { specialAttack = -1 } or { speed = -1 })
+  end }
+  local camouflage = status(function(a, line)
+    local user, kind = a.user, M.TERRAINS[terrain(a)].type
+    if bound(user) or user.primary == kind and user.secondary == kind then return false end
+    types(user, kind)
+    line(E.called(user) .. " transformed into the " .. typeName(a, kind) .. " type!", nil, user)
+  end)
+  M.moves.CAMOUFLAGE = { status = function(a)
+    return (terrain(a) and camouflage or native(213)).status(a)
+  end }
+
   -- ------- healing
+  -- the cartridge's hail with another name (battle_rules.lua). It fails only if it snows already.
+  local function snows(a)
+    local b = a.battle
+    if not b or b.weather == "hail" and b.field.ndxSnow then return nil end
+    b.weather, b.field.weatherTurns, b.field.ndxSnow = "hail", 5 + (Holding.has(a.user, 110) or 0), true
+    local text = "It started to snow!"
+    return text, { id = Field.begins.hail, text = text }
+  end
+  M.moves.SNOWSCAPE = status(function(a, line)
+    local words, id = snows(a)
+    if not words then return false end
+    line(words, id)
+  end)
+  M.moves.HAIL = { status = function(a)
+    local b = a.battle
+    if b and b.field.ndxSnow then b.weather, b.field.weatherTurns, b.field.ndxSnow = nil, nil, nil end
+    return native(164).status(a)
+  end }
   local function heals(who, part)
     return status(function(a, line)
       local mon = who(a)
@@ -727,7 +833,7 @@ return function(E)
     end)
   end
   local function them(a) return a.target end
-  M.moves.HEAL_PULSE = heals(them, 1 / 2)
+  M.moves.HEAL_PULSE = heals(them, function(a) return key(a.user) == "MEGA_LAUNCHER" and 3 / 4 or 1 / 2 end)
   M.moves.FLORAL_HEALING = heals(them, function(a) return terrain(a) == "GRASSY" and 2 / 3 or 1 / 2 end)
   M.moves.SHORE_UP = heals(function(a) return a.user end, function(a) return a.weather == "sand" and 2 / 3 or 1 / 2 end)
   M.moves.LIFE_DEW = status(function(a, line)
@@ -754,6 +860,11 @@ return function(E)
     if Wards.covers(target) or (target.stages.attack or 0) <= -6 then return false end
     local amount = max(1, floor(target.attack * Stats.factor(target, "attack")))
     shift(a, target, { attack = -1 }, line)
+    if Abilities.of(target, a.user) == Abilities.LIQUID_OOZE then
+      if Abilities.of(a.user) == Abilities.MAGIC_GUARD then return end
+      lose(a.user, amount)
+      return line("It sucked up the liquid ooze!", 720)
+    end
     line(unpack(heal(a.user, amount), 1, 3))
   end)
   rules.REVIVAL_BLESSING = status(function(a, line)
@@ -814,7 +925,7 @@ return function(E)
     if shift(a, a.target, { attack = -1, specialAttack = -1 }, line) then pivot(a) end
   end)
   rules.OCTOLOCK = status(function(a, line)
-    if a.target.volatile.ndxOcto or Wards.covers(a.target) then return false end
+    if a.target.volatile.ndxOcto or Wards.covers(a.target) or Types.is(a.target, 7) then return false end
     a.target.volatile.ndxOcto = a.user
     a.target.volatile.trapped, a.target.volatile.captor = true, a.user
     line(E.called(a.target) .. " can no longer escape because of Octolock!", nil, a.target)
@@ -826,9 +937,10 @@ return function(E)
     shift(a, a.target, { speed = -1 }, line)
   end)
   rules.TOPSY_TURVY = status(function(a, line)
+    if Wards.covers(a.target) then return false end
     local any
     for stat, stage in pairs(a.target.stages) do if stage ~= 0 then a.target.stages[stat], any = -stage, true end end
-    if not any or Wards.covers(a.target) then return false end
+    if not any then return false end
     line(E.called(a.target) .. "'s stat changes were all reversed!", nil, a.target)
   end)
   local function garden(stats, who)
@@ -856,7 +968,10 @@ return function(E)
     if a.target ~= partner(a, a.user) then return false end
     shift(a, a.target, { specialDefense = 1 }, line)
   end)
-  M.moves.DECORATE = status(function(a, line) shift(a, a.target, { attack = 2, specialAttack = 2 }, line) end)
+  M.moves.DECORATE = status(function(a, line)
+    if Wards.covers(a.target) then return false end
+    shift(a, a.target, { attack = 2, specialAttack = 2 }, line)
+  end)
   local function splits(first, second, words)
     return status(function(a, line)
       local user, target = a.user, a.target
@@ -890,16 +1005,15 @@ return function(E)
     if Wards.covers(a.target) or keeps(a.target) or a.target.ability == Abilities.SIMPLE then return false end
     gains(a.target, Abilities.SIMPLE, line, a)
   end)
-  local UNSHARED = { [0] = true }
-  for _, name in ipairs({ "FORECAST", "TRACE", "MULTITYPE", "FLOWER_GIFT", "WONDER_GUARD" }) do UNSHARED[Abilities[name]] = true end
+  -- (whose ability may go to whom: ability_rules.lua's `settles`, asked before the move)
   rules.ENTRAINMENT = status(function(a, line)
     local ability = a.user.ability
-    if Wards.covers(a.target) or keeps(a.target) or UNSHARED[ability] or a.target.ability == ability then return false end
+    if Wards.covers(a.target) or keeps(a.target) or ability == 0 or a.target.ability == ability then return false end
     gains(a.target, ability, line, a)
   end)
   rules.DOODLE = status(function(a, line)
     local ability, any = a.target.ability, nil
-    if UNSHARED[ability] then return false end
+    if ability == 0 then return false end
     for _, mon in ipairs(team(a)) do
       if mon.ability ~= ability and not bound(mon) then gains(mon, ability, line, a) any = true end
     end
@@ -934,13 +1048,17 @@ return function(E)
   end
   rules.CHILLY_RECEPTION = status(function(a, line)
     line(E.called(a.user) .. " is preparing to tell a chillingly bad joke!", nil, a.user)
-    local words, id = native(164).status(a)
-    if id ~= FAILED then line(words, id) end
+    local words, id = snows(a)
+    if words then line(words, id) end
     pivot(a)
   end)
 
   -- ------- with others around
-  M.moves.RAGE_POWDER = native(172)
+  -- (whom it doesn't draw: abilities.lua's `_resolveTarget`)
+  M.moves.RAGE_POWDER = { status = function(a)
+    a.user.volatile.ndxRage = turn(a)
+    return native(172).status(a)
+  end }
   M.moves.SPOTLIGHT = status(function(a, line)
     a.target.volatile.followed = true
     line(a.target.name .. " became the center of attention!", 484, a.target)
@@ -957,7 +1075,7 @@ return function(E)
     line(E.called(a.target) .. " took the kind offer!", nil, a.target)
   end)
   M.moves.QUASH = status(function(a, line)
-    local action = takeOut(a, a.target)
+    local action = not Wards.covers(a.target) and takeOut(a, a.target)
     if not action then return false end
     local at = #a.battle.actions + 1
     for i, other in ipairs(a.battle.actions) do if other.kind == "residual" then at = i break end end
@@ -973,6 +1091,12 @@ return function(E)
     if not other or b:controls(side, 1) ~= b:controls(side, 2) or side == 2 and b.trainer and b.trainer.owner then
       return false
     end
+    -- in a row it works one time in 3, 9, 27 ...
+    local v, now = mon.volatile, turn(a)
+    local chain = v.ndxSwitched and v.ndxSwitched.turn == now - 1 and v.ndxSwitched.chain or 0
+    v.ndxSwitched = nil
+    if chain > 0 and a.random(3 ^ min(chain, 6)) ~= 1 then return false end
+    v.ndxSwitched = { turn = now, chain = chain + 1 }
     b.ndxPlaces = side
     for _, action in ipairs(b.actions) do
       if action.user and b:position(action.user) ~= side then
@@ -989,9 +1113,16 @@ return function(E)
     table.insert(a.battle.actions, 1, { user = target, move = again, skipStatus = true, skipDisobey = true })
     line(E.called(target) .. " followed " .. E.called(a.user) .. "'s instructions!", nil, target)
   end)
+  -- what lives under the ground can't be lifted, nor Mega Gengar
+  local LOW = { "DIGLETT_ALOLA", "DUGTRIO_ALOLA", "SANDYGAST", "PALOSSAND", "GENGAR_MEGA" }
+  local function low(mon)
+    if mon.species == 50 or mon.species == 51 then return true end
+    for _, id in ipairs(LOW) do if E.slotOf(id) == mon.species then return true end end
+    return false
+  end
   M.moves.TELEKINESIS = status(function(a, line)
     local target = a.target
-    if (field(a).gravity or 0) > 0 or target.volatile.ndxLifted or target.volatile.rooted or target.volatile.ndxGrounded
+    if Wards.covers(target) or low(target) or (field(a).gravity or 0) > 0 or target.volatile.ndxLifted or target.volatile.rooted or target.volatile.ndxGrounded
         or Types.weighed(target) then return false end
     -- the engine's own floating, a turn longer than ours so that ours has the last word
     target.volatile.ndxLifted, target.volatile.risen = 3, 4
@@ -1004,7 +1135,8 @@ return function(E)
   local function hold(a)
     local target = a.target
     if target.hp <= 0 or target.volatile.wrap or Wards.covers(target) then return end
-    target.volatile.wrap, target.volatile.wrapMove = Holding.has(a.user, 114) and 6 or a.random(4) + 2, a.move.id
+    -- one more than the turns it hurts: four or five, with a Grip Claw seven
+    target.volatile.wrap, target.volatile.wrapMove = Holding.has(a.user, 114) and 8 or a.random(2) + 4, a.move.id
     target.volatile.wrapper = a.user
     tell(a, E.called(target) .. " became trapped by " .. a.move.name .. "!", target)
   end
@@ -1031,8 +1163,9 @@ return function(E)
     local special = M.moves[row.id] or rules[row.mech and row.mech.rule or ""]
     local f = M.facts(row, api, extra)
     local entry, number = {}, 0
-    for key, value in pairs(special or {}) do entry[key] = value end
+    for name, value in pairs(special or {}) do entry[name] = value end
     entry.types = M.TYPED[row.id] or nil
+    entry.through = f.flags.bypasssub -- a Substitute doesn't stop it (abilities.lua)
 
     if api.damageClass == "status" then
       if not entry.status then
@@ -1041,16 +1174,15 @@ return function(E)
         elseif f.target then entry.status = lowers(f.target).status
         else return nil end
       end
-      return entry, 0, f
+      return entry, M.LIKE[row.id] or 0, f
     end
 
     -- attacks
     if f.crit == 6 then entry.reaches = both(entry.reaches, certainHit)
     elseif (f.crit or 0) > 0 then entry.critical, number = true, 43 end
-    if (f.min or 0) > 1 and not entry.hits then
+    if (f.min or 0) > 1 then
       number = 29
-      if f.min == f.max then entry.hits = function() return f.min end
-      else entry.hits = native(29).hits end
+      entry.hits = entry.hits or f.min == f.max and function() return f.min end or native(29).hits
     end
     if row.id == "POPULATION_BOMB" then entry.hits, entry.aims = function() return 10 end, true end
     if f.drain then
@@ -1070,7 +1202,7 @@ return function(E)
       -- once, when the last of several hits is done
       entry.hit = both(entry.hit, function(a)
         local last = not a.hits or a.strike >= a.hits or a.target.hp <= 0
-        if last and a.user.hp > 0 and once(a, "ndxOwn") and comes(a, f.chance) then nudge(a, a.user, f.user) end
+        if last and a.user.hp > 0 and not sheer(a) and once(a, "ndxOwn") and comes(a, f.chance) then nudge(a, a.user, f.user) end
       end)
       if entry.hits then
         local count = entry.hits
@@ -1125,6 +1257,9 @@ return function(E)
     if special == native(151) or row.id == "ELECTRO_SHOT" then number = 151 end
     if row.mech and row.mech.rule == "PHANTOM_FORCE" then number = 272 end
     if row.id == "RAGING_FURY" then number = 27 end
+    -- these reach whoever is up in the air
+    if row.id == "HURRICANE" then number = 152
+    elseif row.id == "SMACK_DOWN" or row.id == "THOUSAND_ARROWS" then number = 207 end
     if row.id == "SKY_DROP" then number = 155 end
     if row.id == "FREEZE_SHOCK" or row.id == "ICE_BURN" then number = 75 end
     if row.id == "SUNSTEEL_STRIKE" or row.id == "MOONGEIST_BEAM" then entry.breaks = true end
@@ -1156,13 +1291,15 @@ return function(E)
   M.moves.SEARING_SUNRAZE_SMASH, M.moves.MENACING_MOONRAZE_MAELSTROM = { breaks = true }, { breaks = true }
   M.moves.SPLINTERED_STORMSHARDS = { hit = function(a) M.endTerrain(a) end }
   M.moves.GENESIS_SUPERNOVA = { hit = function(a)
-    if terrain(a) == "PSYCHIC" then return end
+    if sheer(a) or terrain(a) == "PSYCHIC" then return end
     field(a).ndxTerrain = { kind = "PSYCHIC", turns = E.holds and E.holds(a.user, "terrainExtender") and 8 or 5 }
     tell(a, M.TERRAINS.PSYCHIC.on)
   end }
   -- moves that ARE one of the cartridge's effects: the engine runs them by that number alone
-  M.NATIVE = { SNOWSCAPE = 164, THUNDERCLAP = 248, COMEUPPANCE = 227, RAGE_POWDER = 172, VOLT_SWITCH = 228,
+  M.NATIVE = { THUNDERCLAP = 248, COMEUPPANCE = 227, VOLT_SWITCH = 228,
     FLIP_TURN = 228, SOLAR_BLADE = 151, PHANTOM_FORCE = 272, RAGING_FURY = 27, NATURES_MADNESS = 40, RUINATION = 40,
     RAGING_BULL = nil }
+  -- status moves with an entry of their own that the computer uses as it does one of the cartridge's
+  M.LIKE = { SNOWSCAPE = 164, RAGE_POWDER = 172 }
   return M
 end

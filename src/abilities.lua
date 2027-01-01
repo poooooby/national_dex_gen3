@@ -39,20 +39,13 @@ local function set(list)
   return t
 end
 
--- moves by the battle's name for them (Moves.constName: the cart's spelling, this mod's ids)
-local PUNCH = set{ "COMET_PUNCH", "MEGA_PUNCH", "FIRE_PUNCH", "ICE_PUNCH", "THUNDERPUNCH", "THUNDER_PUNCH",
-  "MACH_PUNCH", "DYNAMICPUNCH", "DYNAMIC_PUNCH", "DIZZY_PUNCH", "FOCUS_PUNCH", "METEOR_MASH", "SHADOW_PUNCH",
-  "SKY_UPPERCUT", "HAMMER_ARM", "DRAIN_PUNCH", "BULLET_PUNCH", "POWER_UP_PUNCH", "ICE_HAMMER",
-  "DOUBLE_IRON_BASH", "PLASMA_FISTS", "JET_PUNCH", "SURGING_STRIKES", "WICKED_BLOW", "HEADLONG_RUSH", "RAGE_FIST" }
-local BITE = set{ "BITE", "CRUNCH", "HYPER_FANG", "POISON_FANG", "FIRE_FANG", "ICE_FANG", "THUNDER_FANG",
-  "PSYCHIC_FANGS", "JAW_LOCK", "FISHIOUS_REND" }
-local RECOIL = set{ "DOUBLE_EDGE", "TAKE_DOWN", "SUBMISSION", "VOLT_TACKLE", "BRAVE_BIRD", "FLARE_BLITZ",
-  "WOOD_HAMMER", "HEAD_SMASH", "WILD_CHARGE", "HEAD_CHARGE", "JUMP_KICK", "HI_JUMP_KICK", "HIGH_JUMP_KICK",
-  "WAVE_CRASH" }
-local BALL_BOMB = set{ "BARRAGE", "EGG_BOMB", "SHADOW_BALL", "SLUDGE_BOMB", "ZAP_CANNON", "OCTAZOOKA",
-  "MIST_BALL", "ICE_BALL", "BULLET_SEED", "WEATHER_BALL", "ENERGY_BALL", "FOCUS_BLAST", "GYRO_BALL",
-  "SEED_BOMB", "MUD_BOMB", "MAGNET_BOMB", "ROCK_WRECKER", "AURA_SPHERE", "ACID_SPRAY", "SEARING_SHOT",
-  "ELECTRO_BALL", "POLLEN_PUFF", "BEAK_BLAST", "PYRO_BALL", "ROCK_BLAST", "SYRUP_BOMB" }
+-- RealAbilities.flags: data/move_flags.lua's move lists (punch, bite, recoil, bullet), handed over
+-- by src/abilities_more.lua's install. Whether a move, by the battle's name for it
+-- (Moves.constName), is on one:
+local function flagged(kind, name)
+  local list = RealAbilities.flags and RealAbilities.flags[kind]
+  return list ~= nil and name ~= nil and list[(name:upper():gsub("[^%w]", ""))] == true
+end
 
 -- the abilities that have no effect here (installed for their name and text)
 -- (nothing to do in a battle: their effects are elsewhere)
@@ -88,6 +81,13 @@ end
 local function hpOf(ad, x)
   if ad.hp then return tonumber(ad:hp(x)) or 0 end
   return tonumber(x.mon and x.mon.hp) or 0
+end
+
+-- whether added effects pass a Pokemon by: Shield Dust, a Covert Cloak (RealAbilities.heldKind: what
+-- kind of held item it has, src/abilities_more.lua's)
+function RealAbilities.sparedAdded(ad, b)
+  return abilityOf(ad, b) == "SHIELD_DUST"
+    or (RealAbilities.heldKind ~= nil and RealAbilities.heldKind(b) == "covertCloak")
 end
 
 -- b's standing partner in a double battle, else nil. The one copy: src/abilities_more.lua,
@@ -172,15 +172,25 @@ local function moveName(require, move)
   return okM and Moves.constName and Moves.constName(tonumber(move.numId) or tonumber(move.id) or -1) or nil
 end
 
--- the stat Protosynthesis/Beast Boost raise: the highest of the battler's five (ties in order)
-local function bestStat(b)
+-- the highest of the battler's five stats (ties in order); staged: with its stat stages counted
+local FIVE = { "attack", "defense", "spAtk", "spDef", "speed" }
+local function bestStat(b, staged)
   local mon = b and b.mon or {}
+  local okD, Damage = false, nil
+  if staged then okD, Damage = pcall(require, "src.core.game3.battle.damage") end
   local best, val = "attack", -1
-  for _, k in ipairs({ "attack", "defense", "spAtk", "spDef", "speed" }) do
+  for _, k in ipairs(FIVE) do
     local v = tonumber(mon[k]) or 0
+    if okD and Damage.applyStage then v = Damage.applyStage(v, b.stages and b.stages[k] or 0) end
     if v > val then best, val = k, v end
   end
   return best
+end
+-- the stat Protosynthesis and Quark Drive raise: settled when the boost is first asked for, kept
+-- while it lasts (effectiveSpeed below forgets it once the boost is off)
+local function boostedStat(b)
+  if not b.__ndxBoostStat then b.__ndxBoostStat = bestStat(b, true) end
+  return b.__ndxBoostStat
 end
 
 -- Hooks have to exist when the mod loads; they act only once install() has run.
@@ -206,21 +216,13 @@ function RealAbilities.hooks(mod)
       end
       if (ta == "FILTER" or ta == "SOLID_ROCK" or ta == "PRISM_ARMOR") and eff > 1 then d = d * 0.75 end
       if boosterOn(ad, ta, c.target) then
-        local best = bestStat(c.target)
+        local best = boostedStat(c.target)
         if (info.physical and best == "defense") or (not info.physical and best == "spDef") then d = d / 1.3 end
       end
       return math.max(1, math.floor(d))
     end)
     if ok then return out, info end
     return dmg, info
-  end)
-
-  mod.hooks:wrap("battle.crit", function(nextFn, c)
-    if on() and type(c) == "table" then
-      local ad = adapter()
-      if abilityOf(ad, c.attacker) == "SUPER_LUCK" then c.highCrit = true end
-    end
-    return nextFn(c)
   end)
 
   mod.hooks:wrap("battle.accuracy", function(nextFn, c)
@@ -284,7 +286,9 @@ function RealAbilities.effectiveSpeed(ad, b)
     if okD and Damage.applyStage then s = Damage.applyStage(s, b.stages and b.stages.speed or 0) end
   end
   local ab, w, modified = abilityOf(ad, b), weather(ad), over ~= nil
-  if boosterOn(ad, ab, b) and bestStat(b) == "speed" then s, modified = s * 1.5, true
+  local boosted = boosterOn(ad, ab, b)
+  if not boosted then b.__ndxBoostStat = nil end
+  if boosted and boostedStat(b) == "speed" then s, modified = s * 1.5, true
   elseif (ab == "SAND_RUSH" and w == "SAND") or (ab == "SLUSH_RUSH" and w == "HAIL") then s, modified = s * 2, true end
   for _, fn in pairs(RealAbilities.speedModifiers) do
     local okM, m = pcall(fn, ad, b)
@@ -485,10 +489,10 @@ function RealAbilities.install(opts)
         local m = 1
         if power <= 0 then return 1 end
         if aa == "TECHNICIAN" and power <= 60 then m = m * 1.5 end
-        if aa == "STRONG_JAW" and name and BITE[name] then m = m * 1.5 end
-        if aa == "IRON_FIST" and name and PUNCH[name] then m = m * 1.2 end
+        if aa == "STRONG_JAW" and flagged("bite", name) then m = m * 1.5 end
+        if aa == "IRON_FIST" and flagged("punch", name) then m = m * 1.2 end
         if aa == "TOUGH_CLAWS" and contact(move) then m = m * 1.3 end
-        if aa == "RECKLESS" and name and RECOIL[name] then m = m * 1.2 end
+        if aa == "RECKLESS" and flagged("recoil", name) then m = m * 1.2 end
         if aa == "SAND_FORCE" and weather(ad) == "SAND"
             and (mtype == ID.ROCK or mtype == ID.GROUND or mtype == ID.STEEL) then m = m * 1.3 end
         if aa == "RIVALRY" then
@@ -496,7 +500,7 @@ function RealAbilities.install(opts)
           if ga and gd then m = m * (ga == gd and 1.25 or 0.75) end
         end
         if boosterOn(ad, aa, attacker) then
-          local best = bestStat(attacker)
+          local best = boostedStat(attacker)
           local phys = okT and Types.isPhysical(mtype)
           if (phys and best == "attack") or (not phys and best == "spAtk") then m = m * 1.3 end
         end
@@ -511,6 +515,19 @@ function RealAbilities.install(opts)
         return base(attacker, defender, move, copy, ...)
       end
       return base(attacker, defender, move, o, ...)
+    end
+  end
+
+  -- Super Luck: one critical-hit stage more, on top of a high-ratio move's
+  local okRu, Rules = pcall(require, "src.core.game3.battle.rules")
+  if okRu and type(Rules.crit) == "table" and type(Rules.crit.stage) == "function" and not Rules.crit.__ndxLuck then
+    Rules.crit.__ndxLuck = true
+    local stage = Rules.crit.stage
+    Rules.crit.stage = function(attacker, ...)
+      local s = stage(attacker, ...)
+      if RealAbilities._on and type(attacker) == "table" and tonumber(s) and s < 4
+          and abilityOf(adapter(), attacker) == "SUPER_LUCK" then return s + 1 end
+      return s
     end
   end
 
@@ -547,15 +564,17 @@ function RealAbilities.install(opts)
           if found then return true end
         elseif ab == "ANTICIPATION" and not b.expAnticipated then
           b.expAnticipated = true
-          -- a move of any foe's
+          -- a move of any foe's: super effective, or a one-hit knock-out move
           local okM, Moves = pcall(require, "src.core.game3.battle.moves")
+          local okF, EffectIds = pcall(require, "src.core.game3.battle.effect_ids")
           for _, foe in ipairs(foesOf(ad, b)) do
             for _, mv in ipairs(foe.mon and foe.mon.moves or {}) do
               local num = type(mv) == "table" and tonumber(mv.id or mv.move) or tonumber(mv)
               local okG, def = false, nil
               if okM then okG, def = pcall(Moves.get, num) end        -- (`a and pcall()` keeps one value)
               if okG and type(def) == "table" and (tonumber(def.power) or 0) > 0 and okT
-                  and Types.effectiveness(def.type, b.type1, b.type2) > 1 then
+                  and (Types.effectiveness(def.type, b.type1, b.type2) > 1
+                    or (okF and EffectIds.OHKO ~= nil and tonumber(def.effect) == EffectIds.OHKO)) then
                 ad:say(prefixed(ad, b) .. " shuddered!")
                 return true
               end
@@ -685,7 +704,7 @@ function RealAbilities.install(opts)
         elseif ab == "MOTOR_DRIVE" and mt == ID.ELECTRIC then stat = "speed"
         elseif ab == "STORM_DRAIN" and mt == ID.WATER then stat = "spAtk"
         elseif ab == "DRY_SKIN" and mt == ID.WATER then stat = "heal"
-        elseif ab == "BULLETPROOF" and name and BALL_BOMB[name] then stat = "block"
+        elseif ab == "BULLETPROOF" and flagged("bullet", name) then stat = "block"
         end
         if not stat then return false end
         if M.attackString then M:attackString() end
@@ -717,11 +736,12 @@ function RealAbilities.install(opts)
   if need.onDamage and not Ab.__nationalDexOnDamage then
     Ab.__nationalDexOnDamage = true
     local onDamage = Ab.onDamage
-    Ab.onDamage = function(M, ...)
-      local r = onDamage(M, ...)
-      if not RealAbilities._on or type(M) ~= "table" then return r end
+    -- (src/abilities_more.lua asks it too, between the hits of a multi-hit move)
+    function RealAbilities.reactToHit(M)
       local ad, user, target = M.adapter, M.user, M.target
-      if not (ad and user and target) or target == user or M.noEffect or not M.targetDamaged then return r end
+      if not (ad and user and target) or target == user or M.noEffect or not M.targetDamaged then return false end
+      -- (the last of several hits has had its turn already: src/abilities_more.lua betweenHits)
+      if M.__ndxReacted ~= nil and M.__ndxReacted == M.hitsLanded then return false end
       local ok, acted = safe(function()
         local ta, ua = abilityOf(ad, target), abilityOf(ad, user)
         local mt = tonumber(M.moveType or (M.move and M.move.type)) or 0
@@ -735,9 +755,18 @@ function RealAbilities.install(opts)
           if M.tryFaintUser then M:tryFaintUser() end
           did = true
         elseif ta == "AFTERMATH" and touched and targetDown and ad:hp(user) > 0 then
-          ad:applyHpLoss(user, math.max(1, math.floor(ad:maxHp(user) / 4)))
-          ad:say(prefixed(ad, user) .. " was hurt by\nthe AFTERMATH!")
-          if M.tryFaintUser then M:tryFaintUser() end
+          -- Damp on any standing Pokemon stops it
+          local damp
+          for _, x in ipairs(ad:activeBattlers() or {}) do
+            if ad:hp(x) > 0 and abilityOf(ad, x) == "DAMP" then damp = damp or x end
+          end
+          if damp then
+            ad:say(wrap26(prefixed(ad, damp) .. "'s DAMP prevents the AFTERMATH!"))
+          else
+            ad:applyHpLoss(user, math.max(1, math.floor(ad:maxHp(user) / 4)))
+            ad:say(prefixed(ad, user) .. " was hurt by\nthe AFTERMATH!")
+            if M.tryFaintUser then M:tryFaintUser() end
+          end
           did = true
         elseif not targetDown then
           if ta == "JUSTIFIED" and mt == ID.DARK then did = raise(ad, target, "attack", 1) == "worked"
@@ -751,7 +780,7 @@ function RealAbilities.install(opts)
         end
         -- the user's ability
         if ua == "POISON_TOUCH" and touched and not targetDown and not ad:status(target)
-            and ad:roll(1, 100) <= 30 then
+            and not RealAbilities.sparedAdded(ad, target) and ad:roll(1, 100) <= 30 then
           did = Ab.applyStatus(ad, user, target, "PSN", false, M) or did
         elseif (ua == "MOXIE" or ua == "BEAST_BOOST" or ua == "EELEVATE") and targetDown and ad:hp(user) > 0 then
           local stat = ua == "MOXIE" and "attack" or bestStat(user)
@@ -777,8 +806,12 @@ function RealAbilities.install(opts)
         end
         return did
       end)
-      if ok then return acted or r end
-      return r
+      return ok and acted or false
+    end
+    Ab.onDamage = function(M, ...)
+      local r = onDamage(M, ...)
+      if not RealAbilities._on or type(M) ~= "table" then return r end
+      return RealAbilities.reactToHit(M) or r
     end
   end
 
@@ -811,7 +844,10 @@ function RealAbilities.install(opts)
         end
       end
       local res = changeStat(ad, battler, stat, delta, flags, ...)
-      if res == "worked" and delta < 0 and not flags.user and (ab == "DEFIANT" or ab == "COMPETITIVE") then
+      -- a foe's drop, not the partner's (RealAbilities.moverOf: whose move this is)
+      local mover = RealAbilities.moverOf and RealAbilities.moverOf()
+      if res == "worked" and delta < 0 and not flags.user and (ab == "DEFIANT" or ab == "COMPETITIVE")
+          and not (type(mover) == "table" and mover.side == battler.side) then
         busy = true
         safe(changeStat, ad, battler, ab == "DEFIANT" and "attack" or "spAtk", 2, {})
         busy = false

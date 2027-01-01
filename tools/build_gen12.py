@@ -787,7 +787,8 @@ def build_moves(api: bs.API, workers: int, carts: dict[int, dict[str, Any]],
         if desc:
             rec["desc"] = desc
         rec.update({"type": a["type"]["name"].upper(), "power": a.get("power") or 0,
-                    "accuracy": a.get("accuracy") or (100 if damaging else 0), "pp": a.get("pp") or 10,
+                    "accuracy": a.get("accuracy") or (100 if damaging else 0),
+                    "pp": bs.PP_TODAY.get(a["name"], a.get("pp") or 10),
                     "priority": a.get("priority") or 0})
         # the move's Gen 3 effect and chance, where Gen 3 has one
         e3 = chance = None

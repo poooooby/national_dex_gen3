@@ -120,6 +120,8 @@ function GoldA:setTypes(b, list)
 end
 function GoldA:status(b) return STATUS_OUT[b.status] end
 function GoldA:hasSub(b) return (self.battle:volatile(b).substitute or 0) > 0 end
+-- the two-turn move it is in the middle of, or nil
+function GoldA:charging(b) return self.battle:volatile(b).chargeMove end
 function GoldA:turn() return self.battle.turn or 0 end
 function GoldA:speed(b) return self.battle:effectiveSpeed(b) end
 function GoldA:record(b) return self.battle.data.pokemon[b.species] end
@@ -160,6 +162,7 @@ function GoldA:setWeather(kind, turns, text)
     self:field().weather = { kind = kind, turns = turns or 5 }
     if text then self:say(text) end
   end
+  if self.core.hooks.weatherSet then self.core:fire("weatherSet", self, kind) end
 end
 function GoldA:clearWeather()
   self.battle.weather, self.battle.weatherTurns = nil, 0
@@ -246,8 +249,8 @@ function GoldA:moveType(m) return (tostring(m.type or ""):gsub("_TYPE$", "")) en
 function GoldA:rng(n) return rand(self.battle.random, n or 256) end
 function GoldA:chance(pct)
   pct = tonumber(pct) or 100
-  local mover = self:field().mover
-  if mover and self.core.hooks.chanceScale then pct = self.core:fold("chanceScale", pct, self, mover) end
+  local f = self:field()
+  if f.mover and self.core.hooks.chanceScale then pct = self.core:fold("chanceScale", pct, self, f.mover, f.moverMove) end
   if pct >= 100 then return true end
   return rand(self.battle.random, 256) < math.floor(pct * 256 / 100)
 end
@@ -261,7 +264,7 @@ function GoldA:failText() return self.Strings("But it failed!") end
 function GoldA:stages(b, t, opts)
   opts = opts or {}
   local fromFoe = opts.from ~= nil and opts.from ~= b
-  local any = false
+  local any, rose = false, nil
   for _, s in ipairs(ORDER) do
     local d = t[s]
     if d and d ~= 0 then
@@ -271,9 +274,13 @@ function GoldA:stages(b, t, opts)
       else
         ok = self.battle:changeStage(b, STAGE[s], d)
       end
-      if ok then any = true end
+      if ok then
+        any = true
+        if d > 0 then rose = rose or {}; rose[s] = d end
+      end
     end
   end
+  if rose and self.core.hooks.statsRose then self.core:fire("statsRose", self, b, rose) end
   return any
 end
 function GoldA:ailment(b, name, opts)
@@ -281,8 +288,12 @@ function GoldA:ailment(b, name, opts)
   local s = AILMENT[name]
   if not s then return false end
   if s == "confuse" then return self.battle:applyConfusion(b, nil, opts.from) and true or false end
+  -- (the type a status never takes, whatever type the move has: a burn a Fire type's, paralysis an Electric
+  -- type's, freezing an Ice type's)
+  local proof = self.core.AILMENT_PROOF[STATUS_OUT[s]]
+  if proof and self:hasType(b, proof) then return false end
   return self.battle:applyStatus(b, s, opts.from, { secondary = opts.secondary, primary = not opts.secondary,
-    moveType = opts.moveType }) and true or false
+    moveType = not proof and opts.moveType or nil }) and true or false
 end
 function GoldA:confuse(b, opts) return self:ailment(b, "CONFUSION", opts) end
 function GoldA:cure(b) b.status, b.statusTurns, b.toxicCounter = nil, nil, nil end
@@ -328,6 +339,14 @@ function GoldA:recoil(u, n)
   self:say(self:text("%s is hit with recoil!", self:name(u)))
   local rHub = rawget(self.deps.require("src.battle.gen2.Battle"), "__ndxRecoil")
   if rHub and rHub.taken then pcall(rHub.taken, self.battle, u, dealt) end
+end
+-- a wild Pokemon leaves the battle (Emergency Exit, Wimp Out)
+function GoldA:fleeWild(b)
+  local bt = self.battle
+  if bt.trainer or bt:sideOf(b) == "player" then return false end
+  bt.over, bt.outcome, bt.forcedSwitch = true, "fled", true
+  bt:emit({ kind = "run", side = bt:sideOf(b), text = self:text("%s fled!", self:name(b)) })
+  return true
 end
 -- become a copy of the target as Transform makes it (Imposter): Gold's own, so the engine puts
 -- the Pokemon back on every way out. Whether it could (not onto a Pokemon that is itself a copy,
@@ -408,8 +427,19 @@ function Gold.record(spec, deps)
       if spec.hits then
         count = type(spec.hits) == "number" and spec.hits or (spec.hits(A, attacker, defender, def) or 1)
       end
-      local total, landed, hadSub = 0, 0, A:hasSub(defender)
+      -- it lands: what comes before the damage (the screens broken); a line instead stops it there
+      if spec.struck and (A:effectiveness(A:moveType(def), defender) or 10) > 0 then
+        local r = spec.struck(A, attacker, defender, def)
+        if type(r) == "string" then
+          self:markMissed()
+          if r ~= "" then A:say(r) end
+          return
+        end
+      end
+      -- (the strikes after the one that broke a Substitute reach the Pokemon)
+      local total, landed, hadSub = 0, 0, true
       for _ = 1, count do
+        hadSub = hadSub and A:hasSub(defender)
         if (defender.hp or 0) <= 0 or (attacker.hp or 0) <= 0 then break end
         local dealt, info
         if spec.fixed then
@@ -444,7 +474,9 @@ function Gold.record(spec, deps)
           end
           local crit = spec.crit
           if type(crit) == "function" then crit = crit(A, attacker, defender, def) end
-          self.__ndxCalc = { stats = spec.stats, crit = crit, mult = spec.mult, typed = spec.typed, A = A, user = attacker,
+          local stats = spec.stats
+          if type(stats) == "function" then stats = stats(A, attacker, defender, hitDef) end
+          self.__ndxCalc = { stats = stats, crit = crit, mult = spec.mult, typed = spec.typed, A = A, user = attacker,
             target = defender, def = hitDef,
             cap = spec.cap and not A:hasSub(defender) and spec.cap(A, attacker, defender, def) or nil }
           local ok, a, b = pcall(self.hitOnce, self, attacker, defender, hitDef, { power = power, moveId = moveId })
@@ -458,11 +490,11 @@ function Gold.record(spec, deps)
         end
         total = total + (dealt or 0)
         landed = landed + 1
-        if hadSub and not A:hasSub(defender) then break end
       end
       if count > 1 and landed > 0 then A:say(Strings("Hit %d times!", landed)) end
       if spec.after then spec.after(A, attacker, defender, def, total) end
-      if spec.secondary and (defender.hp or 0) > 0 and total > 0 and not hadSub then
+      if spec.secondary and (defender.hp or 0) > 0 and total > 0 and not hadSub
+          and not (deps.core.noAdded and deps.core.noAdded(A, attacker, defender, def)) then
         spec.secondary(A, attacker, defender, def, total)
       end
       self:heldFlinch(attacker, defender, def, total)
@@ -568,12 +600,19 @@ function Gold.installSeams(mod, deps)
     if not (c and c.battle and c.opts) then return nextFn(c) end
     local A = Gold.adapter(c.battle, deps)
     local o = c.opts
-    if core.hooks.immune and core:ask("immune", A, c.user, c.target, c.move) then
-      return 0, { effectiveness = 0, typeMult = 0 }
-    end
+    -- the type it has this time first: what is immune to it goes by that (`ndxType`: the move's own)
     if core.hooks.moveType then
       local t = core:ask("moveType", A, c.user, c.move)
-      if t then o.moveType = deps.types and deps.types.cartId(t) or t end
+      if t then
+        local m = {}
+        for k, v in pairs(c.move) do m[k] = v end
+        m.ndxType = A:moveType(c.move)
+        m.type = deps.types and deps.types.cartId(t) or t
+        c.move, o.moveType = m, m.type
+      end
+    end
+    if core.hooks.immune and core:ask("immune", A, c.user, c.target, c.move) then
+      return 0, { effectiveness = 0, typeMult = 0 }
     end
     if core.hooks.dropTypes then
       local drop = core:ask("dropTypes", A, c.user, c.target, c.move)
@@ -609,6 +648,11 @@ function Gold.installSeams(mod, deps)
         o.defender.stages = zeroed(o.defender.stages, { "defense", "specialDefense", "evasion" })
       end
     end
+    -- a burn that doesn't cut Attack (Guts, Facade)
+    if o.attacker and o.attacker.attackPenalty and core.hooks.noBurnCut
+        and core:ask("noBurnCut", A, c.user, c.move) then
+      o.attacker.attackPenalty = nil
+    end
     over(c.user, o.attacker, { attack = "attack", spAtk = "specialAttack" })
     over(c.target, o.defender, { defense = "defense", spDef = "specialDefense" })
     -- physical / special by the move (option move_split): Gold picks by type, so the class's
@@ -627,6 +671,13 @@ function Gold.installSeams(mod, deps)
         o.attacker.stages = swapped(o.attacker.stages, "attack", "specialAttack")
         o.defender.defense, o.defender.specialDefense = o.defender.specialDefense, o.defender.defense
         o.defender.stages = swapped(o.defender.stages, "defense", "specialDefense")
+        -- the burn's cut and the screen go by the class too, where the formula goes by the type
+        local cut = o.attacker.attackPenalty
+        if by == "physical" and cut then
+          o.attacker.specialAttack = math.max(1, math.floor((o.attacker.specialAttack or 1) * cut[1] / cut[2]))
+        end
+        o.attacker.attackPenalty = nil
+        if c.battle.screenActive and o.screen ~= nil then o.screen = c.battle:screenActive(c.target, by == "physical") end
       end
     end
     return nextFn(c)
@@ -640,15 +691,9 @@ function Gold.installSeams(mod, deps)
         local eff = type(info) == "table" and (info.effectiveness or info.typeMult) or 10
         if eff > 0 then
           local A = Gold.adapter(c.battle, deps)
-          local k = core:fold("damageMult", 1, A, c.user, c.target, c.move, { typeMult = eff })
+          local k = core:fold("damageMult", 1, A, c.user, c.target, c.move,
+            { typeMult = eff, crit = c.opts and c.opts.critical or nil })
           if k ~= 1 then dmg = math.max(1, math.floor(dmg * k)) end
-        end
-      end
-      if c and c.battle and core.hooks.damageCap and dmg and dmg > 0 then
-        local A = Gold.adapter(c.battle, deps)
-        if not A:hasSub(c.target) then
-          local most = core:ask("damageCap", A, c.user, c.target, c.move, dmg)
-          if most then dmg = math.max(0, math.min(dmg, most)) end
         end
       end
       return dmg, info
@@ -658,7 +703,8 @@ function Gold.installSeams(mod, deps)
     if core.hooks.damageMult and dmg and dmg > 0 then
       local eff = type(info) == "table" and (info.effectiveness or info.typeMult) or 10
       if eff > 0 then
-        local k = core:fold("damageMult", 1, calc.A, calc.user, calc.target, calc.def, { typeMult = eff })
+        local k = core:fold("damageMult", 1, calc.A, calc.user, calc.target, c.move or calc.def,
+          { typeMult = eff, crit = c.opts and c.opts.critical or nil })
         if k ~= 1 then dmg = math.max(1, math.floor(dmg * k)) end
       end
     end
@@ -677,21 +723,46 @@ function Gold.installSeams(mod, deps)
       end
     end
     if calc.cap and dmg then dmg = math.max(0, math.min(dmg, calc.cap)) end
-    if core.hooks.damageCap and dmg and dmg > 0 and calc.A and not calc.A:hasSub(calc.target) then
-      local most = core:ask("damageCap", calc.A, calc.user, calc.target, calc.def, dmg)
-      if most then dmg = math.max(0, math.min(dmg, most)) end
-    end
     return dmg, info
+  end)
+
+  -- a charge turn the field skips (core "skipCharge": Solar Blade in the sun, Electro Shot in the rain)
+  mod.hooks:wrap("battle.charge_required", function(nextFn, c)
+    if c and c.battle and core.hooks.skipCharge then
+      if core:ask("skipCharge", Gold.adapter(c.battle, deps), c.user, c.move) then return false end
+    end
+    return nextFn(c)
   end)
 
   -- once per process (games switch in-process): Gold orders moves by their EFFECT's priority, so
   -- a move on our records answers its own; a type change made by a move (Soak, Burn Up) is the
   -- battler's types until it switches out (volatile(mon).__ndx.types)
   -- a move that never misses this time (core "accuracy": Lock-On)
-  local function roll(nextFn, c)
+  local roll
+  function roll(nextFn, c)
     if c and c.battle and core.hooks.accuracy then
       local r = core:ask("accuracy", Gold.adapter(c.battle, deps), c.user, c.target, c.move)
       if r ~= nil then return r end
+    end
+    -- the stages this roll takes no notice of (Foresight, Sacred Sword, Unaware), put back after it
+    if c and c.battle and not c.__ndxStages and c.user and c.target and c.battle.stages then
+      local A = Gold.adapter(c.battle, deps)
+      local us, ts = c.battle.stages[c.battle:sideOf(c.user)], c.battle.stages[c.battle:sideOf(c.target)]
+      local ua, te = us and us.accuracy or 0, ts and ts.evasion or 0
+      local noAcc = ua ~= 0 and core:ask("ignoreStages", A, c.target, c.user)
+      local noEva = te ~= 0 and (core:ask("ignoreStages", A, c.user, c.target)
+        or (te > 0 and core:ask("ignoreEvasion", A, c.user, c.target, c.move)))
+      if noAcc or noEva then
+        c.__ndxStages = true
+        if noAcc then us.accuracy = 0 end
+        if noEva then ts.evasion = 0 end
+        local ok, r = pcall(roll, nextFn, c)
+        if us then us.accuracy = ua end
+        if ts then ts.evasion = te end
+        c.__ndxStages = nil
+        if not ok then error(r, 0) end
+        return r
+      end
     end
     -- core "accuracyScale" (Compound Eyes, Hustle) scales the move's accuracy for this roll
     if c and c.battle and core.hooks.accuracyScale and (c.accuracy or c.accuracyRaw) then
@@ -782,6 +853,10 @@ function Gold.installSeams(mod, deps)
         local ok, yes = pcall(hub.corrodes, self, hub.from)
         if ok and yes then return false end
       end
+      if hub.byNature then
+        local ok, r = pcall(hub.byNature, self, mon, status)
+        if ok and r ~= nil then return r end
+      end
       return refusedByType(self, mon, moveType, status, ...)
     end
     Battle.applyConfusion = function(self, mon, turns, source, ...)
@@ -790,6 +865,36 @@ function Gold.installSeams(mod, deps)
         if ok and r then return false end
       end
       return applyConfusion(self, mon, turns, source, ...)
+    end
+    -- Gold's own added effects: none (Sheer Force, Shield Dust), or at other odds (Serene Grace);
+    -- the roll names no attacker, so it is the one moving now
+    local effectChanceFailed = Battle.effectChanceFailed
+    if type(effectChanceFailed) == "function" then
+      Battle.effectChanceFailed = function(self, def, defender, ...)
+        if hub.added and def then
+          local ok, r = pcall(hub.added, self, def, defender)
+          if ok and r == true then return true end
+          if ok and type(r) == "table" then def = r end
+        end
+        return effectChanceFailed(self, def, defender, ...)
+      end
+    end
+    -- the most a strike of a move may take (core "damageCap": Endure, Sturdy), whatever set its damage (the
+    -- formula, a fixed amount, a one-hit KO)
+    local dealDamage = Battle.dealDamage
+    Battle.dealDamage = function(self, attacker, defender, damage, o, ...)
+      if hub.cap and attacker and defender and attacker ~= defender and type(o) == "table" and o.move
+          and (tonumber(damage) or 0) > 0 then
+        local ok, most = pcall(hub.cap, self, attacker, defender, o.move, math.floor(damage))
+        if ok and tonumber(most) then damage = math.max(0, math.min(damage, most)) end
+      end
+      return dealDamage(self, attacker, defender, damage, o, ...)
+    end
+    -- a frozen Pokemon using a move that thaws it (core "thawsUser") is free before it acts
+    local canAct = Battle.canAct
+    Battle.canAct = function(self, mon, moveId, ...)
+      if hub.thaws and mon and mon.status == "freeze" and moveId then pcall(hub.thaws, self, mon, moveId) end
+      return canAct(self, mon, moveId, ...)
     end
     -- after a move (core "afterMove"): what a Protect variant does to the attacker
     Battle.useMove = function(self, attacker, defender, moveId, ...)
@@ -821,7 +926,15 @@ function Gold.installSeams(mod, deps)
           moves[moveId] = copy
         end
       end
-      local okU, a, b, c = pcall(useMove, self, attacker, defender, moveId, ...)
+      -- something stops it as it lands (core "blocks": a terrain, a guard, a Substitute): it is used all the same
+      local stop
+      if hub.block and attacker and defender then
+        local okS, r = pcall(hub.block, self, attacker, defender, moveId)
+        stop = okS and r or nil
+      end
+      local okU, a, b, c
+      if stop then okU, a = pcall(hub.announce, self, attacker, defender, moveId, stop)
+      else okU, a, b, c = pcall(useMove, self, attacker, defender, moveId, ...) end
       if swapped then moves[moveId] = swapped end
       if not okU then error(a, 0) end
       if hub.afterMove then
@@ -956,8 +1069,23 @@ function Gold.installSeams(mod, deps)
   own.corrodes = function(battle, source)
     return core.hooks.corrodes and core:ask("corrodes", Gold.adapter(battle, deps), source) and true or false
   end
+  -- the added status of a newer move goes by the Pokemon's own types (a burn and Fire, paralysis and Electric),
+  -- where Gold's own moves go by the move's type
+  local function newerMove(A)
+    local m = A:field().moverMove
+    return m ~= nil and core:isNew(m.id)
+  end
+  own.byNature = function(battle, mon, status)
+    if status ~= "burn" and status ~= "freeze" then return nil end
+    local A = Gold.adapter(battle, deps)
+    if not newerMove(A) or (status == "freeze" and battle.weather == "sun") then return nil end
+    return A:hasType(mon, core.AILMENT_PROOF[GATE_STATUS[status]])
+  end
   own.gate = function(battle, mon, status, source, opts)
     local A = Gold.adapter(battle, deps)
+    if status == "paralyze" and type(opts) == "table" and opts.moveType and A:hasType(mon, "ELECTRIC") and newerMove(A) then
+      return true
+    end
     -- poison from no move (Toxic Chain, Toxic Spikes, Synchronize: no type for Gold to check):
     -- a Steel or Poison type is spared, but by Corrosion
     if (status == "poison" or status == "toxic") and not (type(opts) == "table" and opts.moveType)
@@ -969,6 +1097,21 @@ function Gold.installSeams(mod, deps)
     if type(r) == "string" and r ~= "" then A:say(r) end
     return r
   end
+  local okFx, GoldEffects = pcall(deps.require, "src.battle.gen2.Effects")
+  local ON_HIT = okFx and type(GoldEffects) == "table" and GoldEffects.STAT_CHANGES_ON_HIT or {}
+  own.added = function(battle, def, defender)
+    if not core.noAdded then return nil end
+    local A = Gold.adapter(battle, deps)
+    local u = A:field().mover
+    if not u then return nil end
+    -- (Metal Claw, Ancientpower: the user's own stats, which no Shield Dust stops)
+    local change = ON_HIT[def.effect]
+    local own = def.effect == "EFFECT_ALL_UP_HIT" or (type(change) == "table" and change[3] == "self")
+    if core.noAdded(A, u, not own and defender or nil, def) then return true end
+    local scale = core:fold("chanceScale", 50, A, u, def) / 50
+    if scale == 1 or scale <= 0 or not tonumber(def.effectChanceRaw) then return nil end
+    return setmetatable({ effectChanceRaw = math.min(256, math.floor(def.effectChanceRaw * scale)) }, { __index = def })
+  end
   own.trapped = function(battle, mon)
     if not core.hooks.trapped then return nil end
     return core:ask("trapped", Gold.adapter(battle, deps), mon)
@@ -977,8 +1120,53 @@ function Gold.installSeams(mod, deps)
     if not core.hooks.beforeMove then return nil end
     local def = battle:moveDef(moveId)
     if not def then return nil end
-    return core:ask("beforeMove", Gold.adapter(battle, deps), attacker, defender, def,
-      (battle.copyDepth or 0) > 0)
+    local A = Gold.adapter(battle, deps)
+    local r = core:ask("beforeMove", A, attacker, defender, def, (battle.copyDepth or 0) > 0)
+    if type(r) == "string" then core:fire("moveStopped", A, attacker, defender) end
+    return r
+  end
+  own.cap = function(battle, attacker, defender, move, damage)
+    if not core.hooks.damageCap then return nil end
+    local A = Gold.adapter(battle, deps)
+    if A:hasSub(defender) then return nil end
+    return core:ask("damageCap", A, attacker, defender, move, damage)
+  end
+  own.thaws = function(battle, mon, moveId)
+    local A = Gold.adapter(battle, deps)
+    if core:ask("thawsUser", A, mon, moveId) then
+      A:cure(mon)
+      battle:emit({ kind = "status", side = A:sideName(mon), status = nil })
+      A:say(A:text("%s thawed out!", A:name(mon)))
+    end
+  end
+  -- what stops a move aimed at the other side as it lands, or nil. Not in the turn it only charges, nor with no PP
+  -- left for it (the game says so)
+  local okFx0, Fx0 = pcall(deps.require, "src.battle.gen2.Effects")
+  own.block = function(battle, attacker, defender, moveId)
+    if not core.hooks.blocks or attacker == defender or (defender.hp or 0) <= 0 then return nil end
+    local def = battle:moveDef(moveId)
+    if not def or not ((def.power or 0) > 0 or (core.aimedAtFoe and core.aimedAtFoe(def))) then return nil end
+    local charging = battle:volatile(attacker).chargeMove == moveId
+    if okFx0 and Fx0.CHARGE and Fx0.CHARGE[def.effect] and not charging then return nil end
+    local known = battle:findMove(attacker, moveId)
+    if known and (known.pp or 0) <= 0 and not charging and (battle.copyDepth or 0) == 0 then return nil end
+    return core:ask("blocks", Gold.adapter(battle, deps), attacker, defender, def)
+  end
+  local Runtime = deps.require("src.mods.Runtime")
+  own.announce = function(battle, attacker, defender, moveId, stop)
+    local A, def = Gold.adapter(battle, deps), battle:moveDef(moveId)
+    local state, called = battle:volatile(attacker), (battle.copyDepth or 0) > 0
+    local known = battle:findMove(attacker, moveId)
+    if state.chargeMove == moveId then state.chargeMove, state.vanished = nil, nil
+    elseif known and not called then known.pp = math.max(0, (known.pp or 1) - 1) end
+    if not called then state.lastMove = moveId end
+    battle.moveEvent = battle:emit({ kind = "message", text = battle:usedMoveText(attacker, def.name or moveId) })
+    if Runtime.wants("battle.move_used") then
+      Runtime.emit("battle.move_used", { battle = battle, user = attacker, target = defender, move = def,
+        isCalled = called, moveId = moveId, side = battle:sideOf(attacker) })
+    end
+    battle:markMissed()
+    stop(A, attacker, defender, def)
   end
   own.endTurn = function(battle) core:fire("endTurn", Gold.adapter(battle, deps)) end
   own.noRecoil = function(battle, attacker)

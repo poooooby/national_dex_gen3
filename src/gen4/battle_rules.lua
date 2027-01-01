@@ -54,6 +54,12 @@ local function wrap(module, name, build)
 end
 
 local QUAKES = { [89] = true, [222] = true, [523] = true }
+-- Snow is the cartridge's hail with field.ndxSnow beside it. What the end of a turn says of it, by the line of hail
+local SNOW = { [811] = "Snow continues to fall.", [812] = "The snow stopped." }
+-- any other weather ends it, and so does the hail an ability brings, which has no number of turns
+local function melts(b)
+  if b.field.ndxSnow and (b.weather ~= "hail" or not b.field.weatherTurns) then b.field.ndxSnow = nil end
+end
 
 local function build(hub, E)
   Rules = E.Rules
@@ -98,6 +104,10 @@ local function build(hub, E)
       if type(opts) == "table" and opts.battle then hub.battle = opts.battle end
       local words, id, mon, value = original(user, target, move, random, opts)
       hub.typing, hub.breaking = nil, nil
+      -- "It doesn't affect ..." is a failure too, for a Stomping Tantrum
+      if (type(id) == "table" and id.id or id) == 27 and type(opts) == "table" and opts.battle then
+        user.volatile.ndxFailed = opts.battle.turns
+      end
       return words, id, mon, value
     end
   end)
@@ -117,9 +127,12 @@ local function build(hub, E)
       return E.called(target) .. " surrounds itself with psychic terrain!", target
     end
     local guard = b:sideOf(target).state.ndxGuard
-    if guard and guard.turn == now and b:isAlly(user) ~= b:isAlly(target) and move.protectable then
+    if guard and guard.turn == now and b:isAlly(user) ~= b:isAlly(target) then
       for name, stops in pairs(on.effects.GUARDS) do
-        if guard[name] and stops(move) then return E.called(target) .. " was protected by its team!", target end
+        -- (a Crafty Shield also stops what goes through Protect)
+        if guard[name] and (move.protectable or name == "CRAFTY_SHIELD" and E.Carry.aims(move)) and stops(move) then
+          return E.called(target) .. " was protected by its team!", target
+        end
       end
     end
   end
@@ -169,7 +182,11 @@ local function build(hub, E)
   end)
   wrap(E.Carry, "used", function(original)
     return function(b, user, target, move, failed)
-      if hub.on and b then user.volatile.ndxFailed = failed and b.turns or nil end
+      if hub.on and b then
+        -- (stopped by its target's Protect it hasn't failed)
+        local stopped = target ~= user and target.volatile.protected and move.protectable
+        user.volatile.ndxFailed = failed and not stopped and b.turns or nil
+      end
       original(b, user, target, move, failed)
       -- after a Z-Move Sketch sees the move it came from, and Copycat fails as after a Copycat
       if hub.on and move.ndxBase then
@@ -272,6 +289,11 @@ local function build(hub, E)
       if not hub.on then return end
       if Field.over(a.target).ndxWonderRoom then a.defense = a.target[a.special and "defense" or "specialDefense"] end
       if a.effect and a.effect.basis then a.effect.basis(a) end
+      -- snow: the Defense of Ice types, also against what goes by it with a special attack
+      if a.weather == "hail" and Field.over(a.target).ndxSnow and (not a.special or a.effect and a.effect.onDefense)
+          and Types.is(a.target, 15) then
+        a.defense = floor(a.defense * 3 / 2)
+      end
     end
   end)
   wrap(E.Damage, "critical", function(original)
@@ -424,6 +446,7 @@ local function build(hub, E)
         if over then return nil end
         local event = steps()
         over = event == nil
+        melts(b)
         return event
       end
     end
@@ -436,7 +459,12 @@ local function build(hub, E)
       return function()
         if not later then
           local event = steps()
-          if event then return event end
+          if event then
+            local said = b.field.ndxSnow and type(event.message) == "table" and SNOW[event.message.id]
+            if said then event.message = { id = event.message.id, text = said } end
+            return event
+          end
+          melts(b)
           later = coroutine.wrap(function() BattleRules.turnEnds(b, E, M(), ground) end)
         end
         if later == true then return nil end

@@ -198,7 +198,7 @@ BEHAVIOUR: dict[str, dict] = {
     "MAGMAARMOR": b("passive", immune("freeze")),
     "LIMBER": b("passive", immune("paralysis")),
     "OWNTEMPO": b("passive", immune("confusion")),
-    "OBLIVIOUS": b("passive", immune("confusion"), notes="also blocks infatuation and Taunt"),
+    "OBLIVIOUS": b("passive", immune("infatuation"), notes="also blocks Taunt and Intimidate"),
     "INSOMNIA": b("passive", immune("sleep")),
     "VITALSPIRIT": b("passive", immune("sleep")),
     "SWEETVEIL": b("passive", immune("sleep"), scope="allies"),

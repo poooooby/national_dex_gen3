@@ -190,22 +190,33 @@ return function(core, opts)
     return p
   end)
 
+  -- (Gen 3 has no "critStage": its own odds there)
   core:on("forceCrit", function(A, b)
+    if A.gen ~= 3 then return nil end
     local r = row(A, b)
     if r and r.effect.kind == "critUp" and A:rng(8) == 0 then return true end
     if A:vol(b).lansat and A:rng(4) == 0 then return true end
+  end)
+  core:on("critStage", function(n, A, b)
+    local r = row(A, b)
+    if r and r.effect.kind == "critUp" then n = n + 1 end
+    if A:vol(b).lansat then n = n + 2 end
+    return n
   end)
 
   -- ------------------------------------------------------------------ immunities and guards
   core:on("immune", function(A, u, t, m)
     if u == t then return nil end
     local e = kind(A, t, "airBalloon")
-    if e and A:moveType(m) == "GROUND" and not A:field().gravity and (m.power or 0) > 0 then return true end
+    if e and A:moveType(m) == "GROUND" and m.id ~= "THOUSAND_ARROWS" and not A:field().gravity and (m.power or 0) > 0 then
+      return true
+    end
     if kind(A, t, "safetyGoggles") and flag("powder", m) then return true end
   end)
   core:on("ungrounded", function(A, b)
     if kind(A, b, "airBalloon") then return true end
   end)
+  core:on("heldDown", function(A, b) if kind(A, b, "ironBall") then return true end end)
   -- Ring Target: the holder's immunities go; Iron Ball: a flying holder meets Ground moves
   core:on("dropTypes", function(A, u, t, m)
     if kind(A, t, "ringTarget") then
@@ -224,6 +235,7 @@ return function(core, opts)
     if o and o.secondary and kind(A, b, "covertCloak") then return "" end
   end)
   core:on("noFlinch", function(A, b) if kind(A, b, "covertCloak") then return true end end)
+  core:on("sparedAdded", function(A, b) if kind(A, b, "covertCloak") then return true end end)
   core:on("hazardImmune", function(A, b) if kind(A, b, "heavyDutyBoots") then return true end end)
   -- Binding Band: a bind's damage each turn by its holder, 1/6 of the target's HP for 1/8 (4/3 of
   -- whatever the game's own share is: Red's first hit, Gold's 1/16, Gen 3's 1/16)
@@ -231,7 +243,11 @@ return function(core, opts)
     if trapper and kind(A, trapper, "bindingBand") then return n * 4 / 3 end
     return n
   end)
+  -- (the mechanics' own binding moves: src/gen12/mech/own.lua)
+  core:on("strongBind", function(A, b) if kind(A, b, "bindingBand") then return true end end)
+  core:on("bindTurns", function(n, A, u) return kind(A, u, "gripClaw") and 7 or n end)
   core:on("weatherImmune", function(A, b) if kind(A, b, "safetyGoggles") then return true end end)
+  core:on("powderProof", function(A, b) if kind(A, b, "safetyGoggles") then return true end end)
   core:on("ignoresWeather", function(A, b) if kind(A, b, "utilityUmbrella") then return true end end)
   core:on("noContact", function(A, u) if kind(A, u, "protectivePads") then return true end end)
   core:on("abilityLocked", function(A, b) if kind(A, b, "abilityShield") then return true end end)
@@ -273,7 +289,8 @@ return function(core, opts)
   -- the Choice items: one move until the holder leaves (Encore's way: another choice becomes it)
   core:on("beforeMove", function(A, u, t, m, isCalled)
     if isCalled or not m then return nil end
-    local e = kind(A, u, "choice")
+    -- (Gorilla Tactics holds it to one move too; Gen 3: src/abilities.lua)
+    local e = kind(A, u, "choice") or (A.gen ~= 3 and core.abilityOf and core.abilityOf(A, u) == "GORILLATACTICS")
     local v = A:vol(u)
     if not e then v.choiceLock = nil return nil end
     if v.choiceLock and v.choiceLock ~= m.id then

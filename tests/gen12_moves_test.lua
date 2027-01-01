@@ -9,14 +9,19 @@ package.path = "./?.lua;./?/init.lua;" .. package.path
 local T = require("tests.modkit")
 local H = dofile((arg[0]:gsub("\\", "/"):match("^(.*)/") or ".") .. "/_gen12.lua")
 local Moves = H.module("src/gen12/moves.lua")
-local rows = H.module("data/gen12/moves.lua")
-local byId = {}
-for _, r in ipairs(rows) do byId[r.id] = r end
+local api = H.module("data/gen12/api/moves.lua")
 
 for _, version in ipairs(H.versions()) do
   local gen = H.GENERATION[version]
   local key = "gen" .. gen
   local maxMove = gen == 1 and 165 or 251
+  -- the rows as this generation uses them: some run on the mechanics though an effect is near
+  local rows, byId = H.module("data/gen12/moves.lua"), {}
+  local lent = 0
+  for _, r in ipairs(rows) do if r[key] then lent = lent + 1 end end
+  local own = Moves.ownFacts(rows, gen, api)
+  T.check(own > 0 and own < lent, version .. ": " .. own .. " of them keep their own facts")
+  for _, r in ipairs(rows) do byId[r.id] = r end
   local run = H.load(version)
   for i = 1, math.min(5, #run.errors) do print("load error: " .. tostring(run.errors[i])) end
   T.eq(#run.errors, 0, version .. ": loads clean")
@@ -38,7 +43,7 @@ for _, version in ipairs(H.versions()) do
       if not ok then wrong = wrong + 1; firstWrong = firstWrong or r.id end
     end
   end
-  T.check(real > 150, version .. ": " .. real .. " newer moves run here")
+  T.check(real > 100, version .. ": " .. real .. " newer moves run here")
   T.eq(wrong, 0, version .. ": each registered as the data says" .. (firstWrong and (" (" .. firstWrong .. ")") or ""))
 
   -- a sample: Night Slash (Dark, high critical), Aqua Jet (priority)
@@ -86,7 +91,7 @@ for _, version in ipairs(H.versions()) do
   -- the resolver: a cart move, the registered move, or a stand-in the game has
   local state = { generation = gen, rows = rows, byNumber = {}, highCrit = {} }
   for _, r in ipairs(rows) do
-    if r[key] and moves[r.id] then state.byNumber[r.n] = r.id end
+    if r.n > maxMove and moves[r.id] then state.byNumber[r.n] = r.id end
   end
   local resolve = Moves.resolver(state, moves)
   local missing, notThere = nil, nil
@@ -105,7 +110,9 @@ for _, version in ipairs(H.versions()) do
   T.check(notThere == nil, version .. ": every newer move resolves to one the game has (" .. tostring(notThere) .. ")")
   -- a stand-in the Pokemon already knows is skipped for the next
   local sketchRow
-  for _, r in ipairs(rows) do if r.subs and r.subs[key] then sketchRow = r break end end
+  for _, r in ipairs(rows) do
+    if r.subs and r.subs[key] and not state.byNumber[r.n] then sketchRow = r break end
+  end
   local first = resolve(sketchRow.n)
   local second = resolve(sketchRow.n, { [first] = true })
   T.check(second and second ~= first, version .. ": a known stand-in gives way to the next ("

@@ -29,9 +29,20 @@ return function(core)
   local function status(A, b) return A:status(b) end
 
   -- ------------------------------------------------------------------ conditional power (x2)
-  core:rule("HEX", hit({ power = doubled(function(A, u, t) return status(A, t) ~= nil end) }))
+  local function ailing(A, u, t) return status(A, t) ~= nil or core.asleep(A, t) end
+  core:rule("HEX", hit({ power = doubled(ailing) }))
   core:rule("VENOSHOCK", hit({ power = doubled(function(A, u, t)
     local s = status(A, t); return s == "PSN" or s == "TOX" end) }))
+  -- twice as strong, and an added status
+  local function also(cond)
+    return function(row, c)
+      local spec = c.extra[row.id] and Core.extraSpec(c.extra[row.id]) or { kind = "hit" }
+      spec.power = doubled(cond)
+      return spec
+    end
+  end
+  core:move("INFERNAL_PARADE", also(ailing))
+  core:move("BARB_BARRAGE", also(function(A, u, t) local s = status(A, t); return s == "PSN" or s == "TOX" end))
   core:rule("BRINE", hit({ power = doubled(function(A, u, t) return A:hp(t) * 2 <= A:maxHp(t) end) }))
   core:rule("ACROBATICS", hit({ power = doubled(function(A, u) return not A:item(u) end) }))
   core:rule("ASSURANCE", hit({ power = doubled(function(A, u, t) return (A:vol(t).tookThisTurn or 0) > 0 end) }))
@@ -53,6 +64,7 @@ return function(core)
   core:effect("REVENGE", hit({ power = doubled(function(A, u, t)
     local v = A:vol(u)
     return (v.tookThisTurn or 0) > 0 and v.tookFrom == A:sideName(t) end) }))
+  core:on("noBurnCut", function(A, b, m) if m and m.id == "FACADE" then return true end end)
   core:effect("FACADE", hit({ power = doubled(function(A, u)
     local s = status(A, u); return s == "BRN" or s == "PSN" or s == "TOX" or s == "PAR" end) }))
   -- x2 against a sleeping / paralysed target, and it wakes / cures it
@@ -64,7 +76,7 @@ return function(core)
       end
     end
   end
-  core:rule("WAKE_UP_SLAP", hit({ power = doubled(function(A, u, t) return status(A, t) == "SLP" end),
+  core:rule("WAKE_UP_SLAP", hit({ power = doubled(function(A, u, t) return core.asleep(A, t) end),
     secondary = cures("SLP", "%s woke up!") }))
   core:effect("SMELLINGSALT", hit({ power = doubled(function(A, u, t) return status(A, t) == "PAR" end),
     secondary = cures("PAR", "%s was cured of paralysis!") }))
@@ -100,7 +112,7 @@ return function(core)
   core:effect("FLAIL", hit({ power = function(A, u)
     local p = math.floor(48 * A:hp(u) / A:maxHp(u))
     return p <= 1 and 200 or p <= 4 and 150 or p <= 9 and 100 or p <= 16 and 80 or p <= 32 and 40 or 20 end }))
-  core:rule("TRUMP_CARD", hit({ power = function(A, u, t, m)
+  core:rule("TRUMP_CARD", hit({ sureHit = true, power = function(A, u, t, m)
     local pp
     for _, mv in ipairs(A:moves(u)) do if mv.id == m.id then pp = mv.pp end end
     return pp == 0 and 200 or pp == 1 and 80 or pp == 2 and 60 or pp == 3 and 50 or 40 end }))
@@ -133,7 +145,7 @@ return function(core)
     return HIDDEN_TYPES[((d.attack or 0) % 4) * 4 + ((d.defense or 0) % 4) + 1] end }))
   -- 40% 40, 30% 80, 10% 120, 20% heals the target a quarter instead
   core:effect("PRESENT", hit({
-    fail = function(A, u, t)
+    struck = function(A, u, t)
       local v = A:vol(u)
       v.present = A:rng(100)
       if v.present >= 80 then
@@ -141,7 +153,6 @@ return function(core)
         A:heal(t, math.max(1, math.floor(A:maxHp(t) / 4)), { text = true })
         return ""
       end
-      return false
     end,
     power = function(A, u)
       local r = A:vol(u).present or 0
@@ -248,7 +259,19 @@ return function(core)
       end
     end
     return others == 0 end }))
-  core:rule("GIGATON_HAMMER", hit({ fail = function(A, u, t, m) return A:vol(u).prevMove == m.id end }))
+  -- not in the turn after one of them was used (a try that failed for that reason doesn't count as a use)
+  local TWICE = { GIGATON_HAMMER = true, BLOOD_MOON = true }
+  core:on("moveUsed", function(A, ev)
+    local id = ev.moveId or (ev.move and ev.move.id)
+    if not (ev.user and TWICE[id]) or ev.isCalled then return end
+    local v, turn = A:vol(ev.user), A:turn()
+    local last = v.cantTwice
+    if last and last.id == id and last.turn == turn - 1 then v.tooSoon = turn
+    else v.cantTwice = { id = id, turn = turn } end
+  end)
+  local tooSoon = hit({ fail = function(A, u) return A:vol(u).tooSoon == A:turn() end })
+  core:rule("GIGATON_HAMMER", tooSoon)
+  core:move("BLOOD_MOON", tooSoon)
   core:rule("SYNCHRONOISE", hit({ fail = function(A, u, t)
     for _, a in ipairs(A:types(u)) do
       if A:hasType(t, a) then return false end
@@ -295,7 +318,7 @@ return function(core)
   end)
   core:rule("FELL_STINGER", hit({ after = function(A, u, t, m, dealt)
     if dealt > 0 and A:hp(t) <= 0 and A:hp(u) > 0 then A:stages(u, { attack = 3 }) end end }))
-  core:rule("CLEAR_SMOG", hit({ secondary = function(A, u, t)
+  core:rule("CLEAR_SMOG", hit({ sureHit = true, secondary = function(A, u, t)
     local any = false
     for _, s in ipairs(STAGES) do
       if A:stage(t, s) ~= 0 then A:setStage(t, s, 0); any = true end
@@ -307,15 +330,16 @@ return function(core)
       A:ailment(t, pick, { from = u, secondary = true, moveType = m.type })
     end end }))
   core:rule("SPARKLING_ARIA", hit({ secondary = cures("BRN", "%s's burn was healed!") }))
-  -- half the user's HP, hit or miss (Mind Blown, Chloroblast)
-  local function halfCost(A, u)
-    if A:hp(u) > 0 then
+  -- half the user's HP, hit or miss (Mind Blown), or only for a hit (Chloroblast)
+  local function halfCost(A, u, by)
+    if A:hp(u) > 0 and not core:ask(by or "noIndirect", A, u) then
       A:damage(u, math.ceil(A:maxHp(u) / 2), { text = A:text("%s lost half of its HP!", A:name(u)) })
     end
   end
   local costly = hit({ after = function(A, u) halfCost(A, u) end, onMiss = function(A, u) halfCost(A, u) end })
   core:rule("MIND_BLOWN", costly)
-  core:rule("CHLOROBLAST", costly)
+  core:rule("CHLOROBLAST", hit({ after = function(A, u, t, m, dealt)
+    if dealt > 0 then halfCost(A, u, "noRecoil") end end }))
   core:effect("SECRET_POWER", hit({ secondary = function(A, u, t, m)
     if A:chance(30) then A:ailment(t, "PARALYSIS", { from = u, secondary = true, moveType = m.type }) end end }))
 
@@ -338,9 +362,11 @@ return function(core)
   local function shownAs(A, b)
     return (type(b) == "table" and b.__ndxFormId) or A:species(b)
   end
-  -- Hyperspace Fury: only Hoopa Unbound can use it
+  core.shownAs = shownAs
+  -- Hyperspace Fury: only Hoopa Unbound can use it; Dark Void: only Darkrai
+  local ONLY = { HYPERSPACE_FURY = "HOOPA_UNBOUND", DARK_VOID = "DARKRAI" }
   core:on("beforeMove", function(A, u, t, m)
-    if m and m.id == "HYPERSPACE_FURY" and shownAs(A, u) ~= "HOOPA_UNBOUND" then
+    if m and ONLY[m.id] and shownAs(A, u) ~= ONLY[m.id] then
       return A:text("But %s can't use the move!", A:name(u))
     end
   end)

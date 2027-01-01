@@ -118,6 +118,7 @@ return function(mod, loadSibling)
   local moveRows = loadSibling(mod, "data/gen12/moves.lua")
   local moveState, resolveMove, directMove
   if Types and Moves and moveRows then
+    Moves.ownFacts(moveRows, generation, loadSibling(mod, "data/gen12/api/moves.lua"))
     moveState = Moves.register({ mod = mod, rows = moveRows, generation = generation, types = Types,
       log = mod.log })
     -- every other newer move: the mechanics layer (src/gen12/mech/core.lua), run by this game's
@@ -165,6 +166,7 @@ return function(mod, loadSibling)
           mod.log:warn("held items are off: %s", tostring(held))
         end
       end
+      core.moveState = moveState
       local seams = { require = require, core = core, types = Types }
       local okS, errS = pcall(Adapter.installSeams, mod, seams)
       if not okS then mod.log:warn("move mechanics: a battle seam failed: %s", tostring(errS)) end

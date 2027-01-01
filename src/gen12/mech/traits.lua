@@ -210,12 +210,25 @@ return function(core, opts)
   core:on("nature", function(A, b) return Traits.nature(A:dvs(b)) end)
 
   -- Red: Attract (Gold runs its own): half the time an infatuated Pokemon can't move
-  core:effect("ATTRACT", { kind = "status", aimed = true, run = function(A, u, t)
-    local gu, gt = core:ask("gender", A, u), core:ask("gender", A, t)
-    if not gu or not gt or gu == gt or A:vol(t).attract then return false end
-    A:vol(t).attract = u
-    A:say(A:text("%s fell in love!", A:name(t)))
+  -- falls in love with `by` (Attract, Cute Charm): opposite genders, once, never Oblivious or behind an Aroma
+  -- Veil. Gold keeps its own state
+  function core.infatuate(A, b, by)
+    local gb, go = core:ask("gender", A, b), core:ask("gender", A, by)
+    local id = core:ask("ability", A, b)
+    if not gb or not go or gb == go or A:hp(b) <= 0 or id == "OBLIVIOUS" or id == "AROMAVEIL" then return false end
+    if A.gen == 2 then
+      local v = A.battle:volatile(b)
+      if v.attract then return false end
+      v.attract = true
+    else
+      if A:vol(b).attract then return false end
+      A:vol(b).attract = by
+    end
+    A:say(A:text("%s fell in love!", A:name(b)))
     return true
+  end
+  core:effect("ATTRACT", { kind = "status", aimed = true, run = function(A, u, t)
+    return core.infatuate(A, t, u)
   end })
   core:on("beforeMove", function(A, u, t, m, isCalled)
     local v = A:vol(u)

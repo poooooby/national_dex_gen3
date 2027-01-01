@@ -37,6 +37,11 @@ MoveField._snowMoves = {}                         -- move number -> true: sets s
 -- the moves Gravity keeps off: the cart's Fly, Bounce, Jump Kick, Hi Jump Kick, Splash, and ours
 -- (install adds Flying Press, Telekinesis, Sky Drop by their rows)
 MoveField._gravityBanned = { [19] = true, [340] = true, [26] = true, [136] = true, [150] = true }
+MoveField._thawsTarget = {}                       -- move number -> true: thaws a frozen target
+MoveField._longTrap = {}                          -- move number -> true: binds for 4 or 5 turns
+MoveField._hitsAir = {}                           -- move number -> true: hits a Pokemon using Fly
+MoveField.moveRules = nil                         -- src/move_rules.lua (src/abilities_more.lua hands it over)
+MoveField.flag = nil                              -- fn(list, move, number): data/move_flags.lua (the same)
 MoveField._on = false
 MoveField._sound = {}                             -- move number -> true (Throat Chop)
 
@@ -71,6 +76,9 @@ local PROTECT = { SPIKY_SHIELD = true, KINGS_SHIELD = true, BANEFUL_BUNKER = tru
 local VANISH = { PHANTOM_FORCE = true, SHADOW_FORCE = true }
 local TRAP = { JAW_LOCK = true, THOUSAND_WAVES = true, SPIRIT_SHACKLE = true, ANCHOR_SHOT = true }
 local HEALING_WISH = { HEALING_WISH = true, LUNAR_DANCE = true }
+-- rules a move's row doesn't carry: id -> rule
+local BY_ID_RULE = { TIDY_UP = "TIDY_UP", SYRUP_BOMB = "SYRUP_BOMB", DRAGON_DARTS = "DRAGON_DARTS",
+  TERA_STARSTORM = "TERA_STARSTORM", ELECTRO_SHOT = "ELECTRO_SHOT" }
 -- the cart's field counters a "room"/field move ticks in our phase: key -> ended message
 local FIELD_TIMERS = {
   trickRoom = "The twisted dimensions\nreturned to normal!",
@@ -118,6 +126,7 @@ local function field(st)
 end
 
 local BRICK_BREAK = 186                           -- the cart's EFFECT_BRICK_BREAK (screens shatter)
+local ASSIST = 274                                -- the cart's Assist
 
 local function sideData(side)
   side.__ndx = side.__ndx or {}
@@ -173,9 +182,11 @@ function MoveField.startGravity(ad, turns)
   f.gravity = tonumber(turns) or 5
   ad:say("Gravity intensified!")
   for _, b in ipairs(ad:activeBattlers()) do
-    if b.semiInvulnerable == "ON_AIR" then
+    local flew = b.semiInvulnerable == "ON_AIR"
+    if flew or (b.__ndxMagnetRise or 0) > 0 then
       local okE, Engine = pcall(require, "src.core.game3.battle.engine")
-      if okE and Engine.cancelMultiTurnMoves then Engine.cancelMultiTurnMoves(b) end
+      if flew and okE and Engine.cancelMultiTurnMoves then Engine.cancelMultiTurnMoves(b) end
+      b.__ndxMagnetRise = nil
       ad:say(prefixed(ad, b) .. " fell from the sky\ndue to the gravity!")
     end
   end
@@ -245,7 +256,7 @@ end
 -- on the ground: terrains, Toxic Spikes and Sticky Web only touch grounded Pokemon
 local function grounded(ad, b)
   if not (ad and b) then return false end
-  if b.__ndxGrounded then return true end
+  if b.__ndxGrounded or b.expIngrain then return true end
   if b.__ndxRoost and ad._st and b.__ndxRoost == ad._st.turn then return true end    -- Roost
   if fieldOn(ad._st, "gravity") then return true end
   if b.semiInvulnerable == "ON_AIR" or (b.__ndxMagnetRise or 0) > 0 then return false end
@@ -302,6 +313,52 @@ local function trap(b, by)
   b.expTrapped, b.escapePrevention, b.expTrappedBy = true, true, by
 end
 
+-- whether x is still out and standing
+local function stillOut(ad, x)
+  if not x or x.zeroed or ad:hp(x) <= 0 then return false end
+  for _, y in ipairs(ad:activeBattlers() or {}) do
+    if y == x then return true end
+  end
+  return false
+end
+
+-- why b can't choose move number n, past the cart's own reasons: "throat" (Throat Chop), "gravity",
+-- "twice" (Gigaton Hammer and Blood Moon, straight after themselves); nil when it can
+local function unselectable(st, b, n)
+  if (b.__ndxThroatChop or 0) > 0 and MoveField._sound[n] then return "throat" end
+  if MoveField._gravityBanned[n] and fieldOn(st, "gravity") then return "gravity" end
+  local MR = MoveField.moveRules
+  if b.__ndxLastMove == n and MR and MR._rules[n] == "GIGATON_HAMMER" then return "twice" end
+  return nil
+end
+
+-- the priority `user`'s move has now, its ability's share in it (Prankster, Gale Wings, Triage)
+local function priorityOf(ad, user, move)
+  local RA = MoveField._abilities
+  local ok, p = false, nil
+  if RA and RA.priorityOf then ok, p = pcall(RA.priorityOf, ad, user, move) end
+  return ok and tonumber(p) or tonumber(move and move.priority) or 0
+end
+
+-- whether a move that calls others leaves number n alone: data/move_flags.lua `list` (the cart's own
+-- list while that one isn't there)
+local function uncallable(list, n)
+  if MoveField.flag then return MoveField.flag(list, nil, n) end
+  local ok, Engine = pcall(require, "src.core.game3.battle.engine")
+  return ok and type(Engine.isForbiddenToCopy) == "function" and Engine.isForbiddenToCopy(n, false) or false
+end
+
+-- what protects the target's side from this move: Wide Guard from one aimed at several, Quick
+-- Guard from one with raised priority
+local function sideGuard(ad, st, user, target, move)
+  local side = ad:ownSide(target)
+  local d = side and side.__ndx
+  if not (d and st and st.turn) then return false end
+  local tgt = tonumber(move and move.target) or 0
+  if d.wideGuard == st.turn and (tgt == 8 or tgt == 32) then return true end
+  return d.quickGuard == st.turn and priorityOf(ad, user, move) > 0
+end
+
 -- b's standing partner (nil in a single battle): src/abilities.lua's, handed to install()
 local function partnerOf(ad, b)
   local RA = MoveField._abilities
@@ -318,6 +375,9 @@ local function switchOut(ad, st, b, M, reason, keep)
   local who = st.double and b.id or b.side
   local candidates = Engine.switchCandidates(st, who)
   if #candidates == 0 then return nil end
+  -- the Substitute the move went past (src/abilities_more.lua put it away) is back before anyone comes in
+  local past = M and M.target
+  if past and past.__ndxSubUp then past.substituteHP, past.__ndxSubUp = past.__ndxSubUp, nil end
   local pick
   if type(st.batonPassChooser) == "function" then
     local ok, v = pcall(st.batonPassChooser, b.side, candidates)
@@ -349,6 +409,24 @@ local function switchOut(ad, st, b, M, reason, keep)
   return nb
 end
 
+-- the fainted party member Revival Blessing brings back: the player's own choice, else the first
+-- (`list`: their party slots)
+local function chooseFainted(st, b, list)
+  local pick
+  if type(st.batonPassChooser) == "function" then
+    local ok, v = pcall(st.batonPassChooser, b.side, list)
+    if ok then pick = tonumber(v) end
+  elseif b.side == "player" and #list > 1 and not st.link and st.interactiveChoices and coroutine.running() then
+    st.__ndxRevive = true                          -- (the party menu's check: Commands.switchError below)
+    pick = tonumber(coroutine.yield({ kind = "baton_pass", side = b.side, battler = b.id, candidates = list }))
+    st.__ndxRevive = nil
+  end
+  for _, slot in ipairs(list) do
+    if slot == pick then return slot end
+  end
+  return list[1]
+end
+
 -- Dragon Tail: the target is dragged out (a wild battle ends, as with Roar)
 local function dragOut(ad, st, M)
   local target = M.target
@@ -359,6 +437,9 @@ local function dragOut(ad, st, M)
   local okE, Engine = pcall(require, "src.core.game3.battle.engine")
   if not okE then return end
   if st.wild then
+    -- a wild Pokemon of a higher level stays
+    local function level(b) return tonumber(b.level or (b.mon and b.mon.level)) or 1 end
+    if level(target) > level(M.user) then return end
     ad:pushEvent({ kind = "switch_out", side = target.side, reason = "roar" })
     st.over = true
     st.result = "run"
@@ -465,7 +546,7 @@ end
 local function protectWorks(ad, st, user)
   local streak = (user.__ndxProtectTurn == (st.turn or 0) - 1) and (user.__ndxProtectStreak or 0) or 0
   local ok = user.expTurnOrder ~= (st.double and 4 or 2)
-  if ok and streak > 0 then ok = ad:roll(0, 2 ^ math.min(streak, 3) - 1) == 0 end
+  if ok and streak > 0 then ok = ad:roll(0, 3 ^ math.min(streak, 6) - 1) == 0 end
   if not ok then
     user.__ndxProtectStreak = 0
     return false
@@ -558,7 +639,11 @@ local function statusRule(rule, ad, user, target, M)
       if foe.__ndx then foe.__ndx.auroraVeil = nil end
     end
     endTerrain(ad, f)
-    if target and target ~= user then changeStat(ad, target, "evasion", -1, { allowPtr = true }) end
+    -- (a Substitute keeps the evasion)
+    if target and target ~= user and (target.substituteHP or 0) <= 0
+        and (not target.__ndxSubUp or abilityOf(ad, user) == "INFILTRATOR") then
+      changeStat(ad, target, "evasion", -1, { allowPtr = true })
+    end
   elseif rule == "TAILWIND" then
     sideTimer(own, "tailwind", 4, "The tailwind blew from\nbehind " .. teamName(ad, own) .. "!")
     -- the wind on its side: Wind Rider's Attack, Wind Power's charge
@@ -567,7 +652,8 @@ local function statusRule(rule, ad, user, target, M)
         local k = abilityOf(ad, b)
         if k == "WIND_RIDER" then changeStat(ad, b, "attack", 1, { allowPtr = true })
         elseif k == "WIND_POWER" then
-          b.expCharged, b.chargedUp = 2, true
+          -- (until its next Electric move: src/abilities_more.lua takes it back)
+          b.expCharged, b.chargedUp, b.__ndxAbCharge = 99, true, true
           ad:say(prefixed(ad, b) .. " was charged\nwith power!")
         end
       end
@@ -582,7 +668,8 @@ local function statusRule(rule, ad, user, target, M)
   elseif rule == "WIDE_GUARD" or rule == "QUICK_GUARD" or rule == "CRAFTY_SHIELD" then
     local d = sideData(own)
     local key = rule == "WIDE_GUARD" and "wideGuard" or rule == "QUICK_GUARD" and "quickGuard" or "craftyShield"
-    if d[key] == st.turn then return fail(ad, M) end
+    -- with everyone else done for the turn there is nothing to guard against
+    if d[key] == st.turn or user.expTurnOrder == (st.double and 4 or 2) then return fail(ad, M) end
     anim()
     d[key] = st.turn
     ad:say((rule == "CRAFTY_SHIELD" and "CRAFTY SHIELD" or rule == "WIDE_GUARD" and "WIDE GUARD" or "QUICK GUARD")
@@ -627,7 +714,9 @@ local function statusRule(rule, ad, user, target, M)
     user.__ndxAquaRing = true
     ad:say(prefixed(ad, user) .. " surrounded itself\nwith a veil of water!")
   elseif rule == "MAGNET_RISE" then
-    if (user.__ndxMagnetRise or 0) > 0 or user.expIngrain or fieldOn(st, "gravity") then return fail(ad, M) end
+    if (user.__ndxMagnetRise or 0) > 0 or user.expIngrain or user.__ndxGrounded or fieldOn(st, "gravity") then
+      return fail(ad, M)
+    end
     anim()
     user.__ndxMagnetRise = 5
     ad:say(prefixed(ad, user) .. " levitated\nwith electromagnetism!")
@@ -638,9 +727,11 @@ local function statusRule(rule, ad, user, target, M)
     user.__ndxProtectKind = rule
     ad:sayText("STRINGID_PKMNPROTECTEDITSELF2", { atk = user })
   elseif rule == "GEOMANCY" then
-    if user.__ndxGeomancy then
+    local charged = user.__ndxGeomancy
+    -- (a Power Herb: no charging turn)
+    if charged or heldHook(ad, "ask", "skipCharge", nil, user, M and M.move) then
       user.__ndxGeomancy = nil
-      if M and M.slot and user.mon and user.mon.pp and user.mon.pp[M.slot] then
+      if charged and M and M.slot and user.mon and user.mon.pp and user.mon.pp[M.slot] then
         user.mon.pp[M.slot] = user.mon.pp[M.slot] + 1          -- the charge turn paid the PP
       end
       anim()
@@ -691,12 +782,13 @@ local function statusRule(rule, ad, user, target, M)
     if canSwitch then switchOut(ad, st, user, M, "chilly_reception") end
   elseif rule == "REVIVAL_BLESSING" then
     local party = user.side == "player" and st.playerParty or st.foeParty
-    local mon
-    for _, m in ipairs(party or {}) do
-      if m and not m.isEgg and (tonumber(m.hp) or 0) <= 0 and (tonumber(m.maxHp) or 0) > 0 then mon = m break end
+    local down = {}
+    for i, m in ipairs(party or {}) do
+      if m and not m.isEgg and (tonumber(m.hp) or 0) <= 0 and (tonumber(m.maxHp) or 0) > 0 then down[#down + 1] = i end
     end
-    if not mon then return fail(ad, M) end
+    if #down == 0 then return fail(ad, M) end
     anim()
+    local mon = party[chooseFainted(st, user, down)]
     mon.hp = math.max(1, math.floor(mon.maxHp / 2))
     mon.status = nil
     local okP, Pokemon = pcall(require, "src.core.game3.pokemon")
@@ -738,7 +830,10 @@ local function statusRule(rule, ad, user, target, M)
     if not did then fail(ad, M) end
   elseif rule == "OCTOLOCK" then
     if not target or target == user or not accuracy() then return end
-    if target.expTrapped or target.escapePrevention or (target.substituteHP or 0) > 0 then return fail(ad, M) end
+    if target.expTrapped or target.escapePrevention or (target.substituteHP or 0) > 0
+        or hasType(ad, target, ID.GHOST) then
+      return fail(ad, M)
+    end
     anim()
     trap(target, user)
     target.__ndxOctolock = user
@@ -749,6 +844,27 @@ local function statusRule(rule, ad, user, target, M)
     anim()
     target.__ndxHealBlock = 5
     ad:say(prefixed(ad, target) .. " was prevented\nfrom healing!")
+  elseif rule == "TIDY_UP" then
+    -- every entry hazard and Substitute goes; the stat changes are the move's own (src/move_effects.lua)
+    local okH, Hazards = pcall(require, "src.core.game3.battle.effects.hazards")
+    local tidied = false
+    for _, side in ipairs({ own, foe }) do
+      local d = side.__ndx
+      if (d and (d.stealthRock or d.stickyWeb or (d.toxicSpikes or 0) > 0)) or (okH and Hazards.layers(side) > 0) then
+        tidied = true
+      end
+      clearHazards(side)
+      if okH then Hazards.clear(side) end
+    end
+    for _, b in ipairs(ad:activeBattlers() or {}) do
+      if (b.substituteHP or 0) > 0 or b.__ndxSubUp then
+        b.substituteHP, b.__ndxSubUp, tidied = 0, nil, true
+        ad:playAnim("general", "SUBSTITUTE_FADE", b, b)
+        ad:sayText("STRINGID_PKMNSUBSTITUTEFADED", { def = b })
+      end
+    end
+    if tidied then ad:say("Tidying up complete!") end
+    return false
   else
     return false
   end
@@ -809,14 +925,20 @@ local function tickBattler(ad, b)
   end
   local octo = b.__ndxOctolock
   if octo then
-    local here = false
-    for _, x in ipairs(ad:activeBattlers() or {}) do if x == octo then here = true end end
-    if ad:hp(octo) <= 0 or octo.zeroed or not here then                -- fainted, or switched out
+    if not stillOut(ad, octo) then                                     -- fainted, or switched out
       b.__ndxOctolock = nil
     else
       changeStat(ad, b, "defense", -1, { allowPtr = true })
       changeStat(ad, b, "spDef", -1, { allowPtr = true })
     end
+  end
+  -- Syrup Bomb: 1 Speed a turn, three times, while the one who threw it is out
+  local syrup = b.__ndxSyrup
+  if syrup then
+    syrup.turns = syrup.turns - 1
+    local on = stillOut(ad, syrup.by)
+    if not on or syrup.turns <= 0 then b.__ndxSyrup = nil end
+    if on then changeStat(ad, b, "speed", -1, { allowPtr = true }) end
   end
   for _, key in ipairs({ "__ndxMagnetRise", "__ndxHealBlock", "__ndxThroatChop" }) do
     if (b[key] or 0) > 0 then
@@ -832,19 +954,43 @@ end
 
 -- ---------------------------------------------------------------- hits
 
+-- Powder: the flame of `user`'s Fire move sets it off, the move with it
+local function powderBlast(ad, user, M)
+  ad:say("When the flame touched the powder\non " .. prefixed(ad, user) .. ", it exploded!")
+  ad:applyHpLoss(user, math.max(1, math.floor(ad:maxHp(user) / 4)))
+  if M and M.tryFaintUser then M:tryFaintUser() end
+end
+
+-- Spectral Thief: the target's raised stats are the user's, once the move is sure to hit and before
+-- its damage is worked out (the Damage.calc wrap below); not from behind a Substitute or from a
+-- Pokemon Ghost moves don't touch
+local function stealStats(ad, user, target, foresight)
+  if (target.substituteHP or 0) > 0 then return end
+  local Types = require("src.core.game3.battle.types")
+  local _, flags = Types.typeCalc(ID.GHOST, target.type1, target.type2, nil, foresight)
+  if flags and flags.immune then return end
+  local any = false
+  for _, stat in ipairs({ "attack", "defense", "spAtk", "spDef", "speed", "accuracy", "evasion" }) do
+    local s = tonumber(target.stages and target.stages[stat]) or 0
+    if s > 0 then
+      target.stages[stat] = 0
+      user.stages[stat] = math.min(6, (user.stages[stat] or 0) + s)
+      any = true
+    end
+  end
+  if any then ad:say(prefixed(ad, user) .. " stole the target's\nboosted stats!") end
+end
+
 -- before the hit: the move is stopped (returns a reason) or changed
 local function beforeHit(rule, ad, st, M)
   local user, target = M.user, M.target
   local f = st and st.__ndxField
   local turn = st and st.turn
-  local prio = tonumber(M.move and M.move.priority) or 0
   -- Gravity: the moves that leave the ground can't be used
   if f and (f.gravity or 0) > 0 and MoveField._gravityBanned[tonumber(M.mnum) or -1] then return "gravity" end
   -- the user's own state
   if user.__ndxPowder == turn and (tonumber(M.move and M.move.type) or -1) == ID.FIRE then
-    ad:say("When the flame touched the powder\non " .. prefixed(ad, user) .. ", it exploded!")
-    ad:applyHpLoss(user, math.max(1, math.floor(ad:maxHp(user) / 4)))
-    if M.tryFaintUser then M:tryFaintUser() end
+    powderBlast(ad, user, M)
     return "fail"
   end
   if VANISH[rule] then
@@ -852,16 +998,29 @@ local function beforeHit(rule, ad, st, M)
       user.__ndxVanished, user.semiInvulnerable = nil, nil
       user.twoTurnMove, user.twoTurnTarget, user.expLockedMove, user.expLockedSlot = nil, nil, nil, nil
       M.noPP = true
-      M.isProtected = function() return false end
     else
-      user.__ndxVanished = true
-      user.semiInvulnerable = "VANISHED"
-      user.twoTurnMove, user.twoTurnTarget = M.moveId, target
-      user.expLockedMove, user.expLockedSlot = M.moveId, M.slot
       M:attackString()
-      M:ppReduce()
-      ad:say(prefixed(ad, user) .. " vanished\ninstantly!")
-      return "charge"
+      -- (a Power Herb: no charging turn)
+      if not heldHook(ad, "ask", "skipCharge", nil, user, M.move) then
+        user.__ndxVanished = true
+        user.semiInvulnerable = "VANISHED"
+        user.twoTurnMove, user.twoTurnTarget = M.moveId, target
+        user.expLockedMove, user.expLockedSlot = M.moveId, M.slot
+        M:ppReduce()
+        ad:say(prefixed(ad, user) .. " vanished\ninstantly!")
+        return "charge"
+      end
+    end
+    M.isProtected = function() return false end
+  end
+  -- Electro Shot: the Sp. Atk it raises while charging (the charge line, below), or now when there
+  -- was no charging turn
+  if rule == "ELECTRO_SHOT" then
+    local up = user.__ndxShotUp
+    user.__ndxShotUp = nil
+    if not (up and turn and up >= turn - 1) then
+      M:attackString()
+      changeStat(ad, user, "spAtk", 1, { user = true, certain = true })
     end
   end
   if rule == "HYPERSPACE_HOLE" then M.isProtected = function() return false end end
@@ -869,9 +1028,15 @@ local function beforeHit(rule, ad, st, M)
   if not target or target == user then return nil end
   -- the target's
   if target.semiInvulnerable == "VANISHED" then return "miss" end
-  if rule == "FEINT" and target.expProtected then
-    target.expProtected = nil
-    ad:say(prefixed(ad, target) .. " fell for\nthe feint!")
+  local tside = ad:ownSide(target)
+  local d = tside and tside.__ndx
+  if rule == "FEINT" then
+    local guarded = d and turn and (d.wideGuard == turn or d.quickGuard == turn or d.craftyShield == turn)
+    if guarded then d.wideGuard, d.quickGuard, d.craftyShield = nil, nil, nil end
+    if guarded or target.expProtected then
+      target.expProtected = nil
+      ad:say(prefixed(ad, target) .. " fell for\nthe feint!")
+    end
   end
   if rule == "POLLEN_PUFF" and target.side == user.side then
     M:attackString()
@@ -885,27 +1050,9 @@ local function beforeHit(rule, ad, st, M)
     end
     return "done"
   end
-  if terrainOf(st) == "PSYCHIC" and prio > 0 and grounded(ad, target) then return "priority" end
-  local tside = ad:ownSide(target)
-  local d = tside and tside.__ndx
-  if d and turn then
-    local tgt = tonumber(M.move and M.move.target) or 0
-    if d.wideGuard == turn and (tgt == 8 or tgt == 32) then return "guard" end
-    if d.quickGuard == turn and prio > 0 then return "guard" end
-  end
+  if terrainOf(st) == "PSYCHIC" and grounded(ad, target) and priorityOf(ad, user, M.move) > 0 then return "priority" end
+  if d and rule ~= "HYPERSPACE_HOLE" and not VANISH[rule] and sideGuard(ad, st, user, target, M.move) then return "guard" end
   if rule == "STEEL_ROLLER" and not terrainOf(st) then return "fail" end
-  if rule == "SPECTRAL_THIEF" and (target.substituteHP or 0) <= 0 then
-    local any = false
-    for _, stat in ipairs({ "attack", "defense", "spAtk", "spDef", "speed", "accuracy", "evasion" }) do
-      local s = tonumber(target.stages and target.stages[stat]) or 0
-      if s > 0 then
-        target.stages[stat] = 0
-        user.stages[stat] = math.min(6, (user.stages[stat] or 0) + s)
-        any = true
-      end
-    end
-    if any then ad:say(prefixed(ad, user) .. " stole the target's\nboosted stats!") end
-  end
   return nil
 end
 
@@ -913,23 +1060,37 @@ end
 local function afterHit(rule, ad, st, M)
   local user, target = M.user, M.target
   local landed = M.targetDamaged and not M.noEffect and not M.failed
+  -- a hit a Substitute took counts too
+  local struck = (M.targetDamaged or (M.hitsLanded or 0) > 0) and not M.noEffect and not M.failed
   local targetUp = target and ad:hp(target) > 0
+  -- what the move adds to its hit: Sheer Force trades all of it away, Shield Dust and a Covert
+  -- Cloak spare the target its part
+  local sheer = user.__ndxAbSheer == true
+  local RA = MoveField._abilities
+  local added = landed and targetUp and not M.hitSubstitute and not sheer
+    and not (RA and RA.sparedAdded and RA.sparedAdded(ad, target))
   if SWITCH_OUT[rule] then
-    if landed and ad:hp(user) > 0 and not (st and st.over) then switchOut(ad, st, user, M, "u_turn") end
+    if struck and ad:hp(user) > 0 and not (st and st.over) then switchOut(ad, st, user, M, "u_turn") end
   elseif DRAG_OUT[rule] then
     dragOut(ad, st, M)
-  elseif (rule == "STEEL_ROLLER" or rule == "ICE_SPINNER") and landed then
+  elseif (rule == "STEEL_ROLLER" or rule == "ICE_SPINNER" or rule == "SPLINTERED_STORMSHARDS") and struck then
     endTerrain(ad, st and st.__ndxField)
-  elseif TRAP[rule] and landed and targetUp and not M.hitSubstitute then
+  elseif rule == "GENESIS_SUPERNOVA" and struck and not sheer then
+    MoveField.startTerrain(ad, "PSYCHIC", user)
+  elseif rule == "SYRUP_BOMB" and added and not target.__ndxSyrup then
+    target.__ndxSyrup = { by = user, turns = 3 }
+    ad:say(prefixed(ad, target) .. " got covered\nin sticky candy syrup!")
+  elseif TRAP[rule] and landed and targetUp and not M.hitSubstitute
+      and (added or not (rule == "SPIRIT_SHACKLE" or rule == "ANCHOR_SHOT")) then
     if not (target.expTrapped or target.escapePrevention) then
       trap(target, user)
       ad:sayText("STRINGID_TARGETCANTESCAPENOW", { def = target })
     end
     if rule == "JAW_LOCK" and not (user.expTrapped or user.escapePrevention) then trap(user, target) end
-  elseif rule == "SALT_CURE" and landed and targetUp and not M.hitSubstitute and not target.__ndxSaltCure then
+  elseif rule == "SALT_CURE" and added and not target.__ndxSaltCure then
     target.__ndxSaltCure = true
     ad:say(prefixed(ad, target) .. " is being\nsalt cured!")
-  elseif rule == "THROAT_CHOP" and landed and targetUp and not M.hitSubstitute then
+  elseif rule == "THROAT_CHOP" and added then
     target.__ndxThroatChop = 2
     if not target.__ndxThroatChopSaid then
       target.__ndxThroatChopSaid = true
@@ -937,31 +1098,31 @@ local function afterHit(rule, ad, st, M)
     end
   elseif (rule == "SMACK_DOWN" or rule == "THOUSAND_ARROWS") and landed and targetUp and not target.__ndxGrounded then
     if not grounded(ad, target) then
-      target.__ndxGrounded = true
+      target.__ndxGrounded, target.__ndxMagnetRise = true, nil
       if target.semiInvulnerable == "ON_AIR" then
         local okE, Engine = pcall(require, "src.core.game3.battle.engine")
         if okE and Engine.cancelMultiTurnMoves then Engine.cancelMultiTurnMoves(target) end
       end
       ad:say(prefixed(ad, target) .. " fell\nstraight down!")
     end
-  elseif rule == "MORTAL_SPIN" and landed then
+  elseif rule == "MORTAL_SPIN" and struck and not sheer then
     local own = ad:ownSide(user)
     local okH, Hazards = pcall(require, "src.core.game3.battle.effects.hazards")
     clearHazards(own)
     if okH and own then Hazards.clear(own) end
     user.expTrapped, user.escapePrevention, user.expTrapTurns, user.wrapped = nil, nil, nil, nil
     user.expSeeded, user.expSeedSource = nil, nil
-    if targetUp and not M.hitSubstitute and ad:applyStatus(target, "PSN", user) then
+    if added and ad:applyStatus(target, "PSN", user) then
       ad:sayText("STRINGID_PKMNWASPOISONED", { def = target })
     end
-  elseif rule == "CEASELESS_EDGE" and landed then
+  elseif rule == "CEASELESS_EDGE" and struck and not sheer then
     local okH, Hazards = pcall(require, "src.core.game3.battle.effects.hazards")
     local foe = ad:foeSide(user)
     if okH and foe and Hazards.layers(foe) < 3 then
       Hazards.set(foe, Hazards.layers(foe) + 1)
       ad:sayText("STRINGID_SPIKESSCATTERED", { def = target })
     end
-  elseif rule == "STONE_AXE" and landed then
+  elseif rule == "STONE_AXE" and struck and not sheer then
     local foe = ad:foeSide(user)
     if foe and not sideData(foe).stealthRock then
       sideData(foe).stealthRock = true
@@ -998,7 +1159,8 @@ function MoveField.install(opts)
   local require, log = opts.require, opts.log
   local rules = {}
   for _, r in ipairs(opts.moves or {}) do
-    if type(r.rule) == "string" and tonumber(r.index) then rules[tonumber(r.index)] = r.rule end
+    local rule = BY_ID_RULE[r.id] or r.rule
+    if type(rule) == "string" and tonumber(r.index) then rules[tonumber(r.index)] = rule end
   end
   MoveField._rules = rules
   MoveField._abilities = type(opts.abilities) == "table" and opts.abilities or nil
@@ -1016,19 +1178,31 @@ function MoveField.install(opts)
     ELECTRO_SHOT = " absorbed\nelectricity!", SOLAR_BLADE = " absorbed\nlight!" }
   MoveField._chargeLine = {}
   local THAWS = { FLARE_BLITZ = true, SCALD = true, STEAM_ERUPTION = true, PYRO_BALL = true, FUSION_FLARE = true,
-    BURN_UP = true, MATCHA_GOTCHA = true, SCORCHING_SANDS = true }
+    BURN_UP = true, MATCHA_GOTCHA = true, SCORCHING_SANDS = true, HYDRO_STEAM = true }
   MoveField._thaws = {}
+  -- by id: the water and sand that thaw a frozen target, the moves that bind for 4 or 5 turns, the
+  -- ones that reach a Pokemon using Fly
+  local LISTS = {
+    { MoveField._thawsTarget, { SCALD = true, STEAM_ERUPTION = true, MATCHA_GOTCHA = true, HYDRO_STEAM = true,
+      SCORCHING_SANDS = true } },
+    { MoveField._longTrap, { INFESTATION = true, SNAP_TRAP = true, THUNDER_CAGE = true, MAGMA_STORM = true } },
+    { MoveField._hitsAir, { THOUSAND_ARROWS = true, SMACK_DOWN = true, HURRICANE = true } },
+  }
   for _, r in ipairs(opts.moves or {}) do
     if r.id == "ROOST" and tonumber(r.index) then MoveField._roost = tonumber(r.index) end
     if r.id == "COPYCAT" and tonumber(r.index) then MoveField._copycat = tonumber(r.index) end
     if r.id == "ME_FIRST" and tonumber(r.index) then MoveField._meFirst = tonumber(r.index) end
     if r.id == "AXE_KICK" and tonumber(r.index) then MoveField._axeKick = tonumber(r.index) end
     if THAWS[r.id] and tonumber(r.index) then MoveField._thaws[tonumber(r.index)] = true end
+    for _, l in ipairs(LISTS) do
+      if l[2][r.id] and tonumber(r.index) then l[1][tonumber(r.index)] = true end
+    end
     if (r.id == "SNOWSCAPE" or r.id == "CHILLY_RECEPTION") and tonumber(r.index) then
       MoveField._snowMoves[tonumber(r.index)] = true
     end
     if CHARGE_LINE[r.id] and tonumber(r.index) then MoveField._chargeLine[tonumber(r.index)] = CHARGE_LINE[r.id] end
-    if (r.id == "FLYING_PRESS" or r.id == "TELEKINESIS" or r.id == "SKY_DROP") and tonumber(r.index) then
+    if (r.id == "FLYING_PRESS" or r.id == "TELEKINESIS" or r.id == "SKY_DROP" or r.id == "MAGNET_RISE")
+        and tonumber(r.index) then
       MoveField._gravityBanned[tonumber(r.index)] = true
     end
     if TRAP_TEXT[r.id] and tonumber(r.index) then MoveField._trapText[tonumber(r.index)] = TRAP_TEXT[r.id] end
@@ -1065,6 +1239,13 @@ function MoveField.install(opts)
       end
       local st = ad._st
       local M = type(moveCtx) == "table" and moveCtx.isMoveContext and moveCtx or nil
+      local mv = type(M and M.move) == "table" and M.move or type(move) == "table" and move or nil
+      -- Powder on its user: a Fire move goes up with it
+      if st and st.turn and user.__ndxPowder == st.turn and mv and tonumber(mv.type) == ID.FIRE then
+        powderBlast(ad, user, M)
+        if M then M.failed = true end
+        return true
+      end
       -- a vanished target, Crafty Shield, King's Shield (status moves pass it)
       if type(target) == "table" and target ~= user and st then
         if target.semiInvulnerable == "VANISHED" then
@@ -1078,8 +1259,14 @@ function MoveField.install(opts)
           ad:sayText("STRINGID_PKMNPROTECTEDITSELF", { def = target })
           return true
         end
+        -- Wide Guard, Quick Guard: the status moves Protect stops (flag 2)
+        if mv and math.floor((tonumber(mv.flags) or 0) / 2) % 2 == 1 and sideGuard(ad, st, user, target, mv) then
+          if M then M.failed = true end
+          ad:sayText("STRINGID_PKMNPROTECTEDITSELF", { def = target })
+          return true
+        end
         local through = target.__ndxProtectKind == "KINGS_SHIELD" or target.__ndxProtectKind == "OBSTRUCT"
-          or target.__ndxProtectKind == "SILK_TRAP"
+          or target.__ndxProtectKind == "SILK_TRAP" or target.__ndxProtectKind == "BURNING_BULWARK"
         if target.expProtected and through and target.__ndxProtectTurn == st.turn then
           target.expProtected = nil
           local r = run(id, ad, user, target, move, moveId, moveCtx, ...)
@@ -1163,10 +1350,20 @@ function MoveField.install(opts)
           return loss(self, b, amount, ...)
         end
       end
+      local num, hit = tonumber(M.mnum) or -1, M.target
+      if MoveField._hitsAir[num] then M.ignoreOnAir = true end
+      local bound = hit and MoveField._longTrap[num] and (hit.expTrapTurns or 0)
+      -- (the marks are this hit's: Levitate does nothing against Thousand Arrows, Spectral Thief steals)
+      if hit and rule == "THOUSAND_ARROWS" then hit.__ndxArrows = true end
+      if hit and rule == "SPECTRAL_THIEF" then M.user.__ndxThief = hit end
       local okRun, r = pcall(hitRun, M, ...)
+      if hit then hit.__ndxArrows = nil end
+      M.user.__ndxThief = nil
       if axe then ad.applyHpLoss = hadLoss or nil end
       if not okRun then error(r, 0) end
       pcall(function()
+        -- a newer binding move holds for 4 or 5 turns (the cart's count has the turn it ends in)
+        if bound == 0 and (hit.expTrapTurns or 0) > 0 then hit.expTrapTurns = ad:roll(5, 6) end
         if M.missReason == "protected" then punish(ad, st, M) end
         if rule then afterHit(rule, ad, st, M) end
         -- the screen breakers (the cart's Brick Break effect: Brick Break, Psychic Fangs, Raging
@@ -1175,6 +1372,11 @@ function MoveField.install(opts)
           local side = ad:ownSide(M.target)
           local d = side and side.__ndx
           if d and (d.auroraVeil or 0) > 0 then d.auroraVeil = nil end
+        end
+        if MoveField._thawsTarget[num] and M.targetDamaged and not M.hitSubstitute and hit
+            and ad:hp(hit) > 0 and ad:status(hit) == "FRZ" then
+          ad:clearStatus(hit)
+          ad:sayText("STRINGID_PKMNWASDEFROSTED", { def = hit })
         end
       end)
       return r
@@ -1207,13 +1409,40 @@ function MoveField.install(opts)
     -- Expanding Force: on Psychic Terrain, used by a grounded Pokemon at a foe, it hits both foes
     -- (the move runs as if aimed at both for the one use; the move's own record is left alone)
     if type(Engine.forEachTarget) == "function" then
+      -- whether a Dragon Dart can hit b: not while it protects itself or is out of reach, nor a Fairy
+      local function dartsHit(ad, b)
+        return ad:hp(b) > 0 and not b.expProtected and not b.semiInvulnerable and not hasType(ad, b, ID.FAIRY)
+      end
       local forEachTarget = Engine.forEachTarget
       Engine.forEachTarget = function(M, body, ...)
         local move = type(M) == "table" and M.move
         local st, ad, user, target = M and M.st, M and M.adapter, M and M.user, M and M.target
-        if MoveField._on and type(move) == "table" and st and st.double and ad and user and target
-            and target.side ~= user.side and MoveField._rules[tonumber(M.mnum) or -1] == "EXPANDING_FORCE"
-            and terrainOf(st) == "PSYCHIC" and grounded(ad, user) then
+        local rule = MoveField._on and type(move) == "table" and st and st.double and ad and user and target
+          and target.side ~= user.side and MoveField._rules[tonumber(M.mnum) or -1] or nil
+        -- Dragon Darts: one at each foe, or both at the one that can be hit
+        if rule == "DRAGON_DARTS" then
+          local mate = partnerOf(ad, target)
+          local one, two = dartsHit(ad, target), mate and dartsHit(ad, mate)
+          if two and not one then
+            M.target, M.tname = mate, ad:displayName(mate)
+          elseif one and two then
+            local both = {}
+            for k, v in pairs(move) do both[k] = v end
+            both.target = 8                                  -- MOVE_TARGET_BOTH
+            M.move, M.__ndxDarts = both, 1
+            local ok, a, b = pcall(forEachTarget, M, function(M2, ...)
+              M2.move = move                                 -- (not a spread move: full damage)
+              return body(M2, ...)
+            end, ...)
+            M.move, M.__ndxDarts = move, nil
+            if not ok then error(a, 0) end
+            return a, b
+          end
+          return forEachTarget(M, body, ...)
+        end
+        -- Tera Starstorm, from Terapagos's Stellar Form: both foes as well
+        if (rule == "EXPANDING_FORCE" and terrainOf(st) == "PSYCHIC" and grounded(ad, user))
+            or (rule == "TERA_STARSTORM" and MoveField.moveRules and MoveField.moveRules.stellarForm(user)) then
           local spread = {}
           for k, v in pairs(move) do spread[k] = v end
           spread.target = 8                                  -- MOVE_TARGET_BOTH
@@ -1245,17 +1474,17 @@ function MoveField.install(opts)
         return canRun(st, ad, b, ...)
       end
     end
-    -- Throat Chop: the AI's move list
+    -- Throat Chop, Gravity, Gigaton Hammer: the AI's move list
     if type(Engine.moveLimitations) == "function" then
       local lim = Engine.moveLimitations
       Engine.moveLimitations = function(b, ad, ...)
         local bad = lim(b, ad, ...)
-        if MoveField._on and type(b) == "table" and (b.__ndxThroatChop or 0) > 0 and type(bad) == "table" then
+        if MoveField._on and type(b) == "table" and type(bad) == "table" then
           local okM, Moves = pcall(require, "src.core.game3.battle.moves")
           for i = 1, 4 do
             local mv = b.mon and b.mon.moves and b.mon.moves[i]
             local n = okM and mv and Moves.numForName(mv) or tonumber(mv)
-            if n and MoveField._sound[n] then bad[i] = true end
+            if n and not bad[i] and unselectable(ad and ad._st, b, n) then bad[i] = true end
           end
         end
         return bad
@@ -1291,13 +1520,30 @@ function MoveField.install(opts)
       if err or not MoveField._on then return err end
       local okS, State = pcall(require, "src.core.game3.battle.state")
       local b = okS and State.battler(st, battlerId)
-      if b and (b.__ndxThroatChop or 0) > 0 and slot and b.mon and b.mon.moves then
+      if b and slot and b.mon and b.mon.moves then
         local okM, Moves = pcall(require, "src.core.game3.battle.moves")
         local mv = b.mon.moves[slot]
         local n = okM and mv and Moves.numForName(mv) or tonumber(mv)
-        if n and MoveField._sound[n] then return "The effects of THROAT CHOP prevent\n" .. prefixed(adapter() or { _st = st, displayName = function() return "It" end }, b) .. " from using certain moves!" end
+        local why = n and unselectable(st, b, n)
+        if why then
+          local who = prefixed(adapter() or { _st = st, displayName = function() return "It" end }, b)
+          if why == "throat" then return "The effects of THROAT CHOP prevent\n" .. who .. " from using certain moves!" end
+          local name = okM and Moves.displayName and Moves.displayName(n) or "the move"
+          if why == "gravity" then return who .. " can't use\n" .. name .. " because of gravity!" end
+          return who .. " can't use\n" .. name .. " twice in a row!"
+        end
       end
       return err
+    end
+    -- Revival Blessing's choice: the party menu takes a fainted Pokemon, and no other
+    if type(Commands.switchError) == "function" then
+      local switchError = Commands.switchError
+      Commands.switchError = function(st, slot, ...)
+        if not (MoveField._on and type(st) == "table" and st.__ndxRevive) then return switchError(st, slot, ...) end
+        local mon = st.playerParty and st.playerParty[slot]
+        if mon and not mon.isEgg and (tonumber(mon.hp) or 0) <= 0 then return nil end
+        return "It won't have any effect."
+      end
     end
   end
 
@@ -1346,13 +1592,20 @@ function MoveField.install(opts)
       local kind = terrainOf(st)
       local f = st.__ndxField or {}
       local dside = ad:ownSide(defender)
+      -- (Brick Break, Psychic Fangs and Raging Bull take the veil down before they hit)
       local veil = dside and dside.__ndx and (dside.__ndx.auroraVeil or 0) > 0
         and abilityOf(ad, attacker) ~= "INFILTRATOR"
+        and tonumber(type(moveId) == "table" and moveId.effect or nil) ~= BRICK_BREAK
       local num = type(moveId) == "table" and (tonumber(moveId.numId) or tonumber(moveId.id)) or tonumber(moveId)
       local rule = num and MoveField._rules[num]
       local move = type(moveId) == "table" and moveId or {}
       local mtype = tonumber(o.moveType) or tonumber(move.type)
+      if attacker.__ndxThief == defender and rule == "SPECTRAL_THIEF" then
+        attacker.__ndxThief = nil
+        pcall(stealStats, ad, attacker, defender, o.foresight)
+      end
       local magnet = (defender.__ndxMagnetRise or 0) > 0 and mtype == ID.GROUND and not defender.__ndxGrounded
+        and not defender.expIngrain and rule ~= "THOUSAND_ARROWS"
       -- a Flying type brought down (Smack Down, Gravity) takes Ground moves; so does one under Thousand Arrows
       local flying = defender.type1 == ID.FLYING or defender.type2 == ID.FLYING
       local roosting = flying and defender.__ndxRoost ~= nil and defender.__ndxRoost == st.turn
@@ -1467,6 +1720,11 @@ function MoveField.install(opts)
             local line = now and MoveField._chargeLine[now]
             if line and fill.atk then
               local ok = pcall(function() self:say(prefixed(self, fill.atk) .. line) end)
+              -- Electro Shot's Sp. Atk goes up as it charges
+              if ok and MoveField._rules[now] == "ELECTRO_SHOT" then
+                fill.atk.__ndxShotUp = self._st.turn or 0
+                pcall(changeStat, self, fill.atk, "spAtk", 1, { user = true, certain = true })
+              end
               if ok then return nil end
             end
           end
@@ -1497,9 +1755,11 @@ function MoveField.install(opts)
         local of = a.abilityOf
         a.abilityOf = function(self, b)
           local name = of(self, b)
-          if name == "LEVITATE" and MoveField._on and b and (b.__ndxGrounded or fieldOn(self._st, "gravity")) then
+          if name == "LEVITATE" and MoveField._on and b
+              and (b.__ndxGrounded or b.__ndxArrows or fieldOn(self._st, "gravity")) then
             return nil
           end
+          if name == "EELEVATE" and b and b.__ndxArrows then return nil end
           return name
         end
       end
@@ -1614,9 +1874,7 @@ function MoveField.install(opts)
           foe = okF and f or nil
         end
         local mv = foe and MoveField.chosenAttack(st, foe) or nil
-        if mv and (mv == meFirst or (type(Engine.isForbiddenToCopy) == "function" and Engine.isForbiddenToCopy(mv, false))) then
-          mv = nil
-        end
+        if mv and (mv == meFirst or uncallable("failmefirst", mv)) then mv = nil end
         -- a foe charging a two-turn move (its second turn) has nothing to take: the cart's own
         -- rule for Conversion 2, and Me First's user is not left charging the move itself
         if mv and foe.twoTurnMove ~= nil and type(Engine.isTwoTurnMove) == "function" and Engine.isTwoTurnMove(mv) then
@@ -1635,11 +1893,33 @@ function MoveField.install(opts)
       local copycat = MoveField._copycat
       if n and copycat and n == copycat and type(user) == "table" then
         local last = tonumber(st.__ndxLastUsed)
-        local forbidden = last and type(Engine.isForbiddenToCopy) == "function" and Engine.isForbiddenToCopy(last, false)
+        local forbidden = last and uncallable("failcopycat", last)
         local saved = user.expLastTakenMove
         user.expLastTakenMove = (last and last ~= copycat and not forbidden) and last or 0
         local r = { pcall(resolveMove, user, target, moveId, slot, adapter, st, ...) }
         user.expLastTakenMove = saved
+        if not r[1] then error(r[2], 0) end
+        return (unpack or table.unpack)(r, 2)
+      end
+      -- Assist: the cart's list of moves it can't call knows none of the newer ones; they are left
+      -- out of the party it picks from (its one look at the party: the move it calls sees the real one)
+      if n == ASSIST and type(adapter) == "table" and type(adapter.partyMons) == "function" then
+        local partyMons, own = adapter.partyMons, rawget(adapter, "partyMons")
+        adapter.partyMons = function(self, b, ...)
+          adapter.partyMons = own
+          local seen = {}
+          for i, mon in ipairs(partyMons(self, b, ...)) do
+            local copy = { species = mon.species, isEgg = mon.isEgg, moves = {} }
+            for j = 1, 4 do
+              local mv = tonumber(mon.moves and mon.moves[j])
+              if not (mv and mv > 354 and uncallable("noassist", mv)) then copy.moves[j] = mon.moves and mon.moves[j] end
+            end
+            seen[i] = copy
+          end
+          return seen
+        end
+        local r = { pcall(resolveMove, user, target, moveId, slot, adapter, st, ...) }
+        adapter.partyMons = own
         if not r[1] then error(r[2], 0) end
         return (unpack or table.unpack)(r, 2)
       end

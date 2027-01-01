@@ -926,7 +926,7 @@ most gaps; keep to these when adding a mechanic:
   loss and the message), `Damage.calc` (Unaware, Scrappy, Infiltrator, Refrigerate), `Hit.run`,
   `Effects.run`, the move context's `accuracyCheck` / `isProtected` (patched on its metatable),
   `Engine.resolveMove` / `selfHit` / `switchInEffects`, `Ab.switchIn` / `absorb` / `onDamage` /
-  `endTurn` / `switchOut` / `runIntimidate`, `Secondary.changeStat` / `withChance`,
+  `endTurn` / `switchOut` / `runIntimidate`, `Secondary.changeStat` / `set`,
   `HeldItems.of` / `has` / `normal`, `RealAbilities.speedModifiers` / `priorityOf`, and the held
   items' core (`itemSuppressed`, `gluttony`, `ripen`, `ateBerry`, `noIndirect`). Process-wide
   wraps read the newest install through `Abilities.__ndxMoreHub`. It also sets
@@ -973,6 +973,20 @@ most gaps; keep to these when adding a mechanic:
   hands `Engine.resolveMove` a side or slot, not a battler: resolve it with `State.occupant`.
   A species of this mod answers its own ability ahead of a battler's `ability` field: give one
   by `expTracedAbility`, as Skill Swap does.
+- **Today's rules on Gen 3:** `tests/rules_today_test.lua [game]` has a case for each one that needed work, through whole
+  moves. Moves and abilities are asked about through `C.flag` (data/move_flags.lua) and `C.abFlag`
+  (data/ability_flags.lua), never through lists in the code.
+  - `Moves.get` makes a new record at every call. A mark for the engine's own copy of a move goes on its row in
+    `Moves._rom` / `Moves._linkRows` and comes off after the move (Magic Bounce).
+  - The abilities a hit sets off act between the hits of one move too (`More.betweenHits`, from a wrap of
+    `Hit.dealDamage`); Ruby and Sapphire end each hit themselves.
+  - Revival Blessing asks for the Pokémon through the Baton Pass prompt (`chooseFainted`); while `st.__ndxRevive` is set,
+    the wrap of `Commands.switchError` takes the fainted ones only. The menu says SEND OUT. WoobOS's party page goes by the
+    same check. A link battle takes the first fainted one.
+  - Simplified on purpose: Shed Tail's cost, Beak Blast's burn, Shell Trap's order, Grassy Terrain and Earthquake, Misty
+    Terrain and confusion, Psychic Terrain and status moves, Population Bomb's accuracy, Foul Play and Body Press by
+    type, Fairy Lock and forced switches, After You, Quash, Instruct, Ally Switch, Battle Bond. Magic Bounce doesn't send back a
+    cart move called through Metronome.
 
 ## Garbage each frame (`tests/drivers/garbage_probe.lua`)
 
@@ -1201,7 +1215,7 @@ moves #1-165, Gold #1-251 of each; the data covers everything past that.
     `{ effect, chance }`) when its Gen 3 effect (FireRed's table, or `data/moves.lua` for #355+,
     with rules and extras excluded) is also the effect of a cart move on that game. The cart's
     effect for that move is then used: the family most such moves share, then the Red variant
-    closest in chance. Dizzy Punch confuses only from Gen 3, so it must not outvote Psybeam.
+    closest in chance (Red's own odds are replaced by the move's in battle, `RedA:chance`). Dizzy Punch confuses only from Gen 3, so it must not outvote Psybeam.
   - **Gen 2 priority:** Gold orders moves by effect, so a plain hit with priority becomes
     `EFFECT_PRIORITY_HIT`, and an effect whose priority sign differs is refused.
   - **Stand-ins:** every other move gets `subs[genN]`, the 8 closest moves (tools/move_map.py,
@@ -1754,14 +1768,38 @@ Instruct, Decorate), which keep stand-ins. Neither the engine nor any Gen 3 file
   Protect family, hazards, screens, terrains, rooms, Tailwind), `volatile` (Taunt to Perish Song,
   type changes, two-turn moves, callers), `switching` (U-turn and kin, Dragon Tail, trapping),
   `traits` (natures, gender), `held` (Red's held items in battle, the item moves on both),
-  `abilities`, `split`.
+  `abilities`, `split`, `own` (moves with a rule nobody else has: Bounce, Sky Drop, Telekinesis,
+  Embargo, the binding moves, Population Bomb, accuracy by weather and under Gravity), `today` (rules of Gen 6 to
+  9 that cut across the others: what stops a move as it lands, thawing, Minimize, Wind Rider, the end of
+  Neutralizing Gas, and moves such as Electro Shot, Syrup Bomb and Ivy Cudgel). `today` is installed last: its
+  `beforeMove` runs after every rule that could have stopped the move.
+- **Which rules:** a newer move or ability follows Gen 9, or the last generation that had it. The
+  tests are `gen12_own_rules_test.lua`, `gen12_ability_rules_test.lua` and `gen12_today_test.lua`, on Gen 3
+  `rules_today_test.lua`, on the DS games
+  `gen4_rules_test.lua` and `gen5_rules_test.lua`. The cart's own moves keep the cart's rules: `core:isNew(id)` tells
+  them apart.
+- **Hooks around a move:** `blocks(A, u, t, m)` is asked on both games as the move lands (Gold through `own.block` in
+  `useMove`, which pays the PP and says "X used Y!" itself). A function it returns runs instead of the move; if that
+  returns `"protected"`, the move counts as a miss but not as a failure. `moveStopped` fires when `beforeMove` stopped
+  a move: whatever a rule set aside in `beforeMove` must go back there as well as in `afterMove`. `skipCharge` is asked
+  on both games, `damageCap` for every strike, whatever set its damage. `weatherSet`, `tailwindSet` and `statsRose` fire
+  whatever the cause. `thawsUser` lets a frozen Pokemon use the move.
+- **Helpers:** `core:priorityOf(A, u, m)` (with Prankster and the like), `core:typeNow(A, u, m)`, `core:neverMisses(id)`,
+  `core.asleep(A, b)` (Comatose too), `core.aimedAtFoe(m)`, `core.bornAbility(A, b)` (before `SWAP`),
+  `core.sweep(A, b)` (every hazard on a side, the game's own Spikes too), `core.endTerrain(A)`.
+- **`spec.struck(A, u, t, m)`** runs when a hit lands, before its damage (Brick Break, Spectral
+  Thief). A string it returns stops the move and is said; `""` stops it without a word.
+- **Rounds on Red:** the engine's `turnCount` stands still when a turn goes to an item, a switch or a
+  failed escape. `own.round` counts those (`battle.__ndxRounds`), and `RedA:turn()` is the sum.
+  Ask the adapter for the turn, never `turnCount`.
 - **Registration** (`mech/install.lua`): each row with no cart effect gets a `move_effects`
   record `NDX_M_<id>` the adapter builds, before the species (the learnsets name them).
   `mod.exports._mech` exposes the core, the adapter and the moves still missing a mechanic
   (none).
 - **Seams** (process-wide hubs, `__ndxMech`): the `battle.damage` / `crit` / `accuracy` /
   `turn_order` / `charge_required` hooks; Red `performMove`, an `effectRecord` proxy whose
-  `perform` stops a protected move, `statusInterrupt`, `resolveSwitch`; Gold `movePriority`,
+  `perform` stops a protected move, `statusInterrupt`, `resolveSwitch`, `executeAction` (a round
+  without a choice); Gold `movePriority`, `effectChanceFailed` (the odds of Gold's own added effects),
   `battlerTypes`, `betweenTurnEffects`, `useMove`, `applyStatus` / `applyConfusion`,
   `switchLocked`.
 - **Swapped abilities** (`mech/abilities.lua` `SWAP`, `core.ABILITY_SWAP`): the partner abilities
@@ -1846,7 +1884,12 @@ Instruct, Decorate), which keep stand-ins. Neither the engine nor any Gen 3 file
   append-only, name of at most 12, price, Gen 3 Bag text `desc`, Gold's `desc2`, `effect` written
   by hand in the tool's HELD table, `icon` cell) and `assets/items/held_icons.png` (pokesprite, or
   the Gen 9 Pack's Graphics/Items for the newest; 16 cells a row). Also `data/move_flags.lua`
-  (contact, punch, sound, powder ... from `data/gen12/api/moves.lua`).
+  (contact, punch, sound, powder ... from `data/gen12/api/moves.lua`; `secondary` and `recoil` from
+  Showdown: what Sheer Force, Serene Grace and Reckless go by; `bypasssub` and `noprotect`: what goes through a
+  Substitute and through Protect) and `data/ability_flags.lua`
+  (`breakable`, `failroleplay`, `notrace`, `noentrain`, `failskillswap`, `noreceiver`,
+  `cantsuppress`: which abilities Mold Breaker passes and which a move may copy, swap or take away).
+  Every game reads these two lists; add a new ability or move there, by `--flags-only`, not in code.
 - **Registration:** a game registers the rows it has no item for (by id or normalized name), so
   Emerald keeps its own Choice Band and Gold its Exp. Share. Gen 1/2: `src/held/gen12.lua` (Gold:
   ITEM pocket, HELD_NONE, `desc2`, the row's index). Gen 3: `src/held/gen3.lua` `register` at load
@@ -3083,7 +3126,8 @@ that takes new species).
   `Entry.steps`, `Residual`...), `src/gen5/abilities.lua` on Black. An ability has its PokeAPI number (124-314), a
   battle keeps it on its own Pokemon, and a record holds only the slot. Names and words are lines of the text banks
   720 / 722 (182 / 183 on Black, 148 px wide there). `Data.mon` (`Data.personal`'s `abilities` on Black) says
-  what a species of ours has. `R.native` is what the cartridge's engine does by itself. Not there yet: the ones that need a form in battle
+  what a species of ours has. `R.native` is what the cartridge's engine does by itself. `R.settles(move, mine, theirs)` says whether Skill Swap,
+  Role Play, Gastro Acid and the like may touch two abilities. Not there yet: the ones that need a form in battle
   (Stance Change, Disguise, Schooling...), Illusion, Commander and Ball Fetch.
   Test `tests/gen4_abilities_test.lua [heartgold|soulsilver]`, window `tests/drivers/gen4_abilities_probe.lua`.
 - `src/gen4/dynamax.lua`: src/dynamax.lua's rules, items (955-958) and words. This engine's records have no
@@ -3135,6 +3179,11 @@ that takes new species).
   terrains, rooms, guards, landing hazards, end of turn, forced switches), one hub per process
   (`Rules.__ndxMoves`), on only while a session is open. `Rules` re-exports other modules' functions under
   names of its own: `wrap` replaces those too. Expanding Force hits one foe in doubles.
+- `src/gen4/move_facts.lua` is read by both DS games. Its `CRITICAL` and `RECOIL` hold what neither the API rows nor
+  data/moves.lua say about a move. An entry's `through` (a Substitute doesn't stop it) comes from the flag `bypasssub`, for
+  newer moves only; on Black also `thaws`, from `defrost`.
+- Snow on the DS games is the engine's hail with a mark, `b.field.ndxSnow` (HeartGold) or `b.ndxField.snow` (Black): it
+  keeps hail's picture, Blizzard, Ice Body and Aurora Veil. Snow Warning brings hail, as on the cartridge.
 - `src/gen4/saves.lua`: only moves what the beta's first builds kept in
   `modData.national_dex_gen3.gen4` into the save, on `save.loading`. The engine keeps our Pokemon
   itself: without the mod they wait in `save.orphaned` and return to the Boxes, and it sets a Hall of
@@ -3267,6 +3316,8 @@ nothing, or only their damage.
 - `cart_rules.lua`: what they need between two moves (`CartRules.extend`: questions; `CartRules.build`: wraps, inside
   battle_rules.lua's). State is on the battle's tables only.
 - `cart_items.lua`: by item, as the ones it covers share one hold number (147).
+- `PLACES` in cart_rules.lua is what the ground (`b.place.terrain`, 0-15) makes of Nature Power, Secret Power and
+  Camouflage: the cartridge's grounds with today's moves.
 - Transform copies moves on the party's own record, since Black's battles use those: `b.ndxMoves[mon].own` goes back at every
   way out of the battle. The look is illusion.lua's mask with `ndxCopy`, which keeps the name and sex on the HP box.
 - `b.ndxUsed[mon]` is who used up which item in which turn (Pickup, Recycle, Harvest).

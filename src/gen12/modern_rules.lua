@@ -46,6 +46,15 @@ function ModernRules.critStage(battler, move)
   return stage
 end
 
+-- the layer's "forceCrit" without the chance it gives a raised ratio, which counts as stages here
+function ModernRules.alwaysCrits(core, A, b)
+  if not core.hooks.forceCrit then return false end
+  core.critByStage = true
+  local ok, yes = pcall(core.ask, core, "forceCrit", A, b)
+  core.critByStage = nil
+  return ok and yes and true or false
+end
+
 -- a link battle: Red's kind "link" (src/link/LinkBattle.lua), Gold's linkBattle (LinkBattle2)
 function ModernRules.isLink(battle)
   return type(battle) == "table" and (battle.kind == "link" or battle.linkBattle == true)
@@ -267,10 +276,11 @@ function ModernRules.install(opts)
     local core = mech and mech.core
     if core and A then
       if core.hooks.noCrit and core:ask("noCrit", A, c.user, c.target) then crit = false
-      elseif core.hooks.forceCrit and core:ask("forceCrit", A, c.user) then crit = true end
+      elseif ModernRules.alwaysCrits(core, A, c.user) then crit = true end
     end
     if crit == nil then
-      local odds = ModernRules.CRIT_ODDS[math.min(4, ModernRules.critStage(c.user, c.move) + 1)]
+      local more = core and A and core:fold("critStage", 0, A, c.user) or 0
+      local odds = ModernRules.CRIT_ODDS[math.min(4, ModernRules.critStage(c.user, c.move) + more + 1)]
       local rng = (o and o.rng) or c.rng or love.math.random
       crit = odds <= 1 or rng(1, odds) == 1
     end
@@ -319,9 +329,10 @@ function ModernRules.gold(opts, on, active, core, adapterFor)
     local A = core and adapterFor(c.battle)
     if A then
       if core.hooks.noCrit and core:ask("noCrit", A, c.attacker, A:foe(c.attacker)) then return false end
-      if core.hooks.forceCrit and core:ask("forceCrit", A, c.attacker) then return true end
+      if ModernRules.alwaysCrits(core, A, c.attacker) then return true end
     end
-    local odds = ModernRules.CRIT_ODDS[math.min(4, ModernRules.goldCritStage(c) + 1)]
+    local more = A and core:fold("critStage", 0, A, c.attacker) or 0
+    local odds = ModernRules.CRIT_ODDS[math.min(4, ModernRules.goldCritStage(c) + more + 1)]
     if odds <= 1 then return true end
     local random = c.random or c.battle.random
     if type(random) == "function" then return random(odds) == 0 end

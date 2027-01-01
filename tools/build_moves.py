@@ -841,7 +841,8 @@ def build(api: bs.API, cart_dir: Path, contest_path: Path, cache: Path, out: Pat
         row = {
             "id": rid, "index": keep.get(rid, 0), "api": mid, "name": name,
             "full": (en(m["names"], "name") or m["name"]).replace("’", "'"),
-            "type": mtype, "power": power, "accuracy": m["accuracy"] or 0, "pp": m["pp"] or 5,
+            "type": mtype, "power": power, "accuracy": m["accuracy"] or 0,
+            "pp": bs.PP_TODAY.get(m["name"], m["pp"] or 5),
             "effect": effect, "secondaryChance": 0 if extra else (m.get("effect_chance") or 0),
             "extra": extra, "rule": rule, "hits": hits,
             "target": target_of[target_name], "priority": m["priority"] or 0, "flags": flags,

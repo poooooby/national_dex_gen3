@@ -100,14 +100,14 @@ do
   T.eq(st2.player.mon.hp, hp, "but blocks Quick Attack")
 end
 
--- ------- Electromorphosis: charged by a hit, as after Charge, and it wears off
+-- ------- Electromorphosis: charged by a hit, until its next Electric move
 do
   local st, ad = battle()
   withAbility(ad, st.player, "ELECTROMORPHOSIS")
   use(st, ad, 33, st.enemy, st.player)                                   -- TACKLE at it
-  T.eq(st.player.expCharged, 2, "Electromorphosis: a hit charges it")
-  for _ = 1, 2 do Residuals.runTurn(ad) end
-  T.eq(st.player.expCharged, nil, "and the charge runs out")
+  T.check((st.player.expCharged or 0) > 0, "Electromorphosis: a hit charges it")
+  for _ = 1, 4 do Residuals.runTurn(ad) end
+  T.check((st.player.expCharged or 0) > 0, "and the charge is still there four turns later")
 end
 
 -- ------- held items whose effect the Gen 3 path never asked for (src/held/gen3.lua)
