@@ -27,7 +27,7 @@ function CartMoves.clean(source)
 end
 function CartMoves.source(require)
   local ok, text = pcall(function()
-    local readFs, out = require("src.core.CacheBlob").readFs, {}
+    local readFs, out = require("src.import.CacheBlob").readFs, {}
     for i, name in ipairs(FILES) do out[i] = assert(readFs("src/core/game5/battle/" .. name .. ".lua")) end
     out[#out + 1] = assert(readFs("src/core/game5/Battle.lua"))
     return CartMoves.clean(table.concat(out, "\n"))

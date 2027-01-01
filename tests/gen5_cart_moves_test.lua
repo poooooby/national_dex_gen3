@@ -344,6 +344,15 @@ do
     f:close()
   end
   local source = C.clean(table.concat(text, "\n"))
+  local read = love.filesystem.read
+  love.filesystem.read = function(path)
+    local f = io.open(path, "rb")
+    local all = f and f:read("*a")
+    if f then f:close() end
+    return all
+  end
+  T.check(C.source(require) == source, "the engine's own code is found in a game")
+  love.filesystem.read = read
   local ours, count = {}, 0
   for id = 1, 559 do if hub.on.entries[id] then ours[id], count = hub.on.entries[id], count + 1 end end
   local function effectOf(id) return data:move(id).effect end
