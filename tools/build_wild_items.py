@@ -5,7 +5,7 @@ Read from RHH's pokeemerald-expansion (its `.itemCommon` / `.itemRare`, the curr
 items), for the species and forms this mod registers. Items are PokeAPI-style slugs, looked up in
 the running game (src/wild_items.lua): one the game does not have is left out there.
 
-    python tools/build_wild_items.py --expansion ../pokeemerald-expansion
+    python tools/build_wild_items.py --expansion ../../pokeemerald-expansion
 """
 import argparse, glob, io, os, re
 
@@ -62,7 +62,7 @@ def national(folder):
 
 def main():
     ap = argparse.ArgumentParser()
-    ap.add_argument("--expansion", default=os.path.join(ROOT, "..", "pokeemerald-expansion"))
+    ap.add_argument("--expansion", default=os.path.join(ROOT, "..", "..", "pokeemerald-expansion"))
     args = ap.parse_args()
     species, dex = parse(args.expansion), national(args.expansion)
     assert dex["TURTWIG"] == 387 and dex["PECHARUNT"] == 1025, (dex["TURTWIG"], dex["PECHARUNT"])

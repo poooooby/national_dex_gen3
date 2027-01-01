@@ -434,7 +434,7 @@ plays. The pack lacks one sound its Snowscape names (`Ice/Snowscape`): that cue 
 To compare: `python tools/build_ess_anims.py --no-sounds --v22-all` (never ship it), run
 `tests/drivers/ess_anims_probe.lua` on both builds (`MOVES=...`, `FOE=1`) and
 `python tools/ess_gallery.py <after> --before <before> --crop 90,210,560,520` (one GIF a move, both
-side by side, a box to tick each). The pack's clone: `../1SpriteReferences/Essen V22 Gen9 Animation Pack`.
+side by side, a box to tick each). The pack's clone: `../../1SpriteReferences/Essen V22 Gen9 Animation Pack`.
 Its Heart Stamp, Pounce, Toxic Thread and Trailblaze are of no use: those moves play as cart moves
 here (`tools/move_map.py`).
 
@@ -1950,7 +1950,7 @@ python tools/build_species.py            # PokéAPI responses cached in tools/.c
 python tools/build_gen12.py              # data/gen12 (needs red, gold and firered imported, luajit)
 python tools/build_api.py                # data/gen12/api (the read API's reference data)
 python tools/build_move_split.py         # data/move_split.lua (Move Split's classes, from data/gen12/api)
-python tools/build_art_heights.py        # data/art_heights.lua (from ../poke-scale-realism/data/scale.json)
+python tools/build_art_heights.py        # data/art_heights.lua (from ../../poke-scale-realism/data/scale.json)
 python tools/build_placeholder.py        # assets/gen12 (the Gen 1/2 placeholder pictures)
 ```
 
@@ -1962,12 +1962,12 @@ python tools/build_placeholder.py        # assets/gen12 (the Gen 1/2 placeholder
 Every item picture the three icon sheets are built from sits in one folder, each as `<slug>.png`
 (258 files: 39 evolution items, 16 form items, 205 held items, two shared). It is third-party art
 (pokesprite, the Gen 9 Pack), so it lives OUTSIDE the mod, beside the other references:
-`../1SpriteReferences/WoobleDex Item Icons`.
+`../../1SpriteReferences/WoobleDex Item Icons`.
 
 ```bash
-python tools/build_items.py      --icons "../1SpriteReferences/WoobleDex Item Icons"   # assets/items/icons.png
-python tools/build_form_items.py --icons "../1SpriteReferences/WoobleDex Item Icons"   # assets/items/forms.png
-python tools/build_held.py       --icons "../1SpriteReferences/WoobleDex Item Icons"   # assets/items/held_icons.png
+python tools/build_items.py      --icons "../../1SpriteReferences/WoobleDex Item Icons"   # assets/items/icons.png
+python tools/build_form_items.py --icons "../../1SpriteReferences/WoobleDex Item Icons"   # assets/items/forms.png
+python tools/build_held.py       --icons "../../1SpriteReferences/WoobleDex Item Icons"   # assets/items/held_icons.png
 ```
 
 Each builder takes `<folder>/<slug>.png` before anything else, so a new or better picture is one
@@ -2009,7 +2009,7 @@ their usual path; `LAST_DEX` is `gen10.LAST_DEX` in each.
   `DexPatch.TOP`), Red's Pokédex `Dex.SIZE` 1034. The achievements stay at #1025, and so does the
   read API (`src/gen12/dex_api.lua`, `data/gen12/api`: no Showdown data for them).
 - **Pictures** are the sprite pack's: third-party art for the three first stages is in
-  `../1SpriteReferences/gen10` (its `credits.txt`).
+  `../../1SpriteReferences/gen10` (its `credits.txt`).
 
 Tests: `tests/gen10_test.lua [game]`, `tests/gen12_gen10_test.lua`.
 
@@ -2040,7 +2040,7 @@ files by each Pokémon's link key (`garchomp`, `vulpix-alola`, `nidoran-f`), all
   form its kind (`Form change`, `Battle form`, `Regional form`, `Alternate form`), how it is
   reached and what turns it back (`ruleText` over `data/form_changes.lua`; battle forms from the
   `BATTLE` table there), its items, region, whether WoobleSpawns puts it in the wild (read from
-  `../g1r_modern_spawns/src/species_pool.lua`'s REGIONAL and LOOKS sets: keep that checkout next
+  `../modern_spawns/src/species_pool.lua`'s REGIONAL and LOOKS sets: keep that checkout next
   to this one), the PokeAPI picture file (`tools/pokedex_art.lua`, from
   `python tools/build_pokedex_art.py`, rerun when forms are added); per base the hand-written
   `NOTES` and `SHOTS` (the Rotom Catalog and LaFurfrou pictures in `docs/images/forms/`, from

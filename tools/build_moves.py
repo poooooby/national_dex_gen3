@@ -905,7 +905,7 @@ def write(rows: list[dict], path: Path) -> None:
 
 def main() -> None:
     p = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    gen1 = ROOT.parent / "gen1recomp"
+    gen1 = ROOT.parent.parent / "gen1recomp"
     p.add_argument("--cache", type=Path, default=ROOT / "tools" / ".cache")
     p.add_argument("--cart", type=Path, default=gen1 / "firered" / "data" / "generated" / "gba" / "pokemon")
     p.add_argument("--contest", type=Path,

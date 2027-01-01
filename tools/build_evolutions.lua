@@ -10,7 +10,7 @@
 -- Run from the mod root (tools/build_docs.lua runs it too):
 --   luajit tools/build_evolutions.lua [<cart>/data/generated/gba/pokemon]
 
-local cart = (...) or (arg and arg[1]) or "../gen1recomp/firered/data/generated/gba/pokemon"
+local cart = (...) or (arg and arg[1]) or "../../gen1recomp/firered/data/generated/gba/pokemon"
 
 local function load(path)
   local f = assert(loadfile(path), path)

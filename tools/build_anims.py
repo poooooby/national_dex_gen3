@@ -15,7 +15,7 @@ graphics tag in a task argument ("TAG:MOON"). A script using anything else (an e
 template, task, opcode, background, or a move, type or species id) is left out, and that move
 keeps the cart animation data/moves.lua names in `look`.
 
-    python tools/build_anims.py [--expansion ../pokeemerald-expansion] [--engine ../gen1recomp]
+    python tools/build_anims.py [--expansion ../../pokeemerald-expansion] [--engine ../../gen1recomp]
 
 The engine's inventory comes from tools/anim_known.lua, run with luajit from the engine root
 (the imported carts are read there). Writes data/anims.lua; the report lists what each left-out
@@ -629,9 +629,9 @@ def known_pieces(engine: Path) -> dict[str, set[str]]:
 
 
 def main() -> None:
-    gen1 = ROOT.parent / "gen1recomp"
+    gen1 = ROOT.parent.parent / "gen1recomp"
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--expansion", type=Path, default=ROOT.parent / "pokeemerald-expansion")
+    ap.add_argument("--expansion", type=Path, default=ROOT.parent.parent / "pokeemerald-expansion")
     ap.add_argument("--engine", type=Path, default=gen1)
     ap.add_argument("--out", type=Path, default=ROOT / "data" / "anims.lua")
     ap.add_argument("--report", type=Path, default=ROOT / "tools" / ".cache" / "anims_report.txt")

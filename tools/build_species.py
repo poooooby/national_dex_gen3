@@ -651,7 +651,7 @@ def main() -> None:
     p.add_argument("--cache", type=Path, default=ROOT / "tools" / ".cache")
     p.add_argument("--out", type=Path, default=ROOT / "data" / "species")
     p.add_argument("--workers", type=int, default=12)
-    p.add_argument("--cart", type=Path, default=ROOT.parent / "gen1recomp" / "firered" / "data"
+    p.add_argument("--cart", type=Path, default=ROOT.parent.parent / "gen1recomp" / "firered" / "data"
                    / "generated" / "gba" / "pokemon",
                    help="an imported cart's pokemon/ folder (battle_moves.lua, move_names.lua): "
                         "the Gen 3 move stats newer moves are matched against")

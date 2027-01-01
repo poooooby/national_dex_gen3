@@ -31,7 +31,7 @@ Red the variant whose chance is closest). No such cart move: the newer move is s
 
 Usage (needs the carts imported under the gen1recomp checkout and luajit on PATH):
     python tools/build_gen12.py
-    python tools/build_gen12.py --engine ../gen1recomp --cache tools/.cache
+    python tools/build_gen12.py --engine ../../gen1recomp --cache tools/.cache
 """
 
 from __future__ import annotations
@@ -1055,7 +1055,7 @@ def main() -> None:
     p = argparse.ArgumentParser()
     p.add_argument("--cache", type=Path, default=ROOT / "tools" / ".cache")
     p.add_argument("--out", type=Path, default=ROOT / "data" / "gen12")
-    p.add_argument("--engine", type=Path, default=ROOT.parent / "gen1recomp",
+    p.add_argument("--engine", type=Path, default=ROOT.parent.parent / "gen1recomp",
                    help="the gen1recomp checkout, with red, gold and firered imported")
     p.add_argument("--workers", type=int, default=12)
     p.add_argument("--refresh", action="store_true")

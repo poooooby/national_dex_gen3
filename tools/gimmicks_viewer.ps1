@@ -9,7 +9,7 @@
 param(
   [string]$Game = "emerald",
   [string]$Start = "",
-  [string]$Engine = (Join-Path $PSScriptRoot "..\..\gen1recomp"),
+  [string]$Engine = (Join-Path $PSScriptRoot "..\..\..\gen1recomp"),
   [string]$Love = "C:\Program Files\LOVE\lovec.exe"
 )
 $engine = (Resolve-Path $Engine).Path

@@ -15,9 +15,9 @@
 --
 -- Run from the mod root (names come from an imported cart):
 --   luajit tools/build_docs.lua [<cart>/data/generated/gba/pokemon]
--- Default cart: ../gen1recomp/firered/data/generated/gba/pokemon
+-- Default cart: ../../gen1recomp/firered/data/generated/gba/pokemon
 
-local cart = arg[1] or "../gen1recomp/firered/data/generated/gba/pokemon"
+local cart = arg[1] or "../../gen1recomp/firered/data/generated/gba/pokemon"
 
 local function load(path)
   local f = assert(loadfile(path), path)
@@ -1384,7 +1384,7 @@ do
   -- REGIONAL and LOOKS; read from the checkout beside this one, else the copy below)
   local wild = {}
   do
-    local f = io.open("../g1r_modern_spawns/src/species_pool.lua", "rb")
+    local f = io.open("../modern_spawns/src/species_pool.lua", "rb")
     local src = f and f:read("*a")
     if f then f:close() end
     local found = 0
@@ -1394,7 +1394,7 @@ do
         for id in (body or ""):gmatch('"([%u%d_]+)"') do wild[id] = true; found = found + 1 end
       end
     end
-    assert(found > 50, "WoobleSpawns' wild form list (../g1r_modern_spawns/src/species_pool.lua) was not found")
+    assert(found > 50, "WoobleSpawns' wild form list (../modern_spawns/src/species_pool.lua) was not found")
   end
 
   local SEASON = { summer = "summer (February, June and October)", autumn = "autumn (March, July and November)",

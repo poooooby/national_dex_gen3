@@ -27,7 +27,7 @@ into the one icons folder (--to) and read from it (--icons) as <slug>.png.
 
     python tools/build_gimmicks.py --gen9 "<Gen 9 Pack>/Graphics/Items" \
         --tera "<1Research>/Terastallization.zip" --zpower "<1Research>/Z-Power.zip" \
-        --to "../1SpriteReferences/WoobleDex Item Icons"
+        --to "../../1SpriteReferences/WoobleDex Item Icons"
     python tools/build_gimmicks.py      # data + atlas from the icons folder only
 """
 from __future__ import annotations
@@ -49,8 +49,8 @@ import build_api as ba  # noqa: E402
 import form_list  # noqa: E402
 from build_items import ICON_SIZE, fit_cell  # noqa: E402
 
-REF = ROOT.parent / "1SpriteReferences"
-RESEARCH = ROOT.parent / "1Research"
+REF = ROOT.parent.parent / "1SpriteReferences"
+RESEARCH = ROOT.parent.parent / "1Research"
 ICONS_DIR = REF / "WoobleDex Item Icons"
 OUT = ROOT / "data" / "gimmicks.lua"
 ATLAS = ROOT / "assets" / "items" / "gimmicks.png"

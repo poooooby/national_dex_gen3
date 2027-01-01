@@ -66,8 +66,8 @@ import ess_marshal as M  # noqa: E402
 import ess22  # noqa: E402
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT_PACK = ROOT.parent / "1SpriteReferences" / "Gen 9 Move Animation Project"
-DEFAULT_V22 = ROOT.parent / "1SpriteReferences" / "Essen V22 Gen9 Animation Pack"
+DEFAULT_PACK = ROOT.parent.parent / "1SpriteReferences" / "Gen 9 Move Animation Project"
+DEFAULT_V22 = ROOT.parent.parent / "1SpriteReferences" / "Essen V22 Gen9 Animation Pack"
 V22_SOURCE = "Essen V22 Gen9 Animation Pack (Pokémon Essentials v22)"
 V22_SHEET = "v22"
 # what plays the Essen V22 Gen9 Animation Pack's animation instead (data/ess names: a move's id, a
@@ -95,7 +95,7 @@ V22_TAKE = {
     "THUNDER_WAVE", "TOXIC_SPIKES", "TWINEEDLE", "VINE_WHIP", "VITAL_THROW", "WATERFALL",
     "WATER_GUN", "WATER_PULSE", "WING_ATTACK", "X_SCISSOR", "ZEN_HEADBUTT",
 }
-EXPANSION = ROOT.parent / "pokeemerald-expansion"
+EXPANSION = ROOT.parent.parent / "pokeemerald-expansion"
 
 # Essentials' battle (512 x 384) to Gen 3's (240 x 160): the user -> target line is 286 px there,
 # (72,80) -> (176,40) = 111 px here, and Essentials draws battlers at twice a 96 px sprite (64 here)

@@ -37,8 +37,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build_ess_anims as EA  # noqa: E402  (pack_pages, convert_sound)
 
 ROOT = Path(__file__).resolve().parent.parent
-REF = ROOT.parent / "1SpriteReferences"
-RESEARCH = ROOT.parent / "1Research"
+REF = ROOT.parent.parent / "1SpriteReferences"
+RESEARCH = ROOT.parent.parent / "1Research"
 DBK_PATH = "Graphics/Plugins/Deluxe Battle Kit/"
 PAGE = 1024
 

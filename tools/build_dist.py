@@ -7,7 +7,7 @@ file in dist/ out of a package; this script therefore keeps a managed block in .
 that lists every file in dist/, rewritten on each run.
 
 Usage (from this repo, with the gen1recomp checkout next to it):
-    python tools/build_dist.py [--gen1recomp ../gen1recomp]
+    python tools/build_dist.py [--gen1recomp ../../gen1recomp]
 """
 
 from __future__ import annotations
@@ -43,7 +43,7 @@ def sync_modkitignore() -> None:
 
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    ap.add_argument("--gen1recomp", type=Path, default=ROOT.parent / "gen1recomp")
+    ap.add_argument("--gen1recomp", type=Path, default=ROOT.parent.parent / "gen1recomp")
     args = ap.parse_args()
     modkit = args.gen1recomp / "tools" / "modkit.py"
     if not modkit.exists():

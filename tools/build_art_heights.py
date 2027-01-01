@@ -25,7 +25,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-DEFAULT = ROOT.parent / "poke-scale-realism" / "data" / "scale.json"
+DEFAULT = ROOT.parent.parent / "poke-scale-realism" / "data" / "scale.json"
 OUT = ROOT / "data" / "art_heights.lua"
 
 
