@@ -3,7 +3,7 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
-## [Unreleased]
+## [2.1.0] - 2027-01-01
 
 Newer moves and Abilities now follow today's rules more closely: those of Generation 9, or of the last games that had them.
 
