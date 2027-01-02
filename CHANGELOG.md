@@ -3,7 +3,9 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
-## [Unreleased]
+## [2.1.1] - 2027-01-01
+
+Catch rates, growth and level-up moves now match Scarlet and Violet.
 
 ### Added
 
@@ -18,7 +20,8 @@ All notable changes to this mod are documented here, in
 - **Growth:** Dipplin levels up at the same pace as Applin and Hydrapple. Poltchageist and Sinistcha need less EXP, and
   their Eggs hatch sooner. Pokémon you already have don't lose levels.
 - **Level-up moves:** Clauncher, Clawitzer, Crabrawler, Regidrago and Klawf learn Vice Grip. Noctowl learns Defog at level
-  15 on Generations 1 and 2, and with Modern Moves on Generation 3.
+  15 on Generations 1 and 2, and with Modern Moves on Generation 3. Hisuian Zorua no longer learns Spite at level 28.
+- **Mega Starmie** has the 140 Attack it has in Legends: Z-A.
 
 ## [2.1.0] - 2027-01-01
 

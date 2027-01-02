@@ -1,4 +1,4 @@
-"""Where PokeAPI differs from the newest game a species is in (Scarlet / Violet).
+"""Where PokeAPI differs from the newest game a species is in (Scarlet / Violet; Legends: Z-A for its Megas).
 
 build_species.API passes every answer through `amend`, so each builder (build_species, build_gen12,
 build_api, build_modern_learnsets) works from the corrected record. Checked against the games' own
@@ -49,6 +49,11 @@ NOT_LEVEL_UP: dict[int, list[tuple[int, int]]] = {
     10238: [(28, 180)],              # Hisuian Zorua: Spite
 }
 
+# /pokemon id: base stats
+STATS: dict[int, dict[str, int]] = {
+    10280: {"attack": 140},         # Mega Starmie: Legends: Z-A's (PokeAPI has Pokemon Champions' 100)
+}
+
 
 def _level_up(detail: dict[str, Any]) -> bool:
     return detail["move_learn_method"]["name"] == "level-up" and detail["version_group"]["name"] == NEWEST
@@ -66,8 +71,10 @@ def amend(url: str, data: dict[str, Any]) -> dict[str, Any]:
         return data
     m = re.search(r"/pokemon/(\d+)/?$", url)
     which = int(m.group(1)) if m else 0
-    if which in LEVEL_UP or which in NOT_LEVEL_UP:
+    if which in LEVEL_UP or which in NOT_LEVEL_UP or which in STATS:
         data = copy.deepcopy(data)
+        for row in data["stats"]:
+            row["base_stat"] = STATS.get(which, {}).get(row["stat"]["name"], row["base_stat"])
         for level, move in NOT_LEVEL_UP.get(which, []):
             for entry in data["moves"]:
                 if entry["move"]["url"].rstrip("/").endswith(f"/{move}"):
