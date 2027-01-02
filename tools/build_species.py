@@ -46,6 +46,7 @@ from typing import Any
 import requests
 
 import ability_map
+import corrections
 import form_list
 import gen10
 import move_map
@@ -111,7 +112,8 @@ class API:
         ours = gen10.serve(self, url)
         if ours is not None:
             return ours
-        return gen10.amend(url, self._get(url))
+        # (and where it differs from the games: tools/corrections.py)
+        return corrections.amend(url, gen10.amend(url, self._get(url)))
 
     def _get(self, url: str) -> dict[str, Any]:
         with self._guard:

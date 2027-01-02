@@ -302,8 +302,13 @@ for _, version in ipairs(H.versions()) do
       version .. ": Move Split off: Fire Punch by its type")
     setOption(run, "move_split", true)
     T.eq(core and core.moveCategory(punch), "physical", version .. ": Move Split on through mod.options_changed")
+    local asked = run.loader.exports.national_dex_gen3.moveCategory
+    T.eq(asked and asked("FIRE_PUNCH"), "physical", version .. ": exports.moveCategory says so")
+    T.eq(asked and asked("FIRE_PUNCH", { kind = "link", linkBattle = true }), nil, version .. ": not in a link battle")
+    T.eq(asked and asked("GROWL"), nil, version .. ": nor for a move with no class")
     setOption(run, "move_split", false)
     T.eq(core and core.moveCategory(punch), nil, version .. ": and off again")
+    T.eq(asked and asked("FIRE_PUNCH"), nil, version .. ": exports.moveCategory with it off")
     -- Clock Source
     setOption(run, "clock_source", "device")
     T.eq(O.clockSource(), "device", version .. ": Clock Source: the device through mod.options_changed")

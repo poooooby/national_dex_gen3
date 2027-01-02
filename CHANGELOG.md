@@ -3,6 +3,23 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [Unreleased]
+
+### Added
+
+- For other mods: `moveCategory(move, battle)` says whether a move is physical or special with Move Split on (Red to
+  Emerald). WoobOS shows it on the move buttons.
+
+### Fixed
+
+- **Catch rates** now match Scarlet and Violet. Necrozma, Cosmog, Cosmoem, Solgaleo and Lunala are as hard to catch as
+  other Legendary Pokémon, and so is Rayquaza on Generations 1 and 2. Kleavor, Ursaluna, Sneasler, Wyrdeer, Basculegion
+  and Overqwil are harder to catch, and Basculin is easier.
+- **Growth:** Dipplin levels up at the same pace as Applin and Hydrapple. Poltchageist and Sinistcha need less EXP, and
+  their Eggs hatch sooner. Pokémon you already have don't lose levels.
+- **Level-up moves:** Clauncher, Clawitzer, Crabrawler, Regidrago and Klawf learn Vice Grip. Noctowl learns Defog at level
+  15 on Generations 1 and 2, and with Modern Moves on Generation 3.
+
 ## [2.1.0] - 2027-01-01
 
 Newer moves and Abilities now follow today's rules more closely: those of Generation 9, or of the last games that had them.

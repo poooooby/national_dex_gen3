@@ -296,13 +296,13 @@
 
 - Type: Water
 - Ability: Mega Launcher
-- Learnset: 1 Water Gun · 1 Splash · 10 Flail · 15 Aqua Jet · 20 Smack Down · 25 Hone Claws · 30 Water Pulse · 35 Swords Dance · 40 Aura Sphere · 45 Bounce · 50 Muddy Water · 55 Crabhammer
+- Learnset: 1 Water Gun · 1 Splash · 5 Vicegrip · 10 Flail · 15 Aqua Jet · 20 Smack Down · 25 Hone Claws · 30 Water Pulse · 35 Swords Dance · 40 Aura Sphere · 45 Bounce · 50 Muddy Water · 55 Crabhammer
 
 ### #693 Clawitzer
 
 - Type: Water
 - Ability: Mega Launcher
-- Learnset: 1 Water Gun · 1 Splash · 1 Flail · 1 Dark Pulse · 1 Dragon Pulse · 1 Heal Pulse · 15 Aqua Jet · 20 Smack Down · 25 Hone Claws · 30 Water Pulse · 35 Swords Dance · 42 Aura Sphere · 49 Bounce · 56 Muddy Water · 63 Crabhammer
+- Learnset: 1 Vicegrip · 1 Water Gun · 1 Splash · 1 Flail · 1 Dark Pulse · 1 Dragon Pulse · 1 Heal Pulse · 15 Aqua Jet · 20 Smack Down · 25 Hone Claws · 30 Water Pulse · 35 Swords Dance · 42 Aura Sphere · 49 Bounce · 56 Muddy Water · 63 Crabhammer
 
 ### #694 Helioptile
 

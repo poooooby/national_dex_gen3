@@ -1100,6 +1100,15 @@ return function(mod, loadSibling)
         return ok and out or nil
       end
     end
+    -- moveCategory(id, battle) -> "physical" | "special": a move's class in `battle` (nil outside one) by
+    -- the Move Split option ; nil with the option off, in a link battle, and for a move with no class of
+    -- its own: its type's class then, the game's way. In place of src/api.lua's, which asks Gen 3's engine
+    local core = moveState and moveState.core
+    mod.exports.moveCategory = function(id, battle)
+      if not (core and core.moveCategory) then return nil end
+      local ok, by = pcall(core.moveCategory, { id = id }, battle)
+      return ok and by or nil
+    end
     -- each sprite's measured height, for height charts (src/art_heights.lua, as on Gen 3)
     local ArtHeights = loadSibling(mod, "src/art_heights.lua")
     if ArtHeights then

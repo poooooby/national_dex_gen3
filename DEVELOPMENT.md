@@ -154,6 +154,9 @@ Counter and Mirror Coat read), Hustle's accuracy, and this mod's move rules and 
 - **Link battles** (`st.link`, `st.kinds.recordedLink`) keep the game's split: both games must
   work out the same damage, and `src/link/Fingerprint.lua` compares `Types.PHYSICAL`, not this
   option.
+- **Other mods:** `exports.moveCategory(move, battle)` -> "physical" / "special", on Gen 1 to 3 (the
+  move's number on Gen 3, its id on Gen 1 and 2; `battle` is the engine's state, nil outside one).
+  Nil with the option off, in a link battle and for a move with no class: go by its type then.
 - **Code that classifies a move itself:** `hub.categoryOf(num, st)`. The held items' Gen 3
   adapter (`src/held/gen3.lua` `GA:category`) asks it, since its move views carry the category
   `Moves.get` worked out by type at load (Choice Specs, Muscle Band, Wise Glasses, the
@@ -1999,6 +2002,15 @@ python tools/build_placeholder.py        # assets/gen12 (the Gen 1/2 placeholder
 
 `build_species.py` empties `data/species/` before it writes, which takes `modern.lua` with it
 (`tools/build_modern_learnsets.py` writes that one): rerun that tool afterwards, or restore the file.
+
+### Where PokéAPI differs from the games (`tools/corrections.py`)
+
+`build_species.API.get` passes every answer through `corrections.amend`: catch rates, growth rates,
+egg cycles and level-up moves that PokéAPI has differently from Scarlet / Violet (checked against
+PKHeX's copy of the games' tables, 2027-01-01). Add a wrong value there, not in a generated table.
+Some generated files hold later edits by hand (`data/gen12/abilities.lua`, `battle.lua`, `moves.lua`,
+`api/abilities.lua`, `api/species/008.lua`): run the builder with `--out` into a scratch folder
+before and after a change, and carry over only the lines that differ between the two.
 
 ### Item icons: one folder
 

@@ -69,7 +69,14 @@ local offSC = dmg(SHADOW_CLAW)
 local offMB = dmg(MOONBLAST)
 local offFP = dmg(FIRE_PUNCH)
 
+local asked = run.loader.exports.national_dex_gen3.moveCategory
+T.check(type(asked) == "function", "exports.moveCategory is there")
+T.eq(asked(FIRE_PUNCH), nil, "and says nothing with the option off")
+
 setOption(true)
+T.eq(asked(FIRE_PUNCH), "physical", "exports.moveCategory: Fire Punch is physical")
+T.eq(asked(SHADOW_BALL), "special", "Shadow Ball special")
+T.eq(asked(MOONBLAST), "special", "a newer move by its own class")
 local onSB, infoSB = dmg(SHADOW_BALL)
 local onCr, infoCr = dmg(CRUNCH)
 local onTb = dmg(THUNDERBOLT)
@@ -155,6 +162,7 @@ do
   st.link = true
   local d = Damage.calc(st.player, st.enemy, Moves.get(CRUNCH), { adapter = ad, noRandom = true, forceCrit = false })
   T.eq(d, offCr, "a link battle's Crunch stays special")
+  T.eq(asked(CRUNCH, st), nil, "exports.moveCategory keeps out of it")
   st.link = nil
   st.kinds = st.kinds or {}
   st.kinds.recordedLink = true

@@ -298,6 +298,14 @@ return function(mod, state)
     end, false),
   }
 
+  -- moveCategory(num, battle) -> "physical" | "special": the class a move has in `battle` (the engine's state,
+  -- nil outside one) by the Move Split option ; nil with the option off, in a link battle, and for a move
+  -- with no class of its own: its type's class then, the game's way.
+  exports.moveCategory = guarded(function(num, battle)
+    local hub = splitHub()
+    return hub and hub.categoryOf and hub.categoryOf(num, battle) or nil
+  end, nil)
+
   -- registerOwned(session) -> how many it looked at: the "Register Owned" option's step (every party
   -- and PC Pokemon marked caught), as it runs when the game's Pokedex opens; nothing while the option's
   -- off. For a mod whose Pokedex opens in the game's place (WoobOS).

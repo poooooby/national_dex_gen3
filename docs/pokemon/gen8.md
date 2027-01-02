@@ -589,7 +589,7 @@
 
 - Type: Dragon
 - Ability: Dragon's Maw
-- Learnset: 1 Twister · 6 Bite · 12 Ancientpower · 18 Dragonbreath · 30 Crunch · 36 Dragon Claw · 42 Hammer Arm · 48 Dragon Dance · 54 Thrash · 60 Focus Energy · 66 Dragon Energy · 72 Hyper Beam · 78 Explosion
+- Learnset: 1 Vicegrip · 1 Twister · 6 Bite · 12 Ancientpower · 18 Dragonbreath · 30 Crunch · 36 Dragon Claw · 42 Hammer Arm · 48 Dragon Dance · 54 Thrash · 60 Focus Energy · 66 Dragon Energy · 72 Hyper Beam · 78 Explosion
 
 ### #896 Glastrier
 

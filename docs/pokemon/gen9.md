@@ -313,7 +313,7 @@
 - Type: Rock
 - Ability: Anger Shell / Shell Armor
 - Hidden ability: Regenerator
-- Learnset: 1 Rock Throw · 6 Harden · 9 Rock Smash · 13 Rock Tomb · 17 Metal Claw · 21 Protect · 24 Rock Blast · 29 X-Scissor · 33 Swords Dance · 37 Flail · 42 Rock Slide · 47 High Horsepower · 51 Iron Defense · 56 Guillotine
+- Learnset: 1 Vicegrip · 1 Rock Throw · 6 Harden · 9 Rock Smash · 13 Rock Tomb · 17 Metal Claw · 21 Protect · 24 Rock Blast · 29 X-Scissor · 33 Swords Dance · 37 Flail · 42 Rock Slide · 47 High Horsepower · 51 Iron Defense · 56 Guillotine
 
 ### #951 Capsakid
 

@@ -66,7 +66,7 @@ form also counts the base Pokémon in your Pokédex.
 
 - Type: Normal / Ghost
 - Ability: Illusion
-- Learnset: 1 Scratch · 1 Leer · 4 Torment · 8 Hone Claws · 12 Shadow Sneak · 16 Curse · 20 Taunt · 24 Knock Off · 28 Spite · 32 Agility · 36 Shadow Ball · 40 Bitter Malice · 44 Nasty Plot · 48 Foul Play
+- Learnset: 1 Scratch · 1 Leer · 4 Torment · 8 Hone Claws · 12 Shadow Sneak · 16 Curse · 20 Taunt · 24 Knock Off · 32 Agility · 36 Shadow Ball · 40 Bitter Malice · 44 Nasty Plot · 48 Foul Play
 - Evolves: into Zoroark (Hisui) (level 30)
 
 ### Zoroark (Hisui) — #571
