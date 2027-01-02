@@ -581,16 +581,14 @@ return function(core, opts)
       apply(A, b, beh, id, A:foe(b))
     end
   end
-  core:on("switchedIn", function(A, ev) entered(A, ev.battler) end)
-  core:on("battleStarted", function(A)
-    local p, e = A:battlers()
-    entered(A, p); entered(A, e)
+  -- (entryHeld: it waits for the Pokemon it will face, src/gen12/mech/arrival.lua)
+  core:on("switchedIn", function(A, ev)
+    if ev.battler and not A:vol(ev.battler).entryHeld then entered(A, ev.battler) end
   end)
+  local function bothEnter(A) for _, b in ipairs(core:entryOrder(A)) do entered(A, b) end end
+  core:on("battleStarted", bothEnter)
   -- the first turn of a battle that began without the event (and any battler not yet seen)
-  core:on("turnStarted", function(A)
-    local p, e = A:battlers()
-    entered(A, p); entered(A, e)
-  end)
+  core:on("turnStarted", bothEnter)
   core:on("endTurn", function(A)
     for _, b in ipairs({ A:battlers() }) do
       if b and A:hp(b) > 0 then
@@ -751,6 +749,7 @@ return function(core, opts)
   core.reenter = function(A, b)
     if not b or A:hp(b) <= 0 then return end
     A:vol(b).abilityEntered = nil
+    if A:vol(b).entryHeld then return end             -- (it still has to act at all)
     entered(A, b)
     if core.moreEntered then core.moreEntered(A, b) end
   end

@@ -84,11 +84,34 @@ local function copy(v)
 end
 
 -- ------- loading
+local Forms = require("src.core.game4.Forms")
+local plainIcon = Forms.icon
 local game = session(true)
 local record = game.mods and game.mods.mods.national_dex_gen3
 T.check(record and record.state == "loaded", "the mod loads on HeartGold (" .. tostring(record and (record.error or record.state)) .. ")")
 T.eq(game.mods and #game.mods.errors or -1, 0, "with no errors (" .. tostring(game.mods and game.mods.errors[1]) .. ")")
 if not (record and record.state == "loaded") then T.finish("national_dex_gen3 Gen 4 beta") return end
+
+-- ------- the menu icons: never another Pokemon's
+do
+  local api, pokemon, wrong, kept = game.mods.exports.national_dex_gen3, game.mods.content.pokemon, nil, 0
+  local function icon(...) return table.concat({ Forms.icon(...) }, " ") end
+  local function cart(...) return table.concat({ plainIcon(...) }, " ") end
+  for at, rows in ipairs({ api.listSpecies(), api.listForms() }) do
+    for _, row in ipairs(rows) do
+      local slot, entry = api.slotOf(row.id), pokemon:get(row.id)
+      local ofCart = at == 2 and entry.dex <= 493
+      if ofCart then kept = kept + 1 end
+      if icon(slot, 0) ~= (ofCart and cart(slot, 0) or "7 0") then wrong = wrong or row.id end
+      if icon(slot, 0, nil, true) ~= cart(slot, 0, nil, true) then wrong = wrong or row.id .. "'s Egg" end
+      if icon(slot, 0, true) ~= cart(slot, 0, true) then wrong = wrong or row.id .. " in the Pokedex" end
+    end
+  end
+  T.eq(wrong, nil, "a new species has the question mark for its icon, and its Egg an Egg's")
+  T.check(kept > 50, kept .. " forms of the cartridge's own species keep that one's")
+  for id = 1, 493 do if icon(id, 0) ~= cart(id, 0) then wrong = wrong or id end end
+  T.eq(wrong, nil, "the cartridge's own keep theirs")
+end
 
 -- ------- the battle's HP boxes: badges and chips
 do
@@ -367,6 +390,7 @@ T.eq(after.cart:member("a/0/3/3", 7), after.cart:archive("a/0/3/3").member(7), "
 T.eq(#require("src.mods.gen4.Content").pokemon.ids({ game = after, id = function(_, _, n) return n end }), 493,
   "and the registry lists 493 again")
 T.eq(require("src.core.game4.battle.Widgets").__ndxBattle.on, nil, "and no badges")
+T.eq(table.concat({ Forms.icon(25, 0) }, " "), table.concat({ plainIcon(25, 0) }, " "), "and the cartridge's icons")
 local stray = player(after.cart, { mon(after.cart, 25, 20) })
 stray.party[1].species = 559
 T.check(not SaveCheck.check(after.cart, stray, world), "without the mod the engine's own check is back")

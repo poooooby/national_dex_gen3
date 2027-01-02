@@ -522,7 +522,13 @@ function Battle.new(opts)
         local side = ev.side
         b = (side == "player" or side == ev.battle.player) and ev.battle.player or ev.battle.enemy
       end
-      Bt.entered(ev.battle, b)
+      -- (Red gives the event before its "sent out" line: once the Pokemon is out)
+      local A = adapter(ev.battle)
+      if A and A.afterSendOut and b == ev.battler then
+        A:afterSendOut(ev, function() Bt.entered(ev.battle, b) end)
+      else
+        Bt.entered(ev.battle, b)
+      end
     end)
     mod.events:on("battle.turn_ended", function(ev)
       local g = type(ev) == "table" and ev.battle and rawget(ev.battle, "__ndxGim")

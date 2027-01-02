@@ -295,6 +295,32 @@ function RedA:switchOut(b, opts)
   return true
 end
 
+-- `run` once a Pokemon that comes in is out (`ev`: battle.battler_switched, which Red gives before
+-- its "sent out" line): a row behind the rows the switch queues, in the order asked for. A
+-- trainer's next Pokemon after a knock-out: behind the player's own switch too, the row after it.
+function RedA:afterSendOut(ev, run)
+  local bt, b = self.battle, ev.battler
+  local queue, v = bt.queue, self:vol(b)
+  if v.arriving then v.arriving[#v.arriving + 1] = run return end
+  if type(queue) ~= "table" then return run() end
+  local list = { run }
+  v.arriving = list
+  local at = math.min(bt.nextInsert or 0, #queue) + 1
+  local prev = ev.previous
+  if bt.kind == "trainer" and not b.isPlayer and prev and self:hp(prev) <= 0 and queue[at] and queue[at].fn then at = at + 1 end
+  table.insert(queue, at, { fn = function()
+    v.arriving = nil
+    for i = 1, #list do list[i]() end
+  end })
+end
+-- as b comes in (`ev`): is the Pokemon facing it about to be replaced, or not out yet itself
+function RedA:foeComing(b, ev)
+  local o, prev = self:foe(b), ev.previous
+  if not o then return false end
+  if self:vol(o).arriving then return true end
+  return self:hp(o) <= 0 and prev ~= nil and self:hp(prev) <= 0 and self:replacement(o) ~= nil
+end
+
 -- the move this battler chose this turn (battle.turn_started), or nil
 function RedA:chosen(b)
   local c = self:field().chosen

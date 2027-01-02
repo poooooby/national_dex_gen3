@@ -17,6 +17,7 @@ local Persistence = require("src.core.game5.Persistence")
 local Runtime = require("src.mods.Runtime")
 
 local vanilla = H.cart()
+local plainIcon = require("src.core.game5.Icons").find
 local game = H.session(true)
 local record = game.mods and game.mods.mods.national_dex_gen3
 T.check(record and record.state == "loaded", "the mod loads (" .. tostring(record and (record.error or record.state)) .. ")")
@@ -50,6 +51,18 @@ do
   end
   T.eq(table.concat(own, " "), "", "and gets those it lacks")
 end
+do -- the Pokédex's habitat page
+  local read, wrong = require("src.core.game5.menu.DexArea").read, nil
+  for _, row in ipairs(list) do
+    local area = read(game.cart, exports.slotOf(row.id))
+    for season = 1, 4 do
+      if area[season].known or #area[season].places ~= 61 then wrong = wrong or row.id end
+      for _, bits in ipairs(area[season].places) do if bits ~= 0 then wrong = wrong or row.id end end
+    end
+  end
+  T.eq(wrong, nil, "a new species' habitat is unknown, not another's")
+  T.check(read(game.cart, 504)[1].known, "Patrat keeps its own")
+end
 do
   local bad, tall
   local font = require("src.core.game5.Font").new(game.cart)
@@ -70,6 +83,29 @@ do
   end
   T.eq(bad, nil, "each has a level-1 move, types, an ability and moves of the cartridge")
   T.eq(tall, nil, "and a Pokedex text that fits its box")
+end
+do -- the menu icons: never another Pokémon's
+  local find, wrong, kept = require("src.core.game5.Icons").find, nil, 0
+  local function icon(mon) return table.concat({ find(game.cart, mon) }, " ") end
+  local function cart(mon) return table.concat({ plainIcon(game.cart, mon) }, " ") end
+  for _, rows in ipairs({ list, forms }) do
+    for _, row in ipairs(rows) do
+      local slot, entry = exports.slotOf(row.id), content.pokemon:get(row.id)
+      local ofCart = rows == forms and entry.dex <= 649
+      local mon = { id = slot, form = 0, gender = 0 }
+      if ofCart then kept = kept + 1 end
+      if icon(mon) ~= (ofCart and cart({ id = entry.dex, form = 0, gender = 0 }) or "7 0") then wrong = wrong or row.id end
+      mon.egg = true
+      if icon(mon) ~= cart(mon) then wrong = wrong or row.id .. "'s Egg" end
+    end
+  end
+  T.eq(wrong, nil, "a new species has the question mark for its icon, and its Egg an Egg's")
+  T.check(kept > 50, kept .. " forms of the cartridge's own species keep that one's")
+  for id = 1, 649 do
+    local mon = { id = id, form = 0, gender = 0 }
+    if icon(mon) ~= cart(mon) then wrong = wrong or id end
+  end
+  T.eq(wrong, nil, "the cartridge's own keep theirs")
 end
 local chespin = content.pokemon:get("CHESPIN")
 T.eq(table.concat({ chespin.index, chespin.dex, chespin.name, chespin.types[1], chespin.baseStats.defense,
@@ -282,6 +318,7 @@ q, _, _, err = Persistence.read(game)
 T.check(q, "it opens without the mod (" .. tostring(err) .. ")")
 T.eq(q and #q.party .. " " .. #(q.orphaned and q.orphaned.mons or {}), "1 3", "ours wait")
 T.eq(Species.added(greninja), false, "nothing of ours is left in the engine")
+T.eq(require("src.core.game5.Icons").__ndxLooks.reg, nil, "nor our icons")
 T.eq(#data.cart:member("a/0/1/8", 7) ~= #game.cart:member("a/0/1/8", 7), true, "and Squirtle learns its own moves")
 game.player = q
 T.eq(Persistence.write(game), true, "it saves again")

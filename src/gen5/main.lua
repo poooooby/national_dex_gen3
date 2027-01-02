@@ -347,6 +347,17 @@ return function(mod, loadSibling)
     hub.reg, hub.pack = registry, CryArt.pack(mod, read)
     mod.events:on("session.ending", function() if hub.reg == registry then hub.reg, hub.pack = nil, nil end end)
   end)
+  part("icons", function()
+    local Icons = require("src.core.game5.Icons")
+    local hub = Icons.__ndxLooks
+    if not hub then
+      hub = {}
+      read("src/gen4/looks.lua").icons(Icons, "find", hub, Cartridge.last, function(_, mon) return not mon.egg and mon.id end)
+      Icons.__ndxLooks = hub
+    end
+    hub.reg = registry
+    mod.events:on("session.ending", function() if hub.reg == registry then hub.reg = nil end end)
+  end)
   part("evolutions", function()
     local Conditional = read("src/conditional_evos.lua")
     local evos = read("src/gen4/evolutions.lua").register({ content = mod.content, reg = registry,
@@ -382,6 +393,9 @@ return function(mod, loadSibling)
     local Page = read("src/gen4/dex_forms.lua")
     mod.events:on("session.ending", Page.black(require, Page.list({ DexForms = read("src/dex_forms.lua"), reg = registry,
       last = Cartridge.last, megas = read("data/gimmicks.lua").megas, hints = read("src/forms/core.lua").hints(read("data/form_changes.lua"), false, true) })))
+  end)
+  part("the Pokédex's habitats", function()
+    mod.events:on("session.ending", read("src/gen5/dex_area.lua").install(require))
   end)
   -- after every other wrap of ours
   part("Modern Rules", function()

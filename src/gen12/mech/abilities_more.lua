@@ -1026,8 +1026,21 @@ return function(core, opts)
     NEUTRALIZINGGAS = "Neutralizing gas filled the area!", UNNERVE = "%s's team is too nervous to eat Berries!",
     ASONEGLASTRIER = "%s's team is too nervous to eat Berries!", ASONESPECTRIER = "%s's team is too nervous to eat Berries!" }
   local UNNERVING = { UNNERVE = true, ASONEGLASTRIER = true, ASONESPECTRIER = true }
-  -- a Pokemon comes in: by a switch, or as one of the two a battle starts with (below)
-  local function cameIn(A, ev)
+  -- Illusion: named and shown as the party's last Pokemon that can battle (none when that is
+  -- itself: a wild one, or the last of its team)
+  local function disguised(A, b)
+    if not b or not A.disguise or A:hp(b) <= 0 or ab(A, b) ~= "ILLUSION" or A:vol(b).illusionOn then return end
+    local party, me, last = A:party(b) or {}, A:mon(b), nil
+    for i = #party, 1, -1 do
+      local x = party[i]
+      if type(x) == "table" and (x.hp or 0) > 0 and not x.isEgg then last = x break end
+    end
+    if last and last ~= me and last.species ~= me.species and A:disguise(b, last) then A:vol(b).illusionOn = true end
+  end
+  core:on("arriving", function(A, ev) disguised(A, ev.battler) end)
+  -- what coming in does at once: the end of what the one before it held up, a form its item
+  -- gives, a disguise
+  local function arrives(A, ev)
     local prev = ev.previous
     local f = A:field()
     if prev then
@@ -1048,20 +1061,14 @@ return function(core, opts)
       -- (shown as it comes in, with its line: "ZACIAN became the Crowned Sword!")
       if rule then form(A, b, rule.form, F.line(rule, true, A:mon(b)), "battle") end
     end)
+    disguised(A, b)
+  end
+  -- what its ability does as it comes in, to the Pokemon that faces it
+  local function acts(A, b)
     if not b or A:hp(b) <= 0 then return end
     local id = ab(A, b)
     if not id then return end
-    local o = A:foe(b)
-    -- Illusion: named and shown as the party's last Pokemon that can battle (none when that is
-    -- itself: a wild one, or the last of its team)
-    if id == "ILLUSION" and A.disguise and not A:vol(b).illusionOn then
-      local party, me, last = A:party(b) or {}, A:mon(b), nil
-      for i = #party, 1, -1 do
-        local x = party[i]
-        if type(x) == "table" and (x.hp or 0) > 0 and not x.isEgg then last = x break end
-      end
-      if last and last ~= me and last.species ~= me.species and A:disguise(b, last) then A:vol(b).illusionOn = true end
-    end
+    local f, o = A:field(), A:foe(b)
     if id == "NEUTRALIZINGGAS" then f.gasOn = true end
     if ENTRY_LINE[id] then
       local who = (id == "UNNERVE" or UNNERVING[id]) and (o and A:name(o) or "The foe") or A:name(b)
@@ -1088,19 +1095,20 @@ return function(core, opts)
         if any then say(A, "%s's %s cleared the field!", A:name(b), nameOf(id)) end
       end
     end
-    if not (o and A:hp(o) > 0) then retype(A, b) return end
-    local oid = ab(A, o)
+    -- (up: the foe it reads or changes still stands)
+    local up = o ~= nil and A:hp(o) > 0
+    local oid = up and ab(A, o) or nil
     if id == "TRACE" and oid and not core.abilityFlag("notrace", oid) and not core.fixedAbility(A, b) then
       core.setAbility(A, b, oid)
       say(A, "%s traced %s's %s!", A:name(b), A:name(o), nameOf(oid))
       if core.abilityEntered then core.abilityEntered(A, b) end
-    elseif id == "DOWNLOAD" then
+    elseif id == "DOWNLOAD" and up then
       local def, spd = A:stat(o, "defense"), A:stat(o, "spDef")
       say(A, "%s's %s!", A:name(b), nameOf(id))
       A:stages(b, def < spd and { attack = 1 } or { spAtk = 1 })
-    elseif id == "FRISK" and A:item(o) then
+    elseif id == "FRISK" and up and A:item(o) then
       say(A, "%s frisked %s and found its %s!", A:name(b), A:name(o), A:itemName(A:item(o)))
-    elseif id == "ANTICIPATION" then
+    elseif id == "ANTICIPATION" and up then
       for _, mv in ipairs(A:moves(o)) do
         local d = A:moveDef(mv.id)
         if d and (d.power or 0) > 0 and (A:effectiveness(A:moveType(d), b) or 10) > 10 then
@@ -1108,7 +1116,7 @@ return function(core, opts)
           break
         end
       end
-    elseif id == "FOREWARN" then
+    elseif id == "FOREWARN" and up then
       local best, bp = nil, -1
       for _, mv in ipairs(A:moves(o)) do
         local d = A:moveDef(mv.id)
@@ -1140,7 +1148,7 @@ return function(core, opts)
       else
         v.statOver = formStats(A, b, FORM.TERASTAL)
       end
-    elseif id == "IMPOSTER" and A.canTransform and A:canTransform(b, o) then
+    elseif id == "IMPOSTER" and up and A.canTransform and A:canTransform(b, o) then
       -- Imposter: the game's own Transform onto the foe facing it (held while the battle is being
       -- made, as a form's change is: src/forms/battle_gold.lua B.during)
       local ex = opts.mod and opts.mod.exports
@@ -1151,6 +1159,15 @@ return function(core, opts)
       form(A, b, "PALAFIN_HERO", A:text("%s underwent a heroic transformation!", A:name(b)), "battle")
     end
     retype(A, b)
+  end
+  core.entryActs = acts
+  -- a Pokemon comes in: by a switch, or as one of the two a battle starts with (below). One whose
+  -- entry waits (entryHeld, src/gen12/mech/arrival.lua) only takes the form and type it has
+  local function cameIn(A, ev)
+    arrives(A, ev)
+    local b = ev.battler
+    if not (b and A:vol(b).entryHeld) then acts(A, b)
+    elseif A:hp(b) > 0 and ab(A, b) then retype(A, b) end
   end
   core:on("switchedIn", function(A, ev)
     local v = ev.battler and A:vol(ev.battler)
@@ -1165,7 +1182,7 @@ return function(core, opts)
   -- that began without one), once each. Without this a form taken on entering (a school, a
   -- Crowned Zacian) and an entry line only came at the end of the first turn.
   local function firstIn(A)
-    for _, b in ipairs({ A:battlers() }) do
+    for _, b in ipairs(core:entryOrder(A)) do
       if b and A:hp(b) > 0 then
         local v = A:vol(b)
         if not v.moreEntered then

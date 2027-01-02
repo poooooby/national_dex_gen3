@@ -308,7 +308,7 @@ function GA:switchOut(b, opts)
       ad:pushEvent({ kind = "msg", text = text, wait = 0, id = (BattleText.key(BattleText.SWITCHINMON, fill)) })
       ad._say(text)
     end
-    Engine.switchInEffects(st, ad, nb, { spikes = true, deferIntimidate = true })
+    Engine.switchInEffects(st, ad, nb, { spikes = true, deferIntimidate = true, midTurn = true })
   end
   return nb
 end

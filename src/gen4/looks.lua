@@ -1,10 +1,12 @@
 -- What a new species has on HeartGold / SoulSilver beyond its record: its own cry, and its own size in
--- the Pokedex. Picture, icon and follower are its stand-in's, or a sprite mod's.
+-- the Pokedex. Picture and follower are its stand-in's, or a sprite mod's; its icon is the game's
+-- question mark until a sprite mod has one. Looks.cries and Looks.icons are Black and White's too.
 --
 -- The wraps are on modules that outlive a session: they ask `hub.reg`, set only while one is open.
 local Looks = {}
 
 local HEIGHT_TEXTS, WEIGHT_TEXTS = { 814, 815 }, { 812, 813 }
+local LAST = 493 -- (HeartGold's last species of its own)
 
 -- decimetres as 2'04" and hectograms as pounds, as the cartridge writes them
 function Looks.height(dm)
@@ -84,6 +86,22 @@ function Looks.cries(Audio, hub, gain)
   end)
 end
 
+-- The icon of the games' "no Pokemon": a question mark, file 7 of the icons with their first palette.
+local QUESTION, PALETTE = 7, 0
+
+-- The icon the cartridge draws for a Pokemon: module[name](...) -> file, palette. species(...) gives the
+-- number asked about, or nil where the answer isn't ours to change. A form of a Pokemon the cartridge has
+-- (row.baseDex up to `last`) keeps that one's.
+function Looks.icons(module, name, hub, last, species)
+  wrap(module, name, function(original)
+    return function(...)
+      local row = hub.reg and hub.reg.bySlot[species(...) or 0]
+      if row and not (row.baseSpecies and row.baseDex <= last) then return QUESTION, PALETTE end
+      return original(...)
+    end
+  end)
+end
+
 -- pack: src/cry_art.lua's (sound(slot) -> SoundData), or nil. Returns a function that ends it.
 function Looks.install(reg, pack, require, log)
   local Audio = require("src.core.game4.Audio")
@@ -97,6 +115,13 @@ function Looks.install(reg, pack, require, log)
     end
 
     seam("cries", function() Looks.cries(Audio, hub, 1) end)
+
+    -- (asked for the Pokedex it leaves the palette out, and that goes by the sprite mods' way)
+    seam("icons", function()
+      Looks.icons(require("src.core.game4.Forms"), "icon", hub, LAST, function(species, _, dex, egg)
+        return not (dex or egg) and species
+      end)
+    end)
 
     seam("sizes", function()
       wrap(require("src.core.game4.dex.Data"), "measure", function(original)

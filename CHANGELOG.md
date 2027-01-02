@@ -3,6 +3,20 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [2.1.3] - 2027-01-02
+
+### Fixed
+
+- **HeartGold, SoulSilver, Black and White (beta): menu icons without a sprite mod.** A new Pokémon's icon is the game's
+  question mark, no longer another Pokémon's. Forms keep the icon of their own Pokémon.
+- **Black and White (beta): an added Pokémon's AREA page** no longer shows another Pokémon's habitat.
+- **Red to Crystal: Abilities act on the Pokémon coming in.** When you switch as a trainer sends out the next Pokémon,
+  Intimidate, Download and other Abilities that act on entering hit the one leaving. When both faint at once, both
+  Abilities act, the faster Pokémon's first; that's also the order as a battle starts.
+- **Red, Blue and Yellow:** those Abilities, hazards and Primal Reversion show after the Pokémon is sent out.
+- **FireRed to Emerald:** Download, Frisk, Anticipation, Forewarn, Supersweet Syrup and Imposter no longer go missing when you
+  switch as a trainer sends out the next Pokémon, or when both faint at once.
+
 ## [2.1.2] - 2027-01-01
 
 ### Changed

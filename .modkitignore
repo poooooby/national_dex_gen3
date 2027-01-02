@@ -354,3 +354,5 @@ tests/gen12_today_test.lua
 tests/rules_today_test.lua
 tests/gen4_rules_test.lua
 tests/gen5_rules_test.lua
+tests/gen12_arrival_test.lua
+tests/arrival_test.lua

@@ -550,10 +550,10 @@ function RealAbilities.install(opts)
           pcall(ad.playAnim, ad, "general", "HAIL_CONTINUES", nil, nil)
           return true
         elseif ab == "FRISK" and not b.expFrisked then
-          b.expFrisked = true
-          -- every foe's item (both in a double battle)
-          local found = false
-          for _, foe in ipairs(foesOf(ad, b)) do
+          -- every foe's item (both in a double battle); with no foe there yet, still to come
+          local found, foes = false, foesOf(ad, b)
+          b.expFrisked = #foes > 0
+          for _, foe in ipairs(foes) do
             local item = foe.mon and tonumber(foe.mon.item or foe.mon.heldItem) or 0
             if item > 0 and okI and ItemsData.displayName then
               ad:say(wrap26(prefixed(ad, b) .. " frisked " .. prefixed(ad, foe) .. " and found its "
@@ -563,11 +563,12 @@ function RealAbilities.install(opts)
           end
           if found then return true end
         elseif ab == "ANTICIPATION" and not b.expAnticipated then
-          b.expAnticipated = true
+          local foes = foesOf(ad, b)
+          b.expAnticipated = #foes > 0
           -- a move of any foe's: super effective, or a one-hit knock-out move
           local okM, Moves = pcall(require, "src.core.game3.battle.moves")
           local okF, EffectIds = pcall(require, "src.core.game3.battle.effect_ids")
-          for _, foe in ipairs(foesOf(ad, b)) do
+          for _, foe in ipairs(foes) do
             for _, mv in ipairs(foe.mon and foe.mon.moves or {}) do
               local num = type(mv) == "table" and tonumber(mv.id or mv.move) or tonumber(mv)
               local okG, def = false, nil

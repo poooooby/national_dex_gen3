@@ -237,6 +237,27 @@ function GoldA:switchOut(b, opts)
   end
   return ok and true or false
 end
+-- as b comes in (battle.battler_switched): is the Pokemon facing it about to be replaced. After a
+-- double knock-out it is; so may the player's be as a trainer sends out the next one, when the
+-- screen will offer the switch (it plays the "send" event later, and the switch itself comes
+-- once everything of the turn has been shown)
+function GoldA:foeComing(b)
+  local bt = self.battle
+  if bt.over then return false end
+  local mine = b == bt.player
+  if self:hp(self:foe(b)) <= 0 then return (mine and bt.pendingEnemySwitch or not mine and bt.pendingSwitch) and true or false end
+  if mine then return false end
+  local events = bt.events or {}
+  for i = #events, 1, -1 do
+    local ev = events[i]
+    if ev.kind == "send" and ev.mon == b then
+      local hub = ev.replacement and rawget(self.deps.require("src.ui.gen2.BattleState"), "__ndxArrival")
+      local screen = hub and hub.screens[bt]
+      return screen and screen:shiftOfferAllowed() and true or false
+    end
+  end
+  return false
+end
 function GoldA:chosen(b)
   local c = self:field().chosen
   return c and c[self:sideName(b)] or nil
@@ -1062,6 +1083,33 @@ function Gold.installSeams(mod, deps)
         if type(ev) == "table" and type(ev.ndxIllusionOff) == "table" then ev.ndxIllusionOff.screen = false end
         return advanceQueue(self, ...)
       end
+    end
+  end
+  -- Entry abilities that waited for the player's answer to the switch offer (GoldA:foeComing,
+  -- src/gen12/mech/arrival.lua) act once the turn has been shown and no switch follows, before
+  -- the menu opens. Once per process; the hub also knows each battle's screen (weakly).
+  local okA, ArrivalScreen = pcall(deps.require, "src.ui.gen2.BattleState")
+  if okA and type(ArrivalScreen) == "table" and type(ArrivalScreen.advanceQueue) == "function" then
+    local arrivalWrapped = rawget(ArrivalScreen, "__ndxArrival") ~= nil
+    local aHub, aOwn = hubFor(ArrivalScreen, "__ndxArrival")
+    if not arrivalWrapped then
+      rawset(aHub, "screens", setmetatable({}, { __mode = "kv" }))
+      local advanceQueue = ArrivalScreen.advanceQueue
+      ArrivalScreen.advanceQueue = function(self, ...)
+        local bt = self.battle
+        if type(bt) == "table" then
+          aHub.screens[bt] = self
+          if aHub.settle and type(self.queue) == "table" and self.queue[1] == nil and not self.shiftSwitchIndex
+              and not bt.over then
+            local ok, acted = pcall(aHub.settle, bt)
+            if ok and acted then self:pushAll(bt:takeEvents()) end
+          end
+        end
+        return advanceQueue(self, ...)
+      end
+    end
+    aOwn.settle = function(battle)
+      return core.settleEntries and battle.player and battle.enemy and core.settleEntries(Gold.adapter(battle, deps))
     end
   end
   local GATE_STATUS = { burn = "BRN", paralyze = "PAR", poison = "PSN", toxic = "TOX", sleep = "SLP",

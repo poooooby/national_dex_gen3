@@ -224,7 +224,8 @@ What works there:
   Box of the game's own is full a Pokémon moves over to keep one place free
 - **Modern Rules, Move Updates and National Dex** as settings, off until you turn them on
 
-What differs from the other games: the new Pokémon borrow a picture until a sprite mod brings theirs, the department
+What differs from the other games: the new Pokémon borrow a picture, and have a question mark for an icon, until a
+sprite mod brings theirs, the department
 stores and Marts sell what the vending machines sell elsewhere, and there are no achievements. The Bag holds every kind
 of item by itself, and the game has its own day and night. The settings are in the launcher and under OPTIONS >
 WOOBLEDEX in the game.
@@ -236,7 +237,7 @@ WOOBLEDEX in the game.
 What works there:
 - **Every Pokémon from #650 up and 244 forms** with their own stats, types, Hidden Abilities, cries and
   Pokédex entries, kept safely in your save, the PC and the Day Care. They borrow a similar Pokémon's
-  picture
+  picture, and have a question mark for an icon, until a sprite mod brings theirs
 - **Their evolutions** by level, friendship, time of day, known move, recoil and the rest, and new ones
   for older Pokémon (Sylveon, Annihilape, Farigiraf...). There is no Coin Case, so Gimmighoul's 999 coins cost 19,980
 - **243 moves** from later games with their effects: terrains, King's Shield, Sticky Web, Body Press, Salt

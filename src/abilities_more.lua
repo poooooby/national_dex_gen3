@@ -383,7 +383,7 @@ local function newContext(opts)
         ad:pushEvent({ kind = "msg", text = text, wait = 0, id = (BattleText.key(BattleText.SWITCHINMON, fill)) })
         ad._say(text)
       end
-      E.switchInEffects(st, ad, nb, { spikes = true, deferIntimidate = true })
+      E.switchInEffects(st, ad, nb, { spikes = true, deferIntimidate = true, midTurn = true })
     end
     return nb
   end
@@ -1712,15 +1712,34 @@ function More.install(opts)
   end
 
   -- ---------------------------------------------------------------- entering battle
+  -- An ability that reads or changes the foe as its Pokemon comes in waits while no foe stands but
+  -- one is to follow (both sides went down, or the player took the offer to switch: the player's
+  -- Pokemon is sent out first), and acts once that one is in. One that comes in in the middle of
+  -- a turn (midTurn: U-turn and the like) after its foe went down has nobody to act on.
   if type(Engine.switchInEffects) == "function" and not Engine.__ndxAbMoreSwitch then
     Engine.__ndxAbMoreSwitch = true
+    local WAITS = { DOWNLOAD = true, FRISK = true, ANTICIPATION = true, FOREWARN = true, SUPERSWEET_SYRUP = true,
+      IMPOSTER = true }
     local switchIn = Engine.switchInEffects
     Engine.switchInEffects = function(st, ad, b, o, ...)
-      if hub.C and type(b) == "table" and st then
+      local X = hub.C
+      if X and type(b) == "table" and st then
         b.__ndxAbEntered = st.turn
         b.__ndxAbItemAtEntry = tonumber(b.item) or 0
       end
-      return switchIn(st, ad, b, o, ...)
+      local r = switchIn(st, ad, b, o, ...)
+      if X and type(b) == "table" and ad and not ad:isFainted(b) then
+        pcall(function()
+          b.__ndxAbWaits = WAITS[X.ab(ad, b)] and not (o and o.midTurn) and #X.foes(ad, b) == 0 or nil
+          for _, x in ipairs(X.foes(ad, b)) do
+            if x.__ndxAbWaits then
+              x.__ndxAbWaits = nil
+              if Ab.switchIn(ad, x) then r = true end
+            end
+          end
+        end)
+      end
+      return r
     end
   end
   -- Illusion: it comes in looking like the last Pokemon in its party that can battle, under that

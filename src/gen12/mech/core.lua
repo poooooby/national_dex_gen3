@@ -61,6 +61,7 @@ Core.FAMILIES = {
   "src/gen12/mech/own.lua",
   "src/gen12/gimmicks/mech.lua",
   "src/gen12/mech/today.lua",
+  "src/gen12/mech/arrival.lua",
 }
 
 function Core.new(opts)
@@ -201,6 +202,9 @@ Core.EVENTS = {
   ["battle.ended"] = "battleEnded",
 }
 
+-- A Pokemon coming in: where the event comes before the line that sends it out (Red: the
+-- adapter's afterSendOut), "arriving" runs at once (how it looks and what it is called) and
+-- "switchedIn" once it is out.
 function Core:listen(mod, Adapter, deps)
   for event, hook in pairs(Core.EVENTS) do
     mod.events:on(event, function(ev)
@@ -208,11 +212,19 @@ function Core:listen(mod, Adapter, deps)
       local A = Adapter.adapter(ev.battle, deps)
       -- Red's battle.turn_order carries no battle: the one whose turn just started
       if hook == "turnStarted" then self.lastAdapter = A end
-      if not self.hooks[hook] then return end
-      local ok, err = pcall(self.fire, self, hook, A, ev)
-      if not ok and self.log and not self.warnedEvent then
-        self.warnedEvent = true
-        self.log:warn("move mechanics: %s failed: %s", hook, tostring(err))
+      local function run(name)
+        if not self.hooks[name] then return end
+        local ok, err = pcall(self.fire, self, name, A, ev)
+        if not ok and self.log and not self.warnedEvent then
+          self.warnedEvent = true
+          self.log:warn("move mechanics: %s failed: %s", name, tostring(err))
+        end
+      end
+      if hook == "switchedIn" and A.afterSendOut and type(ev.battler) == "table" then
+        run("arriving")
+        A:afterSendOut(ev, function() run(hook) end)
+      else
+        run(hook)
       end
     end)
   end
@@ -240,6 +252,23 @@ function Core:order(A, p, pMove, e, eMove)
     return sp > se
   end
   return A:rng(2) == 0
+end
+
+-- The two battlers in the order their entry abilities act: the faster first, the slower under
+-- Trick Room. By Speed as it stands: no Quick Claw, no chance. Equal Speed goes by the species'
+-- name, so both sides of a link battle agree.
+function Core:entryOrder(A)
+  local p, e = A:battlers()
+  if not (p and e) then return { p or e } end
+  local ps, es = A:speed(p), A:speed(e)
+  local first
+  if ps == es then first = tostring(A:species(p)) <= tostring(A:species(e))
+  else
+    first = ps > es
+    if self:ask("trickRoom", A) then first = not first end
+  end
+  if first then return { p, e } end
+  return { e, p }
 end
 
 -- ------------------------------------------------------------------ species facts

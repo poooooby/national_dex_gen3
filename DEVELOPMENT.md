@@ -1751,6 +1751,10 @@ rules, as Gen 3 has. Every newer move is real on both games except the ten doubl
 (Follow Me, Helping Hand, Rage Powder, After You, Ally Switch, Quash, Aromatic Mist, Spotlight,
 Instruct, Decorate), which keep stand-ins. Neither the engine nor any Gen 3 file was edited.
 
+- **Arriving together.** `src/gen12/mech/arrival.lua` holds an entry ability back (`A:vol(b).entryHeld`) until the Pokémon it
+  will face is in; the adapters answer `A:foeComing(b, ev)`. On Red `switchedIn` runs in a queue row after the send-out line,
+  and `arriving` at the event itself. On Gen 2 the wrap of `BattleState.advanceQueue` also adds events when the queue is
+  empty, before the menu opens. Tests: `tests/gen12_arrival_test.lua`, `tests/arrival_test.lua`.
 - **One mechanics layer, two adapters.** `src/gen12/mech/core.lua` describes a move as a spec
   (`kind = "hit"`: `fail`, `sureHit`, `power`, `fixed`, `crit`, `highCrit`, `hits`, `stats`,
   `type`, `mult`, `cap`, `after`, `secondary`, `onMiss`, `charge`, `ignoresProtect`;
@@ -3109,7 +3113,7 @@ that takes new species).
 - `src/gen4/species.lua`: #494-1034 and 253 forms through `mod.content.pokemon:register` (our PR #3248).
   `index` is this mod's slot on every game and is what a save holds, so it never changes. `base` is the
   stand-in (`proxy` in data/gen12/species), or the cartridge's own species for a form of one: it gives the
-  picture, icon and follower. Battle-only forms are left out, and so are the forms the cartridge has
+  picture and follower, and a form its icon (looks.lua). Battle-only forms are left out, and so are the forms the cartridge has
   itself (`OWN_FORMS`: Rotom, Deoxys, Shellos...). Evolutions go in by a `patch` once every species is
   there (evolutions.lua). An ability this game lacks becomes the
   closest one (data/species, the Gen 3 mapping; its 77 is Air Lock, here 76). Effort values have no field
@@ -3203,7 +3207,10 @@ that takes new species).
   `modData.national_dex_gen3.gen4` into the save, on `save.loading`. The engine keeps our Pokemon
   itself: without the mod they wait in `save.orphaned` and return to the Boxes, and it sets a Hall of
   Fame with one of ours aside until the mod is back.
-- `src/gen4/looks.lua`: cries (ours, src/cry_art.lua's pack) and sizes in the Pokedex.
+- `src/gen4/looks.lua`: cries (ours, src/cry_art.lua's pack), sizes in the Pokedex, and the menu icon without a sprite
+  mod: the game's question mark (file 7 of the icons, palette 0), through a wrap of `Forms.icon`. A form of the
+  cartridge's own species keeps that one's. Asked for an Egg or for the Pokedex the answer is the engine's: that
+  caller goes by `DSArt.icon`, where a sprite mod answers.
 - `src/gen4/battle_ui.lua`: type badges and Stat Hints. The HP box is a local function of the
   engine's View; `Widgets:level(mon, x, y, "battle.player" / "battle.enemy")` is called inside it, so
   that call gives the box's place (`SPOTS`, `PAD`). While a turn plays the chips read a copy of the
@@ -3309,7 +3316,8 @@ new species there and nothing else: no moves, items or types. Those are our own 
   cartridge's own. An item moved between two Pokemon in the Boxes counts from the next step or move there.
 - `src/gen5/battle_ui.lua`: badges and chips from a wrap of `Gauge.draw`. A chip follows its stage once the
   message announcing it is printed.
-- Cries: `Looks.cries` (src/gen4/looks.lua) on Black's Audio.
+- Cries: `Looks.cries` (src/gen4/looks.lua) on Black's Audio. Icons: `Looks.icons`, the same file, on `Icons.find` (hub
+  `Icons.__ndxLooks`): the question mark for a new species, its own Pokemon's for a form of the cartridge's.
 - Zygarde Complete (both DS games; `Kept.new`'s `completes` / `turns`, and each install's wraps): at half HP or less
   when a turn ends. HeartGold: `Residual.steps` marks it, `Entry.steps` tells it, with message 721, which is the engine's
   own change of shape (`Animation.morph`). Black: a wrap of `Rules.tick`. The party's own record has the Complete Forme's
