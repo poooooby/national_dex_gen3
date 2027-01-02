@@ -26,7 +26,7 @@ export function mapTab(mon) {
   const finderLink = (extra) => {
     const q = new URLSearchParams({ game: s.game });
     if (s.seed) q.set("seed", s.seed);
-    if (s.mode === "seeded") q.set("mode", "limited");
+    if (W.MODE_LINK[s.mode]) q.set("mode", W.MODE_LINK[s.mode]);
     if (s.gen === "custom") q.set("gen", s.custom.slice().sort((a, b) => a - b).join(",") || "0"); else if (s.gen !== "9") q.set("gen", s.gen);
     if (s.genx) q.set("genx", "1");
     if (s.tod !== "off") { q.set("tod", s.tod); if (s.period === "night") q.set("period", "night"); }

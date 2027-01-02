@@ -8,7 +8,7 @@
 --   local Web = makeWeb({ Config, Rng, MapContext, Generator, Rates }, snapshot)
 --   local world = Web.build({ seed = "HOENN", mode = "complete",
 --                             generations = { 1, ..., 9 }, timeOfDay = "off" })
---   world.encounters(mapId, period)  -- as exports.encounters, LIMITED/COMPLETE only
+--   world.encounters(mapId, period)  -- as exports.encounters, LIMITED/COMPLETE/RANDOM only
 --   world.where(period)              -- { [speciesId] = { { map, name, method, chance, ... } } }
 --
 -- It mirrors Runtime.encountersAt (src/runtime.lua) for an active save with
@@ -70,13 +70,13 @@ return function(M, snap)
   end
   Web.genSet = genSet
 
-  -- settings: { seed, mode = "seeded" | "complete", generations = { n, ... },
+  -- settings: { seed, mode = "seeded" | "complete" | "randomized", generations = { n, ... },
   --             timeOfDay = "off" | "prefer" | "strict" } -> a built world, or nil
   function Web.build(settings)
     local seed = Config.normalizeSeed(settings.seed)
     if not seed then return nil, "no seed" end
     seed = seed:sub(1, Config.SEED_MAX_LEN)
-    local mode = settings.mode == "seeded" and "seeded" or "complete"
+    local mode = Config.FIXED_MODES[settings.mode] and settings.mode or "complete"
     local gs = genSet(settings.generations)
     if not gs then return nil, "no generation with Pokemon" end
     local tod = settings.timeOfDay
@@ -88,7 +88,7 @@ return function(M, snap)
       selection = Config.SpawnConfig.selection[mode],
       timeOfDay = tod ~= "off" and tod or nil,
     }
-    local build = mode == "complete" and Generator.buildAtlas or Generator.buildAll
+    local build = Config.POOLED_MODES[mode] and Generator.buildAtlas or Generator.buildAll
     local tables = build(ctx)
 
     local B = { seed = seed, mode = mode, generations = gs.list, timeOfDay = tod }
@@ -107,7 +107,7 @@ return function(M, snap)
       return checked(def)
     end
     local function poolsOf(mapId, kind)
-      if mode ~= "complete" then return nil end
+      if not Config.POOLED_MODES[mode] then return nil end
       local entry = tables[mapId]
       return entry and entry.pools and entry.pools[kind] or nil
     end

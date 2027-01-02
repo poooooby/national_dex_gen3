@@ -44,11 +44,14 @@ export const monName = (G, id) => (G.info.forms[id] ? G.info.forms[id] + " " : "
 const STORE = "woobspawns.settings";
 export const DEFAULTS = { game: "emerald", seed: "", mode: "complete", gen: "9", custom: [1, 2, 3, 4, 5, 6, 7, 8, 9],
                           genx: false, tod: "off", period: "day" };
+const MODE_NAME = { complete: "COMPLETE", randomized: "RANDOM", seeded: "LIMITED" };
+// (as a link names them: ?mode=limited)
+export const MODE_LINK = { randomized: "random", seeded: "limited" };
 function clean(s) {
   const o = { ...DEFAULTS, ...s };
   if (!GAME_NAME[o.game]) o.game = DEFAULTS.game;
   o.seed = String(o.seed || "").trim().slice(0, 10);
-  if (!["complete", "seeded"].includes(o.mode)) o.mode = "complete";
+  if (!MODE_NAME[o.mode]) o.mode = "complete";
   if (!(o.gen === "custom" || (Number(o.gen) >= 1 && Number(o.gen) <= 9))) o.gen = "9";
   o.gen = String(o.gen);
   o.custom = Array.isArray(o.custom) ? o.custom.map(Number).filter((g) => g >= 1 && g <= 9) : DEFAULTS.custom.slice();
@@ -74,7 +77,6 @@ export function genLabel(s) {
                                   : s.gen === "1" ? "GEN 1" : "GEN 1-" + s.gen;
   return base + (s.genx ? " + GEN X" : "");
 }
-const MODE_NAME = { complete: "COMPLETE", seeded: "LIMITED" };
 export function optionsLabel(s) {
   return [MODE_NAME[s.mode], genLabel(s), "TIME OF DAY " + s.tod.toUpperCase() + (s.tod !== "off" ? (s.period === "night" ? " · NIGHT" : " · DAY") : "")].join(" · ");
 }
@@ -138,8 +140,8 @@ export function settingsCard(s, { onChange, open = false, stack = false } = {}) 
     f.append(g); if (hint) f.append(el("p", "hint", hint));
     return [f, g];
   };
-  const [modeF, modeG] = segOf("SPAWN MODE", "mode", [["complete", "COMPLETE"], ["seeded", "LIMITED"]],
-                               "EVERY MAP and RANDOM draw new Pokémon as you play, so a seed can't show them.");
+  const [modeF, modeG] = segOf("SPAWN MODE", "mode", ["complete", "randomized", "seeded"].map((m) => [m, MODE_NAME[m]]),
+                               "EVERY MAP and CHAOS draw new Pokémon as you play, so a seed can't show them.");
   const genF = el("div"); genF.append(el("span", "lbl", "GENERATIONS"));
   const gen = el("select"); gen.setAttribute("aria-label", "Generations");
   for (let g = 1; g <= 9; g++) { const o = el("option", null, g === 1 ? "GEN 1" : "GEN 1-" + g); o.value = String(g); gen.appendChild(o); }

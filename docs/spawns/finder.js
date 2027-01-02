@@ -156,7 +156,7 @@ export async function createFinder({ LuaFactory, wasmUri, readText }) {
       built = false;
       return JSON.parse(call.load(text));
     },
-    // settings: { seed, mode: "complete" | "seeded", generations: [1..9], timeOfDay: "off" | "prefer" | "strict" }
+    // settings: { seed, mode: "complete" | "randomized" | "seeded", generations: [1..9], timeOfDay: "off" | "prefer" | "strict" }
     build(settings) {
       const problem = call.build(String(settings.seed ?? ""), settings.mode,
         settings.generations.join(","), settings.timeOfDay || "off");

@@ -394,7 +394,23 @@ end
 
 -- -------------------------------------------------------------- selection
 
+-- RANDOM (selection.anywhere): any species that may come out here, each equally
+-- likely; one the map already holds only when there is no other.
+local function chooseAny(role, env, rng)
+  local fresh, held = {}, {}
+  for _, c in ipairs(env.pool.list) do
+    if eligible(c, env, role, 3) then
+      local list = env.state.species[c.id] and held or fresh
+      list[#list + 1] = c
+    end
+  end
+  local list = #fresh > 0 and fresh or held
+  if #list == 0 then return nil end
+  return { c = list[rng:int(1, #list)], reasons = { "randomized" }, penalties = {} }
+end
+
 local function choose(role, env, rng)
+  if env.selection and env.selection.anywhere then return chooseAny(role, env, rng) end
   for tier = 1, 3 do
     local scored = {}
     for _, c in ipairs(env.pool.list) do
@@ -572,6 +588,20 @@ local function mergeSmallRoles(roles, env, weights)
   return out
 end
 
+-- The smallest share a role has of its table at any time it is out (Gen 2's
+-- grass and HeartGold's hold three lists in one); its share elsewhere.
+local function leastShare(role, weights, times)
+  if not times then return role.share or 0 end
+  local total, mine, least = {}, {}, nil
+  for i, t in pairs(times) do total[t] = (total[t] or 0) + (weights[i] or 0) end
+  for _, i in ipairs(role.slots) do mine[times[i]] = (mine[times[i]] or 0) + (weights[i] or 0) end
+  for t, w in pairs(mine) do
+    local share = total[t] > 0 and w / total[t] or 0
+    if not least or share < least then least = share end
+  end
+  return least or 0
+end
+
 -- `weights[i]` is slot i's odds as the running game rolls them (the
 -- adapter's business: Gen 1 ladders, Gen 2 percents, fish chances).
 local function redistribute(def, env, rng, weights)
@@ -633,7 +663,8 @@ local function redistribute(def, env, rng, weights)
         if not present then daySeat.pool[#daySeat.pool + 1] = shown end
       else
         local seat = { mapId = env.mapId, kind = env.kind, role = role,
-                       env = env, base = species, pool = { shown } }
+                       env = env, base = species, pool = { shown },
+                       least = leastShare(role, weights, env.slotTimes) }
         env.seats[#env.seats + 1] = seat
         if env.seatCount then env.seatCount[species] = (env.seatCount[species] or 0) + 1 end
         if env.record then env.record.seats[role.first] = seat end
@@ -654,7 +685,7 @@ end
 -- The rolling memory one generation pass carries from map to map: which
 -- species/families recent maps used, and what each area already has.
 -- SEEDED builds every map in one pass with a fresh memory; EVERY MAP and
--- RANDOM keep one memory for the session, fed in the order maps are visited.
+-- CHAOS keep one memory for the session, fed in the order maps are visited.
 local HISTORY_KEEP = 16
 
 function Generator.newMemory()
@@ -695,8 +726,8 @@ end
 -- { rate, slots, buckets? } in the generator's flat shape (the adapter's
 -- assemble() turns them back into the game's own), plus explain[kind]; nil
 -- for a map with no wild data. `nonce` distinguishes repeated generations
--- of the same map under one seed (EVERY MAP visits, RANDOM encounters);
--- `remember` false leaves `memory` untouched (a throwaway RANDOM draw).
+-- of the same map under one seed (EVERY MAP visits, CHAOS encounters);
+-- `remember` false leaves `memory` untouched (a throwaway CHAOS draw).
 -- The generations a ctx allows: ctx.gens, else Gen 1 through a numeric maxGen.
 local function gensOf(ctx)
   if ctx.gens then return ctx.gens end
@@ -809,7 +840,7 @@ function Generator.buildMap(ctx, mapId, memory, nonce, remember)
   -- builds exactly one pass as before): the day roster on the usual keys and
   -- memory, then a night roster with "night" appended to every key and a
   -- memory of its own (memory.night), so night picks never move a day roster.
-  -- `ctx.only` builds one period's roster alone (RANDOM's one-off draws).
+  -- `ctx.only` builds one period's roster alone (CHAOS's one-off draws).
   local tod = ctx.timeOfDay
   local dayRecord = tod and not ctx.only and {} or nil
   mapPass(ctx, mapId, entries, info, area, memory, nonce, remember, result,
@@ -866,6 +897,155 @@ local COVERAGE_PASSES = {
   { tier = 3, capped = false },
 }
 
+-- Every slot of a seat's role draws from the seat's pool.
+local function sharePools(out, seats)
+  for _, seat in ipairs(seats) do
+    local result = out[seat.mapId]
+    if result then
+      result.pools[seat.kind] = result.pools[seat.kind] or {}
+      for _, i in ipairs(seat.role.slots) do result.pools[seat.kind][i] = seat.pool end
+    end
+  end
+end
+
+-- RANDOM: pass 1 gave the seats (which slots belong together, and the share
+-- they have); their species come from one shuffled deck of everything the
+-- GENERATIONS allow, evolved species too, dealt to the seats in shuffled
+-- order, as many to a seat as keep `min_share` each at every time of day.
+-- Level, terrain and place play no part. Every seat gets a card first, then
+-- the rooms left over. A deck that runs out is shuffled again until every seat
+-- has a card and `fill` of the rooms are taken.
+--
+-- What COMPLETE promises holds here too: a species the player can't evolve into
+-- (`needsSeat`) is dealt before the deck runs out of rooms, and only where it
+-- keeps `minShare` all year. STRICT: a seat's first card comes out at any hour,
+-- so no slot is ever empty by day or at night.
+local function dealDeck(ctx, out, seats, needsSeat)
+  local gens, rules = gensOf(ctx), ctx.config.complete
+  local minShare = (rules.min_share or 0) / 100
+  local rng = ctx.Rng.new(ctx.Rng.hash(ctx.seed, "deck", ctx.maxGen, ctx.dataVersion))
+  local function shuffle(list)
+    for i = #list, 2, -1 do
+      local j = rng:int(1, i)
+      list[i], list[j] = list[j], list[i]
+    end
+    return list
+  end
+
+  local needed, others = {}, {}
+  for _, c in ipairs(ctx.pool.list) do
+    if not c.special and gens[c.gen] then
+      local list = needsSeat(c) and needed or others
+      list[#list + 1] = c
+    end
+  end
+  if #needed + #others == 0 then return end
+  local function byId(a, b) return a.id < b.id end
+  table.sort(needed, byId)
+  table.sort(others, byId)
+
+  local firsts, spares = {}, {}
+  for _, seat in ipairs(seats) do
+    local n = minShare <= 0 and rules.max_pool
+      or math.max(1, math.min(rules.max_pool, math.floor(seat.least / minShare + 1e-9)))
+    seat.pool, seat.nightBase = {}, nil
+    seat.lasting = not seat.env.passing and seat.least / n >= minShare - 1e-9
+    firsts[#firsts + 1] = seat
+    for _ = 2, n do spares[#spares + 1] = seat end
+  end
+  shuffle(firsts)
+  shuffle(spares)
+
+  -- the deck: everything needed, and as many of the others as there is room for
+  shuffle(others)
+  local deck = {}
+  for _, c in ipairs(needed) do deck[#deck + 1] = { c = c, needed = true } end
+  for i = 1, math.min(#others, math.max(0, #firsts + #spares - #needed)) do deck[#deck + 1] = { c = others[i] } end
+  shuffle(deck)
+
+  local onMap = {} -- mapId -> { [species] = true }
+  local function put(card, seat)
+    seat.pool[#seat.pool + 1] = card.c.id
+    onMap[seat.mapId] = onMap[seat.mapId] or {}
+    onMap[seat.mapId][card.c.id] = true
+  end
+  local function fits(card, seat, anyMap)
+    local c = card.c
+    if card.needed and not seat.lasting then return false end
+    for _, id in ipairs(seat.pool) do if id == c.id then return false end end
+    if not anyMap and onMap[seat.mapId] and onMap[seat.mapId][c.id] then return false end
+    if #seat.pool == 0 then return not (seat.env.tod == "strict" and c.todOnly) end
+    return strictOk(c, seat.env, seat.role, true)
+  end
+  -- the first card left in `cards` that may go to `seat`
+  local function draw(cards, seat)
+    for pass = 1, 2 do
+      for i, card in ipairs(cards) do
+        if fits(card, seat, pass == 2) then return table.remove(cards, i) end
+      end
+    end
+    return nil
+  end
+
+  -- a card from the deck shuffled again (a second home for its species)
+  local again = {}
+  local function drawAgain(seat)
+    local card = draw(again, seat)
+    if card then return card end
+    again = {}
+    for _, list in ipairs({ needed, others }) do
+      for _, c in ipairs(list) do again[#again + 1] = { c = c } end
+    end
+    return draw(shuffle(again), seat)
+  end
+
+  local taken, enough = 0, (ctx.selection.fill or 0) * (#firsts + #spares)
+  for _, seat in ipairs(firsts) do
+    local card = draw(deck, seat) or drawAgain(seat)
+    if card then put(card, seat) taken = taken + 1 end
+  end
+  for _, seat in ipairs(spares) do
+    if #deck == 0 and taken >= enough then break end
+    local card = draw(deck, seat) or taken < enough and drawAgain(seat)
+    if card then put(card, seat) taken = taken + 1 end
+  end
+  -- (no room left for one that is needed: where it keeps the biggest share)
+  for _, card in ipairs(deck) do
+    if card.needed then
+      local best, share
+      for _, seat in ipairs(seats) do
+        local mine = seat.least / (#seat.pool + 1)
+        if not seat.env.passing and (not share or mine > share) and strictOk(card.c, seat.env, seat.role, true) then
+          best, share = seat, mine
+        end
+      end
+      if best then put(card, best) end
+    end
+  end
+
+  -- each slot's own species is its pool's first, by day and at night
+  for _, seat in ipairs(seats) do
+    local first, result = seat.pool[1], out[seat.mapId]
+    if first then
+      local mine = {}
+      for _, i in ipairs(seat.role.slots) do mine[i] = true end
+      for _, roster in ipairs({ result, result.night }) do
+        local table_ = roster[seat.kind]
+        for i in pairs(table_ and mine or {}) do table_.slots[i].species = first end
+        for _, e in ipairs(roster.explain and roster.explain[seat.kind] or {}) do
+          if mine[e.slot] then
+            e.species, e.variantOf, e.score, e.tier = first, nil, nil, nil
+            e.source, e.reasons, e.penalties = ctx.pool.byId[first].source, { "randomized" }, {}
+          end
+        end
+      end
+      seat.base = first
+    else
+      seat.pool = { seat.base }
+    end
+  end
+end
+
 function Generator.buildAtlas(ctx)
   local seats = {}
   local actx = setmetatable({ seats = seats, seatCount = {} }, { __index = ctx })
@@ -913,6 +1093,12 @@ function Generator.buildAtlas(ctx)
     if not rules.evolved_by_evolving then return true end
     local parent = c.parent and ctx.pool.byId[c.parent]
     return not (parent and not parent.special and gens[parent.gen])
+  end
+
+  if ctx.selection and ctx.selection.anywhere then
+    dealDeck(ctx, out, seats, needsSeat)
+    sharePools(out, seats)
+    return out
   end
 
   local missing = {}
@@ -1014,13 +1200,7 @@ function Generator.buildAtlas(ctx)
     end
   end
 
-  for _, seat in ipairs(seats) do
-    local result = out[seat.mapId]
-    if result then
-      result.pools[seat.kind] = result.pools[seat.kind] or {}
-      for _, i in ipairs(seat.role.slots) do result.pools[seat.kind][i] = seat.pool end
-    end
-  end
+  sharePools(out, seats)
   return out
 end
 

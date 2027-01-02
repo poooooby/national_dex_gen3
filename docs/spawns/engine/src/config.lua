@@ -90,6 +90,11 @@ Config.SpawnConfig = {
     -- (`small_role_first_stage`)
     complete = { top = 24, window = 30, temperature = 12, stage_penalty = -15, mid_stage_penalty = -15,
                  small_role_first_stage = true, repeat_penalty = -10 },
+    -- RANDOM: nothing is scored; any species may live anywhere (generator.lua
+    -- dealDeck, and `choose` for the tables without pools). Once every species
+    -- has a home, more are dealt until `fill` of all the rooms are taken, so
+    -- a route is about as varied as COMPLETE's.
+    randomized = { anywhere = true, fill = 0.4 },
   },
   -- COMPLETE DEX's coverage pass (generator.lua buildAtlas): each species
   -- not already a primary goes to one role, drawn like `selection` among the
@@ -238,23 +243,32 @@ end
 -- SPAWN MODE:
 --   "seeded"  one roster per map for the whole playthrough
 --   "map"     a new roster each time a map is entered (EVERY MAP)
---   "random"  a new species on every encounter
+--   "random"  a new species on every encounter (CHAOS)
 -- All three draw from the same per-save seed, so switching modes never
 -- changes it; only REROLL SEED or typing a seed does.
 --   "complete" every species under the cap is catchable somewhere: each role
 --              holds a pool, drawn from after the engine rolls the slot
-Config.SPAWN_MODES = { "seeded", "map", "random", "complete" }
--- Shown as LIMITED and COMPLETE since 0.11.0; the stored values stay
--- "seeded"/"complete" so existing settings keep working.
-Config.SPAWN_MODE_LABELS = { seeded = "LIMITED", map = "EVERY MAP", random = "RANDOM",
+--   "randomized" the same pools, but any species may live anywhere (RANDOM)
+Config.SPAWN_MODES = { "seeded", "map", "randomized", "random", "complete" }
+-- The names players see. The stored values are older than some of them and
+-- stay, so existing settings and other mods' reads keep working: "random" is
+-- CHAOS, and RANDOM is "randomized".
+Config.SPAWN_MODE_LABELS = { seeded = "LIMITED", map = "EVERY MAP", randomized = "RANDOM", random = "CHAOS",
                              complete = "COMPLETE" }
 Config.DEFAULT_SPAWN_MODE = "complete"
+-- the modes whose slots hold pools (Generator.buildAtlas), and those with one
+-- fixed world per seed
+Config.POOLED_MODES = { complete = true, randomized = true }
+Config.FIXED_MODES = { seeded = true, complete = true, randomized = true }
 
 function Config.spawnMode(mod)
   local value = get(mod, "spawn_mode", Config.DEFAULT_SPAWN_MODE)
   if Config.SPAWN_MODE_LABELS[value] then return value end
   return Config.DEFAULT_SPAWN_MODE
 end
+
+function Config.pooled(mod) return Config.POOLED_MODES[Config.spawnMode(mod)] == true end
+function Config.fixed(mod) return Config.FIXED_MODES[Config.spawnMode(mod)] == true end
 
 -- Seeds are short letter codes: the Gen 1 naming screen has no digits, and a
 -- word is easier to share than a number. Any string works (it is hashed);
