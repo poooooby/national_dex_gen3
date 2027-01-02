@@ -298,10 +298,6 @@ local function score(c, role, env, labelled, pooled)
       if vanilla.types[t] then same = same + 1 end
     end
     if same > 0 then add(math.min(same, 2) * W.type_match, "type_match") end
-    -- LIMITED (SpawnConfig.selection.seeded.resemble): a replacement that
-    -- shares the replaced species' types keeps the original table's character
-    local resemble = env.selection and env.selection.resemble
-    if resemble and same > 0 then add(math.min(same, 2) * resemble, "resembles_replaced") end
   end
   for t in pairs(c.types) do
     if env.mapTypes[t] then
@@ -684,8 +680,9 @@ end
 
 -- The rolling memory one generation pass carries from map to map: which
 -- species/families recent maps used, and what each area already has.
--- SEEDED builds every map in one pass with a fresh memory; EVERY MAP and
--- CHAOS keep one memory for the session, fed in the order maps are visited.
+-- COMPLETE and RANDOM build every map in one pass with a fresh memory; EVERY
+-- MAP and CHAOS keep one memory for the session, fed in the order maps are
+-- visited.
 local HISTORY_KEEP = 16
 
 function Generator.newMemory()
@@ -800,8 +797,9 @@ local function mapPass(ctx, mapId, entries, info, area, memory, nonce, remember,
           end
         end
       end
-      -- SEEDED passes no nonce and must hash exactly as 0.1.0 did, so a save's
-      -- rosters survive upgrades; an extra field would reshuffle every draw
+      -- COMPLETE and RANDOM pass no nonce, and the fields hashed must stay as
+      -- they are so a save's rosters survive upgrades: an extra one would
+      -- reshuffle every draw
       local key
       if suffix == nil then
         key = nonce == nil
@@ -856,17 +854,6 @@ function Generator.buildMap(ctx, mapId, memory, nonce, remember)
   return result
 end
 
--- Every map in the game's own order, in one pass (SEEDED).
--- Returns { [mapId] = buildMap result }.
-function Generator.buildAll(ctx)
-  local memory = Generator.newMemory()
-  local out = {}
-  for _, mapId in ipairs(ctx.world.mapOrder()) do
-    out[mapId] = Generator.buildMap(ctx, mapId, memory)
-  end
-  return out
-end
-
 -- ------------------------------------------------------------ complete dex
 
 -- COMPLETE DEX: every species under the cap is catchable somewhere. There are
@@ -875,9 +862,9 @@ end
 -- engine still rolls the slot with the game's own odds, and the species is
 -- drawn from that slot's pool afterwards (src/runtime.lua).
 --
--- Pass 1 is buildAll (same seed key per map, drawn with COMPLETE's own
--- `selection`, so the primaries differ from LIMITED's), which gives every role
--- its primary species. Pass 2 places every species still missing: hardest
+-- Pass 1 builds every map in the game's own order (buildMap, one memory for
+-- them all), which gives every role its primary species. Pass 2 places every
+-- species still missing: hardest
 -- first (fewest strict-tier roles), each scored against every role through
 -- the usual tiers, minus `pool_penalty` per species a role already holds so
 -- extras spread out, then a seeded softmax draw among the best. A role holds
@@ -885,7 +872,7 @@ end
 -- evolutions overflow to the next-best area instead of all landing in the
 -- last high-level cave. Tier 3 takes any role, so coverage is total.
 --
--- Returns buildAll's shape plus result.pools[kind][slot] = { species ids },
+-- Returns { [mapId] = buildMap result plus pools[kind][slot] = { species ids } },
 -- the primary first and the cart's own species for the role last; slots of
 -- one role share one list.
 local COVERAGE_PASSES = {

@@ -115,9 +115,7 @@ export function mapTab(mon) {
       out.appendChild(W.placesView(G, up.places, { onRow: (p) => { location.href = finderLink({ area: p.map }); } }));
       return;
     }
-    say(s.mode === "seeded"
-      ? "LIMITED keeps each map to a few Pokémon, so not every one is in the wild. COMPLETE puts every Pokémon somewhere."
-      : "It isn't in the wild with these settings.");
+    say("It isn't in the wild with these settings.");
   }
 
   fill();

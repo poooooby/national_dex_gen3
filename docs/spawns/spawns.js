@@ -44,9 +44,9 @@ export const monName = (G, id) => (G.info.forms[id] ? G.info.forms[id] + " " : "
 const STORE = "woobspawns.settings";
 export const DEFAULTS = { game: "emerald", seed: "", mode: "complete", gen: "9", custom: [1, 2, 3, 4, 5, 6, 7, 8, 9],
                           genx: false, tod: "off", period: "day" };
-const MODE_NAME = { complete: "COMPLETE", randomized: "RANDOM", seeded: "LIMITED" };
-// (as a link names them: ?mode=limited)
-export const MODE_LINK = { randomized: "random", seeded: "limited" };
+const MODE_NAME = { complete: "COMPLETE", randomized: "RANDOM" };
+// (as a link names them: ?mode=random)
+export const MODE_LINK = { randomized: "random" };
 function clean(s) {
   const o = { ...DEFAULTS, ...s };
   if (!GAME_NAME[o.game]) o.game = DEFAULTS.game;
@@ -140,7 +140,7 @@ export function settingsCard(s, { onChange, open = false, stack = false } = {}) 
     f.append(g); if (hint) f.append(el("p", "hint", hint));
     return [f, g];
   };
-  const [modeF, modeG] = segOf("SPAWN MODE", "mode", ["complete", "randomized", "seeded"].map((m) => [m, MODE_NAME[m]]),
+  const [modeF, modeG] = segOf("SPAWN MODE", "mode", ["complete", "randomized"].map((m) => [m, MODE_NAME[m]]),
                                "EVERY MAP and CHAOS draw new Pokémon as you play, so a seed can't show them.");
   const genF = el("div"); genF.append(el("span", "lbl", "GENERATIONS"));
   const gen = el("select"); gen.setAttribute("aria-label", "Generations");

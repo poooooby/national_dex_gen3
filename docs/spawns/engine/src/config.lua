@@ -41,9 +41,6 @@ Config.SpawnConfig = {
   strict_level_distance = 10,
   -- only the best N scorers of a role are drawn from, weighted by score
   top_candidates = 8,
-  -- how a role's winner is drawn, per SPAWN MODE: the best `top` scorers,
-  -- weighted by (score above the worst of them + 1) ^ `power`. SEEDED favors
-  -- the best fit; the modes that redraw spread wider so redraws differ.
   -- LEGENDARIES ON: a hosted legendary replaces 1 in `chance` encounters on
   -- its home maps (mythicals 1 in `mythical_chance`, Ultra Beasts 1 in
   -- `ultra_beast_chance`). Each species gets its
@@ -70,15 +67,12 @@ Config.SpawnConfig = {
   -- design, not because they are strong). `penalty` keeps species with
   -- observed data ahead in a close call. See generator.lua effectiveLo.
   plausible_basic = { max_bst = 340, floor_level = 2, penalty = -4 },
-  -- `top` caps the shortlist, `window` drops anything more than that many
-  -- score points below the best fit, and weight = exp((score - best) /
-  -- temperature): a higher temperature spreads the draw wider. SEEDED
-  -- (LIMITED) is the classic mode: the tightest draw, and `resemble` adds
-  -- that much per type a replacement shares with the species it replaces,
-  -- so a table keeps its original character. COMPLETE keeps the wider draw
-  -- its coverage needs, and the modes that redraw spread widest.
+  -- How a role's winner is drawn, per SPAWN MODE. `top` caps the shortlist,
+  -- `window` drops anything more than that many score points below the best
+  -- fit, and weight = exp((score - best) / temperature): a higher temperature
+  -- spreads the draw wider. The modes that redraw (EVERY MAP, CHAOS) spread
+  -- wider than COMPLETE, so their redraws differ.
   selection = {
-    seeded = { top = 12, window = 20, temperature = 10, resemble = 8 },
     map = { top = 32, window = 40, temperature = 14 },
     random = { top = 48, window = 50, temperature = 16 },
     -- COMPLETE: `stage_penalty` per evolution stage past the first (plus
@@ -241,26 +235,27 @@ function Config.enabled(mod)
 end
 
 -- SPAWN MODE:
---   "seeded"  one roster per map for the whole playthrough
---   "map"     a new roster each time a map is entered (EVERY MAP)
---   "random"  a new species on every encounter (CHAOS)
--- All three draw from the same per-save seed, so switching modes never
--- changes it; only REROLL SEED or typing a seed does.
 --   "complete" every species under the cap is catchable somewhere: each role
 --              holds a pool, drawn from after the engine rolls the slot
---   "randomized" the same pools, but any species may live anywhere (RANDOM)
-Config.SPAWN_MODES = { "seeded", "map", "randomized", "random", "complete" }
+--   "map"     a new roster each time a map is entered (EVERY MAP)
+--   "randomized" COMPLETE's pools, but any species may live anywhere (RANDOM)
+--   "random"  a new species on every encounter (CHAOS)
+-- All four draw from the same per-save seed, so switching modes never
+-- changes it; only REROLL SEED or typing a seed does.
+Config.SPAWN_MODES = { "complete", "map", "randomized", "random" }
 -- The names players see. The stored values are older than some of them and
 -- stay, so existing settings and other mods' reads keep working: "random" is
 -- CHAOS, and RANDOM is "randomized".
-Config.SPAWN_MODE_LABELS = { seeded = "LIMITED", map = "EVERY MAP", randomized = "RANDOM", random = "CHAOS",
-                             complete = "COMPLETE" }
+Config.SPAWN_MODE_LABELS = { complete = "COMPLETE", map = "EVERY MAP", randomized = "RANDOM", random = "CHAOS" }
 Config.DEFAULT_SPAWN_MODE = "complete"
 -- the modes whose slots hold pools (Generator.buildAtlas), and those with one
 -- fixed world per seed
 Config.POOLED_MODES = { complete = true, randomized = true }
-Config.FIXED_MODES = { seeded = true, complete = true, randomized = true }
+Config.FIXED_MODES = { complete = true, randomized = true }
 
+-- The mode in force, and the one place that decides it: every reader of the
+-- option asks here. A stored value that is none of the four, such as "seeded"
+-- (LIMITED, defunct), plays as COMPLETE; the stored value itself stays.
 function Config.spawnMode(mod)
   local value = get(mod, "spawn_mode", Config.DEFAULT_SPAWN_MODE)
   if Config.SPAWN_MODE_LABELS[value] then return value end

@@ -152,7 +152,8 @@ function readUrl() {
     s.seed = q.get("seed").slice(0, 10);
     for (const k of ["mode", "gen", "custom", "genx", "tod", "period"]) s[k] = structuredClone(W.DEFAULTS[k]);
   }
-  for (const [mode, name] of [["complete", "complete"], ...Object.entries(W.MODE_LINK)]) if (q.get("mode") === name) s.mode = mode;
+  // (?mode=limited, from older links, is COMPLETE: what the mod plays for it)
+  for (const [mode, name] of [["complete", "complete"], ["complete", "limited"], ...Object.entries(W.MODE_LINK)]) if (q.get("mode") === name) s.mode = mode;
   const g = q.get("gen");
   if (g && /^[1-9]$/.test(g)) s.gen = g;
   else if (g && /^\d(,\d)*$/.test(g)) { s.gen = "custom"; s.custom = g.split(",").map(Number).filter((x) => x >= 1 && x <= 9); }
@@ -296,9 +297,7 @@ function renderDetail() {
       box.append("Catch ", b, " and evolve it.");
       d.appendChild(box);
     } else {
-      d.appendChild(el("p", "empty", s.mode === "seeded"
-        ? "LIMITED keeps each map to a few Pokémon. Try COMPLETE, or evolve one you can catch."
-        : "It may evolve from one you can catch, or need a generation you've left out."));
+      d.appendChild(el("p", "empty", "It may evolve from one you can catch, or need a generation you've left out."));
     }
     return;
   }

@@ -8,7 +8,7 @@
 --   local Web = makeWeb({ Config, Rng, MapContext, Generator, Rates }, snapshot)
 --   local world = Web.build({ seed = "HOENN", mode = "complete",
 --                             generations = { 1, ..., 9 }, timeOfDay = "off" })
---   world.encounters(mapId, period)  -- as exports.encounters, LIMITED/COMPLETE/RANDOM only
+--   world.encounters(mapId, period)  -- as exports.encounters, COMPLETE/RANDOM only
 --   world.where(period)              -- { [speciesId] = { { map, name, method, chance, ... } } }
 --
 -- It mirrors Runtime.encountersAt (src/runtime.lua) for an active save with
@@ -70,7 +70,7 @@ return function(M, snap)
   end
   Web.genSet = genSet
 
-  -- settings: { seed, mode = "seeded" | "complete" | "randomized", generations = { n, ... },
+  -- settings: { seed, mode = "complete" | "randomized", generations = { n, ... },
   --             timeOfDay = "off" | "prefer" | "strict" } -> a built world, or nil
   function Web.build(settings)
     local seed = Config.normalizeSeed(settings.seed)
@@ -88,8 +88,7 @@ return function(M, snap)
       selection = Config.SpawnConfig.selection[mode],
       timeOfDay = tod ~= "off" and tod or nil,
     }
-    local build = Config.POOLED_MODES[mode] and Generator.buildAtlas or Generator.buildAll
-    local tables = build(ctx)
+    local tables = Generator.buildAtlas(ctx)
 
     local B = { seed = seed, mode = mode, generations = gs.list, timeOfDay = tod }
 

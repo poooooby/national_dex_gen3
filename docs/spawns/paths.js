@@ -1,5 +1,5 @@
 // Where the spawn finder's files are on the WoobleDex site. Written by WoobleSpawns'
-// tools/web/publish.mjs (WoobleSpawns 1.1.0); don't edit here, publish again.
+// tools/web/publish.mjs (WoobleSpawns 1.2.0); don't edit here, publish again.
 const here = new URL(".", import.meta.url);
 
 export const PATHS = {
