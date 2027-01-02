@@ -1290,4 +1290,13 @@ case("Tail Slap's hits", function()
   T.eq(slaps(7) .. slaps(14) .. slaps(17) .. slaps(20), "2345", "Tail Slap: 2 or 3 hits at 35%, 4 or 5 at 15%")
 end)
 
+case("Wind Rider: in during a Tailwind", function()
+  for _, blows in ipairs({ true, false }) do
+    local st, ad, me = battle(mon(nil, { ability = "WIND_RIDER" }))
+    if blows then side(ad, me).tailwind = 3 end
+    Ab.switchIn(ad, me)
+    T.eq(me.stages.attack, blows and 1 or 0, "Wind Rider: Attack as it comes in, Tailwind " .. tostring(blows))
+  end
+end)
+
 T.finish("national_dex_gen3 rules of today (" .. GAME .. ")")

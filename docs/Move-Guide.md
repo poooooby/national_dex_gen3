@@ -297,7 +297,7 @@ with that option on.
 | Infernal Parade | Ghost | Physical | Special | 60 | 100 | 15 | The user attacks with myriad fireballs. |
 | Inferno | Fire | Special | Special | 100 | 50 | 5 | Engulfs the foe in an intense fire. It may burn. |
 | Inferno Overdrive | Fire | Special | Special | — | — | 1 | Breathes intense fire made of Z-POWER at the foe. |
-| Infestation | Bug | Physical | Special | 20 | 100 | 20 | Swarms the foe for 2 to 5 turns. It can't flee. |
+| Infestation | Bug | Physical | Special | 20 | 100 | 20 | Swarms the foe for 4 or 5 turns. It can't flee. |
 | Ion Deluge | Electric | Status | Status | — | — | 25 | This move can’t be used. |
 | Iron Head | Steel | Physical | Physical | 80 | 100 | 15 | The user slams the target with its steel-hard head. |
 | Ivy Cudgel | Grass | Special | Physical | 100 | 100 | 10 | The user strikes with an ivy-wrapped cudgel. |
@@ -452,7 +452,7 @@ with that option on.
 | Sludge Wave | Poison | Physical | Special | 95 | 100 | 10 | A giant wave of sludge hits all around. May poison. |
 | Smack Down | Rock | Physical | Physical | 50 | 100 | 15 | Knocks a flying foe down to the ground. |
 | Smart Strike | Steel | Physical | Physical | 70 | — | 10 | The user stabs the target with a sharp horn. |
-| Snap Trap | Grass | Special | Physical | 35 | 100 | 15 | Snares the foe in a trap for 2 to 5 turns. |
+| Snap Trap | Grass | Special | Physical | 35 | 100 | 15 | Snares the foe in a trap for 4 or 5 turns. |
 | Snarl | Dark | Special | Special | 55 | 95 | 15 | Yells as if ranting. Lowers the foe's SP. ATK. |
 | Snipe Shot | Water | Special | Special | 80 | 100 | 15 | A precise shot. Can't be drawn to another target. |
 | Snowscape | Ice | Status | Status | — | — | 10 | The user summons a snowstorm lasting five turns. |
@@ -495,7 +495,7 @@ with that option on.
 | Tachyon Cutter | Steel | Physical | Special | 50 | — | 10 | Launches two particle blades. Hits twice. |
 | Tail Slap | Normal | Physical | Physical | 25 | 85 | 10 | Strikes the foe with its hard tail 2 to 5 times. |
 | Tailwind | Flying | Status | Status | — | — | 15 | A tailwind that doubles the team's SPEED for 4 turns. |
-| Take Heart | Psychic | Status | Status | — | — | 10 | Cures its status. Raises SP. ATK and SP. DEF. |
+| Take Heart | Psychic | Status | Status | — | — | 15 | Cures its status. Raises SP. ATK and SP. DEF. |
 | Tar Shot | Rock | Status | Status | — | 100 | 15 | Pours tar. Lowers SPEED and makes FIRE moves hurt more. |
 | Tearful Look | Normal | Status | Status | — | — | 20 | Gets teary. Lowers the foe's ATTACK and SP. ATK. |
 | Teatime | Normal | Status | Status | — | — | 10 | Every POKeMON in battle eats its held Berry. |
@@ -507,7 +507,7 @@ with that option on.
 | Thousand Arrows | Ground | Physical | Physical | 90 | 100 | 10 | This move also hits opposing POKéMON that are in the air. |
 | Thousand Waves | Ground | Physical | Physical | 90 | 100 | 10 | Sends a wave through the ground. The foe can't flee. |
 | Throat Chop | Dark | Special | Physical | 80 | 100 | 15 | Stops the foe from using sound moves for 2 turns. |
-| Thunder Cage | Electric | Special | Special | 80 | 90 | 15 | Traps the foe in an electric cage for 2 to 5 turns. |
+| Thunder Cage | Electric | Special | Special | 80 | 90 | 15 | Traps the foe in an electric cage for 4 or 5 turns. |
 | Thunder Fang | Electric | Special | Physical | 65 | 95 | 15 | The user bites with electrified fangs. |
 | Thunderclap | Electric | Special | Special | 70 | 100 | 5 | A fast jolt. Only works if the foe is about to attack. |
 | Thunderous Kick | Fighting | Physical | Physical | 90 | 100 | 10 | A lightning-fast kick. Lowers the foe's DEFENSE. |

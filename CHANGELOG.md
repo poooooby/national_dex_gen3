@@ -83,6 +83,7 @@ Newer moves and Abilities now follow today's rules more closely: those of Genera
     today's rules.
   - Trace, Skill Swap, Role Play, Mummy and the like leave alone the Abilities that can't change.
   - Intimidate and the like work again as soon as Neutralizing Gas is gone.
+  - Wind Rider gains Attack when it comes in under a Tailwind.
 - **HeartGold, SoulSilver, Black and White**
   - Disarming Voice, Smart Strike, Flower Trick, Tachyon Cutter and the others that never miss never miss.
   - Hurricane and the storms of the Forces of Nature can't miss in the rain.

@@ -2392,6 +2392,11 @@ function More.onEntry(C, ad, b)
     say(ad, "%s can't get it going!", who(ad, b))
     return true
   end
+  -- Wind Rider, coming in with a Tailwind on its side (src/move_field.lua raises it when one starts)
+  if k == "WIND_RIDER" then
+    local field = C.MoveField and C.MoveField._on and (ad:ownSide(b) or {}).__ndx
+    if field and (field.tailwind or 0) > 0 then return stat(ad, b, "attack", 1, { user = true }) == "worked" end
+  end
   if k == "INTREPID_SWORD" and once("sword") then return stat(ad, b, "attack", 1, { user = true }) == "worked" end
   if k == "DAUNTLESS_SHIELD" and once("shield") then return stat(ad, b, "defense", 1, { user = true }) == "worked" end
   -- every standing foe (both in a double battle)

@@ -12,11 +12,11 @@ or special by a move's type, unless the **Move Split** option is on.
 | Adaptability | Powers up same-type moves. | Moves of its own type deal 2x instead of the usual 1.5x. |
 | Aerilate | NORMAL moves become FLYING. | Its Normal moves become Flying moves with 1.2x power. |
 | Aftermath | Hurts the foe as it faints. | If it faints from a contact move, the attacker loses 1/4 of its max HP. |
-| Analytic | Ups power when moving last. | Its moves get 1.3x power against a Pokemon that has already moved this turn, or came in this turn. |
+| Analytic | Ups power when moving last. | Its moves get 1.3x power when everyone else on the field has already had their turn. |
 | Anger Point | Crits max out ATTACK. | When a critical hit lands on it, its ATTACK rises to the maximum. |
 | Anger Shell | Riled up at half HP. | When a hit drops it to half HP or less, its ATTACK, SP. ATK and SPEED rise one stage and its DEFENSE and SP. DEF fall one stage. |
 | Anticipation | Senses the foe's danger. | On entering battle it shudders if a foe knows a damaging move that is super effective against it. |
-| Armor Tail | Blocks priority moves. | Foes' moves with raised priority (Quick Attack, Extreme Speed, Prankster's moves...) fail against it. |
+| Armor Tail | Blocks priority moves. | Foes' moves with raised priority (Quick Attack, Extreme Speed, Prankster's moves...) fail against it and its partner. |
 | Aroma Veil | Blocks mental attacks. | Taunt, Torment, Encore, Disable, Heal Block and Attract have no effect on it or its partner. |
 | As One Spectrier | Unnerve plus Grim Neigh. | The foe can't eat its held berry, and its SP. ATK rises one stage when it knocks out a foe with a move. |
 | As One Glastrier | Unnerve plus Chilling Neigh | The foe can't eat its held berry, and its ATTACK rises one stage when it knocks out a foe with a move. |
@@ -29,10 +29,10 @@ or special by a move's type, unless the **Move Split** option is on.
 | Beast Boost | KOs raise its best stat. | When it knocks out a foe with a move, its highest stat (not counting HP) rises one stage. |
 | Berserk | Ups SP.ATK at half HP. | When a hit drops it to half HP or less, its SP. ATK rises one stage. |
 | Big Pecks | Prevents DEFENSE reduction. | Foes can't lower its DEFENSE. |
-| Bulletproof | Blocks ball and bomb moves. | Ball and bomb moves have no effect on it: Barrage, Egg Bomb, Shadow Ball, Sludge Bomb, Zap Cannon, Octazooka, Mist Ball, Ice Ball, Bullet Seed, Weather Ball, Energy Ball, Focus Blast, Gyro Ball, Seed Bomb, Mud Bomb, Magnet Bomb, Rock Wrecker, Aura Sphere, Acid Spray, Searing Shot, Electro Ball, Pollen Puff, Beak Blast, Pyro Ball. |
+| Bulletproof | Blocks ball and bomb moves. | Ball and bomb moves have no effect on it: Barrage, Egg Bomb, Shadow Ball, Sludge Bomb, Zap Cannon, Octazooka, Mist Ball, Ice Ball, Bullet Seed, Weather Ball, Energy Ball, Focus Blast, Gyro Ball, Seed Bomb, Mud Bomb, Magnet Bomb, Rock Wrecker, Aura Sphere, Acid Spray, Searing Shot, Electro Ball, Pollen Puff, Beak Blast, Pyro Ball, Rock Blast, Syrup Bomb. |
 | Cheek Pouch | Berries also restore HP. | Eating a berry also restores 1/3 of its max HP. |
 | Chilling Neigh | KOs raise ATTACK. | Its ATTACK rises one stage when it knocks out a foe with a move. |
-| Comatose | Always drowsing. | It can't get a status problem. |
+| Comatose | Always drowsing. | It can't get a status problem, and it counts as asleep: Snore and Sleep Talk work, and so does Dream Eater against it. |
 | Commander | Hides in a DONDOZO's mouth. | In a double battle beside a Dondozo, Tatsugiri goes into its mouth: Dondozo's ATTACK, DEFENSE, SP. ATK, SP. DEF and SPEED rise two stages, and Tatsugiri can't be hit and does not act while that Dondozo stands. |
 | Competitive | Stat cuts raise SP. ATK. | When a foe lowers one of its stats, its SP. ATK rises two stages. |
 | Contrary | Stat changes are reversed. | Every stat change on it goes the other way: Growl raises its ATTACK, Overheat raises its SP. ATK. |
@@ -45,7 +45,7 @@ or special by a move's type, unless the **Move Split** option is on.
 | Dancer | Copies dance moves. | When another Pokemon uses a dance move (Swords Dance, Dragon Dance, Quiver Dance, Petal Dance, Teeter Dance, Feather Dance, Fiery Dance, Lunar Dance, Victory Dance...), it dances the same move right after. |
 | Dark Aura | Powers up DARK moves. | While it is in battle, every Pokemon's Dark moves get 1.33x power. |
 | Dauntless Shield | Ups DEFENSE on entry. | Its DEFENSE rises one stage the first time it enters each battle. |
-| Dazzling | Blocks priority moves. | Foes' moves with raised priority (Quick Attack, Extreme Speed, Prankster's moves...) fail against it. |
+| Dazzling | Blocks priority moves. | Foes' moves with raised priority (Quick Attack, Extreme Speed, Prankster's moves...) fail against it and its partner. |
 | Defeatist | Weak at half HP or less. | At half HP or less its ATTACK and SP. ATK are halved. |
 | Defiant | Stat cuts raise ATTACK. | When a foe lowers one of its stats, its ATTACK rises two stages. |
 | Delta Stream | Winds shield FLYING types. | On entering battle it brings strong winds, which last until it leaves: moves that would be super effective on a Flying type hit it normally, and only Primordial Sea or Desolate Land can change the weather. |
@@ -87,35 +87,35 @@ or special by a move's type, unless the **Move Split** option is on.
 | Hadron Engine | Electricity ups SP. ATK. | It covers the field in Electric Terrain when it enters battle, and its SP. ATK is 1.33x on Electric Terrain. |
 | Harvest | May regrow eaten berries. | At the end of each turn, a berry it ate grows back half of the time, and every time in harsh sunlight. |
 | Healer | May heal an ally's status. | In a double battle, at the end of each turn it cures its partner's status problem 30% of the time. |
-| Heatproof | Halves FIRE-type damage. | Fire moves deal half damage to it. Burn damage is not halved here. |
+| Heatproof | Halves FIRE-type damage. | Fire moves deal half damage to it, and a burn costs it half as much HP. |
 | Heavy Metal | Doubles its weight. | Its weight is doubled for Low Kick, Grass Knot, Heavy Slam and Heat Crash. |
 | Honey Gather | Finds HONEY after wins. | After a battle the party wins, a Pokemon with Honey Gather that holds nothing may find Honey: 5% at levels 1-10, 10% at 11-20, and so on up to 50%. It works from anywhere in the party, even fainted. |
 | Hospitality | Heals its ally on entry. | On entering a double battle it restores 1/4 of its partner's max HP. |
 | Hunger Switch | Changes mode each turn. | Morpeko switches between Full Belly and Hangry Mode at the end of every turn; in Hangry Mode Aura Wheel is a Dark move. |
 | Hydration | Heals status in rain. | In rain, it is cured of a status problem (burn, poison, paralysis, sleep, freeze) at the end of the turn. |
-| Ice Body | Slight HP recovery in hail. | Restores 1/16 of its max HP at the end of each turn in hail. Hail damage itself only spares Ice types here. |
+| Ice Body | Slight HP recovery in hail. | Restores 1/16 of its max HP at the end of each turn in hail, and the hail doesn't hurt it. |
 | Ice Face | Blocks one physical hit. | Eiscue's ice face takes the first physical hit for no damage, then breaks: DEFENSE 70, SP. DEF 50, SPEED 130 after. Hail rebuilds it. Its picture does not change. |
 | Ice Scales | Halves special damage. | Special moves deal half damage to it. Gen 3 sorts moves by type: Fire, Water, Grass, Electric, Ice, Psychic, Dragon, Dark and Fairy moves are special. |
 | Illusion | Comes in disguised. | It comes into battle looking like the last Pokemon in its party that can battle, under that one's name, until a damaging move hits it. Only its looks and name change. |
 | Imposter | Transforms into the foe. | On entering battle it transforms into the foe in front of it, as with Transform. |
-| Infiltrator | Passes through barriers. | Its moves ignore the foe's Reflect, Light Screen, Aurora Veil and Substitute. |
+| Infiltrator | Passes through barriers. | Its moves ignore the foe's Reflect, Light Screen, Aurora Veil, Safeguard, Mist and Substitute. |
 | Innards Out | Hurts the foe as it faints. | When it faints from a hit, the attacker loses as much HP as it had left before the hit. |
 | Intrepid Sword | Ups ATTACK on entry. | Its ATTACK rises one stage the first time it enters each battle. |
 | Iron Barbs | Hurts the foe on contact. | A foe that hits it with a contact move loses 1/8 of its max HP. |
 | Iron Fist | Powers up punching moves. | Punching moves get 1.2x power (Mach Punch, Fire/Ice/Thunder Punch, Drain Punch, Bullet Punch, Sky Uppercut, Meteor Mash and the rest). |
 | Justified | Ups ATTACK if hit by DARK. | Its ATTACK rises one stage when a Dark move hits it. |
 | Klutz | Can't use held items. | Its held item has no effect in battle (Leftovers, berries, Choice Band, Life Orb...). |
-| Leaf Guard | No status problems in sun. | In harsh sunlight, status moves can't give it a status problem. A damaging move's added effect (a burn from Flamethrower) still can. |
+| Leaf Guard | No status problems in sun. | In harsh sunlight it can't get a status problem. |
 | Libero | Changes type to its move's. | Before it uses a move it becomes that move's type, once each time it enters battle. |
 | Light Metal | Halves its weight. | Its weight is halved for Low Kick, Grass Knot, Heavy Slam and Heat Crash. |
 | Lingering Aroma | Spreads on contact. | A foe that makes contact with it gets Lingering Aroma as its ability until it switches out. |
 | Liquid Voice | Sound moves become WATER. | Its sound moves (Hyper Voice, Snarl, Boomburst, Bug Buzz, Sparkling Aria...) become Water moves. |
 | Long Reach | Moves make no contact. | Its moves make no contact, so Rough Skin, Static, Iron Barbs and the like don't react to them. |
-| Magic Bounce | Reflects status moves. | Status moves a foe aims at it bounce back to the foe, as with Magic Coat (the same moves Magic Coat reflects). |
+| Magic Bounce | Reflects status moves. | Status moves a foe aims at it bounce back to the foe, as with Magic Coat, and so do Roar, Taunt, Spikes and the like. |
 | Magic Guard | Only hurt by attacks. | It takes damage only from attacks: no poison, burn, sandstorm, hail, Leech Seed, Nightmare, Curse, Spikes, Stealth Rock, recoil, crash, Rough Skin, Iron Barbs, Life Orb or Rocky Helmet damage. Its own Substitute, Belly Drum, confusion and Destiny Bond still cost HP. |
 | Magician | Steals items it hits. | When its move hits a foe and it holds nothing, it takes the foe's held item. |
 | Mega Sol | Its moves act as if sunny. | Its moves work as they would in harsh sunlight, whatever the weather: Fire moves 1.5x, Water moves halved, Solar Beam with no charging turn, Weather Ball a Fire move, Synthesis and the like restoring 2/3. |
-| Mega Launcher | Powers up pulse moves. | Pulse and aura moves get 1.5x power: Water Pulse, Dark Pulse, Dragon Pulse, Aura Sphere, Origin Pulse, Terrain Pulse. |
+| Mega Launcher | Powers up pulse moves. | Pulse and aura moves get 1.5x power: Water Pulse, Dark Pulse, Dragon Pulse, Aura Sphere, Origin Pulse, Terrain Pulse. Heal Pulse restores 3/4 of the target's max HP instead of half. |
 | Merciless | Always crits poisoned foes. | Its moves are always critical hits against a poisoned foe. |
 | Mimicry | Type follows the terrain. | On a terrain it becomes that terrain's type (Electric, Grass, Fairy or Psychic); without one it is its own type again. |
 | Mind's Eye | Hits GHOST; keen aim. | Its Normal and Fighting moves hit Ghost types, its accuracy can't be lowered, and it ignores the target's evasiveness. |
@@ -146,7 +146,7 @@ or special by a move's type, unless the **Move Split** option is on.
 | Power Construct | Completes at half HP. | At half HP or less, Zygarde takes its Complete Forme for the rest of the battle. |
 | Power Spot | Powers up ally's moves. | In a double battle its partner's moves get 1.3x power. |
 | Power of Alchemy | Copies a fainted ally. | In a double battle, when its partner faints it takes on that partner's ability (not one that can't be copied, such as Trace, Wonder Guard or Illusion). |
-| Prankster | Status moves go first. | Its status moves get +1 priority, so they usually go first. Dark types are not immune to them here. |
+| Prankster | Status moves go first. | Its status moves get +1 priority, so they usually go first. They have no effect on a Dark-type foe. |
 | Primordial Sea | Heavy rain: no FIRE moves. | On entering battle it brings heavy rain, which lasts until it leaves: Fire moves fail, and only Desolate Land or Delta Stream can change the weather. |
 | Prism Armor | Dulls super-effective hits. | Super-effective moves deal 3/4 damage to it. |
 | Propeller Tail | Ignores redirection. | Its moves hit the Pokemon it aimed at: Follow Me, Lightning Rod and Storm Drain can't draw them away. |
@@ -157,12 +157,12 @@ or special by a move's type, unless the **Move Split** option is on.
 | Poison Puppeteer | Its poison also confuses. | A foe it poisons is also confused. |
 | Purifying Salt | No status; halves GHOST. | It can't get a status problem, and Ghost moves deal half damage to it. |
 | Quark Drive | Electric field ups a stat. | On Electric Terrain, or once it uses a held Booster Energy, its highest stat goes up: 1.3x for ATTACK, DEFENSE, SP. ATK or SP. DEF, 1.5x for SPEED. |
-| Queenly Majesty | Blocks priority moves. | Foes' moves with raised priority (Quick Attack, Extreme Speed, Prankster's moves...) fail against it. |
+| Queenly Majesty | Blocks priority moves. | Foes' moves with raised priority (Quick Attack, Extreme Speed, Prankster's moves...) fail against it and its partner. |
 | Quick Draw | Sometimes moves first. | 30% of the time it moves first among moves of the same priority. |
 | Quick Feet | Status problems up SPEED. | With a status problem its SPEED is 1.5x, and paralysis does not slow it. |
-| Rattled | BUG/GHOST/DARK hits up SPD. | Its SPEED rises one stage when a Bug, Ghost or Dark move hits it. |
+| Rattled | BUG/GHOST/DARK hits up SPD. | Its SPEED rises one stage when a Bug, Ghost or Dark move hits it, or when Intimidate lowers its ATTACK. |
 | Receiver | Copies a fainted ally. | In a double battle, when its partner faints it takes on that partner's ability (not one that can't be copied, such as Trace, Wonder Guard or Illusion). |
-| Reckless | Powers up recoil moves. | Recoil moves get 1.2x power (Double-Edge, Take Down, Submission, Volt Tackle, Brave Bird, Flare Blitz, Wood Hammer, Head Smash, Wild Charge, Head Charge, Wave Crash), and so do Jump Kick and High Jump Kick. |
+| Reckless | Powers up recoil moves. | Recoil moves get 1.2x power (Double-Edge, Take Down, Submission, Volt Tackle, Brave Bird, Flare Blitz, Wood Hammer, Head Smash, Wild Charge, Head Charge, Wave Crash, Light of Ruin), and so do Jump Kick, High Jump Kick and Axe Kick. |
 | Refrigerate | NORMAL moves become ICE. | Its Normal moves become Ice moves with 1.2x power. |
 | Regenerator | Recovers HP on switch-out. | Restores 1/3 of its max HP when it switches out (not when it faints). |
 | Ripen | Doubles berry effects. | Berries it eats work twice: twice the HP, twice the stat rise. |
@@ -173,8 +173,8 @@ or special by a move's type, unless the **Move Split** option is on.
 | Sword of Ruin | Weakens others' DEFENSE. | While it is in battle, every other Pokemon's DEFENSE is 0.75x. |
 | Tablets of Ruin | Weakens others' ATTACK. | While it is in battle, every other Pokemon's ATTACK is 0.75x. |
 | Vessel of Ruin | Weakens others' SP. ATK. | While it is in battle, every other Pokemon's SP. ATK is 0.75x. |
-| Sand Force | Powers up moves in sand. | In a sandstorm, Rock, Ground and Steel moves get 1.3x power. It does not block sandstorm damage here; only the types and Sand Veil that Gen 3 already spares are safe. |
-| Sand Rush | Ups SPEED in a sandstorm. | Its SPEED doubles in a sandstorm. It does not block sandstorm damage here. |
+| Sand Force | Powers up moves in sand. | In a sandstorm, Rock, Ground and Steel moves get 1.3x power, and the sandstorm doesn't hurt it. |
+| Sand Rush | Ups SPEED in a sandstorm. | Its SPEED doubles in a sandstorm, and the sandstorm doesn't hurt it. |
 | Sand Spit | Hits whip up a sandstorm. | When a move hits it, a sandstorm starts for 5 turns. |
 | Sap Sipper | GRASS moves raise ATTACK. | Grass moves have no effect on it and raise its ATTACK one stage instead. |
 | Schooling | Forms a school when strong. | From level 20, Wishiwashi forms a school while above 1/4 HP: ATTACK 140, DEFENSE 130, SP. ATK 140, SP. DEF 135, SPEED 30. Its picture does not change. |
@@ -190,7 +190,7 @@ or special by a move's type, unless the **Move Split** option is on.
 | Slow Start | Slow for five turns. | For its first five turns in battle its ATTACK and SPEED are halved. |
 | Slush Rush | Ups SPEED in hail. | Its SPEED doubles in hail. |
 | Sniper | Powers up critical hits. | Its critical hits deal a further 1.5x (3x in all, since a Gen 3 critical hit is 2x). |
-| Snow Cloak | Ups evasion in hail. | In hail, moves aimed at it are 20% less accurate. Hail damage itself only spares Ice types here. |
+| Snow Cloak | Ups evasion in hail. | In hail, moves aimed at it are 20% less accurate, and the hail doesn't hurt it. |
 | Snow Warning | Summons hail in battle. | Starts hail when it enters battle. The hail lasts until other weather replaces it, like Drizzle and Drought in Gen 3. |
 | Solar Power | Strong in sun; hurts too. | In harsh sunlight its special moves get 1.5x power, but it loses 1/8 of its max HP at the end of each turn. Gen 3 sorts moves by type: Fire, Water, Grass, Electric, Ice, Psychic, Dragon, Dark and Fairy moves are special. |
 | Solid Rock | Dulls super-effective hits. | Super-effective moves deal 3/4 damage to it. |
@@ -234,15 +234,15 @@ or special by a move's type, unless the **Move Split** option is on.
 | Unburden | Ups SPEED if item is lost. | Once its held item is used up or taken, its SPEED doubles until it switches out. |
 | Unnerve | Foes can't eat berries. | While it is in battle, the foe can't eat its held berry. |
 | Unseen Fist | Contact hits pass Protect. | Its moves that make contact hit through Protect and Detect. |
-| Victory Star | Ups accuracy. | Its moves are 1.1x as accurate. |
+| Victory Star | Ups accuracy. | Its moves and its partner's are 1.1x as accurate. |
 | Wandering Spirit | Swaps abilities on contact. | A foe that makes contact with it swaps abilities with it until they switch out. |
 | Water Bubble | Ups WATER; halves FIRE. | Its Water moves deal double damage, Fire moves deal half damage to it, and it can't be burned. |
 | Water Compaction | WATER hits up DEFENSE. | When a Water move hits it, its DEFENSE rises two stages. |
 | Weak Armor | Physical hits: -DEF, +SPEED | When a physical move hits it, its DEFENSE falls one stage and its SPEED rises two. |
 | Well Baked Body | FIRE moves raise DEFENSE. | Fire moves have no effect on it and raise its DEFENSE two stages instead. |
 | Wimp Out | Flees at half HP. | When a hit drops it to half HP or less, it switches out; a wild one runs away. |
-| Wind Power | Wind moves charge it. | When a wind move hits it, its next Electric move deals double damage, as after Charge. |
-| Wind Rider | Wind moves up ATTACK. | Wind moves have no effect on it and raise its ATTACK one stage instead (Gust, Twister, Air Cutter, Hurricane, Bleakwind Storm...). |
+| Wind Power | Wind moves charge it. | When a wind move hits it, or a Tailwind starts on its side, its next Electric move deals double damage, as after Charge. |
+| Wind Rider | Wind moves up ATTACK. | Wind moves have no effect on it and raise its ATTACK one stage instead (Gust, Twister, Air Cutter, Hurricane, Bleakwind Storm...). Its ATTACK also rises one stage when a Tailwind starts on its side, or when it comes in during one. |
 | Wonder Skin | Dodges status moves. | Status moves aimed at it are at most 50% accurate. |
 | Zen Mode | Changes form at half HP. | At the end of a turn with half its HP or less, Darmanitan takes Zen Mode for as long as it stays in battle, and goes back above half. Its hidden ability: the Ability Patch gives it. |
 | Zero To Hero | Becomes a hero on return. | After Palafin switches out once, it comes back in its Hero Form: ATTACK 160, DEFENSE 97, SP. ATK 106, SP. DEF 87. Its picture does not change. |
