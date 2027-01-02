@@ -429,16 +429,26 @@ end
 -- the loader's modOptions (game.mods), then persists; an in-game row mirrors
 -- those same buckets. mod.options_changed cannot be emitted by a mod, so the
 -- caller runs its own change handler afterwards.
+-- `key` may be a table of them, { [key] = value }, written to disk once.
 function Config.write(mod, game, key, value)
   local id = mod.id or Config.MOD_ID
+  local values = type(key) == "table" and key or { [key] = value }
   local wrote = false
   local function into(bucket)
     if type(bucket) ~= "table" then return end
     bucket[id] = bucket[id] or {}
-    bucket[id][key] = value
+    for k, v in pairs(values) do bucket[id][k] = v end
     wrote = true
   end
-  if game and game.save then
+  -- (on the DS games `save` is the method that saves, and the options are the game's own: Black
+  -- keeps them in `host`, its `options` is the screen)
+  if game and (type(game.save) == "function" or type(game.host) == "table") then
+    local file = type(game.host) == "table" and game.host or game.options
+    if type(file) == "table" then
+      file.modOptions = file.modOptions or {}
+      into(file.modOptions)
+    end
+  elseif game and game.save then
     game.save.options = game.save.options or {}
     game.save.options.modOptions = game.save.options.modOptions or {}
     into(game.save.options.modOptions)
