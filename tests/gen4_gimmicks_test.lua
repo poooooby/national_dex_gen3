@@ -121,6 +121,30 @@ do
   b.ndxPower = nil
 end
 
+-- ------- Mega Starmie has Starmie's Abilities (Legends: Z-A's data): each one keeps its own
+local keys, analytic = require("src.core.game4.battle.Abilities").__ndxAbilities.on.R.key, nil
+for number, key in pairs(keys) do if key == "ANALYTIC" then analytic = number end end
+T.check(analytic ~= nil, "Analytic is one here")
+for _, ability in ipairs({ 35, 30, analytic }) do -- Illuminate, Natural Cure, Analytic
+  local STARMIE = 121
+  local b = duel({ { STARMIE, 50, { SPLASH } }, { RATICATE, 50, { SPLASH } } }, { { SNORLAX, 50, { SPLASH } } })
+  local mon, record = b.ally, b.player.party[1]
+  mon.ability, record.ability = ability, ability
+  hold(b, mon, "STARMINITE")
+  G.reset(b)
+  G.toggle(b, mon)
+  H.turn(b, 1, 1)
+  T.eq(mon.species, slotOf("STARMIE_MEGA"), "Mega Starmie")
+  T.eq(mon.ability, ability, "keeps its Ability")
+  b._decide = function(_, m) return { user = m, move = m.moves[1] } end
+  b:switch(2) H.rest(b)
+  b:switch(1) H.rest(b)
+  T.eq(b.ally.species .. " " .. b.ally.ability, slotOf("STARMIE_MEGA") .. " " .. ability, "and after it left")
+  over(b)
+  T.eq(record.species .. " " .. record.ability, STARMIE .. " " .. ability, "itself after the battle")
+  b.ndxPower = nil
+end
+
 -- ------- one of the cartridge's own other forms: nothing to change, and nothing goes wrong
 do
   local b = duel({ { 479, 50, { SPLASH } } }, { { 479, 50, { SPLASH } } })

@@ -1924,7 +1924,7 @@ form also counts the base Pokémon in your Pokédex.
 ### Starmie (Mega) — #121
 
 - Type: Water / Psychic
-- Ability: Huge Power
+- Ability: Illuminate / Natural Cure
 - Learnset: 1 Tackle · 1 Water Gun · 1 Hydro Pump · 1 Surf · 1 Psybeam · 1 Psychic · 1 Recover · 1 Harden · 1 Minimize · 1 Confuse Ray · 1 Light Screen · 1 Swift · 1 Rapid Spin · 1 Cosmic Power · 1 Brine · 1 Power Gem
 
 ### Pinsir (Mega) — #127

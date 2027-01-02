@@ -373,7 +373,8 @@ function PowerUps.install(opts)
     if before then b:say(before) end
     local foe = G.opts.side(b, mon) == 2
     local function turn()
-      if row.kind == "tera" then terastallize(b, mon, row) else opts.become(b, mon, row.number) end
+      if row.kind == "tera" then terastallize(b, mon, row)
+      else opts.become(b, mon, row.number, row.row and row.row.keepsAbility) end
       G.spent(b, mon, row)
     end
     if look.play(row, mon, mon.id, foe, foe and b.opponent or nil, turn) then

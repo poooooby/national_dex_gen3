@@ -996,6 +996,21 @@ do
     turn(st, ad, fight(st), foeMove(st))
     T.eq(ad:abilityOf(st.player), "TOUGH_CLAWS", "... and its Mega X has Tough Claws, not its hidden ability")
   end
+  -- Mega Starmie has Starmie's Abilities (Legends: Z-A's data): each one keeps its own
+  for _, case in ipairs({ { 0, "ILLUMINATE" }, { 1, "NATURAL_CURE" }, { 0, "ANALYTIC" } }) do
+    local m = mon("STARMIE", { item = itemOf.STARMINITE, abilityNum = case[1], personality = 8 + case[1] })
+    if case[2] == "ANALYTIC" and Hd then
+      m.extra = { national_dex_gen3 = { hiddenAbility = true } }
+      local hid = Hd.entry(Pokemon.speciesFromName("STARMIE"))
+      m.ability, m.abilityId = hid, hid
+    end
+    st, ad = battle({ m }, mon("PIDGEY"))
+    T.eq(ad:abilityOf(st.player), case[2], "a Starmie with " .. case[2])
+    G.select(st, st.player, "mega")
+    turn(st, ad, fight(st), foeMove(st))
+    T.eq(st.player.species, Pokemon.speciesFromName("STARMIE_MEGA"), "Mega Evolves")
+    T.eq(ad:abilityOf(st.player), case[2], "... and keeps it")
+  end
   -- Ogerpon's Embody Aspect, as it Terastallizes (the Wellspring Mask: Sp. Def)
   G.testKeys({ TERA_ORB = true })
   if Pokemon.speciesFromName("OGERPON_WELLSPRING_MASK") then

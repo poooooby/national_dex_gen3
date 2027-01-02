@@ -636,7 +636,7 @@ local function main(mod)
         -- Tough Claws, not Solar Power)
         local fixed = {}
         local gd = readOnce("data/gimmicks.lua") or {}
-        for _, r in ipairs(gd.megas or {}) do if r.form then fixed[r.form] = true end end
+        for _, r in ipairs(gd.megas or {}) do if r.form and not r.keepsAbility then fixed[r.form] = true end end
         for _, r in ipairs(gd.primals or {}) do if r.form then fixed[r.form] = true end end
         if type(gd.ultra) == "table" and gd.ultra.form then fixed[gd.ultra.form] = true end
         for _, f in pairs(type(gd.tera) == "table" and gd.tera.forms or {}) do fixed[f] = true end

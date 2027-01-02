@@ -82,6 +82,8 @@ MEGA_NEEDS = {
     "TATSUGIRI_DROOPY_MEGA": {"needForm": "TATSUGIRI_DROOPY"},
     "TATSUGIRI_STRETCHY_MEGA": {"needForm": "TATSUGIRI_STRETCHY"},
 }
+# the Megas that keep the Ability the Pokemon has (Legends: Z-A's data gives Mega Starmie Starmie's three)
+KEEPS_ABILITY = {"STARMIE_MEGA"}
 # a name longer than an item name may be (Gen 3: 14; Red to Crystal: 12)
 NAMES = {"ULTRANECROZIUM_Z": "ULTRANECROZ Z"}
 GEN2_NAMES = {
@@ -278,6 +280,8 @@ def build(cache: Path) -> dict[str, Any]:
             base = species_id(base_name).split("_")[0] if fid not in MEGA_NEEDS else fid.split("_")[0]
             row = {"form": fid, "base": base, "stone": iid}
             row.update(MEGA_NEEDS.get(fid, {}))
+            if fid in KEEPS_ABILITY:
+                row["keepsAbility"] = True
             megas.append(row)
             if iid not in stone_items:
                 stone_items[iid] = {"name": f["name"], "base": base}

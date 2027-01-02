@@ -395,7 +395,8 @@ function PowerUps.install(opts)
       local was = mon.species
       local function turn()
         local old
-        if row.kind == "tera" then old = terastallize(b, mon, row) else old = forms.become(b, mon, row.number) end
+        if row.kind == "tera" then old = terastallize(b, mon, row)
+        else old = forms.become(b, mon, row.number, row.row and row.row.keepsAbility and "ability") end
         if last then reorder(b) end
         return old
       end

@@ -3,6 +3,13 @@
 All notable changes to this mod are documented here, in
 [keep a changelog](https://keepachangelog.com/en/1.1.0/) format.
 
+## [2.1.2] - 2027-01-01
+
+### Changed
+
+- **Mega Starmie** is now as it is in Legends: Z-A. It no longer has Huge Power: a Starmie keeps its own Ability,
+  Illuminate, Natural Cure or Analytic, when it Mega Evolves.
+
 ## [2.1.1] - 2027-01-01
 
 Catch rates, growth and level-up moves now match Scarlet and Violet.

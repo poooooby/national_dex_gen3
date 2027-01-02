@@ -113,7 +113,7 @@ class API:
         if ours is not None:
             return ours
         # (and where it differs from the games: tools/corrections.py)
-        return corrections.amend(url, gen10.amend(url, self._get(url)))
+        return corrections.amend(url, gen10.amend(url, self._get(url)), self.get)
 
     def _get(self, url: str) -> dict[str, Any]:
         with self._guard:

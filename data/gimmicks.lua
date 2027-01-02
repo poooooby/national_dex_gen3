@@ -170,7 +170,7 @@ return {
     { form = "SLOWBRO_MEGA", base = "SLOWBRO", stone = "SLOWBRONITE" },
     { form = "GENGAR_MEGA", base = "GENGAR", stone = "GENGARITE" },
     { form = "KANGASKHAN_MEGA", base = "KANGASKHAN", stone = "KANGASKHANITE" },
-    { form = "STARMIE_MEGA", base = "STARMIE", stone = "STARMINITE" },
+    { form = "STARMIE_MEGA", base = "STARMIE", stone = "STARMINITE", keepsAbility = true },
     { form = "PINSIR_MEGA", base = "PINSIR", stone = "PINSIRITE" },
     { form = "GYARADOS_MEGA", base = "GYARADOS", stone = "GYARADOSITE" },
     { form = "AERODACTYL_MEGA", base = "AERODACTYL", stone = "AERODACTYLITE" },

@@ -240,6 +240,23 @@ do
   T.eq(core.abilityOf(A, w.battler("player")), "TOUGHCLAWS", "... and its Mega X has Tough Claws")
 end
 
+-- Mega Starmie has Starmie's Abilities (Legends: Z-A's data): each one keeps its own
+for _, case in ipairs({ { 0, false, "ILLUMINATE" }, { 1, false, "NATURALCURE" }, { 0, true, "ANALYTIC" } }) do
+  local w = sim.fresh({ mine = "STARMIE", foe = "RATTATA", level = 50 })
+  hold(w, "STARMINITE")
+  local mon = w.mon("player")
+  mon.extra = mon.extra or {}
+  mon.extra.national_dex_gen3 = mon.extra.national_dex_gen3 or {}
+  mon.extra.national_dex_gen3.abilitySlot, mon.extra.national_dex_gen3.hiddenAbility = case[1], case[2] or nil
+  local core, A = sim.mech.core, w.adapter()
+  T.eq(core.abilityOf(A, w.battler("player")), case[3], "a Starmie with " .. case[3])
+  local list = setMoves(w, { "WATER_GUN", "TACKLE" })
+  Bt.gim(w.battle).pending = "mega"
+  turn(w, list, 1)
+  T.eq(speciesNow(w), "STARMIE_MEGA", "Mega Evolves")
+  T.eq(core.abilityOf(A, w.battler("player")), case[3], "... and keeps it")
+end
+
 -- exports.gimmicks: the same calls as on Gen 3
 do
   local X = api and api.gimmicks

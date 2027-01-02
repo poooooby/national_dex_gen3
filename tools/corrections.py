@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import copy
 import re
-from typing import Any
+from typing import Any, Callable
 
 BASE = "https://pokeapi.co/api/v2"
 NEWEST = "scarlet-violet"
@@ -54,12 +54,18 @@ STATS: dict[int, dict[str, int]] = {
     10280: {"attack": 140},         # Mega Starmie: Legends: Z-A's (PokeAPI has Pokemon Champions' 100)
 }
 
+# /pokemon id: the /pokemon id whose Abilities it has
+ABILITIES_OF: dict[int, int] = {
+    10280: 121,         # Mega Starmie: Starmie's, as in Legends: Z-A's data (PokeAPI has Champions' Huge Power)
+}
+
 
 def _level_up(detail: dict[str, Any]) -> bool:
     return detail["move_learn_method"]["name"] == "level-up" and detail["version_group"]["name"] == NEWEST
 
 
-def amend(url: str, data: dict[str, Any]) -> dict[str, Any]:
+def amend(url: str, data: dict[str, Any], get: Callable[[str], dict[str, Any]]) -> dict[str, Any]:
+    """PokeAPI's answer to `url`, corrected ; `get(url)` fetches another record."""
     m = re.search(r"/pokemon-species/(\d+)/?$", url)
     if m and int(m.group(1)) in SPECIES:
         data = copy.deepcopy(data)
@@ -69,10 +75,12 @@ def amend(url: str, data: dict[str, Any]) -> dict[str, Any]:
             else:
                 data[key] = value
         return data
-    m = re.search(r"/pokemon/(\d+)/?$", url)
-    which = int(m.group(1)) if m else 0
-    if which in LEVEL_UP or which in NOT_LEVEL_UP or which in STATS:
+    # (a record is asked for by number or by name)
+    which = data.get("id", 0) if re.search(r"/pokemon/[\w-]+/?$", url) else 0
+    if which in LEVEL_UP or which in NOT_LEVEL_UP or which in STATS or which in ABILITIES_OF:
         data = copy.deepcopy(data)
+        if which in ABILITIES_OF:
+            data["abilities"] = copy.deepcopy(get(f"{BASE}/pokemon/{ABILITIES_OF[which]}/")["abilities"])
         for row in data["stats"]:
             row["base_stat"] = STATS.get(which, {}).get(row["stat"]["name"], row["base_stat"])
         for level, move in NOT_LEVEL_UP.get(which, []):

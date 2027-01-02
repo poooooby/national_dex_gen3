@@ -117,6 +117,23 @@ do
   T.eq(b.ndxPower, nil, "and nothing is kept")
 end
 
+-- ------- Mega Starmie has Starmie's Abilities (Legends: Z-A's data): each one keeps its own
+for _, ability in ipairs({ 35, 30, 148 }) do -- Illuminate, Natural Cure, Analytic
+  local STARMIE = 121
+  local b = duel({ { STARMIE, 50, { SPLASH } } }, { { SNORLAX, 50, { SPLASH } } })
+  local mon = b.hero
+  mon.ability, mon.item = ability, item.STARMINITE
+  G.reset(b)
+  T.eq(menu(b), "mega", "it can")
+  G.toggle(b, mon)
+  b:advance(1)
+  H.rest(b)
+  T.eq(mon.id, FORM.STARMIE_MEGA, "Mega Starmie")
+  T.eq(Rules.ability(b, mon), ability, "keeps its Ability")
+  over(b)
+  T.eq(mon.id .. " " .. mon.ability, STARMIE .. " " .. ability, "itself after the battle")
+end
+
 -- ------- one of the cartridge's own other forms: nothing to change, and nothing goes wrong
 do
   local ROTOM = 479

@@ -2007,7 +2007,10 @@ python tools/build_placeholder.py        # assets/gen12 (the Gen 1/2 placeholder
 
 `build_species.API.get` passes every answer through `corrections.amend`: catch rates, growth rates,
 egg cycles and level-up moves that PokéAPI has differently from Scarlet / Violet (checked against
-PKHeX's copy of the games' tables, 2027-01-01). Add a wrong value there, not in a generated table.
+PKHeX's copy of the games' tables, 2027-01-01). The newer Megas follow Legends: Z-A, not Pokémon
+Champions, whose values PokéAPI mixes in: Mega Starmie has 140 Attack and Starmie's own Abilities, and a
+Starmie keeps the one it has (`keepsAbility` in `data/gimmicks.lua`; every other Mega takes its form's
+one Ability). Z-A has no working Abilities, so the other new Megas' are still Champions'. Add a wrong value there, not in a generated table.
 Some generated files hold later edits by hand (`data/gen12/abilities.lua`, `battle.lua`, `moves.lua`,
 `api/abilities.lua`, `api/species/008.lua`): run the builder with `--out` into a scratch folder
 before and after a change, and carry over only the lines that differ between the two.
