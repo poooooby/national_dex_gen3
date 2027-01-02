@@ -426,7 +426,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
 <footer>
   <p><strong translate="no">WoobleDex</strong> adds every Pokémon from #387 to #1025, the Generation X starters and their forms to FireRed, LeafGreen, Ruby, Sapphire and Emerald, and #152 to #1034 to Red to Crystal, in gen1recomp. The moves shown are those of FireRed to Emerald; Red to Crystal use the same modern level-up lists, but their TMs, tutors and the original Pokémon's own moves are those games' own.</p>
   <p><strong>Night</strong> is 8 pm to 4 am and <strong>dusk</strong> 7 to 8 pm. FireRed, LeafGreen, Red, Blue and Yellow read your device's clock; Ruby, Sapphire and Emerald their own (or the device's, with the Clock Source option); Gold, Silver and Crystal their own clock for night. A held item a level-up asks for is kept on FireRed to Emerald and used up on Red to Crystal.</p>
-  <p><a href="https://github.com/poooooby/g1r_modern_spawns">WoobleSpawns</a> puts every Pokémon in the wild on every game, and on FireRed to Emerald their wild forms too (regional forms and looks such as Flabébé's colours). Each Pokémon's MAP tab and the <a href="../spawns/">spawn finder</a> show where, for your save's seed. Pictures in the game come from a sprite mod such as WoobleSpritePack.</p>
+  <p><a href="https://github.com/poooooby/g1r_modern_spawns">WoobleSpawns</a> puts every Pokémon in the wild on every game, their regional forms too, and on FireRed to Emerald their looks such as Flabébé's colours. Each Pokémon's MAP tab and the <a href="../spawns/">spawn finder</a> show where, for your save's seed. Pictures in the game come from a sprite mod such as WoobleSpritePack.</p>
   <p>Pictures on this page: <a href="https://github.com/PokeAPI/sprites">PokeAPI/sprites</a>. Fonts: <a href="https://fonts.google.com/specimen/Pixelify+Sans">Pixelify Sans</a> and <a href="https://fonts.google.com/specimen/Inter">Inter</a> (SIL Open Font License). Pokémon and its names are trademarks of Nintendo, Creatures and Game Freak; WoobleDex is a fan project.</p>
 </footer>
 <div class="hints" aria-hidden="true">
@@ -693,7 +693,7 @@ footer p { margin: 0 0 8px; max-width: 110ch; }
     var out = [];
     if (m.fm) (m.fm.h || []).forEach(function (h) { out.push(h); });
     (graph(game).inn[m.e] || []).forEach(function (st) { out.push({ pre: "Evolve ", name: byE(st.from).n, text: ": " + st.text.charAt(0).toLowerCase() + st.text.slice(1), src: "(" + GAMES[game] + ")" }); });
-    if (m.fm && m.fm.w) out.push("Caught in the wild on FireRed to Emerald, with WoobleSpawns");
+    if (m.fm && m.fm.w) out.push(m.fm.k === "Regional form" ? "Caught in the wild in every game, with WoobleSpawns" : "Caught in the wild on FireRed to Emerald, with WoobleSpawns");
     if (!m.f) {
       var bw = F.bases[m.k];
       if (bw) (bw.how || []).forEach(function (h) { out.push(h); });

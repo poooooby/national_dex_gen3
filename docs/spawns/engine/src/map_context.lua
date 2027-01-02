@@ -82,6 +82,8 @@ local KEYWORDS = {
   { "SILVER_CAVE", { "cave", "mountain" }, { "ICE", "STEEL", "DRAGON" } },
   { "NATIONAL_PARK", { "grassland", "forest" }, { "BUG" } },
   { "DRAGONS_DEN", { "cave", "water" }, { "DRAGON" } },
+  -- HeartGold / SoulSilver only
+  { "CLIFF_CAVE", { "cave", "mountain", "coast" }, { "ROCK", "FIGHTING" } },
   -- Hoenn (Ruby / Sapphire / Emerald); a substring covers every alias
   -- (EM_MT_PYRE_6F, MT_PYRE_6F, ...)
   { "WOODS", { "forest" }, { "BUG", "GRASS" } },
@@ -123,6 +125,37 @@ local KEYWORDS = {
   { "TREASURE_BEACH", { "coast" }, nil },
   { "OUTCAST_ISLAND", { "coast", "water" }, nil },
   { "BOND_BRIDGE", { "coast", "water" }, nil },
+  -- Unova (Black / White): the adapter's names, UNOVA_<landmark>, which no other game's map has.
+  -- (UNOVA_VICTORY_ROAD, the two forests and the Desert Resort go by the rules above.)
+  { "UNOVA_DREAMYARD", { "ruins", "urban" }, { "PSYCHIC" } },
+  { "UNOVA_RELIC_CASTLE", { "ruins", "desert" }, { "GROUND", "GHOST" } },
+  { "UNOVA_COLD_STORAGE", { "urban", "snow" }, { "ICE" } },
+  { "UNOVA_CHARGESTONE_CAVE", { "cave" }, { "ELECTRIC", "STEEL", "ROCK" } },
+  { "UNOVA_TWIST_MOUNTAIN", { "cave", "mountain" }, { "ROCK", "STEEL", "ICE", "FIGHTING" } },
+  { "UNOVA_DRAGONSPIRAL_TOWER", { "ruins" }, { "DRAGON", "GHOST" } },
+  { "UNOVA_CELESTIAL_TOWER", { "ruins" }, { "GHOST" } },
+  { "UNOVA_WELLSPRING_CAVE", { "cave", "water" }, { "ROCK", "WATER" } },
+  { "UNOVA_MISTRALTON_CAVE", { "cave", "mountain" }, { "DRAGON", "ROCK" } },
+  { "UNOVA_GUIDANCE_CHAMBER", { "cave", "ruins" }, { "ROCK", "STEEL" } },
+  { "UNOVA_TRIAL_CHAMBER", { "cave", "ruins" }, { "ROCK", "FIGHTING" } },
+  { "UNOVA_CHALLENGERS_CAVE", { "cave" }, { "ROCK", "FIGHTING", "DARK" } },
+  { "UNOVA_GIANT_CHASM", { "snow", "mountain" }, { "ICE", "ROCK", "PSYCHIC" } },
+  { "UNOVA_P2_LABORATORY", { "urban", "coast" }, { "STEEL", "ELECTRIC" } },
+  { "UNOVA_MOOR_OF_ICIRRUS", { "water", "grassland" }, { "WATER", "GROUND" } },
+  { "UNOVA_ICIRRUS_CITY", { "water", "grassland" }, nil },
+  { "UNOVA_ROUTE_8", { "water", "grassland" }, nil },
+  { "UNOVA_ABUNDANT_SHRINE", { "forest", "ruins" }, { "FAIRY", "PSYCHIC", "GRASS" } },
+  { "UNOVA_DRIFTVEIL_DRAWBRIDGE", { "coast" }, { "FLYING" }, true },
+  { "UNOVA_MARVELOUS_BRIDGE", { "coast" }, { "FLYING" }, true },
+  { "UNOVA_VILLAGE_BRIDGE", { "water", "grassland" }, nil },
+  { "UNOVA_UNDELLA", { "coast", "water" }, nil },
+  { "UNOVA_ROUTE_4", { "desert" }, { "GROUND" } },
+  { "UNOVA_ROUTE_7", { "mountain" }, nil },
+  { "UNOVA_ROUTE_10", { "mountain" }, nil },
+  { "UNOVA_ROUTE_15", { "mountain" }, nil },
+  { "UNOVA_ROUTE_13", { "coast" }, nil },
+  { "UNOVA_ROUTE_18", { "coast" }, nil },
+  { "UNOVA_ROUTE_17", { "coast", "water" }, nil },
 }
 
 -- Sea routes. A map id is the only runtime handle on "this route is open
@@ -143,7 +176,8 @@ function MapContext.describe(mapId, mapInfo, terrain)
   addAll(habitats, TILESET[tileset])
   local environment = type(mapInfo) == "table" and mapInfo.environment or nil
   if next(habitats) == nil then addAll(habitats, ENVIRONMENT[environment]) end
-  local id = tostring(mapId or "")
+  -- (HeartGold's adapter gives the name these rules know a place by: MOUNT_MOON is MT_MOON)
+  local id = tostring(type(mapInfo) == "table" and mapInfo.place or mapId or "")
   for _, rule in ipairs(KEYWORDS) do
     if id:find(rule[1], 1, true) and rule[4] then habitats = {} break end
   end
@@ -159,7 +193,7 @@ function MapContext.describe(mapId, mapInfo, terrain)
     types.WATER = true
   end
   if next(habitats) == nil then habitats.route = true end
-  return { mapId = id, tileset = tileset, terrain = terrain,
+  return { mapId = tostring(mapId or ""), tileset = tileset, terrain = terrain,
            habitats = habitats, types = types }
 end
 

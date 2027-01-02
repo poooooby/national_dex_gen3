@@ -462,9 +462,72 @@ end
 -- The slot odds stay the cart's; a host keeps its own levels and rarity for
 -- scoring. Roles come heaviest first, so every host is already in `out`; a
 -- role with a slot no host can take stays as it is.
+--
+-- HeartGold's lists differ more through the day (Turtwig's slots are 15% of Ilex Forest's morning
+-- and 5% of its day), so its adapter asks for the shares time by time (`perTime`): a role gives up
+-- its slots at the times it is under the minimum, to that time's biggest role, and its share is
+-- then its smallest of any time it is out, which is what its pool must fit in.
+local function mergeByTime(roles, env, weights, minShare)
+  local times, total, shares, host = env.slotTimes, {}, {}, {}
+  local function measure()
+    total, shares = {}, {}
+    for _, role in ipairs(roles) do
+      local mine = {}
+      for _, i in ipairs(role.slots) do
+        local t, w = times[i], weights[i] or 0
+        mine[t], total[t] = (mine[t] or 0) + w, (total[t] or 0) + w
+      end
+      shares[role] = mine
+    end
+  end
+  local function shareAt(role, t) return (total[t] or 0) > 0 and (shares[role][t] or 0) / total[t] or 0 end
+  measure()
+  for _, role in ipairs(roles) do
+    for t in pairs(shares[role]) do
+      if not host[t] or shareAt(role, t) > shareAt(host[t], t) then host[t] = role end
+    end
+  end
+  local held = {}
+  for _, role in ipairs(roles) do held[role] = {} end
+  for _, role in ipairs(roles) do
+    for _, i in ipairs(role.slots) do
+      local t = times[i]
+      local to = shareAt(role, t) * 100 < minShare and host[t] or role
+      held[to][#held[to] + 1] = i
+    end
+  end
+  local out = {}
+  for _, role in ipairs(roles) do
+    local slots = held[role]
+    if #slots > 0 then
+      table.sort(slots)
+      role.slots, role.first, role.weight, role.times = slots, slots[1], 0, {}
+      for _, i in ipairs(slots) do
+        role.weight = role.weight + (weights[i] or 0)
+        role.times[times[i]] = true
+      end
+      role.nightOnly = role.times.NITE and not (role.times.MORN or role.times.DAY)
+      role.dayOnly = not role.times.NITE
+      out[#out + 1] = role
+    end
+  end
+  roles = out
+  measure()
+  for _, role in ipairs(roles) do
+    role.share = 1
+    for t in pairs(role.times) do role.share = math.min(role.share, shareAt(role, t)) end
+  end
+  table.sort(roles, function(a, b)
+    if a.weight ~= b.weight then return a.weight > b.weight end
+    return a.first < b.first
+  end)
+  return roles
+end
+
 local function mergeSmallRoles(roles, env, weights)
   local minShare = env.seats and env.config.complete and env.config.complete.min_share
   if not (minShare and minShare > 0) then return roles end
+  if env.perTime and env.slotTimes then return mergeByTime(roles, env, weights, minShare) end
   local times = env.slotTimes
   local out = {}
   for _, role in ipairs(roles) do
@@ -681,11 +744,11 @@ local function mapPass(ctx, mapId, entries, info, area, memory, nonce, remember,
       local env = {
         terrain = terrain, habitats = place.habitats, mapTypes = place.types,
         maxGen = ctx.maxGen, gens = gensOf(ctx), config = config, pool = ctx.pool, state = entryState,
-        pooled = entry.pooled,
+        pooled = entry.pooled, passing = entry.passing,
         history = historyView(history, area, config.history_window_maps),
         areaSpecies = areaSpecies[area],
         selection = ctx.selection,
-        slotTimes = entry.times, timeOf = ctx.world.timeOf,
+        slotTimes = entry.times, perTime = entry.perTime, timeOf = ctx.world.timeOf,
         mapId = mapId, kind = kind, seats = ctx.seats, seatCount = ctx.seatCount,
       }
       env.themed = themed(env)
@@ -836,7 +899,8 @@ function Generator.buildAtlas(ctx)
   local placed = {}
   for _, seat in ipairs(seats) do
     local good = (seat.role.share or 0) / #seat.pool >= minShare
-    if good then
+    -- (nor does one in a table that is not there all year: Black / White's `passing`)
+    if good and not seat.env.passing then
       for _, id in ipairs(seat.pool) do placed[id] = true end
       placed[seat.base] = true
       if seat.nightBase then placed[seat.nightBase] = true end
@@ -875,7 +939,7 @@ function Generator.buildAtlas(ctx)
     -- and then it takes the role where it keeps the biggest share
     for _, pass in ipairs(COVERAGE_PASSES) do
       for i, seat in ipairs(seats) do
-        if eligible(c, seat.env, seat.role, pass.tier, true)
+        if not seat.env.passing and eligible(c, seat.env, seat.role, pass.tier, true)
           and (not pass.capped or #seat.pool < room(seat))
           and (not pass.onTheme or not seat.env.themed or fitsTheme(c, seat.env)) then
           local value = score(c, seat.role, seat.env, false, true)
